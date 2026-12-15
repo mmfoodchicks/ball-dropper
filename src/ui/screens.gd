@@ -18,6 +18,8 @@ signal quit_pressed
 const BalanceS := preload("res://src/balance.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 
+const Stage := preload("res://src/ui/hero_stage.gd")
+
 const CAT_COLORS := {
 	"weapon": Color(1.0, 0.82, 0.24),
 	"passive": Color(0.45, 0.95, 0.55),
@@ -32,10 +34,12 @@ var _wipe_armed := false
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for panel_name in ["title", "upgrade", "result", "gameover", "victory", "shop", "pause"]:
+	for panel_name in [
+		"title", "upgrade", "result", "gameover", "victory", "shop", "pause", "guide"
+	]:
 		_build_screen(panel_name)
 	show_only("")
 
@@ -51,17 +55,17 @@ func show_only(panel_name: String) -> void:
 func _build_screen(panel_name: String) -> void:
 	var screen := Control.new()
 	screen.name = panel_name
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.visible = false
 	add_child(screen)
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.025, 0.05, 0.82)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(center)
 
 	var panel := PanelContainer.new()
@@ -142,82 +146,168 @@ func _spacer(box: VBoxContainer, h: float) -> void:
 # ---------------------------------------------------------------- title
 
 
-func show_title() -> void:
+func show_title(preview := "") -> void:
 	var box: VBoxContainer = _boxes["title"]
 	_clear(box)
 	_wipe_armed = false
-
-	box.add_child(_label("ORBFALL", 42, Color(1.0, 0.84, 0.3)))
-	box.add_child(_label("A R E N A", 18, Color(0.6, 0.7, 0.9)))
-	box.add_child(_label("15 waves. 2 dropper boards. 1 boss.", 12, Color(0.55, 0.6, 0.75)))
-	_spacer(box, 6)
-	box.add_child(
-		_label("GOLD %d      MATERIALS %d" % [Meta.gold, Meta.materials], 15, Color(1.0, 0.84, 0.3))
-	)
+	var current: String = Meta.selected_character if preview == "" else preview
+	var cfg: Dictionary = BalanceS.CHARACTERS[current]
+	var available: bool = Meta.character_available(current)
+	var accent: Color = BalanceS.HERO_COLORS[current]
+	var stage := Stage.new()
+	stage.hero_id = current
+	box.add_child(stage)
+	box.add_child(_label("%s" % cfg["name"], 23, accent))
+	box.add_child(_label(cfg["blurb"], 15))
 	box.add_child(
 		_label(
 			(
-				"best wave %d  ·  runs %d  ·  wins %d"
+				"HP  %d      DAMAGE  %d      SPEED  %d      CRIT  %d%%"
+				% [cfg["hp"], cfg["dmg"], cfg["speed"], roundi(100 * cfg["crit"])]
+			),
+			13,
+			Color("b3c3e6")
+		)
+	)
+	var chars := HBoxContainer.new()
+	chars.add_theme_constant_override("separation", 4)
+	chars.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(chars)
+	for cid: String in BalanceS.CHARACTERS:
+		var selected := current == cid
+		var border := accent if selected else Color("38466c")
+		var b := _button("", 12, border)
+		b.custom_minimum_size = Vector2(50, 58)
+		b.tooltip_text = BalanceS.CHARACTERS[cid]["name"]
+		b.pressed.connect(_on_char_pressed.bind(cid))
+		chars.add_child(b)
+		var icon := TextureRect.new()
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load("res://assets/sprites/anim_%s.png" % cid)
+		atlas.region = Rect2(0, 0, 40, 40)
+		icon.texture = atlas
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2(1, 4)
+		icon.size = Vector2(48, 48)
+		b.add_child(icon)
+		if not Meta.character_available(cid):
+			icon.modulate = Color("959bc0")
+			var lock := _label("LOCK", 9, Color("ffe092"))
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lock.position = Vector2(0, 43)
+			lock.size.x = 50
+			b.add_child(lock)
+
+	var start := _button("START RUN", 22, accent)
+	start.custom_minimum_size.y = 60
+	if available:
+		start.add_theme_color_override("font_color", Color("10132a"))
+		start.add_theme_color_override("font_hover_color", Color("10132a"))
+		start.add_theme_stylebox_override("normal", _btn_style(accent, accent.lightened(0.35)))
+		start.add_theme_stylebox_override("hover", _btn_style(accent.lightened(0.15), Color.WHITE))
+		start.pressed.connect(func() -> void: start_requested.emit(current))
+	else:
+		for item: Dictionary in BalanceS.META_UNLOCKS:
+			if item["id"] == cfg["unlock"]:
+				start.text = "SHOP   /   %d MATERIALS" % item["cost"]
+		start.pressed.connect(show_shop.bind(true))
+	box.add_child(start)
+	box.add_child(
+		_label(
+			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
+			15,
+			Color("ffda75")
+		)
+	)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	box.add_child(actions)
+	var shop := _button("UPGRADE SHOP", 15)
+	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop.custom_minimum_size.y = 50
+	shop.pressed.connect(show_shop)
+	actions.add_child(shop)
+	var guide := _button("HOW TO PLAY", 15)
+	guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide.pressed.connect(show_guide)
+	actions.add_child(guide)
+	box.add_child(
+		_label(
+			(
+				"BEST WAVE  %d       RUNS  %d       WINS  %d"
 				% [Meta.best_wave, Meta.runs_played, Meta.runs_won]
 			),
 			12,
-			Color(0.55, 0.6, 0.75)
+			Color("9eafd4")
 		)
 	)
-	_spacer(box, 8)
-
-	var chars := GridContainer.new()
-	chars.columns = 3
-	chars.add_theme_constant_override("h_separation", 8)
-	chars.add_theme_constant_override("v_separation", 8)
-	box.add_child(chars)
-	for char_id: String in BalanceS.CHARACTERS:
-		var cfg: Dictionary = BalanceS.CHARACTERS[char_id]
-		var available: bool = Meta.character_available(char_id)
-		var selected: bool = Meta.selected_character == char_id
-		var border := Color(1.0, 0.84, 0.3) if selected else Color(0.3, 0.42, 0.65)
-		var text: String = cfg["name"] if available else "%s [locked]" % cfg["name"]
-		var b := _button(text, 13, border)
-		b.disabled = not available
-		b.custom_minimum_size = Vector2(122, 0)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_on_char_pressed.bind(char_id))
-		chars.add_child(b)
-	var sel_cfg: Dictionary = BalanceS.CHARACTERS.get(
-		Meta.selected_character, BalanceS.CHARACTERS["ranger"]
-	)
-	box.add_child(_label(str(sel_cfg["blurb"]), 12, Color(0.55, 0.6, 0.75)))
-	_spacer(box, 8)
-
-	var start := _button("START RUN", 24, Color(1.0, 0.84, 0.3))
-	start.pressed.connect(func() -> void: start_requested.emit(Meta.selected_character))
-	box.add_child(start)
-
-	var shop := _button("UPGRADE SHOP", 17)
-	shop.pressed.connect(show_shop)
-	box.add_child(shop)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(row)
-	var snd := _button("SOUND: %s" % ("OFF" if Meta.muted else "ON"), 12)
+	var snd := _button("SOUND  %s" % ("OFF" if Meta.muted else "ON"), 13)
 	snd.pressed.connect(
 		func() -> void:
 			Meta.set_muted(not Meta.muted)
-			show_title()
+			show_title(current)
 	)
-	row.add_child(snd)
-	var wipe := _button("WIPE SAVE", 12, Color(0.6, 0.3, 0.3))
-	wipe.pressed.connect(_on_wipe_pressed.bind(wipe))
-	row.add_child(wipe)
-
+	box.add_child(snd)
 	show_only("title")
+
+
+func show_guide() -> void:
+	var box: VBoxContainer = _boxes["guide"]
+	box.add_theme_constant_override("separation", 6)
+	_clear(box)
+	_wipe_armed = false
+	box.add_child(_label("HOW TO PLAY", 26, Color("ffda75")))
+	var tips := [
+		[
+			"01   /   MOVE & AIM",
+			(
+				"Drag on the left or use WASD to move.\n"
+				+ "Auto-fire targets the closest foe.\n"
+				+ "Drag on the right to aim manually."
+			)
+		],
+		[
+			"02   /   BUILD YOUR BANK",
+			(
+				"Gold rings mark elites. Defeat them for balls.\n"
+				+ "Dodge red zones and shots. Each cleared\n"
+				+ "wave restores health and raises firepower."
+			)
+		],
+		[
+			"03   /   MULTIPLY",
+			(
+				"After waves 5 and 10, drag to aim and tap DROP.\n"
+				+ "Keep dragging to steer the stream. Green gates\n"
+				+ "multiply, red gates subtract, arrows bounce\n"
+				+ "and ? gates trigger a surprise."
+			)
+		],
+		[
+			"04   /   POWER UP",
+			(
+				"Pick one upgrade. Rerolls cost balls.\n"
+				+ "Beat the wave 15 boss to earn materials.\n"
+				+ "Gold and unlocks save locally between runs."
+			)
+		],
+	]
+	for tip: Array in tips:
+		_spacer(box, 3)
+		box.add_child(_label(tip[0], 16, Color("66e3de")))
+		box.add_child(_label(tip[1], 14))
+	var back := _button("BACK", 18)
+	back.pressed.connect(show_title)
+	box.add_child(back)
+	var wipe := _button("RESET SAVE", 12, Color("a45474"))
+	wipe.pressed.connect(_on_wipe_pressed.bind(wipe))
+	box.add_child(wipe)
+	show_only("guide")
 
 
 func _on_char_pressed(char_id: String) -> void:
 	Meta.set_character(char_id)
-	show_title()
+	show_title(char_id)
 
 
 func _on_wipe_pressed(btn: Button) -> void:
@@ -251,7 +341,8 @@ func show_upgrades(offer: Array, run_ref, reroll_cost: int) -> void:
 		var b := _button(
 			"%s\n%s\n[%s]%s" % [def["name"], def["desc"], cat_name, hint], 15, cat_color
 		)
-		b.custom_minimum_size = Vector2(0, 88)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(380, 111)
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(str(def["id"])))
 		box.add_child(b)
 	_spacer(box, 4)
@@ -329,7 +420,7 @@ func show_victory(rewards: Dictionary) -> void:
 # ---------------------------------------------------------------- shop
 
 
-func show_shop() -> void:
+func show_shop(unlocks := false) -> void:
 	var box: VBoxContainer = _boxes["shop"]
 	_clear(box)
 	box.add_child(_label("UPGRADE SHOP", 24, Color(1.0, 0.84, 0.3)))
@@ -385,6 +476,10 @@ func show_shop() -> void:
 	back.pressed.connect(show_title)
 	box.add_child(back)
 	show_only("shop")
+	if unlocks:
+		await get_tree().process_frame
+		if is_instance_valid(scroll):
+			scroll.scroll_vertical = 10000
 
 
 func _on_buy_upgrade(id: String) -> void:
@@ -396,7 +491,10 @@ func _on_buy_upgrade(id: String) -> void:
 func _on_buy_unlock(id: String) -> void:
 	if Meta.buy_unlock(id):
 		Sfx.play("upgrade")
-	show_shop()
+		if id.begins_with("char_"):
+			_on_char_pressed(id.trim_prefix("char_"))
+			return
+	show_shop(true)
 
 
 # ---------------------------------------------------------------- pause
@@ -407,6 +505,8 @@ func show_pause() -> void:
 	_clear(box)
 	box.add_child(_label("PAUSED", 26))
 	_spacer(box, 4)
+	box.add_child(_label("Left drag to move    /    Right drag to aim", 14))
+	box.add_child(_label("Release aim for automatic targeting", 13, Color("91ccd9")))
 	var resume := _button("RESUME", 20, Color(1.0, 0.84, 0.3))
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	box.add_child(resume)

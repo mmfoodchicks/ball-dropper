@@ -20,10 +20,15 @@ var _no_dmg_t := 99.0
 var _tex: Texture2D = null
 var _anim_t := 0.0
 var _flip := false
+var _stride := 0.0
+var _attack_t := 0.0
+var _hurt_t := 0.0
+var _accent: Color
 
 
 func _ready() -> void:
-	var tex_path := "res://assets/sprites/char_%s.png" % run.character_id
+	_accent = BalanceS.HERO_COLORS[run.character_id]
+	var tex_path := "res://assets/sprites/anim_%s.png" % run.character_id
 	if ResourceLoader.exists(tex_path):
 		_tex = load(tex_path)
 
@@ -41,6 +46,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	frenzy_t = maxf(0.0, frenzy_t - dt)
 	_no_dmg_t += dt
 	_anim_t += dt
+	_attack_t = maxf(0, _attack_t - dt)
+	_hurt_t = maxf(0, _hurt_t - dt)
+	var before := position
 	if run.regen > 0.0:
 		run.hp = minf(run.max_hp, run.hp + run.regen * dt)
 
@@ -51,6 +59,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	position.x = clampf(position.x, rect.position.x + radius(), rect.end.x - radius())
 	position.y = clampf(position.y, rect.position.y + radius(), rect.end.y - radius())
 
+	var distance := position.distance_to(before)
+	moving = distance > 0.01
+	_stride = fmod(_stride + distance / 11.0, 8.0)
 	var target = arena.nearest_enemy(position)
 	if manual_aim.length() > 0.2:
 		_aim = manual_aim.normalized()
@@ -60,7 +71,8 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 		var to_t: Vector2 = target.position - position
 		var flight: float = to_t.length() / maxf(run.bullet_speed, 1.0)
 		var predicted: Vector2 = target.position + target.vel_estimate * flight
-		_aim = (predicted - position).normalized()
+		if predicted.distance_squared_to(position) > 0.01:
+			_aim = (predicted - position).normalized()
 	elif moving:
 		_aim = move_dir.normalized()
 	# Latch sprite facing only on a clear horizontal aim, so aiming straight
@@ -71,6 +83,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	# Auto-fire while any target exists (or when manually aiming).
 	var want_fire := target != null or manual_aim.length() > 0.2
 	var rate: float = run.fire_rate * (run.frenzy_mult if frenzy_t > 0.0 else 1.0)
+	rate *= 1.0 + BalanceS.RATE_PER_WAVE * (run.wave - 1)
 	if want_fire:
 		_fire_acc += dt * rate
 		while _fire_acc >= 1.0:
@@ -83,6 +96,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 func _fire_volley() -> void:
 	var n: int = run.projectiles
+	_attack_t = 0.105
+	run.volleys += 1
+	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
 	var spread := 0.14
 	var dmg: float = run.dmg * (1.2 if run.momentum and moving else 1.0)
 	for i in n:
@@ -91,9 +107,10 @@ func _fire_volley() -> void:
 		arena.spawn_bullet(
 			position + dir * (radius() - 2.0),
 			dir * run.bullet_speed,
-			dmg,
+			dmg * (1.0 + BalanceS.DAMAGE_PER_WAVE * (run.wave - 1)),
 			run.bullet_radius,
-			run.pierce
+			run.pierce,
+			charged
 		)
 	Sfx.play("shoot", 0.08, -6.0)
 
@@ -103,14 +120,17 @@ func take_damage(amount: float, from_hazard := false) -> void:
 		return
 	if not from_hazard and iframes > 0.0:
 		return
-	if run.kinetic_shield and not from_hazard and _no_dmg_t >= 4.0:
+	if run.kinetic_shield and not from_hazard and _no_dmg_t >= run.shield_recharge:
 		_no_dmg_t = 0.0
 		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
 		Sfx.play("bounce", 0.1)
 		return
 	_no_dmg_t = 0.0
 	run.hp -= amount * run.dmg_taken_mult
+	if arena.boss != null and run.hp < run.max_hp * 0.5:
+		run.boss_flawless = false
 	if not from_hazard:
+		_hurt_t = 0.15
 		iframes = BalanceS.HERO_IFRAMES
 		Sfx.play("hurt", 0.1)
 		arena.fx.shake(7.0)
@@ -132,26 +152,34 @@ func take_damage(amount: float, from_hazard := false) -> void:
 func _draw() -> void:
 	var a := 1.0
 	if iframes > 0.0:
-		a = 0.45 + 0.4 * sin(iframes * 40.0)
+		a = 0.78 + 0.22 * sin(iframes * 40.0)
 	if _tex != null:
-		# Hand-drawn 32px character map; the figure fills most of the canvas,
-		# so draw it a touch over 1:1 to stand a bit taller than a peon.
-		# Art faces right; mirror it to follow the aim.
-		var side := _tex.get_width() / 4.0 * 1.12
-		var bob := sin(_anim_t * 5.0) * 1.1
-		if _flip:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
-		draw_texture_rect(
-			_tex, Rect2(-side * 0.5, -side * 0.5 + bob, side, side), false, Color(1, 1, 1, a)
+		var frame := int(_stride) if moving else int(_anim_t * 5.0) % 8
+		var row := 1 if moving else 0
+		if _hurt_t > 0.0:
+			row += 4
+		elif _attack_t > 0.0:
+			row += 2
+		draw_circle(Vector2.ZERO, 20.0, Color(_accent, 0.11))
+		draw_arc(Vector2.ZERO, 19.0, 0.35, PI - 0.35, 22, Color(_accent, 0.75), 2.0)
+		draw_set_transform(Vector2(0, 15), 0, Vector2(1, 0.28))
+		draw_circle(Vector2.ZERO, 14.0, Color(0, 0, 0, 0.45))
+		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if _flip else 1, 1))
+		var tint := Color(1.0, 0.56, 0.62, a) if _hurt_t > 0 else Color(1, 1, 1, a)
+		draw_texture_rect_region(
+			_tex, Rect2(-24, -24, 48, 48), Rect2(frame * 40, row * 40, 40, 40), tint
 		)
-		if _flip:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		if _attack_t > 0.0:
+			draw_circle(_aim * 22.0, 48.0 * _attack_t, Color(_accent, 0.8))
 	else:
 		draw_circle(Vector2.ZERO, radius() + 4.0, Color(0.35, 0.85, 1.0, 0.14 * a))
 		draw_circle(Vector2.ZERO, radius(), Color(0.35, 0.85, 1.0, a))
 		draw_circle(Vector2.ZERO, radius() * 0.5, Color(0.9, 1.0, 1.0, a))
 	# Aim tick.
-	var tip := _aim * (radius() + 9.0)
-	draw_line(_aim * radius(), tip, Color(1, 1, 1, 0.7 * a), 2.0)
+	var tip := _aim * 27.0
+	draw_line(_aim * 20.0, tip, Color(_accent, a), 2.0)
+	if run.kinetic_shield and _no_dmg_t >= run.shield_recharge:
+		draw_arc(Vector2.ZERO, 21.0, 0, TAU, 32, Color("82dbfc"), 1.5)
 	if frenzy_t > 0.0:
 		draw_arc(Vector2.ZERO, radius() + 7.0, 0, TAU, 24, Color(1.0, 0.5, 0.3, 0.7), 2.0)

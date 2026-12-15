@@ -71,7 +71,7 @@ func clear() -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := preload("res://assets/font/DMSans_700Bold.ttf")
 	for p: Dictionary in particles:
 		var pa: float = 1.0 - p["t"] / p["life"]
 		var pc: Color = p["color"]

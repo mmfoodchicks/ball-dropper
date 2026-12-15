@@ -23,7 +23,7 @@ tuning surface.
 | Multiplier gates x1–x10, rare highs | `src/dropper/board_gen.gd` | ✅ weight table; x1 kept as a dud; high gates get "guard" deflector lines (riskier to reach) |
 | Subtractor gates -1..-15 with counters | `board_gen.gd` + `dropper.gd` | ✅ deletes *real* balls one by one, deactivates at 0 |
 | Bounceback gate, once per ball | `dropper.gd` `_apply_bounce` | ✅ random upward launch, clears the ball's gate-trigger memory so it can re-enter gates (GDD), single use prevents loops |
-| ??? gate, rare, random effects | `dropper.gd` `_apply_mystery` | ✅ all five GDD effects: random mult / random subtract / split / teleport / balls→gold / temporary +1 to all multiplier gates |
+| ??? gate, rare, random effects | `dropper.gd` `_apply_mystery` | ✅ all six effects: random mult / random subtract / split / teleport / balls→gold / temporary +1 to all multiplier gates |
 | Guiding physics lines, no pegs | `board_gen.gd` | ✅ 4–6 random angled bars + guards; never intersect gates |
 | Fairness: never block exits, validate before play | `board_gen.gd` `validate` | ✅ phantom-ball sim must reach exit from ≥3 of 9 drop positions; 6 retries then a safe sparse fallback; anti-stuck nudges guarantee resolution in play |
 | Upgrade phase: 3 offered, pick 1 | `src/upgrades.gd`, `src/ui/screens.gd` | ✅ 35 upgrades across the 5 GDD categories ("Wider Choice" unlock makes it 4), plus 16 hidden positive/negative synergy pairs (`UpgradePool.SYNERGIES`) revealed only after committing |
@@ -32,9 +32,9 @@ tuning surface.
 | 15 waves, difficulty per wave | `Balance` wave formulas | ✅ counts + HP + speed scale per wave |
 | Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 10% ball conversion + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
 | Meta: gold upgrades / material unlocks | `src/autoload/meta.gd` | ✅ 6 stat tracks; unlocks: guaranteed ??? gate, 4th upgrade option, character BLITZ |
-| New playable characters | `Balance.CHARACTERS` | ✅ RANGER default; BLITZ, BASTION, JINX, VOLT unlockable, each with an innate perk |
+| New playable characters | `Balance.CHARACTERS` | ✅ RANGER, EMBER and FERN start unlocked. BLITZ, BASTION, JINX and VOLT cost materials |
 | Strong audio/visual feedback | `src/autoload/sfx.gd`, `src/fx/fx.gd` | ✅ procedural SFX, floaters, bursts, shake, gate flashes |
-| Daily seeds / leaderboards / biomes | — | ⏳ future; all RNG already flows through seedable `RandomNumberGenerator`s |
+| Daily seeds / leaderboards | — | ⏳ future |
 
 ## Interpretation calls (flagged in README too)
 
@@ -78,9 +78,16 @@ for this shape of problem.
 | Defeat gold | `12·wave + 5%·bank` |
 | Meta costs | 80–120 gold base, ×1.5–1.6 per level; unlocks 3/5/8 materials |
 
-A won run banks ~20–35k balls → ~2.5–4k gold, i.e. several meta levels.
-Numbers are first-pass: tuned by simulation and arithmetic, not by hands-on
-device play yet — expect a balancing pass.
+A starting hero gains 10% of base damage and 7% of base fire rate per wave
+after the first, multiplied by upgrade bonuses. This keeps the run close to
+the 3–5 minute target across the three biomes. Multiplier chains can produce
+large payouts. Human difficulty and economy tuning still need device sessions.
+
+The wave 10 offer excludes perks that require another board. Hoarder and
+Golden Touch remain useful. Three synergy pairs now work before the boss.
+Lucky Gates plus Golden Touch increases conversion gold, Heavy Balls plus
+Ricochet slows shots, and Magnet Gates plus Kinetic Shield extends recharge.
+Fresh autoplay runs use a separate save.
 
 ## Verification story
 
@@ -94,7 +101,9 @@ device play yet — expect a balancing pass.
 - `gdparse`/`gdlint`/`gdformat` clean (config in `.gdlintrc`).
 - CI: `.github/workflows/verify.yml` runs all of the above on every push.
 
-Known gaps for a production pass: real art/audio, haptics, tutorial/FTUE,
-difficulty tuning on device, object pooling if enemy counts grow, and the
-GDD future list (biomes, boss boards, daily seeds, challenge modifiers,
-leaderboards).
+- `tests/playtest.tscn` covers panel placement, simulated touch and button input,
+  pause, retry, shop persistence, hero atlases, special abilities, the dropper,
+  rerolls and a boss death inside an active hazard.
+
+Remaining device checks are listed in the README. This build focuses on
+offline single-player. Ads, multiplayer and online saves are outside this build.

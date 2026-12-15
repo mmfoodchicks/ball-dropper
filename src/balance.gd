@@ -16,11 +16,21 @@ const DROPPER_WAVES: Array[int] = [5, 10]
 const WAVE_HEAL_PCT := 0.15
 const WAVE_BANNER_TIME := 1.8
 const ALIVE_CAP := 30
-const SPAWN_INTERVAL := 1.1
+const SPAWN_INTERVAL := 1.35
 const SPAWN_BATCH := 4
 const SPAWN_INITIAL_FRAC := 0.35
 
 # ---------------------------------------------------------------- characters
+
+const HERO_COLORS := {
+	"ranger": Color("50e5ee"),
+	"blitz": Color("ffbf45"),
+	"bastion": Color("c5d4f5"),
+	"jinx": Color("ff80c3"),
+	"volt": Color("73eeff"),
+	"ember": Color("ff8743"),
+	"fern": Color("86ee9b")
+}
 
 const CHARACTERS := {
 	"ranger":
@@ -34,6 +44,30 @@ const CHARACTERS := {
 		"crit": 0.05,
 		"unlock": "",
 		"innate": {},
+	},
+	"ember":
+	{
+		"name": "EMBER",
+		"blurb": "Every fourth volley bursts on impact.",
+		"hp": 88.0,
+		"speed": 180.0,
+		"dmg": 8.0,
+		"fire_rate": 3.5,
+		"crit": 0.05,
+		"unlock": "",
+		"innate": {"burst_interval": 4},
+	},
+	"fern":
+	{
+		"name": "FERN",
+		"blurb": "Recovers 4 HP from each elite.",
+		"hp": 110.0,
+		"speed": 168.0,
+		"dmg": 11.0,
+		"fire_rate": 2.5,
+		"crit": 0.05,
+		"unlock": "",
+		"innate": {"elite_heal": 4.0},
 	},
 	"blitz":
 	{
@@ -313,17 +347,20 @@ const ENEMY_KINDS := {
 }
 
 const CRIT_MULT := 2.0
-const BULLET_SPEED := 430.0
+const BULLET_SPEED := 545.0
 const BULLET_RADIUS := 4.0
+# Additive per-wave scaling, independent of permanent perk levels.
+const DAMAGE_PER_WAVE := 0.10
+const RATE_PER_WAVE := 0.07
 const HERO_RADIUS := 12.0
-const HERO_IFRAMES := 0.35
+const HERO_IFRAMES := 0.55
 const CONTACT_COOLDOWN := 0.8
 
 # ---------------------------------------------------------------- enemies
 
 
 static func peon_count(wave: int) -> int:
-	return int(round(6.0 + 2.4 * wave))
+	return int(round(5.0 + 1.42 * wave))
 
 
 static func elite_count(wave: int) -> int:
@@ -338,7 +375,7 @@ static func enemy_def(kind: String) -> Dictionary:
 
 static func enemy_hp(kind: String, wave: int) -> float:
 	var def := enemy_def(kind)
-	var growth := 0.32 if def["class"] == "elite" else 0.26
+	var growth := 0.10 if def["class"] == "elite" else 0.075
 	return float(def["hp"]) * (1.0 + growth * (wave - 1))
 
 
@@ -369,7 +406,7 @@ static func elite_ball_drop(wave: int, bounty_mult: float) -> int:
 
 # ---------------------------------------------------------------- boss
 
-const BOSS_HP := 1900.0
+const BOSS_HP := 2100.0
 const BOSS_RADIUS := 34.0
 const BOSS_SPEED := 55.0
 const BOSS_CONTACT_DMG := 18.0
@@ -424,8 +461,8 @@ static func reroll_cost(wave: int, rerolls_used: int) -> int:
 	return base * int(pow(2.0, rerolls_used))
 
 
-static func defeat_gold(wave: int, balls: int) -> int:
-	return wave * 12 + int(balls * 0.05)
+static func defeat_gold(wave: int, balls: int, golden_touch := 0.0) -> int:
+	return wave * 12 + int(balls * 0.05 * (1.0 + golden_touch))
 
 
 static func victory_gold(balls: int, hp_frac: float, golden_touch: float) -> int:

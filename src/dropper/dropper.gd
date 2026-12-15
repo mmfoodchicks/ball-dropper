@@ -113,6 +113,7 @@ func step(dt: float) -> void:
 			for ball: Dictionary in balls:
 				collected += int(ball["val"])
 			balls.clear()
+			collected += queue_left
 			queue_left = 0
 		if queue_left <= 0 and balls.is_empty():
 			phase = "settled"
@@ -270,7 +271,7 @@ func _apply_bounce(ball: Dictionary) -> void:
 	_evt["bounce"] = true
 
 
-func _apply_mystery(ball: Dictionary, gate: Dictionary) -> void:
+func _apply_mystery(ball: Dictionary, _gate: Dictionary) -> void:
 	_evt["myst"] = true
 	var pairs: Array = []
 	for key: String in BalanceS.MYSTERY_WEIGHTS:
@@ -289,7 +290,10 @@ func _apply_mystery(ball: Dictionary, gate: Dictionary) -> void:
 			if ball["val"] <= 0:
 				ball["dead"] = true
 		"split":
-			if balls.size() < BalanceS.MAX_SIM_BALLS + 60 and int(ball["val"]) >= 2:
+			if (
+				balls.size() + _pending_balls.size() < BalanceS.MAX_SIM_BALLS
+				and int(ball["val"]) >= 2
+			):
 				var half := int(ball["val"]) / 2
 				ball["val"] = int(ball["val"]) - half
 				var twin := BoardGenS.make_ball(
@@ -297,7 +301,8 @@ func _apply_mystery(ball: Dictionary, gate: Dictionary) -> void:
 					Vector2(-ball["vel"].x, ball["vel"].y).rotated(rng.randf_range(-0.2, 0.2)),
 					half
 				)
-				twin["triggered"][gate["id"]] = true
+				twin["triggered"] = ball["triggered"].duplicate()
+				twin["bounced"] = ball["bounced"]
 				_pending_balls.append(twin)
 				fx.floater(pos, "SPLIT", Color(0.6, 0.9, 1.0), 14)
 		"teleport":
@@ -362,7 +367,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := preload("res://assets/font/DMSans_700Bold.ttf")
 	var left := BalanceS.BOARD_LEFT
 	var right := BalanceS.BOARD_RIGHT
 	var top := BalanceS.BOARD_TOP

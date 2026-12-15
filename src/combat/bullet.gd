@@ -15,6 +15,7 @@ var can_ricochet := false
 var ricocheted := false
 var can_split := false
 var is_shard := false
+var charged := false
 
 ## Start of the segment travelled this step; collision is swept along
 ## prev_position -> position so fast bullets can't tunnel through small
@@ -66,6 +67,8 @@ func mark_hit(id: int) -> void:
 
 
 func _draw() -> void:
+	if charged:
+		draw_circle(Vector2.ZERO, radius + 4, Color(1, 0.3, 0.06, 0.6))
 	if _tex != null:
 		var side := _tex.get_width() / 4.0 * (radius / 4.0)
 		draw_texture_rect(_tex, Rect2(-side * 0.5, -side * 0.5, side, side), false)

@@ -28,8 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Import resources
-        run: godot --headless --path . --import || true
+        run: godot --headless --path . --import
       - name: Logic smoke tests
         run: godot --headless --path . --script res://tests/smoke.gd
+      - name: Controls, menus, characters and rewards
+        run: timeout 90 godot --headless --fixed-fps 60 tests/playtest.tscn
       - name: Full run via autoplay bot (must reach victory)
         run: timeout 420 godot --headless --path . -- --autoplay --god --turbo --quit-on-end

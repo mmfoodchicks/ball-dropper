@@ -4,6 +4,7 @@ extends RefCounted
 ## boosts, utility abilities, dropper modifiers, synergy-based upgrades.
 ## Player is offered 3 (4 with the "Wider Choice" unlock), picks 1, and can
 ## reroll for an escalating ball cost.
+const BalanceS := preload("res://src/balance.gd")
 
 const POOL := [
 	# -------- weapon modifications
@@ -365,10 +366,10 @@ const SYNERGIES := [
 	{
 		"id": "jackpot",
 		"a": "lucky",
-		"b": "rubber_balls",
+		"b": "golden",
 		"good": true,
 		"name": "JACKPOT PHYSICS",
-		"desc": "??? gate on every board",
+		"desc": "+20% extra ball conversion gold",
 	},
 	# -------- negative
 	{
@@ -390,10 +391,10 @@ const SYNERGIES := [
 	{
 		"id": "confused_physics",
 		"a": "heavy_balls",
-		"b": "rubber_balls",
+		"b": "ricochet",
 		"good": false,
 		"name": "CONFUSED PHYSICS",
-		"desc": "Both ball mods weakened",
+		"desc": "Shots travel 15% slower",
 	},
 	{
 		"id": "shrapnel_chaos",
@@ -430,10 +431,10 @@ const SYNERGIES := [
 	{
 		"id": "polarity_clash",
 		"a": "magnet_gates",
-		"b": "hacker",
+		"b": "kinetic_shield",
 		"good": false,
 		"name": "POLARITY CLASH",
-		"desc": "Magnet pull halved",
+		"desc": "Shield recharge takes 2s longer",
 	},
 ]
 
@@ -457,6 +458,10 @@ static func eligible(run, def: Dictionary) -> bool:
 	var max_stacks := int(def["max_stacks"])
 	if max_stacks > 0 and stacks_of(run, str(def["id"])) >= max_stacks:
 		return false
+	# No more boards after wave ten. Economy perks still pay out.
+	if run.wave >= BalanceS.DROPPER_WAVES.back() and def["cat"] == "dropper":
+		if def["id"] not in ["golden", "hoarder"]:
+			return false
 	# Redundant offers.
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
 		return false
@@ -543,14 +548,13 @@ static func _apply_synergy(run, rule_id: String) -> void:
 		"iron_maiden":
 			run.thorns *= 2.0
 		"jackpot":
-			run.mystery_guaranteed = true
+			run.golden_touch += 0.2
 		"jammed":
 			run.fire_rate *= 0.9
 		"fragile_hope":
 			run.second_wind_frac = 0.15
 		"confused_physics":
-			run.ball_gravity_mult = lerpf(run.ball_gravity_mult, 1.0, 0.5)
-			run.ball_restitution_mult = lerpf(run.ball_restitution_mult, 1.0, 0.5)
+			run.bullet_speed *= 0.85
 		"shrapnel_chaos":
 			run.dmg *= 0.9
 		"overheat":
@@ -560,7 +564,7 @@ static func _apply_synergy(run, rule_id: String) -> void:
 		"bulky":
 			run.move_speed *= 0.94
 		"polarity_clash":
-			run.magnet_strength *= 0.5
+			run.shield_recharge += 2.0
 
 
 static func _apply_effect(run, id: String) -> void:

@@ -10,3 +10,9 @@ Thumbs.db
 
 # Python tool caches
 __pycache__/
+
+# Generated Godot metadata for this path-based project and local builds
+*.import
+*.gd.uid
+/build/
+*.keystore

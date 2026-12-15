@@ -16,6 +16,8 @@ in-game.
 
 import math
 import os
+import sys
+from hero_frames import bake, EMBER_PAL, EMBER_MAP, FERN_PAL, FERN_MAP
 
 from PIL import Image, ImageDraw
 
@@ -854,6 +856,7 @@ CHARS = {
 def main():
     os.makedirs(OUTDIR, exist_ok=True)
     made = {}
+    bake(sys.modules[__name__])
     for kind, fn in ENEMIES.items():
         made["enemy_" + kind] = fn().save("enemy_" + kind)
     for cid, fn in CHARS.items():

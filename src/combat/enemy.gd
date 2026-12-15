@@ -312,14 +312,56 @@ func _draw() -> void:
 	if def["behavior"] == "charge" and charge_state == "windup":
 		var pulse := 0.5 + 0.5 * sin(charge_t * 40.0)
 		draw_circle(Vector2.ZERO, radius + 5.0, Color(1.0, 0.3, 0.2, 0.35 * pulse))
+		draw_line(Vector2.ZERO, charge_dir * 209.0, Color(1, 0.44, 0.18, 0.55), 3)
 	if fuse_t >= 0.0:
 		var fpulse := 0.5 + 0.5 * sin(fuse_t * 50.0)
-		draw_circle(Vector2.ZERO, radius + 6.0, Color(1.0, 0.25, 0.25, 0.4 * fpulse))
+		var blast := float(def["blast_radius"])
+		draw_circle(Vector2.ZERO, blast, Color(1, 0.25, 0.25, 0.08 + 0.08 * fpulse))
+		draw_arc(Vector2.ZERO, blast, 0, TAU, 48, Color(1, 0.35, 0.25, 0.85), 2)
+		draw_arc(
+			Vector2.ZERO,
+			blast * fuse_t / float(def["fuse_time"]),
+			0,
+			TAU,
+			48,
+			Color(1, 0.6, 0.45, 0.65),
+			1.5
+		)
 
 	if _tex != null:
 		# Pixel sprite (tools/make_sprites.py); vector shapes are the fallback.
 		var side := _tex.get_width() / 4.0
-		var bob := sin(_anim_t * 5.0 + weave_seed) * 1.1
+		var gait := sin(_anim_t * 10.0 + weave_seed)
+		var bob := gait * 1.1
+		var tilt := 0.0
+		match def["behavior"]:
+			"hop":
+				var hop := float(def["hop_time"])
+				var t := fmod(hop_t, hop + float(def["rest_time"]))
+				bob = -9.0 * sin(PI * t / hop) if t < hop else 0.0
+			"blink":
+				if blink_t < 0.3:
+					a *= 0.6 + 0.38 * sin(blink_t * 40)
+			"chase", "spawner", "shieldcycle":
+				tilt = gait * 0.1
+				bob = -absf(gait) * 2.0
+			"charge":
+				if charge_state == "charge":
+					tilt = charge_dir.x * 0.32
+			"turret", "orbit_ranged", "burst_ranged":
+				if shot_cd < 0.38:
+					draw_arc(
+						Vector2.ZERO,
+						radius + 2,
+						-PI / 2,
+						TAU * (1 - shot_cd / 0.38) - PI / 2,
+						24,
+						Color("ff8375"),
+						2
+					)
+		draw_set_transform(Vector2(0, radius * 0.9), 0, Vector2(1, 0.28))
+		draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.4 * a))
+		draw_set_transform(Vector2.ZERO, tilt, Vector2.ONE)
 		draw_texture_rect(
 			_tex, Rect2(-side * 0.5, -side * 0.5 + bob, side, side), false, Color(1, 1, 1, a)
 		)
@@ -341,6 +383,7 @@ func _draw() -> void:
 				_draw_star(radius + 4.0, body)
 				draw_circle(Vector2.ZERO, radius * 0.45, core)
 
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if shielded:
 		draw_arc(Vector2.ZERO, radius + 6.0, 0, TAU, 24, Color(0.5, 0.9, 1.0, 0.9), 3.0)
 	if is_elite:

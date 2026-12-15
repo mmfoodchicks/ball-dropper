@@ -17,6 +17,9 @@ var crit_chance := 0.05
 var crit_mult := BalanceS.CRIT_MULT
 var projectiles := 1
 var pierce := 0
+var burst_interval := 0
+var volleys := 0
+var elite_heal := 0.0
 var bullet_speed := BalanceS.BULLET_SPEED
 var bullet_radius := BalanceS.BULLET_RADIUS
 var dmg_taken_mult := 1.0
@@ -39,6 +42,7 @@ var hollow_points := false
 var thorns := 0.0
 var slow_field := false
 var kinetic_shield := false
+var shield_recharge := 4.0
 
 # Dropper / economy modifiers.
 var elite_ball_mult := 1.0
@@ -110,6 +114,10 @@ static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary)
 				run.lucky_gates += int(innate[key])
 			"golden_touch":
 				run.golden_touch += float(innate[key])
+			"burst_interval":
+				run.burst_interval = int(innate[key])
+			"elite_heal":
+				run.elite_heal = float(innate[key])
 			"pierce":
 				run.pierce += int(innate[key])
 

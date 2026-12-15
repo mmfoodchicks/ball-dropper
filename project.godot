@@ -11,7 +11,8 @@ config_version=5
 [application]
 
 config/name="Orbfall Arena"
-config/description="Top-down roguelite wave arena + physics ball-dropper multiplier board. Prototype vertical slice."
+config/quit_on_go_back=false
+config/description="Top-down roguelite wave arena + physics ball-dropper multiplier board."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3")
 config/icon="res://icon.svg"
@@ -36,7 +37,8 @@ pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 environment/defaults/default_clear_color=Color(0.043, 0.055, 0.1, 1)
+textures/vram_compression/import_etc2_astc=true

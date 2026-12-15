@@ -39,9 +39,13 @@ func load_save() -> void:
 	var data: Dictionary = parsed
 	gold = int(data.get("gold", 0))
 	materials = int(data.get("materials", 0))
-	upgrade_levels = data.get("upgrade_levels", {})
-	unlocks = data.get("unlocks", {})
+	upgrade_levels = (
+		data.get("upgrade_levels", {}) if data.get("upgrade_levels") is Dictionary else {}
+	)
+	unlocks = data.get("unlocks", {}) if data.get("unlocks") is Dictionary else {}
 	selected_character = str(data.get("selected_character", "ranger"))
+	if not character_available(selected_character):
+		selected_character = "ranger"
 	muted = bool(data.get("muted", false))
 	best_wave = int(data.get("best_wave", 0))
 	runs_played = int(data.get("runs_played", 0))
@@ -61,11 +65,16 @@ func save() -> void:
 		"runs_played": runs_played,
 		"runs_won": runs_won,
 	}
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_warning("Orbfall: could not write save file at %s" % save_path)
 		return
 	f.store_string(JSON.stringify(data, "  "))
+	f.flush()
+	var status := f.get_error()
+	f.close()
+	if status != OK or DirAccess.rename_absolute(save_path + ".tmp", save_path) != OK:
+		push_warning("Orbfall: could not commit save")
 
 
 func wipe() -> void:
@@ -102,7 +111,7 @@ func snapshot_unlocks() -> Dictionary:
 func character_available(id: String) -> bool:
 	var cfg: Dictionary = BalanceS.CHARACTERS.get(id, {})
 	var req: String = cfg.get("unlock", "")
-	return req == "" or has_unlock(req)
+	return not cfg.is_empty() and (req == "" or has_unlock(req))
 
 
 # ---------------------------------------------------------------- mutations

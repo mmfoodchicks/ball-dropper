@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 
 
 func play(sound: String, pitch_jitter := 0.0, volume_db := 0.0) -> void:
-	if Meta.muted or not _streams.has(sound):
+	if Meta.muted or DisplayServer.get_name() == "headless" or not _streams.has(sound):
 		return
 	var player: AudioStreamPlayer = _find_player()
 	player.stream = _streams[sound]

@@ -38,6 +38,7 @@ var current_offer: Array = []
 
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
+var _elapsed := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +48,15 @@ func _ready() -> void:
 	var args := OS.get_cmdline_args()
 	args.append_array(OS.get_cmdline_user_args())
 	autoplay = "--autoplay" in args
+	if autoplay:
+		# A verification run must never spend or award the player's save.
+		Meta.save_path = "user://orbfall_autoplay.json"
+		Meta.wipe()
+		for arg in args:
+			if arg.begins_with("--hero="):
+				var id := arg.trim_prefix("--hero=")
+				if id in BalanceS.CHARACTERS:
+					Meta.selected_character = id
 	god_mode = "--god" in args
 	turbo = "--turbo" in args
 	quit_on_end = "--quit-on-end" in args
@@ -67,11 +77,15 @@ func _ready() -> void:
 	ui.add_child(joy_aim)
 
 	hud = HudS.new()
+	var menu_theme := Theme.new()
+	menu_theme.default_font = preload("res://assets/font/DMSans_700Bold.ttf")
+	hud.theme = menu_theme
 	ui.add_child(hud)
 	hud.pause_pressed.connect(_on_pause_pressed)
 	hud.drop_pressed.connect(_on_drop_pressed)
 
 	screens = ScreensS.new()
+	screens.theme = menu_theme
 	ui.add_child(screens)
 	screens.start_requested.connect(start_run)
 	screens.upgrade_chosen.connect(_on_upgrade_chosen)
@@ -107,6 +121,7 @@ func _set_joysticks(shown: bool) -> void:
 func start_run(character_id: String) -> void:
 	run = RunStateS.build(character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks())
 	run.autoplay = autoplay
+	_elapsed = 0.0
 	_enter_combat(1)
 
 
@@ -226,7 +241,7 @@ func _on_boss_defeated() -> void:
 	if run.bonus_gold > 0:
 		lines.append(["??? gates", "+%d" % run.bonus_gold])
 	if run.boss_flawless:
-		lines.append(["flawless boss", "+1 material"])
+		lines.append(["kept at least 50% HP", "+1 material"])
 	_free_arena()
 	state = "victory"
 	hud.set_mode("hidden")
@@ -236,7 +251,7 @@ func _on_boss_defeated() -> void:
 
 
 func _on_hero_down() -> void:
-	var gold: int = BalanceS.defeat_gold(run.wave, run.balls) + run.bonus_gold
+	var gold: int = BalanceS.defeat_gold(run.wave, run.balls, run.golden_touch) + run.bonus_gold
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
@@ -254,21 +269,55 @@ func _on_gameover_retry() -> void:
 # ---------------------------------------------------------------- pause
 
 
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if not autoplay and not get_tree().paused:
+			_on_pause_pressed()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_back()
+
+
+func _back() -> void:
+	if get_tree().paused:
+		_on_resume()
+	elif state == "title":
+		if screens.get_node("title").visible:
+			get_tree().quit()
+		else:
+			_go_title()
+	else:
+		_on_pause_pressed()
+
+
 func _on_pause_pressed() -> void:
 	if state != "combat" and state != "dropper":
 		return
+	if arena != null and arena.state in ["hero_dead", "boss_dead", "idle"]:
+		return
+	_set_joysticks(false)
 	get_tree().paused = true
 	screens.show_pause()
 
 
 func _on_resume() -> void:
 	get_tree().paused = false
+	_set_joysticks(state == "combat" and not autoplay)
 	screens.hide_all()
 
 
 func _on_abandon() -> void:
 	get_tree().paused = false
-	var gold: int = BalanceS.defeat_gold(run.wave, run.balls) + run.bonus_gold
+	if dropper != null and dropper.phase != "aim":
+		run.balls = dropper.collected + dropper.queue_left
+		run.bonus_gold += dropper.gold_bonus
+	var gold: int = BalanceS.defeat_gold(run.wave, run.balls, run.golden_touch) + run.bonus_gold
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
@@ -296,10 +345,15 @@ func _free_dropper() -> void:
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
+	if not turbo and state in ["combat", "dropper"]:
+		_elapsed += delta
 	if turbo:
 		var target = arena if arena != null else dropper
 		if target != null:
 			for i in TURBO_STEPS:
+				if state not in ["combat", "dropper"]:
+					break
+				_elapsed += 1.0 / 60.0
 				target.step(1.0 / 60.0)
 	if autoplay:
 		_autoplay_screens(delta)
@@ -335,6 +389,9 @@ func _finish_autoplay(won: bool) -> void:
 	if quit_on_end:
 		var summary := {
 			"won": won,
+			"hero": run.character_id,
+			"hp": run.hp,
+			"simulation_seconds": snappedf(_elapsed, 0.1),
 			"wave": run.wave,
 			"balls": run.balls,
 			"gold": Meta.gold,

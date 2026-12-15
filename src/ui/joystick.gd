@@ -20,7 +20,7 @@ var _knob := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _in_my_half(pos: Vector2) -> bool:
@@ -28,12 +28,24 @@ func _in_my_half(pos: Vector2) -> bool:
 	return pos.x < half_w if left_side else pos.x >= half_w
 
 
+func _input(event: InputEvent) -> void:
+	# A release over a HUD button may never reach unhandled input.
+	if event is InputEventScreenTouch and event.index == _touch_index:
+		if not event.pressed or event.canceled:
+			_release()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.pressed and _touch_index == -1 and _in_my_half(touch.position):
+		if (
+			touch.pressed
+			and touch.position.y > 78
+			and _touch_index == -1
+			and _in_my_half(touch.position)
+		):
 			_touch_index = touch.index
 			_origin = touch.position
 			_knob = touch.position

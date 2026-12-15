@@ -26,7 +26,7 @@ var _mode := "hidden"
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var bar := ColorRect.new()
@@ -56,7 +56,7 @@ func _ready() -> void:
 	_pause_btn = Button.new()
 	_pause_btn.text = "II"
 	_pause_btn.position = Vector2(424, 8)
-	_pause_btn.size = Vector2(44, 36)
+	_pause_btn.size = Vector2(48, 48)
 	_pause_btn.add_theme_font_size_override("font_size", 16)
 	_pause_btn.pressed.connect(func() -> void: pause_pressed.emit())
 	add_child(_pause_btn)
@@ -105,6 +105,7 @@ func set_mode(mode: String) -> void:
 	_mode = mode
 	visible = mode != "hidden"
 	_drop_btn.visible = mode == "dropper"
+	_drop_btn.disabled = false
 	_drop_info.visible = mode == "dropper"
 	_hp_bg.visible = mode == "combat"
 	_hp_fill.visible = mode == "combat"
@@ -119,6 +120,10 @@ func _process(_delta: float) -> void:
 	if _mode == "combat":
 		_wave_label.text = "WAVE %d / %d" % [run.wave, BalanceS.WAVE_COUNT]
 		var frac: float = run.hp_frac()
+		_drop_info.visible = true
+		_drop_info.text = BalanceS.biome_for_wave(run.biomes, run.wave)["name"]
+		if run.wave == 1 and arena != null and arena.state == "banner":
+			_drop_info.text = "Drag left to move   /   Auto-aim on"
 		_hp_fill.size.x = 196.0 * frac
 		_hp_fill.color = (Color(0.36, 0.94, 0.55) if frac > 0.35 else Color(1.0, 0.45, 0.35))
 		_hp_text.text = "%d / %d" % [int(ceil(run.hp)), int(run.max_hp)]
@@ -129,19 +134,20 @@ func _process(_delta: float) -> void:
 	elif _mode == "dropper" and dropper != null:
 		_wave_label.text = "DROPPER"
 		var s: Dictionary = dropper.status()
+		if s["phase"] != "aim":
+			_bank_label.text = "BANK  %s" % BalanceS.fmt(s["collected"])
 		match s["phase"]:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.balls)
 				_drop_info.text = "Drag to aim, then drop!"
 			"dropping":
-				_drop_btn.disabled = true
+				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
 				_drop_info.text = (
-					"In play %s   Banked %s"
-					% [BalanceS.fmt(s["in_flight"]), BalanceS.fmt(s["collected"])]
+					"In play  %s    /    Drag to steer" % BalanceS.fmt(s["in_flight"])
 				)
 			_:
-				_drop_btn.disabled = true
+				_drop_btn.visible = false
 				_drop_btn.text = "DONE"
 				_drop_info.text = "Banked %s" % BalanceS.fmt(s["collected"])

@@ -52,6 +52,10 @@ var _synergy_notes: Array = []
 
 func _ready() -> void:
 	rng.randomize()
+	var floor_art := preload("res://src/combat/floor.gd").new()
+	floor_art.biome_id = run.biomes[clampi(floori((run.wave - 1) / 5.0), 0, 2)]
+	floor_art.z_index = -1
+	add_child(floor_art)
 	fx = FxS.new()
 	fx.z_index = 10
 	add_child(fx)
@@ -165,7 +169,7 @@ func step(dt: float) -> void:
 			if _end_t <= 0.0:
 				state = "idle"
 				hero_down.emit()
-	if state != "idle":
+	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
 		_check_cleared()
 	fx.step(dt)
@@ -204,6 +208,7 @@ func _spawn_enemy(kind: String, pos: Vector2) -> void:
 
 
 func _spawn_boss() -> void:
+	run.boss_flawless = run.hp_frac() >= 0.5
 	boss = BossS.new()
 	boss.arena = self
 	boss.position = Vector2(BalanceS.DESIGN_W * 0.5, BalanceS.ARENA_RECT.position.y + 120.0)
@@ -232,6 +237,9 @@ func _check_cleared() -> void:
 	if _is_boss_wave:
 		return
 	if _spawn_queue.is_empty() and enemies.is_empty():
+		for projectile in enemy_bullets:
+			projectile.alive = false
+		_cleanup()
 		state = "cleared"
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
@@ -253,13 +261,15 @@ func _step_entities(dt: float) -> void:
 	for e in enemies.duplicate():
 		if e.alive:
 			e.step(dt)
-	if boss != null and boss.alive:
+	if boss != null and boss.alive and hero.alive:
 		boss.step(dt, hero)
 		if run.hp < run.max_hp * 0.5:
 			run.boss_flawless = false
-	_step_bullets(dt)
+	if hero.alive:
+		_step_bullets(dt)
 	for h in hazards.duplicate():
-		h.step(dt)
+		if state == "fight":
+			h.step(dt)
 	_cleanup()
 
 
@@ -325,6 +335,12 @@ func _bullet_hit_pass(b) -> void:
 			if run.hollow_points and e.hp >= e.max_hp:
 				dmg *= 1.3
 			e.take_hit(dmg, crit)
+			if b.charged:
+				b.charged = false
+				fx.burst(e.position, Color("ff8138"), 12, 170.0)
+				for other in targets:
+					if other.alive and other.position.distance_to(e.position) < 72.0:
+						other.take_hit(b.dmg * 0.8, false)
 			Sfx.play("hit", 0.15, -10.0)
 			if b.can_split and not b.is_shard:
 				_spawn_shards(b, e)
@@ -383,7 +399,7 @@ func nearest_enemy(from: Vector2):
 	var best = null
 	var best_d := INF
 	for e in enemies:
-		if not e.alive or e.spawn_t > 0.0:
+		if not e.alive or e.spawn_t > 0.0 or e.shielded:
 			continue
 		var d := from.distance_squared_to(e.position)
 		if d < best_d:
@@ -407,7 +423,9 @@ func random_arena_point() -> Vector2:
 	)
 
 
-func spawn_bullet(pos: Vector2, vel: Vector2, dmg: float, radius: float, pierce: int) -> Node2D:
+func spawn_bullet(
+	pos: Vector2, vel: Vector2, dmg: float, radius: float, pierce: int, charged := false
+) -> Node2D:
 	var b := BulletS.new()
 	b.position = pos
 	b.prev_position = pos
@@ -417,6 +435,7 @@ func spawn_bullet(pos: Vector2, vel: Vector2, dmg: float, radius: float, pierce:
 	b.pierce_left = pierce
 	b.can_ricochet = run.ricochet
 	b.can_split = run.splitshot
+	b.charged = charged
 	b.z_index = 4
 	add_child(b)
 	bullets.append(b)
@@ -476,6 +495,9 @@ func on_enemy_died(e) -> void:
 	run.kills += 1
 	if e.is_elite:
 		run.elite_kills += 1
+		if run.elite_heal > 0.0 and hero.alive and run.hp < run.max_hp:
+			run.hp = minf(run.max_hp, run.hp + run.elite_heal)
+			fx.burst(hero.position, Color("70ffc2"), 7, 85.0)
 		var drop: int = e.ball_drop
 		run.balls += drop
 		fx.floater(
@@ -505,6 +527,10 @@ func on_enemy_died(e) -> void:
 
 
 func on_boss_died() -> void:
+	if state != "fight":
+		return
+	for h in hazards:
+		h.done = true
 	run.balls += BalanceS.BOSS_BALL_DROP
 	fx.shake(14.0)
 	fx.floater(
@@ -524,6 +550,7 @@ func on_boss_died() -> void:
 
 
 func on_hero_died() -> void:
+	hero.visible = false
 	fx.shake(12.0)
 	fx.burst(hero.position, Color(0.45, 0.85, 1.0), 30, 240.0)
 	state = "hero_dead"
@@ -623,25 +650,11 @@ func _bot_move() -> Vector2:
 
 
 func _draw() -> void:
-	var rect := BalanceS.ARENA_RECT
 	var biome := BalanceS.biome_for_wave(run.biomes, wave)
 	var tint: Color = biome["tint"]
-	# Biome floor + subtle grid.
-	draw_rect(rect, biome["bg"])
-	var grid := Color(tint.r, tint.g, tint.b, 0.05)
-	var x := rect.position.x
-	while x <= rect.end.x:
-		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), grid, 1.0)
-		x += 56.0
-	var y := rect.position.y
-	while y <= rect.end.y:
-		draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), grid, 1.0)
-		y += 56.0
-	# Border glow in the biome's color.
-	draw_rect(rect, Color(tint.r, tint.g, tint.b, 0.3), false, 2.0)
 	# Banner.
 	if state == "banner":
-		var font := ThemeDB.fallback_font
+		var font := preload("res://assets/font/DMSans_700Bold.ttf")
 		var a := clampf(_banner_t / 0.4, 0.0, 1.0)
 		_draw_center_text(
 			font, _biome_banner, BalanceS.DESIGN_H * 0.36, 20, Color(tint.r, tint.g, tint.b, a)
