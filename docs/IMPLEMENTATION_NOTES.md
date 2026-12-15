@@ -10,18 +10,18 @@ tuning surface.
 | GDD system | Where | Status |
 |---|---|---|
 | Core loop state machine | `src/main.gd` | ✅ title → combat → dropper (5/10) → upgrade → … → boss (15) → victory/defeat → meta |
-| Single-screen arena, no scrolling | `src/combat/arena.gd` | ✅ fixed 480×854 playfield |
+| Scrolling arena | `src/combat/arena.gd`, `terrain.gd`, `floor.gd` | 2,400 × 3,360 world with shared collision and navigation geometry |
 | Left move / right aim / auto-aim / auto-fire | `src/ui/joystick.gd`, `src/combat/hero.gd` | ✅ dynamic twin sticks, auto-aim + auto-fire when right thumb idle, keyboard fallback |
 | Player stats (HP/dmg/fire rate/speed/crit) | `src/run_state.gd` | ✅ plus pierce, projectiles, crit damage, damage taken, regen |
 | Peons (swarm, no drops) | `src/combat/enemy.gd` | ✅ separation-steered chasers |
 | Elites drop wave-scaled balls | `src/combat/enemy.gd` (`brute`, `spitter`) | ✅ charger + ranged kiter archetypes, gold carrier ring |
-| Instant ball award, no pickup | `src/combat/arena.gd` `on_enemy_died` | ✅ bank += drop, floater + sfx |
+| Ground pickups | `src/combat/pickups.gd` | Landing animation, proximity collection and unbanked total |
 | Ball scaling dozens → hundreds → thousands | `Balance.elite_ball_drop` | ✅ `(8+2w)·w^1.15`; asserted in smoke tests |
 | Boss wave 15: phases + hazards | `src/combat/boss.gd`, `hazard.gd` | ✅ 3 HP-gated phases: rings/fans → charges + summons → spiral + burn zones |
 | Dropper every 5 waves | `src/main.gd` | ✅ after waves 5 and 10 |
 | Choose exact drop position (tap/drag) | `src/dropper/dropper.gd` | ✅ also re-aimable mid-stream |
-| Multiplier gates x1–x10, rare highs | `src/dropper/board_gen.gd` | ✅ weight table; x1 kept as a dud; high gates get "guard" deflector lines (riskier to reach) |
-| Subtractor gates -1..-15 with counters | `board_gen.gd` + `dropper.gd` | ✅ deletes *real* balls one by one, deactivates at 0 |
+| Charged multiplier gates | `src/dropper/board_gen.gd` | One top slot per board, with ceilings of ×4 and ×6 |
+| Bank-scaled subtractor gates | `board_gen.gd` + `dropper.gd` | ✅ deletes *real* balls one by one, deactivates at 0 |
 | Bounceback gate, once per ball | `dropper.gd` `_apply_bounce` | ✅ random upward launch, clears the ball's gate-trigger memory so it can re-enter gates (GDD), single use prevents loops |
 | ??? gate, rare, random effects | `dropper.gd` `_apply_mystery` | ✅ all six effects: random mult / random subtract / split / teleport / balls→gold / temporary +1 to all multiplier gates |
 | Guiding physics lines, no pegs | `board_gen.gd` | ✅ 4–6 random angled bars + guards; never intersect gates |
@@ -38,9 +38,9 @@ tuning surface.
 
 ## Interpretation calls (flagged in README too)
 
-- **"Multiply ball count when passed through"** is implemented per-ball: each
-  ball carries a value and a gate multiplies that value. Chained gates
-  compound, which is what makes drop placement matter.
+- **Best gate per ball.** Improving a ×2 ball to ×3 scales its remaining
+  value by 3/2. A split retains the best gate on both resulting balls.
+  Only an improvement spends a charge. A stronger gate has fewer uses.
 - **Upgrades happen after each dropper only** (waves 5 and 10) — a strict
   reading of the GDD core loop. Meta progression carries power growth
   elsewhere.
@@ -48,7 +48,7 @@ tuning surface.
   progress the meta; victory pays roughly 10× more.
 - **Boss balls skip a third dropper** and convert at victory; boss-specific
   boards are listed as future expansion in the GDD.
-- **Elites exist from wave 1** so the first board always has a bank to drop.
+- **Elites exist from wave 1** so the player can begin collecting immediately.
 
 ## The chunking model (thousands of balls, mobile-safe)
 
@@ -56,12 +56,12 @@ Simulating 20k rigid bodies isn't viable on phones. The dropper streams at
 most `MAX_SIM_BALLS = 420` physical balls; each carries
 `chunk = ceil(bank / 420)` real balls as its value.
 
-- Multiplier gates multiply the ball's value — visually identical, numerically exact.
+- Multiplier gates spend one charge per improved physical ball.
 - Subtractor counters bite in units of *real* balls: a `-15` gate eats 15
   units across however many physical balls that takes, then deactivates.
 - The ??? split effect splits a ball's value across two physical balls.
 
-So the numbers scale unboundedly while the sim cost stays constant. Physics
+Each board bounds the payout and the number of simulated balls. Physics
 is a bespoke circle-vs-segment integrator (`board_gen.gd`) rather than Godot
 physics: deterministic, headless-testable, and ~100× cheaper than RigidBody2D
 for this shape of problem.

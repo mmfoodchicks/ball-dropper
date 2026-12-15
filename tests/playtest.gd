@@ -114,8 +114,17 @@ func _ready() -> void:
 	await settle()
 	check(game.run.character_id == "ember" and game.run.hp == 88, "retry resets hero")
 	game.run.wave = 5
+	game.arena.wave = 5
 	game.run.balls = 5000
-	game._on_dropper_ready(5)
+	game.arena.pickups.scatter(game.arena.hero.position + Vector2(0, 150), 70)
+	game.arena.state = "cleared"
+	game.arena._inter_t = 0.01
+	await settle()
+	check(game.arena.state == "loot", "wave five waits with unbanked drops")
+	tap("Leave 70")
+	await settle()
+	check(game.run.balls == 5000 and game.state == "dropper", "skip forfeits loose balls")
+	test_gates(game.dropper)
 	await settle()
 	touch(0, Vector2(100, 320), true)
 	drag(0, Vector2(155, 350))
@@ -166,6 +175,7 @@ func test_heroes() -> void:
 		arena.external_stepping = true
 		arena.state = "fight"
 		if id == "ranger":
+			test_world(arena)
 			test_creatures(arena)
 		hero.moving = true
 		hero._stride = 6.75
@@ -206,12 +216,21 @@ func test_heroes() -> void:
 		boss._move_state = "charge"
 		boss._charge_t = 0.4
 		check(boss._pose() == Vector2i(3, (phase - 1) * 5 + 2), "phase charge")
+	var kill_pos: Vector2 = boss.position
 	boss.take_hit(5000, false)
 	check(game.arena.fx.falls.back().node.frame == 112, "final boss collapse")
 	for i in 100:
 		if game.arena == null:
 			break
 		game.arena.step(1.0 / 60.0)
+	check(game.arena != null and game.arena.state == "loot", "wait for final pickup")
+	if game.arena != null:
+		var bank_before: int = game.run.balls
+		check(game.arena.pickups.remaining == Bank.BOSS_BALL_DROP, "boss payout on floor")
+		game.arena.hero.position = kill_pos
+		game.arena.step(1.0 / 60)
+		check(game.run.balls == bank_before + Bank.BOSS_BALL_DROP, "boss pickup banked once")
+		game.arena.step(1.0 / 60)
 	check(game.state == "victory", "boss kill survives active hazard")
 	await screen("victory")
 	tap("CONTINUE")
@@ -238,3 +257,62 @@ func test_creatures(arena) -> void:
 	check(arena.fx.falls.back().node.frame == 37, "collapse progresses")
 	arena.fx.step(0.3)
 	check(arena.fx.falls.is_empty(), "collapse expires")
+
+
+func test_world(arena) -> void:
+	var hero = arena.hero
+	var terrain = arena.terrain
+	var initial: Vector2 = hero.position
+	var camera: Vector2 = arena.camera_origin
+	for i in 180:
+		hero.step(1.0 / 60, Vector2.RIGHT, Vector2.ZERO)
+	arena._follow()
+	check(arena.camera_origin.x > camera.x + 480, "scroll beyond one viewport")
+	check((hero.position + arena.position).distance_to(arena.VIEW.get_center()) < 1, "track hero")
+	var box: Rect2 = terrain.boxes[Vector2i(4, 6)]
+	var a := Vector2(box.position.x - 44, box.get_center().y)
+	var b := Vector2(box.end.x + 44, a.y)
+	var stop: Vector2 = terrain.slide(a, b - a, hero.radius())
+	check(is_equal_approx(stop.x, box.position.x - hero.radius()), "cover blocks fast move")
+	check(terrain.slide(stop, Vector2(5, 5), hero.radius()).y > stop.y, "slide along wall")
+	check(terrain.blocked(a, b, 4), "cover blocks shots")
+	hero.position = a
+	arena._spawn_enemy("scrapper", b)
+	var enemy = arena.enemies.back()
+	enemy.spawn_t = 0
+	check(arena.nearest_enemy(a) == null, "auto-aim respects cover")
+	arena.spawn_bullet(a, Vector2.RIGHT * 545, 100, 4, 1)
+	arena.spawn_enemy_bullet(b, Vector2.LEFT * 210, 100)
+	for tick in 25:
+		arena._step_bullets(1.0 / 60)
+		arena._cleanup()
+	check(arena.bullets.is_empty() and arena.enemy_bullets.is_empty(), "cover stops both teams")
+	check(enemy.hp == enemy.max_hp, "no damage through cover")
+	for tick in 360:
+		enemy.step(1.0 / 60)
+		if enemy.position.distance_to(a) < 36:
+			break
+	check(enemy.position.distance_to(a) < 36, "enemy goes around box")
+	enemy.alive = false
+	arena._cleanup()
+	arena.pickups.scatter(b, 101)
+	check(arena.pickups.collect(0.1, hero) == 0, "no airborne pickup")
+	check(arena.pickups.collect(0.6, hero) == 0, "distant balls stay on ground")
+	hero.position = b
+	check(arena.pickups.collect(0.1, hero) == 101, "all scattered value preserved")
+	check(arena.pickups.collect(0.1, hero) == 0, "no duplicate pickup")
+	hero.position = initial
+	arena._follow()
+
+
+func test_gates(dropper) -> void:
+	var gen := preload("res://src/dropper/board_gen.gd")
+	var ball := gen.make_ball(Vector2.ZERO, Vector2.ZERO, 10)
+	var gate := {"value": 3, "active": true, "charges": 2}
+	dropper._apply_mult(ball, gate)
+	dropper._apply_bounce(ball)
+	dropper._apply_mult(ball, gate)
+	check(ball.val == 30 and gate.charges == 1, "bounces cannot farm the same gate")
+	gate.value = 4
+	dropper._apply_mult(ball, gate)
+	check(ball.val == 40 and not gate.active, "best gate only and depleted")

@@ -49,6 +49,7 @@ func step(dt: float, hero) -> void:
 	var pre := position
 	_update_phase()
 	_move(dt, hero)
+	position = arena.terrain.slide(pre, position - pre, radius)
 	_attacks(dt, hero)
 	_contact(hero)
 	vel_estimate = (position - pre) / maxf(dt, 0.0001)
@@ -80,6 +81,10 @@ func _move(dt: float, hero) -> void:
 				_orbit_dir = -_orbit_dir
 			var to_hero: Vector2 = hero.position - position
 			var dist := to_hero.length()
+			if dist > 360 or arena.terrain.blocked(position, hero.position, radius):
+				var route: Vector2 = arena.terrain.heading(position, hero.position, radius)
+				position += route * dt * (150.0 if dist > 360 else 85.0)
+				return
 			var dir := to_hero.normalized()
 			var tangent := dir.rotated(PI * 0.5) * _orbit_dir
 			var radial := dir * clampf((dist - 180.0) * 0.02, -1.0, 1.0)
@@ -96,9 +101,6 @@ func _move(dt: float, hero) -> void:
 			position += _charge_dir * 460.0 * dt
 			if _charge_t <= 0.0:
 				_move_state = "drift"
-	var rect: Rect2 = BalanceS.ARENA_RECT
-	position.x = clampf(position.x, rect.position.x + radius, rect.end.x - radius)
-	position.y = clampf(position.y, rect.position.y + radius, rect.end.y - radius)
 
 
 func _attacks(dt: float, hero) -> void:
@@ -112,7 +114,7 @@ func _attacks(dt: float, hero) -> void:
 			var ang: float = base + TAU * i / count
 			_shoot(Vector2.from_angle(ang))
 	_aimed_t -= dt
-	if _aimed_t <= 0.0:
+	if _aimed_t <= 0.0 and not arena.terrain.blocked(position, hero.position, 5.0):
 		_aimed_t = 1.5
 		_strike_t = 0.5
 		var aim: Vector2 = (hero.position - position).normalized()

@@ -4,8 +4,8 @@ extends RefCounted
 ##
 ## GDD rules implemented here:
 ##  - no pegs; only gates and angled guiding physics lines
-##  - multiplier gates x1..x10, weighted so high values are rare
-##  - subtractor gates -1..-15 with depleting counters
+##  - limited charges and at most one jackpot gate per board
+##  - subtractor gates with bank-scaled counters
 ##  - bounceback gates on lower rows
 ##  - rare ??? gate (guaranteed with the right unlock/upgrade)
 ##  - high multipliers get "guard" lines so they are riskier to reach
@@ -92,7 +92,8 @@ static func generate(rng: RandomNumberGenerator, opts: Dictionary) -> Dictionary
 		gates.append(gate)
 		next_id += 1
 
-	_cap_vertical_chains(gates)
+	var cap := BalanceS.gate_limit(int(opts.get("wave", 5)))
+	_tier_gates(gates, cap)
 
 	# Guiding physics lines: random angled bars between the gate rows.
 	var lines: Array = []
@@ -107,32 +108,39 @@ static func generate(rng: RandomNumberGenerator, opts: Dictionary) -> Dictionary
 
 	# Risk/reward: guard the approach to high multipliers with a deflector.
 	for gate: Dictionary in gates:
-		if gate["type"] == "mult" and int(gate["value"]) >= 6:
+		if gate["type"] == "mult" and int(gate["value"]) >= 4:
 			var guard := _guard_line(rng, gate, gates)
 			if not guard.is_empty():
 				lines.append(guard)
 
-	return {"gates": gates, "lines": lines}
+	return {"gates": gates, "lines": lines, "limit": cap}
 
 
-static func _cap_vertical_chains(gates: Array) -> void:
-	## Near-aligned multiplier gates on different rows can both be hit by the
-	## same falling ball; cap the pair's product so a focused stream lands a
-	## satisfying jackpot instead of an economy-breaking x40+.
-	for i in gates.size():
-		for j in range(i + 1, gates.size()):
-			var top: Dictionary = gates[i]
-			var bottom: Dictionary = gates[j]
-			if top["type"] != "mult" or bottom["type"] != "mult":
-				continue
-			if top["row"] == bottom["row"]:
-				continue
-			if absf(top["x"] - bottom["x"]) >= 46.0:
-				continue
-			while int(top["value"]) * int(bottom["value"]) > 12:
-				var big: Dictionary = top if int(top["value"]) >= int(bottom["value"]) else bottom
-				big["value"] = int(big["value"]) - 1
-				big["base_value"] = big["value"]
+static func _tier_gates(gates: Array, cap: int) -> void:
+	# Gates are already shuffled. Keep only the highest jackpot and make
+	# it a narrower shot. The board always offers at least one x3 or better.
+	var best := {}
+	for gate: Dictionary in gates:
+		if gate.type == "mult" and (best.is_empty() or gate.value > best.value):
+			best = gate
+	for gate: Dictionary in gates:
+		if gate.type != "mult":
+			continue
+		gate.limit = cap if gate.id == best.id else 3
+		gate.value = clampi(gate.value, 3 if gate.id == best.id else 2, gate.limit)
+		gate.base_value = gate.value
+		gate.w = 46.0 if gate.value >= 4 else (58.0 if gate.value == 3 else 68.0)
+
+
+static func charge_gates(board: Dictionary, bank: int, chunk: int) -> void:
+	var stream := ceili(bank / float(chunk))
+	for gate: Dictionary in board.gates:
+		if gate.type == "mult":
+			var fraction := 0.31 / pow(gate.base_value - 1, 1.08)
+			gate.capacity = maxi(1, ceili(stream * fraction))
+			gate.charges = gate.capacity
+		elif gate.type == "sub":
+			gate.counter = maxi(1, ceili(gate.value * bank / 110.0))
 
 
 static func _make_gate(
@@ -232,6 +240,7 @@ static func make_ball(pos: Vector2, vel: Vector2, value: int) -> Dictionary:
 		"pos": pos,
 		"vel": vel,
 		"val": value,
+		"best": 1,
 		"bounced": false,
 		"triggered": {},
 		"stuck_t": 0.0,

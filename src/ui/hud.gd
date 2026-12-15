@@ -20,6 +20,7 @@ var _hp_text: Label
 var _boss_row: Control
 var _boss_fill: ColorRect
 var _pause_btn: Button
+var _leave_btn: Button
 var _drop_btn: Button
 var _drop_info: Label
 var _mode := "hidden"
@@ -79,6 +80,13 @@ func _ready() -> void:
 	_boss_row.add_child(_boss_fill)
 	_boss_row.visible = false
 
+	_leave_btn = Button.new()
+	_leave_btn.position = Vector2(206, 36)
+	_leave_btn.size = Vector2(202, 39)
+	_leave_btn.add_theme_font_size_override("font_size", 14)
+	_leave_btn.pressed.connect(_leave_loot)
+	add_child(_leave_btn)
+
 	_drop_btn = Button.new()
 	_drop_btn.text = "DROP"
 	_drop_btn.position = Vector2(120, 770)
@@ -103,6 +111,8 @@ func _label(pos: Vector2, size: int, color: Color) -> Label:
 
 func set_mode(mode: String) -> void:
 	_mode = mode
+	_leave_btn.visible = false
+	queue_redraw()
 	visible = mode != "hidden"
 	_drop_btn.visible = mode == "dropper"
 	_drop_btn.disabled = false
@@ -120,8 +130,16 @@ func _process(_delta: float) -> void:
 	if _mode == "combat":
 		_wave_label.text = "WAVE %d / %d" % [run.wave, BalanceS.WAVE_COUNT]
 		var frac: float = run.hp_frac()
-		_drop_info.visible = true
+		queue_redraw()
+		var looting: bool = arena != null and arena.state == "loot"
+		_leave_btn.visible = looting and arena.pickups.remaining > 0
+		_drop_info.visible = not looting
+		if looting:
+			_wave_label.text = "COLLECT BALLS"
+			_leave_btn.text = "Leave %s behind  >" % BalanceS.fmt(arena.pickups.remaining)
 		_drop_info.text = BalanceS.biome_for_wave(run.biomes, run.wave)["name"]
+		if arena != null and arena.pickups.remaining > 0:
+			_drop_info.text = "On ground   %s" % BalanceS.fmt(arena.pickups.remaining)
 		if run.wave == 1 and arena != null and arena.state == "banner":
 			_drop_info.text = "Drag left to move   /   Auto-aim on"
 		_hp_fill.size.x = 196.0 * frac
@@ -140,7 +158,7 @@ func _process(_delta: float) -> void:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.balls)
-				_drop_info.text = "Drag to aim, then drop!"
+				_drop_info.text = "Best gate per ball   /   Aim & drop"
 			"dropping":
 				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
@@ -151,3 +169,41 @@ func _process(_delta: float) -> void:
 				_drop_btn.visible = false
 				_drop_btn.text = "DONE"
 				_drop_info.text = "Banked %s" % BalanceS.fmt(s["collected"])
+
+
+func _leave_loot() -> void:
+	if arena != null and arena.state == "loot":
+		arena.finish_looting()
+
+
+func _draw() -> void:
+	if _mode != "combat" or arena == null or not arena.hero.alive:
+		return
+	var pos: Vector2 = arena.hero.position
+	if arena.pickups.remaining > 0:
+		_pointer(arena.pickups.closest(pos), Color("ffda61"), true)
+	var target = arena.nearest_enemy(pos, false)
+	if target != null:
+		_pointer(target.position, Color("ff7c83"), false)
+
+
+func _pointer(world: Vector2, color: Color, ball: bool) -> void:
+	var screen: Vector2 = world + arena.position
+	var inset := Rect2(22, 116, 436, 710)
+	if inset.has_point(screen):
+		return
+	var from: Vector2 = (arena.hero.position + arena.position).clamp(inset.position, inset.end)
+	var d := screen - from
+	var edge := inset.get_center() + inset.size * 0.5 * d.sign()
+	var tx := (edge.x - from.x) / d.x if d.x != 0 else INF
+	var ty := (edge.y - from.y) / d.y if d.y != 0 else INF
+	var p := (from + d * minf(tx, ty)).round()
+	var dir := d.normalized()
+	var across := dir.orthogonal() * 6
+	draw_circle(p, 11, Color("101322"))
+	draw_colored_polygon(
+		PackedVector2Array([p + dir * 9, p - dir * 4 + across, p - dir * 4 - across]), color
+	)
+	if ball:
+		draw_circle(p - dir * 10, 5, Color("332415"))
+		draw_circle(p - dir * 10, 3, color)

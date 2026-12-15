@@ -262,15 +262,15 @@ func show_guide() -> void:
 			"01   /   MOVE & AIM",
 			(
 				"Drag on the left or use WASD to move.\n"
-				+ "Auto-fire targets the closest foe.\n"
+				+ "Use crates for cover. Shots stop at walls.\n"
 				+ "Drag on the right to aim manually."
 			)
 		],
 		[
 			"02   /   BUILD YOUR BANK",
 			(
-				"Gold rings mark elites. Defeat them for balls.\n"
-				+ "Dodge red zones and shots. Each cleared\n"
+				"Elites drop gold balls. Walk over them.\n"
+				+ "Gold arrows point to loot. Each cleared\n"
 				+ "wave restores health and raises firepower."
 			)
 		],
@@ -278,9 +278,9 @@ func show_guide() -> void:
 			"03   /   MULTIPLY",
 			(
 				"After waves 5 and 10, drag to aim and tap DROP.\n"
-				+ "Keep dragging to steer the stream. Green gates\n"
-				+ "multiply, red gates subtract, arrows bounce\n"
-				+ "and ? gates trigger a surprise."
+				+ "Steer before green charge bars run out.\n"
+				+ "Only the best multiplier counts per ball.\n"
+				+ "Red takes balls. Arrows bounce. ? is random."
 			)
 		],
 		[

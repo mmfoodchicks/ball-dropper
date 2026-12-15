@@ -158,6 +158,7 @@ func _test_boards() -> void:
 		var opts: Dictionary = option_sets[seed_i % option_sets.size()]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1000 + seed_i
+		opts.wave = 5 if seed_i % 2 == 0 else 10
 		var board := BoardGenS.generate_validated(rng, opts)
 		_board_invariants(board, opts, seed_i)
 
@@ -177,6 +178,7 @@ func _board_invariants(board: Dictionary, opts: Dictionary, seed_i: int) -> void
 	var lines: Array = board["lines"]
 	_check(gates.size() >= 8, "%s: at least 8 gates" % tag)
 
+	var jackpot_n := 0
 	var mult_n := 0
 	var bounce_n := 0
 	var myst_n := 0
@@ -185,7 +187,9 @@ func _board_invariants(board: Dictionary, opts: Dictionary, seed_i: int) -> void
 			"mult":
 				mult_n += 1
 				var v := int(gate["value"])
-				_check(v >= 1 and v <= 10, "%s: mult value 1..10" % tag)
+				_check(v >= 2 and v <= BalanceS.gate_limit(opts.wave), "%s: gate tier" % tag)
+				if gate.limit > 3:
+					jackpot_n += 1
 			"sub":
 				var c := int(gate["counter"])
 				var cap := 8 if bool(opts.get("hacker", false)) else 15
@@ -195,6 +199,7 @@ func _board_invariants(board: Dictionary, opts: Dictionary, seed_i: int) -> void
 				_check(gate["y"] > 350.0, "%s: bounceback sits on a lower row" % tag)
 			"myst":
 				myst_n += 1
+	_check(jackpot_n == 1, "%s: one top-tier slot" % tag)
 	_check(mult_n >= 3, "%s: at least 3 multiplier gates" % tag)
 	_check(bounce_n >= 1 and bounce_n <= 2, "%s: 1-2 bounceback gates" % tag)
 	if bool(opts.get("mystery", false)):

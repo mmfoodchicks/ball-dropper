@@ -11,7 +11,7 @@
 
 ## Core Fantasy
 
-Fight through escalating enemy waves, collect large quantities of balls as currency, then strategically drop them into a physics-based multiplier board to exponentially increase rewards before choosing powerful upgrades and pushing deeper into harder encounters.
+Fight through escalating enemy waves, collect large quantities of balls as currency, then strategically drop them into a physics-based multiplier board to increase rewards before choosing powerful upgrades and pushing deeper into harder encounters.
 
 ## Core Game Loop
 
@@ -28,8 +28,9 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 ### Arena
 
-- Single-screen top-down arena
-- No scrolling
+- Each five-wave biome has a 2,400 × 3,360 scrolling arena.
+- The view follows the hero. Crates and barricades stop both movement and shots.
+- Enemies navigate around cover. Red arrows point to off-screen threats.
 - Enemy density increases over time
 
 ### Player Controls (Mobile)
@@ -75,9 +76,9 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 ### Ball Collection
 
-- Balls are awarded instantly when elite enemies die
-- Balls are automatically added to a **Ball Bank**
-- No manual pickup, to keep pacing fast
+- Elites and the boss scatter gold balls. Each visible pickup carries a share of the drop.
+- Move within 44 pixels after the balls land to bank their value. The gold arrow points to nearby off-screen drops.
+- Uncollected balls persist through the biome. After waves 5, 10 and 15, collect them or choose to leave the remaining amount behind.
 
 ### Scaling
 
@@ -100,13 +101,14 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 **Multiplier Gates**
 
-- Values range from ×1 to ×10
-- Instantly multiply ball count when passed through
+- Values range from ×2 to ×4 on wave 5 and ×2 to ×6 on wave 10.
+- Only one gate can exceed ×3. A meter shows how much charge remains.
+- Each ball uses its highest multiplier, even after a bounce or split. Crossing ×2 then ×3 pays ×3 in total.
 - Higher multipliers are rarer and riskier to reach
 
 **Subtractor Gates**
 
-- Values range from −1 to −15
+- Counters scale with the starting bank. Gate Hacker reduces the loss.
 - Each subtractor has a counter
 - Deletes balls one by one until the counter reaches zero
 - Gate becomes inactive afterward

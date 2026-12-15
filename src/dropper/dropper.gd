@@ -49,6 +49,7 @@ func _ready() -> void:
 		. generate_validated(
 			rng,
 			{
+				"wave": run.wave,
 				"lucky": run.lucky_gates,
 				"hacker": run.gate_hacker,
 				"mystery": run.mystery_guaranteed,
@@ -61,6 +62,7 @@ func _ready() -> void:
 		"wall": clampf(BalanceS.WALL_RESTITUTION * run.ball_restitution_mult, 0.2, 0.92),
 		"line": clampf(BalanceS.LINE_RESTITUTION * run.ball_restitution_mult, 0.2, 0.92),
 	}
+	BoardGenS.charge_gates(board, run.balls, _chunk_size(run.balls))
 	fx = FxS.new()
 	fx.z_index = 10
 	add_child(fx)
@@ -75,13 +77,18 @@ func _physics_process(delta: float) -> void:
 		step(delta)
 
 
+func _chunk_size(bank: int) -> int:
+	return maxi(1, ceili(bank / float(BalanceS.MAX_SIM_BALLS)))
+
+
 func begin_drop() -> void:
 	if phase != "aim":
 		return
 	phase = "dropping"
 	started_bank = run.balls
 	queue_left = started_bank
-	chunk = maxi(1, int(ceil(started_bank / float(BalanceS.MAX_SIM_BALLS))))
+	chunk = _chunk_size(started_bank)
+	BoardGenS.charge_gates(board, started_bank, chunk)
 	run.balls = 0
 	_timeout = BalanceS.BOARD_TIMEOUT
 	Sfx.play("drop_start")
@@ -239,9 +246,24 @@ func _check_gates(ball: Dictionary) -> void:
 			return
 
 
+func _raise_best(ball: Dictionary, value: int) -> bool:
+	# Only pay the improvement. Scaling the remaining value preserves
+	# losses to red gates and prevents split children from duplicating gains.
+	if value <= ball.best:
+		return false
+	ball.val = int(ball.val) * value / int(ball.best)
+	ball.best = value
+	return true
+
+
 func _apply_mult(ball: Dictionary, gate: Dictionary) -> void:
 	var v := int(gate["value"])
-	ball["val"] = int(ball["val"]) * v
+	if not _raise_best(ball, v):
+		return
+	gate.charges -= 1
+	if gate.charges <= 0:
+		gate.active = false
+		fx.floater(ball.pos - Vector2(0, 16), "EMPTY", Color("b7c3dd"), 12)
 	_evt["mult"] = maxi(int(_evt.get("mult", 0)), v)
 	if v >= 5:
 		fx.floater(ball["pos"] + Vector2(0, -12), "x%d!" % v, Color(0.45, 1.0, 0.6), 15)
@@ -280,8 +302,9 @@ func _apply_mystery(ball: Dictionary, _gate: Dictionary) -> void:
 	var pos: Vector2 = ball["pos"]
 	match effect:
 		"mult":
-			var v := rng.randi_range(2, 8)
-			ball["val"] = int(ball["val"]) * v
+			var v := rng.randi_range(2, board.limit)
+			if not _raise_best(ball, v):
+				return
 			fx.floater(pos, "? x%d" % v, Color(1.0, 0.85, 0.35), 15)
 		"sub":
 			var s := mini(rng.randi_range(3, 10), int(ball["val"]))
@@ -301,6 +324,7 @@ func _apply_mystery(ball: Dictionary, _gate: Dictionary) -> void:
 					Vector2(-ball["vel"].x, ball["vel"].y).rotated(rng.randf_range(-0.2, 0.2)),
 					half
 				)
+				twin.best = ball.best
 				twin["triggered"] = ball["triggered"].duplicate()
 				twin["bounced"] = ball["bounced"]
 				_pending_balls.append(twin)
@@ -318,7 +342,7 @@ func _apply_mystery(ball: Dictionary, _gate: Dictionary) -> void:
 			if buff_t <= 0.0:
 				for other: Dictionary in board["gates"]:
 					if other["type"] == "mult":
-						other["value"] = int(other["base_value"]) + 1
+						other.value = mini(other.limit, int(other.base_value) + 1)
 			buff_t = BalanceS.MYSTERY_BUFF_TIME
 			fx.floater(pos, "GATES +1", Color(0.5, 1.0, 0.7), 15)
 
@@ -327,7 +351,7 @@ func _auto_aim_x() -> float:
 	var best_x := 240.0
 	var best_v := -1
 	for gate: Dictionary in board["gates"]:
-		if gate["type"] == "mult" and int(gate["value"]) > best_v:
+		if gate.active and gate.type == "mult" and int(gate.value) > best_v:
 			best_v = int(gate["value"])
 			best_x = gate["x"]
 	return best_x
@@ -441,7 +465,7 @@ func _draw_gate(font: Font, gate: Dictionary) -> void:
 			if v <= 1:
 				col = Color(0.55, 0.6, 0.62)
 		"sub":
-			label = "-%d" % int(gate["counter"])
+			label = "-" + BalanceS.fmt(gate.counter)
 			col = Color(1.0, 0.4, 0.4)
 		"bounce":
 			col = Color(0.75, 0.5, 1.0)
@@ -462,6 +486,13 @@ func _draw_gate(font: Font, gate: Dictionary) -> void:
 		draw_rect(Rect2(rect.position.x - 3.0, rect.position.y - 4.0, 3.0, rect.size.y + 8.0), col)
 		draw_rect(Rect2(rect.end.x, rect.position.y - 4.0, 3.0, rect.size.y + 8.0), col)
 
+	if gate.type == "mult":
+		var meter := Rect2(rect.position.x, rect.end.y + 5, rect.size.x, 4)
+		draw_rect(meter, Color("262940"))
+		meter.size.x *= gate.charges / float(gate.capacity)
+		draw_rect(meter, col)
+		if not gate.active:
+			label = "OUT"
 	if gate["type"] == "bounce":
 		var cx := rect.get_center().x
 		var cy := rect.get_center().y

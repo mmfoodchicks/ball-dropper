@@ -24,6 +24,17 @@ the current run.
 
 The window is the phone-shaped 480×854 design resolution.
 
+### Scrolling combat and pickups
+
+Each five-wave area is 2,400 × 3,360 world pixels. Use crates and barricades
+to break line of sight. Red arrows point to enemies and gold arrows lead to
+loose balls. Walk over landed drops to collect them. At each area exit, you
+can stay to collect all the remaining balls or leave them behind.
+
+On the dropper, steer the stream as green charge bars empty. Each ball earns
+only its strongest multiplier. Wave 5 tops out at ×4 and wave 10 at ×6.
+The red gates scale with the bank.
+
 ### Character animation
 
 Run `python3 tools/make_sprites.py` with Pillow installed to regenerate the
@@ -83,6 +94,9 @@ godot --headless --fixed-fps 60 tests/playtest.tscn
 # Pure-logic suite: balance formulas, board generation + fairness
 # validation, ball physics termination, upgrade pool, save roundtrip.
 godot --headless --path . --script res://tests/smoke.gd
+
+# Sample 24 deterministic 420-ball streams per board tier.
+godot --headless --fixed-fps 60 tests/payouts.tscn
 
 # Full end-to-end run: a bot plays title -> waves 1-15 -> both dropper
 # boards -> upgrades -> boss -> victory at 8x speed and exits 0 on success.

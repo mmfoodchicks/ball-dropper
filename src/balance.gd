@@ -8,7 +8,7 @@ extends RefCounted
 
 const DESIGN_W := 480.0
 const DESIGN_H := 854.0
-const ARENA_RECT := Rect2(14.0, 84.0, 452.0, 756.0)
+const ARENA_RECT := Rect2(0, 0, 2400, 3360)
 
 const WAVE_COUNT := 15
 const BOSS_WAVE := 15
@@ -437,11 +437,14 @@ const BOARD_TIMEOUT := 40.0
 const GATE_W := 74.0
 const GATE_H := 26.0
 
-## value -> weight. Higher multipliers are rarer (and boards place them in
-## riskier spots). x1 is a deliberate dud.
-const MULT_WEIGHTS := [
-	[1, 8], [2, 26], [3, 22], [4, 14], [5, 10], [6, 8], [7, 4], [8, 4], [9, 2], [10, 2]
-]
+## Green gates are charged per stream. The first board tops out at x4,
+## the second at x6. Each ball only gains the best multiplier it visits.
+const MULT_WEIGHTS := [[2, 64], [3, 26], [4, 7], [5, 2], [6, 1]]
+
+
+static func gate_limit(wave: int) -> int:
+	return 4 if wave <= 5 else 6
+
 
 ## Subtractor counters -1 .. -15, biased to the middle of the range.
 const SUB_WEIGHTS := [3, 4, 6, 8, 9, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1]

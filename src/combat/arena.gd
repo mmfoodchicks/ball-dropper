@@ -1,5 +1,5 @@
 extends Node2D
-## Combat phase controller: single-screen top-down arena (GDD: no scrolling).
+## Combat phase controller: scrolling top-down arena (GDD: no scrolling).
 ## Owns the hero, enemies, projectiles, hazards and the wave spawner, and
 ## steps them explicitly so pause/turbo behave deterministically.
 ##
@@ -25,6 +25,10 @@ var joy_move = null
 var joy_aim = null
 var external_stepping := false
 
+const VIEW := Rect2(0, 98, 480, 744)
+var camera_origin := Vector2.ZERO
+var terrain := preload("res://src/combat/terrain.gd").new()
+var pickups := preload("res://src/combat/pickups.gd").new()
 var rng := RandomNumberGenerator.new()
 var wave := 1
 var state := "banner"
@@ -54,8 +58,13 @@ func _ready() -> void:
 	rng.randomize()
 	var floor_art := preload("res://src/combat/floor.gd").new()
 	floor_art.biome_id = run.biomes[clampi(floori((run.wave - 1) / 5.0), 0, 2)]
+	terrain.build(rng.randi())
+	floor_art.terrain = terrain
 	floor_art.z_index = -1
 	add_child(floor_art)
+	pickups.terrain = terrain
+	pickups.z_index = 2
+	add_child(pickups)
 	fx = FxS.new()
 	fx.z_index = 10
 	add_child(fx)
@@ -63,7 +72,8 @@ func _ready() -> void:
 	hero.arena = self
 	hero.run = run
 	hero.z_index = 5
-	hero.position = Vector2(BalanceS.DESIGN_W * 0.5, BalanceS.DESIGN_H * 0.62)
+	hero.position = BalanceS.ARENA_RECT.get_center()
+	_follow()
 	add_child(hero)
 	start_wave(run.wave)
 
@@ -155,15 +165,17 @@ func step(dt: float) -> void:
 			_inter_t -= dt
 			if _inter_t <= 0.0:
 				if wave in BalanceS.DROPPER_WAVES:
-					state = "idle"
-					dropper_ready.emit(wave)
+					state = "loot"
 				else:
 					start_wave(wave + 1)
+		"loot":
+			if pickups.remaining == 0:
+				finish_looting()
+				return
 		"boss_dead":
 			_end_t -= dt
 			if _end_t <= 0.0:
-				state = "idle"
-				boss_defeated.emit()
+				state = "loot"
 		"hero_dead":
 			_end_t -= dt
 			if _end_t <= 0.0:
@@ -172,9 +184,37 @@ func step(dt: float) -> void:
 	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
 		_check_cleared()
+	if state == "loot":
+		var move := _bot_move() if run.autoplay else _move_input()
+		hero.step(dt, move, Vector2.ZERO)
+	if hero.alive and state != "idle":
+		var amount := pickups.collect(dt, hero)
+		if amount > 0:
+			run.balls += amount
+			fx.floater(
+				hero.position - Vector2(0, 30), "+%s" % BalanceS.fmt(amount), Color("ffda61"), 18
+			)
+			Sfx.play("ball_tick", 0.15)
 	fx.step(dt)
-	position = fx.offset()
+	_follow()
 	queue_redraw()
+
+
+func finish_looting() -> void:
+	if state != "loot":
+		return
+	state = "idle"
+	if _is_boss_wave:
+		boss_defeated.emit()
+	else:
+		dropper_ready.emit(wave)
+
+
+func _follow() -> void:
+	var desired: Vector2 = hero.position - VIEW.size * 0.5
+	var edge := Vector2(20, 16)
+	camera_origin = desired.clamp(-edge, BalanceS.ARENA_RECT.end - VIEW.size + edge).round()
+	position = VIEW.position - camera_origin + fx.offset().round()
 
 
 func _spawn_tick(dt: float) -> void:
@@ -200,7 +240,7 @@ func _spawn_next() -> void:
 
 func _spawn_enemy(kind: String, pos: Vector2) -> void:
 	var e := EnemyS.new()
-	e.position = pos
+	e.position = terrain.free_point(pos, 20.0)
 	e.z_index = 3
 	add_child(e)
 	e.setup(kind, wave, self)
@@ -211,24 +251,35 @@ func _spawn_boss() -> void:
 	run.boss_flawless = run.hp_frac() >= 0.5
 	boss = BossS.new()
 	boss.arena = self
-	boss.position = Vector2(BalanceS.DESIGN_W * 0.5, BalanceS.ARENA_RECT.position.y + 120.0)
+	boss.position = _edge_point(BalanceS.BOSS_RADIUS + 2.0)
 	boss.z_index = 4
 	add_child(boss)
 	fx.shake(8.0)
 
 
-func _edge_point() -> Vector2:
-	var rect := BalanceS.ARENA_RECT
-	var inset := 22.0
-	match rng.randi_range(0, 3):
-		0:
-			return Vector2(rng.randf_range(rect.position.x, rect.end.x), rect.position.y + inset)
-		1:
-			return Vector2(rng.randf_range(rect.position.x, rect.end.x), rect.end.y - inset)
-		2:
-			return Vector2(rect.position.x + inset, rng.randf_range(rect.position.y, rect.end.y))
-		_:
-			return Vector2(rect.end.x - inset, rng.randf_range(rect.position.y, rect.end.y))
+func _edge_point(inset := 22.0) -> Vector2:
+	# Spawn just beyond the camera, choosing another edge near map borders.
+	var window := Rect2(camera_origin, VIEW.size).grow(14)
+	for i in 14:
+		var p := window.position + window.size * Vector2(rng.randf(), rng.randf())
+		match rng.randi_range(0, 3):
+			0:
+				p.y = window.position.y
+			1:
+				p.y = window.end.y
+			2:
+				p.x = window.position.x
+			_:
+				p.x = window.end.x
+		if not BalanceS.ARENA_RECT.grow(-inset).has_point(p):
+			continue
+		var safe := terrain.free_point(p, inset)
+		if safe.distance_to(hero.position) > 185 and safe.distance_to(p) < 10:
+			return safe
+	var dir: Vector2 = hero.position.direction_to(BalanceS.ARENA_RECT.get_center())
+	if dir == Vector2.ZERO:
+		dir = Vector2.DOWN
+	return terrain.free_point(hero.position + dir * 310, inset)
 
 
 func _check_cleared() -> void:
@@ -293,12 +344,16 @@ func _step_bullets(dt: float) -> void:
 		if not b.alive:
 			continue
 		b.step(dt)
+		if b.alive and terrain.blocked(b.prev_position, b.position, b.radius):
+			b.alive = false
 		if b.alive:
 			_bullet_hit_pass(b)
 	for b in enemy_bullets.duplicate():
 		if not b.alive:
 			continue
 		b.step(dt)
+		if b.alive and terrain.blocked(b.prev_position, b.position, b.radius):
+			b.alive = false
 		if b.alive and hero.alive:
 			var near := Geometry2D.get_closest_point_to_segment(
 				hero.position, b.prev_position, b.position
@@ -395,19 +450,34 @@ func _filter_alive(list: Array) -> Array:
 # ---------------------------------------------------------------- services
 
 
-func nearest_enemy(from: Vector2):
+func nearest_enemy(from: Vector2, visible_only := true):
 	var best = null
 	var best_d := INF
 	for e in enemies:
-		if not e.alive or e.spawn_t > 0.0 or e.shielded:
+		if not e.alive or e.spawn_t > 0.0 or (visible_only and e.shielded):
 			continue
 		var d := from.distance_squared_to(e.position)
-		if d < best_d:
+		if (
+			d < best_d
+			and (
+				not visible_only
+				or (d < 440.0 * 440.0 and not terrain.blocked(from, e.position, run.bullet_radius))
+			)
+		):
 			best_d = d
 			best = e
 	if boss != null and boss.alive:
 		var d := from.distance_squared_to(boss.position)
-		if d < best_d:
+		if (
+			d < best_d
+			and (
+				not visible_only
+				or (
+					d < 440.0 * 440.0
+					and not terrain.blocked(from, boss.position, run.bullet_radius)
+				)
+			)
+		):
 			best = boss
 	return best
 
@@ -417,9 +487,13 @@ func alive_enemy_count() -> int:
 
 
 func random_arena_point() -> Vector2:
-	var rect := BalanceS.ARENA_RECT.grow(-60.0)
-	return Vector2(
-		rng.randf_range(rect.position.x, rect.end.x), rng.randf_range(rect.position.y, rect.end.y)
+	var rect := Rect2(camera_origin, VIEW.size).grow(-60.0)
+	return terrain.free_point(
+		Vector2(
+			rng.randf_range(rect.position.x, rect.end.x),
+			rng.randf_range(rect.position.y, rect.end.y)
+		),
+		8
 	)
 
 
@@ -440,11 +514,16 @@ func spawn_bullet(
 	add_child(b)
 	bullets.append(b)
 	# Point-blank targets overlap the muzzle position; resolve immediately.
-	_bullet_hit_pass(b)
+	if terrain.blocked(hero.position, pos, radius):
+		b.alive = false
+	else:
+		_bullet_hit_pass(b)
 	return b
 
 
 func spawn_enemy_bullet(pos: Vector2, vel: Vector2, dmg: float) -> void:
+	if terrain.blocked(pos - vel.normalized() * 10, pos, 5):
+		return
 	var b := BulletS.new()
 	b.position = pos
 	b.prev_position = pos
@@ -482,7 +561,7 @@ func spawn_reinforcement(kind: String, pos: Vector2) -> void:
 func spawn_hazard(pos: Vector2) -> void:
 	var h := HazardS.new()
 	h.arena = self
-	h.position = pos
+	h.position = terrain.free_point(pos, 8)
 	h.z_index = 1
 	add_child(h)
 	hazards.append(h)
@@ -499,14 +578,7 @@ func on_enemy_died(e) -> void:
 		if run.elite_heal > 0.0 and hero.alive and run.hp < run.max_hp:
 			run.hp = minf(run.max_hp, run.hp + run.elite_heal)
 			fx.burst(hero.position, Color("70ffc2"), 7, 85.0)
-		var drop: int = e.ball_drop
-		run.balls += drop
-		fx.floater(
-			e.position + Vector2(0, -e.radius - 8),
-			"+%s" % BalanceS.fmt(drop),
-			Color(1.0, 0.82, 0.24),
-			18
-		)
+		pickups.scatter(e.position, e.ball_drop)
 		fx.burst(e.position, Color(1.0, 0.82, 0.24), 14, 160.0)
 		Sfx.play("elite_die", 0.06)
 		if run.frenzy:
@@ -533,18 +605,18 @@ func on_boss_died() -> void:
 	for h in hazards:
 		h.done = true
 	boss.show_fall()
-	run.balls += BalanceS.BOSS_BALL_DROP
+	pickups.scatter(boss.position, BalanceS.BOSS_BALL_DROP)
 	fx.shake(14.0)
 	fx.floater(
 		boss.position,
-		"+%s BALLS" % BalanceS.fmt(BalanceS.BOSS_BALL_DROP),
+		"%s BALLS DROPPED" % BalanceS.fmt(BalanceS.BOSS_BALL_DROP),
 		Color(1.0, 0.82, 0.24),
 		24
 	)
 	fx.burst(boss.position, Color(1.0, 0.6, 0.3), 40, 260.0)
 	for e in enemies:
 		e.alive = false
-	for b in enemy_bullets:
+	for b in enemy_bullets + bullets:
 		b.alive = false
 	state = "boss_dead"
 	_end_t = 1.4
@@ -603,6 +675,8 @@ func _print_stall_state() -> void:
 
 func _bot_move() -> Vector2:
 	var pos: Vector2 = hero.position
+	if state == "loot" and pickups.remaining > 0:
+		return terrain.heading(pos, pickups.closest(pos), hero.radius())
 	var flee := Vector2.ZERO
 	for e in enemies:
 		if not e.alive:
@@ -623,16 +697,26 @@ func _bot_move() -> Vector2:
 			var d := pos.distance_to(h.position)
 			if d < BalanceS.HAZARD_RADIUS + 30.0:
 				flee += (pos - h.position).normalized() * 1.5
-	var to_center := (Vector2(240.0, 480.0) - pos) * 0.004
+	var to_loot := Vector2.ZERO
 	var tangent := flee.rotated(PI * 0.5) * 0.35
 	var extra := Vector2.ZERO
 	var near_e = nearest_enemy(pos)
+	if near_e == null:
+		near_e = nearest_enemy(pos, false)
+		if near_e != null:
+			# Going around the same crate at full speed can make the bot
+			# chase the enemy forever. Let nearby pursuers round the corner.
+			if pos.distance_to(near_e.position) < 250 and fmod(_wave_t, 6.0) < 4:
+				return Vector2.ZERO
+			return terrain.heading(pos, near_e.position, hero.radius()) * 0.58
+	if pickups.remaining > 0 and flee.length() < 0.16:
+		to_loot = terrain.heading(pos, pickups.closest(pos), hero.radius()) * 0.95
 	if near_e != null:
 		var nd := pos.distance_to(near_e.position)
 		if flee.length() < 0.3 and nd < 150.0:
 			# Surrounded: symmetric threats cancel out — break out sideways.
 			extra = (pos - near_e.position).normalized().rotated(PI * 0.5) * 1.2
-		elif flee.length() < 0.01 and nd > 230.0:
+		elif flee.length() < 0.01 and nd > 230.0 and pickups.remaining == 0:
 			# Nothing pressuring us: close distance so shots fly shorter.
 			extra = (near_e.position - pos).normalized() * 0.7
 	# Never let flee pin us into walls/corners.
@@ -646,7 +730,7 @@ func _bot_move() -> Vector2:
 		wall.y += 1.0
 	if rect.end.y - pos.y < 70.0:
 		wall.y -= 1.0
-	return (flee * 1.4 + to_center + tangent + extra + wall * 1.1).limit_length(1.0)
+	return (flee * 1.4 + to_loot + tangent + extra + wall * 1.1).limit_length(1.0)
 
 
 # ---------------------------------------------------------------- drawing
@@ -676,6 +760,6 @@ func _draw_center_text(font: Font, text: String, y: float, size: int, col: Color
 	if text == "":
 		return
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var pos := Vector2((BalanceS.DESIGN_W - w) * 0.5, y)
+	var pos := Vector2((BalanceS.DESIGN_W - w) * 0.5, y) - position
 	draw_string(font, pos + Vector2(2, 2), text, 0, -1, size, Color(0, 0, 0, col.a * 0.6))
 	draw_string(font, pos, text, 0, -1, size, col)

@@ -55,15 +55,14 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 	moving = move_dir.length() > 0.05
 	if moving:
-		position += move_dir.limit_length(1.0) * run.move_speed * dt
-	var rect: Rect2 = BalanceS.ARENA_RECT
-	position.x = clampf(position.x, rect.position.x + radius(), rect.end.x - radius())
-	position.y = clampf(position.y, rect.position.y + radius(), rect.end.y - radius())
+		position = arena.terrain.slide(
+			position, move_dir.limit_length(1.0) * run.move_speed * dt, radius()
+		)
 
 	var distance := position.distance_to(before)
 	moving = distance > 0.01
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
-	var target = arena.nearest_enemy(position)
+	var target = arena.nearest_enemy(position) if arena.state != "loot" else null
 	if manual_aim.length() > 0.2:
 		_aim = manual_aim.normalized()
 	elif target != null:

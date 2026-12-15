@@ -97,10 +97,22 @@ func step(dt: float) -> void:
 		var sf := 1.0
 		if arena.run.slow_field and position.distance_to(hero.position) < 90.0:
 			sf = 0.75
-		_behave(dt, hero, sf)
+		if def["behavior"] == "shieldcycle":
+			shield_t += dt
+			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
+			shielded = fmod(shield_t, cycle) < float(def.get("shield_on", 1.8))
+		var far := position.distance_squared_to(hero.position) > 390 * 390
+		var chasing := charge_state == "approach" and fuse_t < 0
+		if chasing and (far or arena.terrain.blocked(position, hero.position, radius)):
+			# Approach the last corner before resuming special movement.
+			var dir: Vector2 = arena.terrain.heading(position, hero.position, radius)
+			var pace := maxf(speed, 135.0 if far else 72.0)
+			position += (dir * pace * sf + _separation()) * dt
+		else:
+			_behave(dt, hero, sf)
+		position = arena.terrain.slide(pre, position - pre, radius)
 		if def["behavior"] != "exploder":
 			_try_contact(hero)
-	_clamp_to_arena()
 	vel_estimate = (position - pre) / maxf(dt, 0.0001)
 	queue_redraw()
 
@@ -135,9 +147,6 @@ func _behave(dt: float, hero, sf: float) -> void:
 			_step_spawning(dt)
 		"shieldcycle":
 			_move_chase(dt, hero, sf)
-			shield_t += dt
-			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
-			shielded = fmod(shield_t, cycle) < float(def.get("shield_on", 1.8))
 		"exploder":
 			_step_exploder(dt, hero, sf)
 
@@ -213,6 +222,8 @@ func _step_orbit(dt: float, hero, sf: float) -> void:
 
 
 func _step_shooting(dt: float, hero, fan: float) -> void:
+	if arena.terrain.blocked(position, hero.position, 5):
+		return
 	shot_cd -= dt
 	if shot_cd > 0.0:
 		return
@@ -286,12 +297,6 @@ func _try_contact(hero) -> void:
 		_strike_t = 0.4
 		if arena.run.thorns > 0.0:
 			take_hit(arena.run.thorns, false)
-
-
-func _clamp_to_arena() -> void:
-	var rect := BalanceS.ARENA_RECT
-	position.x = clampf(position.x, rect.position.x + radius, rect.end.x - radius)
-	position.y = clampf(position.y, rect.position.y + radius, rect.end.y - radius)
 
 
 func take_hit(amount: float, crit: bool) -> void:
