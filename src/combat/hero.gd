@@ -22,6 +22,7 @@ var _anim_t := 0.0
 var _flip := false
 var _stride := 0.0
 var _attack_t := 0.0
+var _windup := -1
 var _hurt_t := 0.0
 var _accent: Color
 
@@ -61,7 +62,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 	var distance := position.distance_to(before)
 	moving = distance > 0.01
-	_stride = fmod(_stride + distance / 11.0, 8.0)
+	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
 	var target = arena.nearest_enemy(position)
 	if manual_aim.length() > 0.2:
 		_aim = manual_aim.normalized()
@@ -84,11 +85,15 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	var want_fire := target != null or manual_aim.length() > 0.2
 	var rate: float = run.fire_rate * (run.frenzy_mult if frenzy_t > 0.0 else 1.0)
 	rate *= 1.0 + BalanceS.RATE_PER_WAVE * (run.wave - 1)
+	_windup = -1
 	if want_fire:
 		_fire_acc += dt * rate
 		while _fire_acc >= 1.0:
 			_fire_acc -= 1.0
 			_fire_volley()
+		# Reserve the final third of each firing interval for anticipation.
+		if _fire_acc >= 0.66:
+			_windup = clampi(int((_fire_acc - 0.66) * 9.0), 0, 2)
 	else:
 		_fire_acc = minf(_fire_acc + dt * rate, 0.999)
 	queue_redraw()
@@ -96,7 +101,8 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 func _fire_volley() -> void:
 	var n: int = run.projectiles
-	_attack_t = 0.105
+	if _attack_t <= 0.07:
+		_attack_t = 0.2
 	run.volleys += 1
 	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
 	var spread := 0.14
@@ -130,7 +136,7 @@ func take_damage(amount: float, from_hazard := false) -> void:
 	if arena.boss != null and run.hp < run.max_hp * 0.5:
 		run.boss_flawless = false
 	if not from_hazard:
-		_hurt_t = 0.15
+		_hurt_t = 0.24
 		iframes = BalanceS.HERO_IFRAMES
 		Sfx.play("hurt", 0.1)
 		arena.fx.shake(7.0)
@@ -149,17 +155,31 @@ func take_damage(amount: float, from_hazard := false) -> void:
 			arena.on_hero_died()
 
 
+func show_fall() -> void:
+	arena.fx.fall(position, _tex, 8, 56.0, _flip, 1.1)
+
+
+func _pose() -> Vector2i:
+	if _hurt_t > 0:
+		return Vector2i(clampi(int((0.24 - _hurt_t) / 0.03), 0, 7), 7)
+	var action := _windup
+	if _attack_t > 0.0 and (_attack_t > 0.09 or action < 0):
+		action = clampi(3 + int((0.2 - _attack_t) * 25), 3, 7)
+	if moving:
+		# Columns always follow the feet. Changing arm pose cannot reset a step.
+		var run_rows := [3, 3, 3, 4, 5, 6, 6, 1]
+		return Vector2i(int(_stride), run_rows[action] if action >= 0 else 1)
+	if action >= 0:
+		return Vector2i(action, 2)
+	return Vector2i(int(_anim_t * 10) % 8, 0)
+
+
 func _draw() -> void:
 	var a := 1.0
 	if iframes > 0.0:
 		a = 0.78 + 0.22 * sin(iframes * 40.0)
 	if _tex != null:
-		var frame := int(_stride) if moving else int(_anim_t * 5.0) % 8
-		var row := 1 if moving else 0
-		if _hurt_t > 0.0:
-			row += 4
-		elif _attack_t > 0.0:
-			row += 2
+		var pose := _pose()
 		draw_circle(Vector2.ZERO, 20.0, Color(_accent, 0.11))
 		draw_arc(Vector2.ZERO, 19.0, 0.35, PI - 0.35, 22, Color(_accent, 0.75), 2.0)
 		draw_set_transform(Vector2(0, 15), 0, Vector2(1, 0.28))
@@ -167,11 +187,11 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if _flip else 1, 1))
 		var tint := Color(1.0, 0.56, 0.62, a) if _hurt_t > 0 else Color(1, 1, 1, a)
 		draw_texture_rect_region(
-			_tex, Rect2(-24, -24, 48, 48), Rect2(frame * 40, row * 40, 40, 40), tint
+			_tex, Rect2(-28, -28, 56, 56), Rect2(pose * 40, Vector2i(40, 40)), tint
 		)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		if _attack_t > 0.0:
-			draw_circle(_aim * 22.0, 48.0 * _attack_t, Color(_accent, 0.8))
+			draw_circle(_aim * 22.0, 24.0 * _attack_t, Color(_accent, 0.8))
 	else:
 		draw_circle(Vector2.ZERO, radius() + 4.0, Color(0.35, 0.85, 1.0, 0.14 * a))
 		draw_circle(Vector2.ZERO, radius(), Color(0.35, 0.85, 1.0, a))

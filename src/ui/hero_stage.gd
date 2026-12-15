@@ -58,13 +58,11 @@ func _draw() -> void:
 	draw_rect(Rect2(center.x - 80, 216, 160, 11), Color("080c22"))
 	draw_rect(Rect2(center.x - 78, 215, 156, 3), accent)
 	draw_rect(Rect2(center.x - 54, 230, 108, 2), Color(accent, 0.65))
-	var loop := fmod(elapsed, 5.0)
-	var row := 0 if loop < 2.5 else 1
-	var frame := int(elapsed * 5) % 8 if row == 0 else int((loop - 2.5) * 13) % 8
-	if loop > 3.0 and fmod(loop, 0.5) < 0.12:
-		row += 2
+	var tick := int(elapsed * 10.0) % 32
+	var row := 0 if tick < 8 else (1 if tick < 24 else 2)
+	var frame := tick % 8
 	draw_texture_rect_region(
-		sheet, Rect2(center.x - 80, 83, 160, 160), Rect2(frame * 40, row * 40, 40, 40)
+		sheet, Rect2(center.x - 100, 60, 200, 200), Rect2(frame * 40, row * 40, 40, 40)
 	)
 	_logo(center.x)
 

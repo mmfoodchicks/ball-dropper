@@ -46,6 +46,8 @@ var weave_t := 0.0
 var _speed_jitter := 1.0
 var _tex: Texture2D = null
 var _anim_t := 0.0
+var _flip := false
+var _strike_t := 0.0
 
 
 func setup(enemy_kind: String, wave: int, arena_ref) -> void:
@@ -80,6 +82,7 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 
 func step(dt: float) -> void:
 	_anim_t += dt
+	_strike_t = maxf(0, _strike_t - dt)
 	flash_t = maxf(0.0, flash_t - dt)
 	contact_cd = maxf(0.0, contact_cd - dt)
 	if spawn_t > 0.0:
@@ -89,6 +92,8 @@ func step(dt: float) -> void:
 	var pre := position
 	var hero = arena.hero
 	if hero != null and hero.alive:
+		if absf(hero.position.x - position.x) > 4 and charge_state != "charge":
+			_flip = hero.position.x < position.x
 		var sf := 1.0
 		if arena.run.slow_field and position.distance_to(hero.position) < 90.0:
 			sf = 0.75
@@ -169,6 +174,7 @@ func _step_blink(dt: float, hero) -> void:
 	if jump > 8.0:
 		arena.fx.burst(position, body_color, 5, 90.0)
 		position += to_hero.normalized() * jump
+		_strike_t = 0.4
 		arena.fx.burst(position, body_color, 5, 90.0)
 
 
@@ -193,6 +199,7 @@ func _step_charge(dt: float, hero, sf: float) -> void:
 			if charge_t <= 0.0:
 				charge_state = "approach"
 				charge_cd = 2.8
+				_strike_t = 0.24
 
 
 func _step_orbit(dt: float, hero, sf: float) -> void:
@@ -210,6 +217,7 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 	if shot_cd > 0.0:
 		return
 	shot_cd = float(def.get("shot_interval", 2.0))
+	_strike_t = 0.4
 	var count := int(def.get("burst", 1))
 	var aim: Vector2 = (hero.position - position).normalized()
 	for i in count:
@@ -227,6 +235,7 @@ func _step_spawning(dt: float) -> void:
 	if spawn_timer > 0.0:
 		return
 	spawn_timer = float(def.get("spawn_interval", 5.0))
+	_strike_t = 0.4
 	var child := str(def.get("spawn_kind", "mite"))
 	for i in int(def.get("spawn_count", 2)):
 		arena.spawn_reinforcement(child, position + Vector2(arena.rng.randf_range(-20, 20), 14))
@@ -274,6 +283,7 @@ func _try_contact(hero) -> void:
 	if position.distance_to(hero.position) < radius + hero.radius():
 		hero.take_damage(contact_dmg)
 		contact_cd = BalanceS.CONTACT_COOLDOWN
+		_strike_t = 0.4
 		if arena.run.thorns > 0.0:
 			take_hit(arena.run.thorns, false)
 
@@ -300,6 +310,54 @@ func take_hit(amount: float, crit: bool) -> void:
 
 
 # ---------------------------------------------------------------- drawing
+
+
+func _side() -> float:
+	return clampf(roundf(radius * 3.4), 40.0, 64.0)
+
+
+func show_fall() -> void:
+	arena.fx.fall(position, _tex, 4, _side(), _flip)
+
+
+func _pose() -> Vector2i:
+	var frame := int((_anim_t + weave_seed) * 10) % 8
+	if spawn_t > 0.0:
+		return Vector2i(frame, 0)
+	var warning := 1.0
+	match def["behavior"]:
+		"charge":
+			if charge_state == "windup":
+				warning = charge_t / 0.5
+			elif charge_state == "charge":
+				return Vector2i(3 if charge_t > 0.32 else 4, 2)
+		"turret", "orbit_ranged", "burst_ranged":
+			warning = shot_cd / 0.3
+		"blink":
+			warning = blink_t / 0.3
+		"spawner":
+			warning = spawn_timer / 0.3
+		"exploder":
+			if fuse_t >= 0:
+				warning = fuse_t / float(def["fuse_time"])
+		_:
+			if contact_cd <= 0 and arena.hero != null:
+				var gap: float = (
+					position.distance_to(arena.hero.position) - radius - arena.hero.radius()
+				)
+				warning = gap / maxf(1.0, speed * 0.2)
+	if warning < 1.0:
+		return Vector2i(clampi(int((1.0 - warning) * 3), 0, 2), 2)
+	if _strike_t > 0:
+		return Vector2i(clampi(3 + int((0.4 - _strike_t) * 12.5), 3, 7), 2)
+	if flash_t > 0:
+		return Vector2i(clampi(int((0.08 - flash_t) * 50), 0, 3), 3)
+	if def["behavior"] == "hop":
+		var hop := float(def["hop_time"])
+		var t := fmod(hop_t, hop + float(def["rest_time"]))
+		if t < hop:
+			return Vector2i(int(t / hop * 8), 1)
+	return Vector2i(frame, 1 if vel_estimate.length_squared() > 4 else 0)
 
 
 func _draw() -> void:
@@ -329,41 +387,28 @@ func _draw() -> void:
 		)
 
 	if _tex != null:
-		# Pixel sprite (tools/make_sprites.py); vector shapes are the fallback.
-		var side := _tex.get_width() / 4.0
-		var gait := sin(_anim_t * 10.0 + weave_seed)
-		var bob := gait * 1.1
-		var tilt := 0.0
-		match def["behavior"]:
-			"hop":
-				var hop := float(def["hop_time"])
-				var t := fmod(hop_t, hop + float(def["rest_time"]))
-				bob = -9.0 * sin(PI * t / hop) if t < hop else 0.0
-			"blink":
-				if blink_t < 0.3:
-					a *= 0.6 + 0.38 * sin(blink_t * 40)
-			"chase", "spawner", "shieldcycle":
-				tilt = gait * 0.1
-				bob = -absf(gait) * 2.0
-			"charge":
-				if charge_state == "charge":
-					tilt = charge_dir.x * 0.32
-			"turret", "orbit_ranged", "burst_ranged":
-				if shot_cd < 0.38:
-					draw_arc(
-						Vector2.ZERO,
-						radius + 2,
-						-PI / 2,
-						TAU * (1 - shot_cd / 0.38) - PI / 2,
-						24,
-						Color("ff8375"),
-						2
-					)
+		var side := _side()
+		var pose := _pose()
+		if def["behavior"] == "blink" and blink_t < 0.3:
+			a *= 0.6 + 0.38 * sin(blink_t * 40)
+		if def["behavior"] in ["turret", "orbit_ranged", "burst_ranged"] and shot_cd < 0.38:
+			draw_arc(
+				Vector2.ZERO,
+				radius + 2,
+				-PI / 2,
+				TAU * (1 - shot_cd / 0.38) - PI / 2,
+				24,
+				Color("ff8375"),
+				2
+			)
 		draw_set_transform(Vector2(0, radius * 0.9), 0, Vector2(1, 0.28))
 		draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.4 * a))
-		draw_set_transform(Vector2.ZERO, tilt, Vector2.ONE)
-		draw_texture_rect(
-			_tex, Rect2(-side * 0.5, -side * 0.5 + bob, side, side), false, Color(1, 1, 1, a)
+		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if _flip else 1, 1))
+		var tint := Color(1, 1, 1, a)
+		if flash_t > 0 and pose.y != 3:
+			tint = Color(1.5, 1.4, 1.4, a)
+		draw_texture_rect_region(
+			_tex, Rect2(-side / 2, -side / 2, side, side), Rect2(pose * 40, Vector2i(40, 40)), tint
 		)
 	else:
 		match shape:
@@ -388,7 +433,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, radius + 6.0, 0, TAU, 24, Color(0.5, 0.9, 1.0, 0.9), 3.0)
 	if is_elite:
 		draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 24, Color(1.0, 0.82, 0.24, 0.9 * a), 2.0)
-	if flash_t > 0.0:
+	if flash_t > 0.0 and _tex == null:
 		draw_circle(Vector2.ZERO, radius, Color(1, 1, 1, 0.65))
 	if is_elite and hp < max_hp:
 		var w := radius * 2.0

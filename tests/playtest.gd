@@ -162,9 +162,15 @@ func test_heroes() -> void:
 		game.start_run(id)
 		var arena = game.arena
 		var hero = arena.hero
-		check(hero._tex != null and hero._tex.get_size() == Vector2(320, 240), id + " atlas")
+		check(hero._tex != null and hero._tex.get_size() == Vector2(320, 360), id + " atlas")
 		arena.external_stepping = true
 		arena.state = "fight"
+		if id == "ranger":
+			test_creatures(arena)
+		hero.moving = true
+		hero._stride = 6.75
+		hero._attack_t = 0.2
+		check(hero._pose() == Vector2i(6, 4), id + " firing preserves stride")
 		arena._spawn_enemy("crusher", hero.position + Vector2(10, 0))
 		var target = arena.enemies.back()
 		target.spawn_t = 0.0
@@ -193,7 +199,15 @@ func test_heroes() -> void:
 	game.arena.spawn_hazard(game.arena.hero.position)
 	game.arena.hazards[0].warn_left = 0
 	game.run.hp = 0.01
-	game.arena.boss.take_hit(5000, false)
+	var boss = game.arena.boss
+	check(boss._tex.get_size() == Vector2(512, 960), "boss atlas")
+	for phase in [1, 2, 3]:
+		boss.phase = phase
+		boss._move_state = "charge"
+		boss._charge_t = 0.4
+		check(boss._pose() == Vector2i(3, (phase - 1) * 5 + 2), "phase charge")
+	boss.take_hit(5000, false)
+	check(game.arena.fx.falls.back().node.frame == 112, "final boss collapse")
 	for i in 100:
 		if game.arena == null:
 			break
@@ -202,3 +216,25 @@ func test_heroes() -> void:
 	await screen("victory")
 	tap("CONTINUE")
 	await screen("title")
+
+
+func test_creatures(arena) -> void:
+	for kind in Bank.ENEMY_KINDS:
+		arena._spawn_enemy(kind, arena.hero.position + Vector2(140, 0))
+		var e = arena.enemies.back()
+		check(e._tex != null and e._tex.get_size() == Vector2(320, 200), kind + " atlas")
+		e.spawn_t = 0
+		e.step(0.016)
+		check(e._flip, kind + " faces hero")
+		e._strike_t = 0.4
+		check(e._pose() == Vector2i(3, 2), kind + " attack")
+		e.shielded = false
+		e.take_hit(5000, false)
+		check(arena.nearest_enemy(arena.hero.position) == null, kind + " cannot target defeat pose")
+		arena._cleanup()
+		check(not arena.enemies.has(e), "remove defeated " + kind)
+		check(arena.fx.falls.back().node.frame == 32, kind + " defeat")
+	arena.fx.step(0.4)
+	check(arena.fx.falls.back().node.frame == 37, "collapse progresses")
+	arena.fx.step(0.3)
+	check(arena.fx.falls.is_empty(), "collapse expires")

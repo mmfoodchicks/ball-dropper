@@ -492,6 +492,7 @@ func spawn_hazard(pos: Vector2) -> void:
 
 
 func on_enemy_died(e) -> void:
+	e.show_fall()
 	run.kills += 1
 	if e.is_elite:
 		run.elite_kills += 1
@@ -531,6 +532,7 @@ func on_boss_died() -> void:
 		return
 	for h in hazards:
 		h.done = true
+	boss.show_fall()
 	run.balls += BalanceS.BOSS_BALL_DROP
 	fx.shake(14.0)
 	fx.floater(
@@ -550,6 +552,7 @@ func on_boss_died() -> void:
 
 
 func on_hero_died() -> void:
+	hero.show_fall()
 	hero.visible = false
 	fx.shake(12.0)
 	fx.burst(hero.position, Color(0.45, 0.85, 1.0), 30, 240.0)

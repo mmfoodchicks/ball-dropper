@@ -27,13 +27,20 @@ The window is the phone-shaped 480×854 design resolution.
 ### Character animation
 
 Run `python3 tools/make_sprites.py` with Pillow installed to regenerate the
-art. The hero maps live in that file and `tools/hero_frames.py`. The game
-uses `assets/sprites/anim_<id>.png`. Each 320×240 atlas holds six rows of
-eight 40×40 frames. Rows alternate standing and running for normal, attack
-and hit reactions. Stride advances by distance traveled. Firing and damage
-preserve the stride phase. The menu uses the same atlases. The old static
-character PNGs are reference art. The UI uses DM Sans Bold under the SIL
-Open Font License in `assets/font/OFL.txt`.
+art. Original pixel maps, palettes and poses live in `tools/hero_frames.py`
+and `tools/creature_frames.py`. Every row has eight frames.
+
+- Heroes use 40×40 cells in `anim_<id>.png`. Rows 0–2 cover idle, run and
+  attack. Rows 3–6 keep the feet moving through four firing poses. Rows 7
+  and 8 show recoil from damage and defeat. The menu previews the same art.
+- Enemies use 40×40 cells in `enemy_<id>.png`. The five rows cover idle,
+  movement, attack, hit and defeat. The boss has three sets of these rows
+  with 64×64 cells in `boss.png`.
+- Idle and menu poses advance at 10 fps. In combat, distance drives the
+  stride and attacks follow the actual firing, hop and charge timers.
+  Defeat animations persist separately after collision and targeting end.
+
+The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt`.
 
 ### Content at a glance
 

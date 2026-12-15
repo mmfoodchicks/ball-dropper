@@ -5,6 +5,7 @@ extends Node2D
 
 var floaters: Array = []
 var particles: Array = []
+var falls: Array = []
 var shake_mag := 0.0
 
 var _rng := RandomNumberGenerator.new()
@@ -33,6 +34,38 @@ func burst(pos: Vector2, color: Color, count := 8, speed := 120.0) -> void:
 		)
 
 
+# Death poses live below active actors and never participate in targeting.
+func fall(pos: Vector2, sheet: Texture2D, row: int, side: float, flip: bool, life := 0.64) -> void:
+	if sheet == null:
+		return
+	var sprite := Sprite2D.new()
+	sprite.texture = sheet
+	sprite.hframes = 8
+	var cell := sheet.get_width() / 8.0
+	sprite.vframes = int(sheet.get_height() / cell)
+	sprite.frame = row * 8
+	sprite.position = pos
+	sprite.scale = Vector2.ONE * side / cell
+	sprite.flip_h = flip
+	sprite.z_index = 2 - z_index
+	add_child(sprite)
+	falls.append({"node": sprite, "base": row * 8, "age": 0.0, "life": life})
+
+
+func _step_falls(dt: float) -> void:
+	for i in range(falls.size() - 1, -1, -1):
+		var item: Dictionary = falls[i]
+		var sprite: Sprite2D = item.node
+		item.age += dt
+		var progress: float = item.age / item.life
+		if progress >= 1:
+			sprite.queue_free()
+			falls.remove_at(i)
+		else:
+			sprite.frame = item.base + mini(7, int(progress * 9))
+			sprite.modulate.a = minf(1, (1 - progress) * 4)
+
+
 func shake(mag: float) -> void:
 	shake_mag = maxf(shake_mag, mag)
 
@@ -44,6 +77,7 @@ func offset() -> Vector2:
 
 
 func step(dt: float) -> void:
+	_step_falls(dt)
 	shake_mag = maxf(0.0, shake_mag - 26.0 * dt)
 	var keep_f: Array = []
 	for f: Dictionary in floaters:
@@ -64,6 +98,9 @@ func step(dt: float) -> void:
 
 
 func clear() -> void:
+	for item: Dictionary in falls:
+		item.node.queue_free()
+	falls.clear()
 	floaters.clear()
 	particles.clear()
 	shake_mag = 0.0
