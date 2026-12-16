@@ -123,6 +123,10 @@ godot --headless --export-release Windows build/Orbfall-Arena.exe
 godot --headless --export-release Linux build/Orbfall-Arena.x86_64
 ```
 
+No local toolchain: run the `apk` workflow from the Actions tab. It exports
+the same Android debug preset in CI, signed with that image's throwaway
+debug key, and attaches the APK to the run as an artifact.
+
 ### Device checks before release
 
 - Check readability and touch targets on a tall phone and a small screen.

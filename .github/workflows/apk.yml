@@ -1,0 +1,47 @@
+name: apk
+
+# On-demand Android playtest build: Actions tab -> apk -> "Run workflow".
+# The debug APK is attached to the run as the Orbfall-Arena-apk artifact.
+# Also runs when this file changes, so an edit to it is proven by a build.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/apk.yml
+
+jobs:
+  android:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point Godot at the image's export templates and Android settings
+        run: |
+          # GitHub runs container jobs with HOME=/github/home, but the image
+          # keeps its export templates, editor settings (SDK, JDK and debug
+          # keystore paths) under /root.
+          set -eu
+          if [ "$HOME" != /root ]; then
+            mkdir -p "$HOME/.local/share/godot" "$HOME/.config"
+            ln -sfn /root/.local/share/godot/export_templates "$HOME/.local/share/godot/export_templates"
+            ln -sfn /root/.config/godot "$HOME/.config/godot"
+          fi
+          ls "$HOME/.local/share/godot/export_templates"
+          grep -h "export/android" "$HOME"/.config/godot/editor_settings-*.tres
+      - name: Import resources
+        run: godot --headless --path . --import
+      - name: Export debug APK
+        run: |
+          set -eu
+          mkdir -p build
+          godot --headless --path . --export-debug Android build/Orbfall-Arena.apk
+          test -s build/Orbfall-Arena.apk
+          ls -l build/Orbfall-Arena.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbfall-Arena-apk
+          path: build/Orbfall-Arena.apk
+          compression-level: 0
+          if-no-files-found: error
