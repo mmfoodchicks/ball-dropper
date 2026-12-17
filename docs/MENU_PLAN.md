@@ -347,23 +347,39 @@ game.
   for roughly one win's gold (Fable's estimate), after which gold has
   nothing to buy and is burned at the clear. Decorations (2c) are that
   sink: gold only, Glow capped at +10%, never combat power.
-- **Bot sweep** (reaction-0.25 bot, 8 runs per cell, run with `--meta=N`:
-  all six buildings at level N, which is a little stronger than a real
-  Lantern-N town because it includes buildings Lantern N has not unlocked):
+- **Bot sweep** (reaction-0.25 bot, 8 runs per cell). Two runs:
+  - `--meta=N`: all six buildings at level N. This is an upper bound,
+    because it includes buildings that a Lantern-N town has not unlocked.
+  - `--town=N`: the real Town. Lantern N, and only the buildings it
+    unlocks, each at its cap. Run on the 2b-i build.
 
-  | Ring | Building level | Wins |
-  | --- | --- | --- |
-  | 1 | 0 | 5/8 |
-  | 1 | 2 | 8/8 |
-  | 1 | 3 (ring-1 cap) | 8/8 |
-  | 2 | 3 | 7/8 |
-  | 2 | 5 (ring-2 cap) | 8/8 |
-  | 3 | 5 | 6/8 |
-  | 3 | 7 (ring-3 cap) | 7/8 |
+  | Ring | Level | `--meta=N` wins | `--town=N` wins |
+  | --- | --- | --- | --- |
+  | 1 | 0 / 1 (fresh start) | 5/8 | 5/8 |
+  | 1 | 2 | 8/8 | 7/8 |
+  | 1 | 3 (ring-1 cap) | 8/8 | 8/8 |
+  | 2 | 3 | 7/8 | 7/8 |
+  | 2 | 5 (ring-2 cap) | 8/8 | 8/8 |
+  | 3 | 5 | 6/8 | 7/8 |
+  | 3 | 7 (ring-3 cap) | 7/8 | 7/8 |
 
-  Every loss was at the Warden (wave 15). Even this upper bound on a town
-  at each ring's cap keeps that ring winnable but not free, so the caps
-  (3 / 5 / 7) stay.
+  Every loss in both runs was at the Warden (wave 15). The real Town
+  tracks the upper bound closely. With a fresh town the bot wins ring 1
+  about five times in eight. At its cap the bot wins rings 1 and 2 every
+  time and ring 3 seven times in eight. The bot sees everything and never
+  tires, so these are not player win rates. Eight runs per cell is a small
+  sample: 5/8 could be anywhere from about 25% to 90%.
+
+  The caps (3 / 5 / 7) stay. They limit how strong a town can get; they
+  are not the difficulty setting. If later rings are too easy for real
+  players, raise `AREA_HP_SCALE` rather than lower the caps. At the start
+  of rings 2 and 3 (town 3 and town 5) the bot already wins 7/8, so it
+  barely needs to raise the Lantern there. Re-check this once equipment
+  and hero levels add power.
+
+  Both sweeps are 15-wave Warden runs and do not cover the Eclipse. The
+  only Eclipse data is Fable's small `--meta` sample at each cap: ring 1
+  at level 3 won 4/4 and ring 2 at level 5 won 2/2.
 
 ### Equipment (left of centre)
 
@@ -518,8 +534,9 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
   building and Lantern sprites, 12 decorations and a road tile set.
 - **Town power across rings:** buildings now carry over, so their total
   power grows over the whole campaign. The Lantern's ring conditions cap
-  it. The 2b-i sweep supports the caps; re-run it on rings 2 and 3 once
-  equipment and hero levels add power. Items live in one data table.
+  it. Both 2b-i sweeps (`--meta=N` and `--town=N`) support the caps;
+  re-run them on rings 2 and 3 once equipment and hero levels add power.
+  Items live in one data table.
 - **Tests:** the playtest needs rewriting for the new menu (it taps title
   buttons today).
 - **Gameplay frame offset:** absolute coordinates in the HUD and joystick
