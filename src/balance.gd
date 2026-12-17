@@ -351,9 +351,8 @@ const ENEMY_KINDS := {
 const CRIT_MULT := 2.0
 const BULLET_SPEED := 545.0
 const BULLET_RADIUS := 4.0
-# Additive per-wave scaling, independent of permanent perk levels.
-const DAMAGE_PER_WAVE := 0.10
-const RATE_PER_WAVE := 0.07
+# No automatic per-wave power growth: in-run upgrades (bought with balls)
+# and permanent meta upgrades are the hero's only sources of power.
 const HERO_RADIUS := 12.0
 const HERO_IFRAMES := 0.55
 const CONTACT_COOLDOWN := 0.8

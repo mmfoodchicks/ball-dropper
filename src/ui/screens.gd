@@ -272,7 +272,7 @@ func show_guide() -> void:
 			(
 				"Elites drop gold balls. Walk over them.\n"
 				+ "Take no hits in a wave for bonus balls.\n"
-				+ "Cleared waves heal you and add firepower."
+				+ "Cleared waves heal you. Upgrades add power."
 			)
 		],
 		[

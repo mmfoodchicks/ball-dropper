@@ -83,7 +83,6 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	# Auto-fire while any target exists (or when manually aiming).
 	var want_fire := target != null or manual_aim.length() > 0.2
 	var rate: float = run.fire_rate * (run.frenzy_mult if frenzy_t > 0.0 else 1.0)
-	rate *= 1.0 + BalanceS.RATE_PER_WAVE * (run.wave - 1)
 	_windup = -1
 	if want_fire:
 		_fire_acc += dt * rate
@@ -112,7 +111,7 @@ func _fire_volley() -> void:
 		arena.spawn_bullet(
 			position + dir * (radius() - 2.0),
 			dir * run.bullet_speed,
-			dmg * (1.0 + BalanceS.DAMAGE_PER_WAVE * (run.wave - 1)),
+			dmg,
 			run.bullet_radius,
 			run.pierce,
 			charged

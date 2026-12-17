@@ -168,8 +168,10 @@ Parked decisions where the GDD allows more than one reading — current
 prototype behavior noted; see `docs/IMPLEMENTATION_NOTES.md` for detail:
 
 1. **Upgrade cadence** — a ball-priced shop after every wave, no purchase
-   cap, linear price growth. Runs now buy ~20–37 upgrades; watch for power
-   creep alongside the automatic per-wave damage/fire-rate growth.
+   cap, linear price growth. There is no automatic per-wave damage or
+   fire-rate growth: upgrades and permanent meta perks carry all power, so
+   a run that skips upgrades should lose. Is the late game too hard for
+   real players?
 2. **Post-boss dropper** — the GDD lists boss-specific boards under future
    ideas; currently the boss bank converts straight to gold on victory.
 3. **Defeat consolation** — dying still pays `wave×12` plus 0.5 gold per

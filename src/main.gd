@@ -11,6 +11,7 @@ extends Node
 ##   --god           hero ignores damage (loop verification, not balance)
 ##   --turbo         steps the sim 8x per frame
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
+##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -38,6 +39,8 @@ var god_mode := false
 var turbo := false
 var quit_on_end := false
 var current_offer: Array = []
+## Autoplay shop behavior: "greedy" buys while affordable, "none" never buys.
+var shop_policy := "greedy"
 
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
@@ -56,6 +59,8 @@ func _ready() -> void:
 		Meta.save_path = "user://orbfall_autoplay.json"
 		Meta.wipe()
 		for arg in args:
+			if arg.begins_with("--shop="):
+				shop_policy = arg.trim_prefix("--shop=")
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:
@@ -464,7 +469,8 @@ func _autoplay_screens(delta: float) -> void:
 			_on_result_continue()
 		"upgrade":
 			# Greedy shopper: buy a random card while affordable, then go on.
-			if not current_offer.is_empty() and run.balls >= run.upgrade_price():
+			var buying := shop_policy != "none"
+			if buying and not current_offer.is_empty() and run.balls >= run.upgrade_price():
 				var pick: Dictionary = current_offer[_rng.randi_range(0, current_offer.size() - 1)]
 				_on_upgrade_chosen(str(pick["id"]))
 			else:
