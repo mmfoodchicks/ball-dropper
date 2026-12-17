@@ -16,6 +16,11 @@ extends Node
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
+##   --old-title     show the pre-redesign title screen instead of the menu
+##
+## Screen fit (docs/MENU_PLAN.md): the window uses the EXPAND aspect. The
+## menu fills the whole screen; gameplay (world, HUD, joysticks) sits in a
+## centred 480x854 frame, and themed bands cover everything outside it.
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -26,6 +31,7 @@ const DropperS := preload("res://src/dropper/dropper.gd")
 const HudS := preload("res://src/ui/hud.gd")
 const ScreensS := preload("res://src/ui/screens.gd")
 const JoystickS := preload("res://src/ui/joystick.gd")
+const MainMenuS := preload("res://src/ui/menu/main_menu.gd")
 
 const TURBO_STEPS := 8
 
@@ -38,6 +44,16 @@ var hud = null
 var screens = null
 var joy_move = null
 var joy_aim = null
+var menu = null
+## The 480x854 gameplay frame in viewport units (see ScreenFit).
+var frame := Rect2(Vector2.ZERO, ScreenFit.DESIGN)
+## Show the old title screen instead of the new menu (--old-title, or set
+## before the node enters the tree; the playtest's legacy cases use it).
+var old_title := false
+
+var _world: Node2D
+var _game_ui: CanvasLayer
+var _bands: Backdrop
 
 var autoplay := false
 var god_mode := false
@@ -94,14 +110,35 @@ func _ready() -> void:
 	god_mode = "--god" in args
 	turbo = "--turbo" in args
 	quit_on_end = "--quit-on-end" in args
+	old_title = old_title or "--old-title" in args
+	if DisplayServer.get_name() == "headless" and get_window().size.x < 200:
+		# Headless windows start at 64x64; give layout a real phone shape.
+		get_window().size = Vector2i(ScreenFit.DESIGN)
+
+	_world = Node2D.new()
+	_world.name = "World"
+	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_world)
+
+	# Themed bands above the world, below the HUD: under EXPAND nothing else
+	# hides what the world draws outside the gameplay frame.
+	var bands_layer := CanvasLayer.new()
+	bands_layer.layer = 5
+	add_child(bands_layer)
+	_bands = Backdrop.new()
+	_bands.embers = false
+	_bands.visible = false
+	bands_layer.add_child(_bands)
 
 	# main stays ALWAYS so the pause overlay keeps working, but everything
 	# gameplay-facing must explicitly be PAUSABLE or it would inherit ALWAYS
 	# and keep simulating while paused.
 	var ui := CanvasLayer.new()
+	ui.name = "GameUI"
 	ui.layer = 10
 	ui.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(ui)
+	_game_ui = ui
 
 	joy_move = JoystickS.new()
 	joy_move.role = "move"
@@ -120,9 +157,23 @@ func _ready() -> void:
 	hud.pause_pressed.connect(_on_pause_pressed)
 	hud.drop_pressed.connect(_on_drop_pressed)
 
+	var menu_layer := CanvasLayer.new()
+	menu_layer.name = "MenuLayer"
+	menu_layer.layer = 11
+	add_child(menu_layer)
+	menu = MainMenuS.new()
+	menu.visible = false
+	menu_layer.add_child(menu)
+	menu.start_requested.connect(start_run)
+
+	# In-run overlays (shop, results, pause) cover the whole screen.
+	var overlay := CanvasLayer.new()
+	overlay.name = "Overlays"
+	overlay.layer = 12
+	add_child(overlay)
 	screens = ScreensS.new()
 	screens.theme = menu_theme
-	ui.add_child(screens)
+	overlay.add_child(screens)
 	screens.start_requested.connect(start_run)
 	screens.upgrade_chosen.connect(_on_upgrade_chosen)
 	screens.reroll_requested.connect(_on_reroll)
@@ -134,15 +185,39 @@ func _ready() -> void:
 	screens.resume_pressed.connect(_on_resume)
 	screens.quit_pressed.connect(_on_abandon)
 
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 	_set_joysticks(false)
 	_go_title()
+
+
+func _layout() -> void:
+	## Place the gameplay frame and the menu for the current screen shape.
+	var view := ScreenFit.view_size(get_viewport())
+	var insets := ScreenFit.safe_insets(get_viewport())
+	frame = ScreenFit.game_frame(view, insets)
+	_world.position = frame.position
+	_game_ui.offset = frame.position
+	for c: Control in [hud, joy_move, joy_aim]:
+		c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		c.position = Vector2.ZERO
+		c.size = ScreenFit.DESIGN
+	_bands.frame_hole = frame
+	_bands.queue_redraw()
+	menu.set_insets(insets)
 
 
 func _go_title() -> void:
 	state = "title"
 	hud.set_mode("hidden")
 	_set_joysticks(false)
-	screens.show_title()
+	_bands.visible = false
+	if old_title:
+		screens.show_title()
+		return
+	screens.hide_all()
+	menu.visible = true
+	menu.open("play")
 
 
 func _set_joysticks(shown: bool) -> void:
@@ -161,6 +236,8 @@ func start_run(character_id: String, mega := false) -> void:
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
 	_elapsed = 0.0
+	menu.visible = false
+	_bands.visible = true
 	_enter_combat(1)
 
 
@@ -181,7 +258,7 @@ func _enter_combat(wave: int) -> void:
 	arena.joy_aim = joy_aim
 	arena.external_stepping = turbo
 	arena.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(arena)
+	_world.add_child(arena)
 	arena.hero.god = god_mode
 	arena.shop_ready.connect(_on_shop_ready)
 	arena.dropper_ready.connect(_on_dropper_ready)
@@ -207,7 +284,7 @@ func _on_dropper_ready(_wave: int) -> void:
 	dropper.run = run
 	dropper.external_stepping = turbo
 	dropper.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(dropper)
+	_world.add_child(dropper)
 	dropper.finished.connect(_on_dropper_finished)
 	hud.dropper = dropper
 	hud.set_mode("dropper")
@@ -375,7 +452,7 @@ func _on_boss_defeated() -> void:
 	if mult > 1.0:
 		lines.append(["Lantern bonus", "x%.2f" % mult])
 	if run.boss_flawless:
-		lines.append(["kept at least 50% HP", "+1 material"])
+		lines.append(["kept at least 50% HP", "+1 shard"])
 	var rewards := {
 		"gold": gold,
 		"mats": mats,
@@ -432,10 +509,15 @@ func _back() -> void:
 	if get_tree().paused:
 		_on_resume()
 	elif state == "title":
-		if screens.get_node("title").visible:
-			get_tree().quit()
+		if old_title:
+			if screens.get_node("title").visible:
+				get_tree().quit()
+			else:
+				_go_title()
+		elif menu.modal_open() or menu.page != "play":
+			menu.open("play")
 		else:
-			_go_title()
+			get_tree().quit()
 	else:
 		_on_pause_pressed()
 

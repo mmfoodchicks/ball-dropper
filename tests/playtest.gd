@@ -66,7 +66,11 @@ func _ready() -> void:
 	Meta.save_path = "user://playtest_only.json"
 	Meta.wipe()
 	Meta.set_muted(true)
+	# Headless windows start at 64x64; under the EXPAND aspect that would be
+	# a square screen. The legacy cases below drive the old title screen.
+	get_window().size = Vector2i(480, 854)
 	game = Game.instantiate()
+	game.old_title = true
 	add_child(game)
 	await screen("title")
 	tap("HOW TO PLAY")
@@ -258,6 +262,8 @@ func _ready() -> void:
 	check(Meta.selected_character == "blitz", "unlocked selection persists")
 	await test_heroes()
 	await test_campaign()
+	await test_menu()
+	await test_frame()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
 	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
 	get_tree().quit(0 if failed == 0 else 1)
@@ -510,3 +516,271 @@ func test_gates(dropper) -> void:
 	gate.value = 4
 	dropper._apply_mult(ball, gate)
 	check(ball.val == 40 and not gate.active, "best gate only and depleted")
+
+
+# ---------------------------------------------------------------- new menu
+
+
+func press_at(point: Vector2, down: bool) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = point
+	mouse.global_position = point
+	mouse.pressed = down
+	mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	get_viewport().push_input(mouse, true)
+
+
+func move_to(point: Vector2, from: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	motion.relative = point - from
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	get_viewport().push_input(motion, true)
+
+
+func tap_node(node: Control) -> void:
+	var at := node.get_global_rect().get_center()
+	press_at(at, true)
+	press_at(at, false)
+
+
+func menu_node(node_name: String) -> Control:
+	return game.menu.find_child(node_name, true, false) as Control
+
+
+func visible_button(text: String) -> Button:
+	for b in game.menu.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and b.text == text:
+			return b
+	return null
+
+
+func fits(label: String) -> void:
+	## Every visible control of the current page and both bars lies on
+	## screen, and nothing sits under the tab bar except the bar itself.
+	await settle()
+	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var bar_top: float = game.menu._tabbar.get_global_rect().position.y
+	var bad := ""
+	for c in game.menu._pages.find_children("*", "Control", true, false):
+		var ctrl := c as Control
+		if not ctrl.is_visible_in_tree() or ctrl.get_parent() is ScrollContainer:
+			continue
+		if _inside_scroll(ctrl):
+			continue
+		var r := ctrl.get_global_rect()
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		if not view.grow(0.5).encloses(r) or r.end.y > bar_top - game.menu.ORB_OVERHANG + 0.5:
+			bad = "%s %s" % [ctrl.name, r]
+			break
+	check(bad == "", "%s fits %s %s" % [label, view.size, bad])
+	check(view.encloses(game.menu._tabbar.get_global_rect()), label + " tab bar on screen")
+
+
+func _inside_scroll(c: Node) -> bool:
+	var p := c.get_parent()
+	while p != null and p != game.menu:
+		if p is ScrollContainer:
+			return true
+		p = p.get_parent()
+	return false
+
+
+func test_menu() -> void:
+	## The redesigned menu (docs/MENU_PLAN.md phase 1).
+	Meta.wipe()
+	Meta.gold = 5000
+	Meta.materials = 20
+	game.old_title = false
+	game._go_title()
+	await settle()
+	check(game.menu.visible and game.menu.page == "play", "menu opens on Play")
+	check(not game.screens.get_node("title").visible, "old title hidden")
+
+	# Every page fits three phone shapes.
+	for sz in [Vector2i(480, 854), Vector2i(480, 1040), Vector2i(600, 854)]:
+		get_window().size = sz
+		await settle()
+		for page_name in ["play", "store", "gear", "alliance", "settings", "map", "camp", "guide"]:
+			game.menu.open(page_name)
+			await fits("%s at %s" % [page_name, sz])
+	get_window().size = Vector2i(480, 854)
+	await settle()
+
+	# Tabs switch pages; the currency readout opens the Store.
+	for key in ["store", "gear", "alliance", "settings", "play"]:
+		tap_node(game.menu._tabs[key])
+		await settle()
+		check(game.menu.page == key, "tab opens " + key)
+	tap_node(game.menu._gold_label)
+	await settle()
+	check(game.menu.page == "store", "gold readout opens the Store")
+	tap_node(game.menu._tabs["play"])
+	await settle()
+
+	# Hero swap: arrows cycle heroes, locked ones preview but cannot play.
+	tap_node(menu_node("NextHero"))
+	await settle()
+	check(Meta.selected_character == "ember", "next arrow swaps hero")
+	check(menu_node("PlayButton") != null, "unlocked hero can play")
+	tap_node(game.menu._tabs["gear"])
+	await settle()
+	var shown: Label = null
+	for l in game.menu.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and l.text == "EMBER":
+			shown = l
+	check(shown != null, "equipment swap shows the same hero")
+	tap_node(menu_node("PrevHero"))
+	await settle()
+	check(Meta.selected_character == "ranger", "equipment swap writes the shared hero")
+	tap_node(game.menu._tabs["play"])
+	await settle()
+	for i in 3:
+		tap_node(menu_node("NextHero"))
+		await settle()
+	check(Meta.selected_character == "blitz", "locked hero previews")
+	check(menu_node("PlayButton") == null, "locked hero has no PLAY")
+	tap_node(menu_node("PrevHero"))
+	await settle()
+	tap_node(menu_node("PrevHero"))
+	await settle()
+
+	# Store: buying a hero unlocks and selects it.
+	game.menu.open("store")
+	await settle()
+	var buy := visible_button("8 SHARDS")
+	check(buy != null and not buy.disabled, "affordable hero in Store")
+	if buy != null:
+		tap_node(buy)
+		await settle()
+	check(
+		Meta.has_unlock("char_blitz") and Meta.selected_character == "blitz", "Store unlocks hero"
+	)
+	check(Meta.materials == 12, "Store charges shards")
+
+	# Camp keeps the permanent upgrades working.
+	game.menu.open("play")
+	await settle()
+	tap_node(menu_node("CampButton"))
+	await settle()
+	check(game.menu.page == "camp", "CAMP opens the camp")
+	var gold_before: int = Meta.gold
+	var cost := meta_cost_of("vital", 0)
+	var up := visible_button("%s GOLD" % Bank.fmt(cost))
+	if up != null:
+		tap_node(up)
+		await settle()
+	check(
+		Meta.upgrade_level("vital") == 1 and Meta.gold == gold_before - cost, "Camp buys an upgrade"
+	)
+	game._back()
+	await settle()
+	check(game.menu.page == "play", "back returns to Play")
+
+	# Scroll-drag: a drag that starts on a button scrolls and never fires it.
+	game.menu.open("settings")
+	await settle()
+	var scroll: ScrollContainer = menu_node("Scroll") as ScrollContainer
+	var open_btn := visible_button("OPEN")
+	check(open_btn != null, "settings has OPEN buttons")
+	if open_btn != null and scroll != null:
+		var start := open_btn.get_global_rect().get_center()
+		var before := scroll.scroll_vertical
+		press_at(start, true)
+		var at := start
+		for i in 8:
+			var nxt := at + Vector2(0, -12)
+			move_to(nxt, at)
+			at = nxt
+			await get_tree().process_frame
+		press_at(at, false)
+		await settle()
+		check(scroll.scroll_vertical > before, "dragging scrolls the list")
+		check(game.menu.page == "settings", "drag from a button does not press it")
+		scroll.scroll_vertical = 0
+		await settle()
+		tap_node(visible_button("OPEN"))
+		await settle()
+		check(game.menu.page == "guide", "a plain tap still presses")
+	game.menu.open("settings")
+	await settle()
+
+	# Settings: sliders and toggle write Meta.settings and persist.
+	var slider := menu_node("MusicSlider") as Control
+	if slider != null:
+		var r := slider.get_global_rect()
+		press_at(Vector2(r.position.x + 13, r.get_center().y), true)
+		press_at(Vector2(r.position.x + 13, r.get_center().y), false)
+		await settle()
+	check(float(Meta.settings["music"]) < 0.05, "music slider to zero")
+	var toggle := menu_node("HapticsToggle") as Control
+	if toggle != null:
+		tap_node(toggle)
+		await settle()
+	check(Meta.settings["haptics"] == false, "haptics toggle")
+	Meta.load_save()
+	check(
+		Meta.settings["haptics"] == false and float(Meta.settings["music"]) < 0.05, "settings saved"
+	)
+	Meta.set_setting("haptics", true)
+	Meta.set_setting("music", 0.35)
+
+	# Reset save needs two taps.
+	game.menu.open("settings")
+	await settle()
+	Meta.gold = 999
+	game.menu._on_reset()
+	check(Meta.gold == 999, "first reset tap only arms")
+	game.menu._on_reset()
+	check(Meta.gold == 0 and game.menu.page == "play", "second reset tap wipes")
+
+	# PLAY starts a run; abandoning returns to the menu.
+	game.menu.open("play")
+	await settle()
+	tap_node(menu_node("PlayButton"))
+	await settle()
+	check(game.state == "combat" and not game.menu.visible, "PLAY starts a run")
+	check(game._bands.visible, "gameplay bands shown")
+	game._on_pause_pressed()
+	await settle()
+	tap("ABANDON RUN")
+	await settle()
+	check(game.state == "title" and game.menu.visible, "abandon returns to the menu")
+
+
+func meta_cost_of(id: String, level: int) -> int:
+	for def in Bank.META_UPGRADES:
+		if def["id"] == id:
+			return Bank.meta_cost(def, level)
+	return -1
+
+
+func test_frame() -> void:
+	## On a tall phone, gameplay sits in a centred 480x854 frame and a
+	## finger in the bands outside it still moves the hero.
+	get_window().size = Vector2i(480, 1040)
+	await settle()
+	check(game.frame == Rect2(0, 93, 480, 854), "gameplay frame centred: %s" % game.frame)
+	game.start_run("ranger")
+	await settle()
+	check(game._world.position == Vector2(0, 93), "world follows the frame")
+	touch(5, Vector2(240, 1010), true)
+	drag(5, Vector2(300, 1010))
+	await settle()
+	check(game.joy_move.active and game.joy_move.vec.x > 0.8, "finger in the bottom band moves")
+	check(game.joy_move._origin.y > 854.0, "stick drawn where the finger is")
+	touch(5, Vector2(300, 1010), false)
+	await settle()
+	touch(6, Vector2(240, 60), true)
+	await settle()
+	check(not game.joy_move.active, "top band (above the HUD) does not move")
+	touch(6, Vector2(240, 60), false)
+	game._on_pause_pressed()
+	await settle()
+	tap("ABANDON RUN")
+	await settle()
+	get_window().size = Vector2i(480, 854)
+	await settle()

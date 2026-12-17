@@ -122,6 +122,11 @@ godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
 # Balance checks: --reaction=0.25 (human-like bot), --meta=N (permanent
 # upgrades at level N), --shop=none (never buy), --area=N, --hero=ID.
 
+# --old-title starts on the legacy title screen instead of the main menu.
+
+# Menu screenshots (needs a display; Xvfb works):
+xvfb-run -a -s "-screen 0 1400x2400x24" godot --path . --rendering-driver opengl3 tests/menu_shots.tscn -- --out=/tmp/shots
+
 # Normal damage and a fresh profile. Change the hero ID to test another hero.
 godot --headless --fixed-fps 60 -- --autoplay --hero=ember --turbo --quit-on-end
 ```
@@ -158,7 +163,7 @@ debug key, and attaches the APK to the run as an artifact.
 ## Project layout
 
 ```
-project.godot          # portrait 480x854, canvas_items stretch, autoloads
+project.godot          # portrait 480x854 design, canvas_items + expand stretch
 main.tscn              # single minimal scene; everything is built from code
 src/
   main.gd              # core-loop state machine + autoplay/turbo harness
@@ -166,13 +171,18 @@ src/
   run_state.gd         # one run's stats, bank, flags
   upgrades.gd          # in-run upgrade pool (5 GDD categories) + offers
   autoload/meta.gd     # gold, materials, permanent upgrades, unlocks (JSON save)
-  autoload/sfx.gd      # procedural sound effects (generated WAVs, no assets)
+  autoload/sfx.gd      # procedural sound effects, music loop, buses, haptics
   combat/              # arena controller, hero, enemies, boss, bullets, hazards
   dropper/             # board generation + validation, ball physics, gates
-  ui/                  # HUD, virtual joysticks, all screens (built in code)
+  ui/                  # HUD, virtual joysticks, in-run screens (built in code)
+  ui/menu/             # main menu: tab bar, Play/Store/Gear/Settings pages
+  ui/ui_theme.gd       # the menu Theme: generated frames, Cinzel + DM Sans
   fx/                  # floating numbers, particles, screen shake
 tests/smoke.gd         # headless logic test suite
-docs/                  # design doc + implementation notes
+tests/menu_shots.tscn  # renders every menu page at 3 screen sizes (needs a display)
+tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
+tools/make_music.py    # generates the menu music loop
+docs/                  # design doc, implementation notes, MENU_PLAN.md
 ```
 
 ## Open design questions

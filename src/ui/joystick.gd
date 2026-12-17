@@ -58,9 +58,13 @@ func _input(event: InputEvent) -> void:
 			_release()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_input(input_event: InputEvent) -> void:
 	if not visible:
 		return
+	# Touches arrive in viewport space. The stick lives in the gameplay
+	# frame's CanvasLayer, so work in frame coordinates; a finger in the
+	# bands outside the frame still drives the hero.
+	var event := make_input_local(input_event)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and _wants(touch):

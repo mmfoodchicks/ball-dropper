@@ -139,6 +139,7 @@ func take_damage(amount: float, from_hazard := false) -> void:
 		_hurt_t = 0.24
 		iframes = BalanceS.HERO_IFRAMES
 		Sfx.play("hurt", 0.1)
+		Sfx.buzz(40)
 		arena.fx.shake(7.0)
 		arena.fx.burst(position, Color(0.45, 0.85, 1.0), 6, 90.0)
 	if run.hp <= 0.0:

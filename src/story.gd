@@ -112,9 +112,9 @@ const MOTIVES := {
 const TOLL := (
 	"Winning opens the gate to the next ring.\n"
 	+ "The Lantern burns everything it holds to\n"
-	+ "pass: gold, materials, upgrades and\n"
+	+ "pass: gold, shards, upgrades and\n"
 	+ "unlocks. Your Wicks come with you.\n"
-	+ "Spend your gold and materials first."
+	+ "Spend your gold and shards first."
 )
 
 

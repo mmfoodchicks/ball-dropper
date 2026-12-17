@@ -5,7 +5,15 @@ extends Node
 
 const BalanceS := preload("res://src/balance.gd")
 
+## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
+## so this script still compiles in the headless smoke suite, which has no
+## autoloads.)
+signal settings_changed
+
 const SAVE_VERSION := 1
+## Menu settings. Music defaults low; "muted" stays a separate master mute
+## (the pause menu's SOUND toggle), so old saves keep their choice.
+const DEFAULT_SETTINGS := {"music": 0.35, "sfx": 0.8, "haptics": true}
 
 var save_path := "user://orbfall_save.json"
 
@@ -15,6 +23,7 @@ var upgrade_levels := {}
 var unlocks := {}
 var selected_character := "ranger"
 var muted := false
+var settings := DEFAULT_SETTINGS.duplicate()
 var best_wave := 0
 var runs_played := 0
 var runs_won := 0
@@ -51,6 +60,16 @@ func load_save() -> void:
 	if not character_available(selected_character):
 		selected_character = "ranger"
 	muted = bool(data.get("muted", false))
+	settings = DEFAULT_SETTINGS.duplicate()
+	var saved: Variant = data.get("settings", {})
+	if saved is Dictionary:
+		for key: String in DEFAULT_SETTINGS:
+			if (saved as Dictionary).has(key):
+				var v: Variant = saved[key]
+				if typeof(DEFAULT_SETTINGS[key]) == TYPE_BOOL:
+					settings[key] = bool(v)
+				else:
+					settings[key] = clampf(float(v), 0.0, 1.0)
 	best_wave = int(data.get("best_wave", 0))
 	runs_played = int(data.get("runs_played", 0))
 	runs_won = int(data.get("runs_won", 0))
@@ -67,6 +86,7 @@ func save() -> void:
 		"unlocks": unlocks,
 		"selected_character": selected_character,
 		"muted": muted,
+		"settings": settings,
 		"best_wave": best_wave,
 		"runs_played": runs_played,
 		"runs_won": runs_won,
@@ -207,7 +227,17 @@ func buy_unlock(id: String) -> bool:
 
 func set_muted(value: bool) -> void:
 	muted = value
+	settings_changed.emit()
 	save()
+
+
+func set_setting(key: String, value: Variant, persist := true) -> void:
+	if not DEFAULT_SETTINGS.has(key):
+		return
+	settings[key] = value
+	settings_changed.emit()
+	if persist:
+		save()
 
 
 func set_character(id: String) -> void:

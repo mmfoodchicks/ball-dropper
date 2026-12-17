@@ -360,6 +360,7 @@ func _auto_aim_x() -> float:
 func _play_events() -> void:
 	if _evt.has("mult"):
 		Sfx.play("gate_mult", 0.05, -4.0 + mini(int(_evt["mult"]), 10) * 0.5)
+		Sfx.buzz(15)
 	if _evt.has("sub"):
 		Sfx.play("gate_sub", 0.05, -6.0)
 	if _evt.has("bounce"):
@@ -374,9 +375,11 @@ func _play_events() -> void:
 # ---------------------------------------------------------------- input
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_input(raw: InputEvent) -> void:
 	if phase != "aim" and phase != "dropping":
 		return
+	# The board sits inside the centred gameplay frame.
+	var event := make_input_local(raw)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and touch.position.y > 92.0:

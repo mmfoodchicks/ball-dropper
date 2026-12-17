@@ -646,6 +646,7 @@ func on_enemy_died(e) -> void:
 		pickups.scatter(e.position, e.ball_drop)
 		fx.burst(e.position, Color(1.0, 0.82, 0.24), 14, 160.0)
 		Sfx.play("elite_die", 0.06)
+		Sfx.buzz(25)
 		if run.frenzy:
 			hero.frenzy_t = run.frenzy_time
 		if run.executioner:
@@ -694,6 +695,7 @@ func on_boss_died() -> void:
 	state = "boss_dead"
 	_end_t = 1.4
 	Sfx.play("elite_die")
+	Sfx.buzz(120)
 
 
 func on_hero_died() -> void:

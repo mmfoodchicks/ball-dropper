@@ -13,6 +13,9 @@ __pycache__/
 
 # Generated Godot metadata for this path-based project and local builds
 *.import
+# UI textures need mipmaps (they are drawn at about 1/3 size), so keep their import settings
+!assets/ui/*.png.import
+!assets/ui/icons/*.png.import
 *.gd.uid
 /build/
 *.keystore

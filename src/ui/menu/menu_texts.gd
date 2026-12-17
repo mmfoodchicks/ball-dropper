@@ -1,0 +1,119 @@
+extends RefCounted
+## Long-form text pages reached from Settings: how to play, privacy, terms
+## and credits. The privacy text must stay true for the shipped build: no
+## accounts, no network (internet permission is off), save on device only.
+
+const TITLES := {
+	"guide": "HOW TO PLAY",
+	"privacy": "PRIVACY",
+	"terms": "TERMS",
+	"credits": "CREDITS",
+}
+
+const BLOCKS := {
+	"guide":
+	[
+		[
+			"MOVE & AIM",
+			(
+				"Drag anywhere to move, or use WASD. Crates give cover, and shots"
+				+ " stop at walls. A second finger aims by hand; let go and the"
+				+ " hero aims for you."
+			)
+		],
+		[
+			"BUILD YOUR BANK",
+			(
+				"Elites drop gold balls; walk over them. Take no hits in a wave"
+				+ " for bonus balls. Clearing a wave heals you."
+			)
+		],
+		[
+			"THE SIEVE",
+			(
+				"Every 5 waves, pour your balls through the Sieve to multiply"
+				+ " them. Aim, then tap DROP. Steer before the green charge bars"
+				+ " run out. Only the best multiplier counts for each ball. Red"
+				+ " takes balls, arrows bounce, and ? is random."
+			)
+		],
+		[
+			"POWER UP",
+			(
+				"After every wave, buy upgrades with balls. There is no limit,"
+				+ " but each buy raises the next price. Beat the wave 15 Warden"
+				+ " for gold and shards, and spend them at the Camp and the Store."
+			)
+		],
+		[
+			"THE RINGS",
+			(
+				"Beat a ring's Warden three times to draw out the Eclipse. The"
+				+ " MEGA RUN is 20 waves; winning it opens the next ring, and the"
+				+ " Lantern takes its toll."
+			)
+		],
+	],
+	"privacy":
+	[
+		[
+			"WHAT IS STORED",
+			(
+				"Your progress (gold, shards, upgrades, unlocked heroes, campaign"
+				+ " progress, records and settings) is saved in the game's private"
+				+ " storage on this device."
+			)
+		],
+		[
+			"WHAT IS SENT",
+			(
+				"Nothing. This build has no accounts, no ads, no analytics and no"
+				+ " network access. Sign-in buttons are shown but are not available"
+				+ " in this build."
+			)
+		],
+		[
+			"DELETING YOUR DATA",
+			"Use Reset save in Settings, or uninstall the game. Both delete the save.",
+		],
+	],
+	"terms":
+	[
+		[
+			"",
+			(
+				"Orbfall Arena is provided as is, without warranty of any kind. It"
+				+ " has no purchases. Progress lives only on this device and can be"
+				+ " lost if the app's data is cleared."
+			)
+		],
+		["", "Third-party art and fonts are used under their own licenses; see Credits."],
+	],
+	"credits":
+	[
+		["GAME", "Orbfall Arena. Built with the Godot Engine (MIT license)."],
+		[
+			"ICONS",
+			(
+				"From game-icons.net by Lorc, Delapouite, Skoll and sbed, used"
+				+ " under CC BY 3.0. Recoloured with gradients and outlines."
+			)
+		],
+		[
+			"FONTS",
+			(
+				"Cinzel, by the Cinzel Project Authors, and DM Sans, by the DM Sans"
+				+ " Project Authors. Both under the SIL Open Font License 1.1."
+			)
+		],
+		["MUSIC", "Generated for this game."],
+	],
+}
+
+
+static func title(key: String) -> String:
+	return TITLES.get(key, key.to_upper())
+
+
+static func blocks(key: String) -> Array:
+	return BLOCKS.get(key, [])

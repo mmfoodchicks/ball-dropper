@@ -1,9 +1,12 @@
 # Main menu redesign — plan
 
-Status: agreed. Revision 1 was reviewed by Fable ("agree with changes");
-revision 2 applied those five changes and added the owner's follow-up
-requests (a scrolling linear map and a building area). Fable agreed with
-revision 2 subject to four changes, which are applied below.
+Status: phase 1 agreed and in progress. Revision 1 was reviewed by Fable
+("agree with changes"); revision 2 applied those five changes and added the
+owner's follow-up requests (a scrolling linear map and a building area).
+Fable agreed with revision 2 subject to four changes, which are applied
+below. Revision 3 turns the Camp into a Town builder, at the owner's request.
+Fable agreed with it subject to five changes, which are applied. Whether
+the Town survives ring clears is put to the owner as a yes or no.
 
 ## What the owner asked for
 
@@ -166,35 +169,119 @@ A single trail that winds upward and to the right, read from the bottom:
 - **The map replaces the current story panel.** The premise and the ring
   intro sit in a header at the top of the map.
 
-### The Camp (from Play)
+### The Town (from Play, the CAMP button)
 
-The Wicks' camp at the Lantern. Six building plots surround the Lantern,
-drawn in the game's pixel style:
+Revision 3, from the owner's follow-up: "If we keep buildings I'd want them
+to be placable, unlockable, and movable, maybe we can add decorations and
+places [for] roads. Like a townhall type building with requirements to
+level up and maybe materials they need to grind for."
 
-| Building | Effect per level | Max | Replaces |
-| --- | --- | --- | --- |
-| Hearth | +12 max HP | 10 | Vitality |
-| Forge | +8% damage | 10 | Power |
-| Gunsmith | +6% fire rate | 8 | Rapid Fire |
-| Scout Lodge | +4% move speed | 6 | Swiftness |
-| Orb Cellar | +5 starting balls | 10 | Head Start |
-| Hunters' Hall | +12% balls from elites | 10 | Elite Bounty |
+The camp becomes a small town builder around the Lantern. **Proposal,
+waiting on the owner's yes or no: the Town is never wiped by a ring
+clear** (see Campaign wipe). It would be the long-term spine of the game,
+and wiping a town the player laid out by hand would undo the point of
+laying it out. The owner's standing rule is still "your permanents wipe
+and everything", so this is a recommendation, not their decision.
 
-- **Building and upgrading:** an empty plot shows stakes and a BUILD price.
-  Tapping a building opens a card with its level, effect now and next, the
-  cost, and an UPGRADE button. Costs are today's meta costs.
-- **Art:** each building has its own silhouette: a bonfire hearth, a forge
-  with a glowing chimney, a gunsmith's workshop, a lodge tent and
-  watchtower, a cellar hatch over glowing orbs, and a hunters' hall with
-  trophies. They are drawn at about twice the mockup size, on a ground
-  plane with paths and pools of lantern light.
-  - Two looks per building (levels 1–5 and 6+), 12 sprites done well,
-    plus the Lantern and an empty plot.
-  - Labels carry the icon; there is no extra badge beside the building.
+**The grid**
+
+- The town is a top-down grid of 32 px tiles, 24 × 32 tiles, larger than
+  the screen. One finger drags to pan; it opens centred on the Lantern.
+  Pinch zoom (0.75× to 1.5×) comes later if it is wanted.
+- Pixel-art tiles and sprites in the same style and scale as the arena.
+- **Footprints:** buildings are 2×2 or 3×3 tiles, decorations 1×1, roads
+  1×1. Roads auto-join with their neighbours.
+
+**Placing and moving**
+
+- **BUILD** opens a bottom drawer with tabs: Buildings, Decor, Roads. Locked
+  entries show the Lantern level that unlocks them.
+- Picking an entry shows a ghost that follows the finger and snaps to the
+  grid: green where it fits, red where it overlaps. ✓ places it, ✗ cancels.
+- **Moving:** tap a placed building or decoration, then MOVE; the same ghost
+  flow runs, and moving is free. STORE puts a decoration back in the
+  drawer.
+- **Roads:** a paint mode; drag to lay road tiles, with an explicit erase
+  toggle.
+- **Touch rules:**
+  - The ghost spawns at screen centre, not under the finger. Dragging the
+    ghost moves it; dragging anywhere else pans. ✓ and ✗ ride with the
+    ghost, and the view auto-pans when the ghost nears an edge.
+  - In road paint mode, one finger paints and two fingers pan.
+  - A touch counts as a pan only after it moves about 10 px, so tapping to
+    select a building is reliable.
+  - The Android back button cancels the current placement.
+  - The view can pan past the grid edge by the drawer's height, so the
+    bottom rows are reachable while the drawer is open.
+- Tapping a building also shows its card: level, effect now and next,
+  costs, UPGRADE.
+
+**The Lantern (town hall)**
+
+- It stands in the middle and cannot be moved.
+- Its level (1–10) gates the rest of the town:
+  - Which buildings and decorations can be built.
+  - The highest level any building can reach, which equals the Lantern
+    level.
+- **The Lantern's own cap follows the campaign:** level 3 in ring 1, plus 2
+  for each ring cleared. Ring 1 cannot be farmed into a full town. A full
+  town is about the old "every upgrade at 8–10" profile (roughly 2.7×
+  damage output and +120 HP), which would cancel about two rings of 1.6×
+  enemy health.
+- **Requirements to level it up:** gold, Shards, and named conditions such
+  as "Forge level 3" or "Clear the Ashfall Warden once".
+- A smoke test checks that every Lantern level's requirements can be met
+  with what the previous level unlocks.
+
+**Buildings**
+
+| Building | Effect per level | Unlocks at Lantern |
+| --- | --- | --- |
+| Hearth | +12 max HP | 1 |
+| Forge | +8% damage | 1 |
+| Orb Cellar | +5 starting balls | 2 |
+| Gunsmith | +6% fire rate | 2 |
+| Hunters' Hall | +12% balls from elites | 3 |
+| Scout Lodge | +4% move speed | 4 |
+
+- The six are today's permanent upgrades with the same effects. Their level
+  caps rise with the Lantern instead of being fixed.
+- **Power comes from levels, not placement.** Effects are read from
+  `Meta.upgrade_levels`. A saved layout is validated on load; overlapping
+  or out-of-bounds pieces are re-placed automatically. A broken layout
+  never removes power.
+- Each can be built once. More building types (for example a Watchtower
+  for the clean-clear bonus) can come later; the data table allows it.
 - **Save compatibility:** levels stay in `Meta.upgrade_levels` under the
-  same ids, so existing saves carry over.
-- **Optional, not in this plan:** a Lantern level that unlocks plots, like
-  a town hall. It would add a gold sink, so it waits for a balance pass.
+  same ids. An old save with upgrade levels gets those buildings placed
+  automatically around the Lantern, and its Lantern level is set high
+  enough to allow them.
+
+**Decorations and roads**
+
+- Lamp posts, banners, fences, braziers, statues, shrubs, an orb fountain
+  and so on, unlocked by Lantern level and bought with gold.
+- Each decoration adds **Glow**. Total Glow gives a small gold bonus at
+  run end, capped at +10%, so decorating is worth something without being
+  required.
+- Roads are cosmetic and cheap.
+
+**Materials to grind**
+
+- **Shards** (today's "materials", renamed): pieces of the old sun from
+  Warden kills. They are the material to grind: rare, needed for the
+  Lantern's levels, and they still buy heroes in the Store.
+- Gold stays the main cost of building upgrades.
+- **No Scrap for now.** A common material from elites would track gold
+  almost exactly and add a fourth number on screen with no new decision.
+  It comes back only if Lantern pacing needs a second lever.
+
+**Art and time**
+
+- **Phase 2b art:** each building in two looks (levels 1–5 and 6+), and the
+  Lantern in five looks. Plus about 12 decorations, a road tile set (16
+  auto-join pieces) and ground tiles.
+- No build timers. Upgrades are instant.
 
 ### Equipment (left of centre)
 
@@ -268,30 +355,36 @@ fresh bot already wins ring 1 13 times out of 14.
 ## Campaign wipe
 
 A ring clear (mega win) already wipes gold, materials, permanent upgrades
-and feature unlocks. The owner's rule is "your permanents wipe and
-everything", so:
+and feature unlocks. The owner first said "your permanents wipe and
+everything", then that buildings can stay. So:
 
-- **Wiped:** gold, materials, buildings (the camp returns to empty plots),
-  hero levels, equipment, and feature unlocks.
-- **Kept:** unlocked heroes, campaign progress, the map trail, settings.
-- **Softening, per Fable:**
-  - The first Store visit after a wipe is a cheap starter stock.
-  - The Lantern's +25% gold per ring still applies.
+- **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels,
+  equipment, and feature unlocks. Players will spend everything on the
+  Town before a mega run; the confirmation screen says so.
+- **Kept:** the Town (layout, buildings, Lantern level, decorations),
+  unlocked heroes, campaign progress, the map trail, settings.
+- **Why the Town stays:** each ring's enemies have 1.6× the health, so the
+  player needs some power that carries over. The Town is that power, and
+  it is paced by the Lantern's requirements. The per-ring climb (gold, gear
+  and hero levels) still starts fresh, so each ring stays a new challenge.
+- **Softening:** the first Store visit after a wipe is a cheap starter
+  stock, and the Lantern's +25% gold per ring still applies.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
-- Before phase 4 ships, the owner sees the exact wipe list once more,
-  since it now includes hero levels and equipment.
-
-If the owner would rather keep buildings or gear across rings, it is a
-one-line change in `Meta.advance_area()`.
+- Before phase 4 ships, the owner sees the exact wipe list once more.
 
 ## Save data
 
 - `Meta` gains:
+  - `town`: `{lantern: level, placed: [{id, kind, x, y}], roads: [[x, y]],
+    owned_decor: {id: count}}`.
+  - `materials` is shown as Shards.
   - `hero_levels` (`{hero: level}`).
   - `owned_items` (item ids) and `loadout` (`{slot: item_id}`).
-  - `settings` (`{music, sfx, haptics}`), replacing `muted`.
+  - `settings` (`{music, sfx, haptics}`). Built in phase 1. `muted` stays as
+    a master mute on top of the sliders, so the in-run mute button still
+    works.
   - `store_seed_day`.
-- Old saves load with empty values, and `muted` maps to music and SFX at 0.
+- Old saves load with empty values (settings fall back to their defaults).
   A test checks backward compatibility.
 
 ## Phases
@@ -303,15 +396,24 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      EXPAND everywhere with the centred gameplay frame, safe area, the Play
      tab (hero swap, PLAY, MEGA) and Settings (audio buses, music loop,
      haptics, legal text).
-   - Stubbed: Store, Equipment, Alliance, Map and Camp ("Opens in the next
-     update").
+   - Stubbed: Equipment (hero swap only) and Alliance.
+   - As built, Store, Map and Camp are not stubs. They hold working versions
+     of today's features (Shard unlocks, the story list, the gold upgrade
+     list), so nothing the old title screen offered is lost before phases
+     2–4 replace them.
    - The old title screen stays reachable with `--old-title` until the
      playtest is rewritten.
    - New playtest cases: the tab bar, scroll-drag not firing buttons, and
      screen fit at three sizes. First confirm the headless window honours
      480×1040 before building tests on it.
-2. **Map and Camp.** The trail, scrolling and fading; the six buildings
-   with their art. Buildings take over the old upgrade list.
+2. **Map and Town.**
+   - 2a: the trail map (scrolling, fading).
+   - 2b-i: the Town core with placeholder art. Grid, pan, place and move,
+     the Lantern and its ring-capped levels, the six buildings, the
+     migration of old saves, and a `--town=N` bot flag. Bot sweep on rings
+     1–3 before it ships. Buildings take over the old upgrade list.
+   - 2b-ii: the Town art, after the owner approves one Town mockup screen.
+   - 2c: decorations, Glow, and roads.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.
 4. **Store**, the wipe changes and the starter stock. Then re-run the
@@ -322,8 +424,11 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
 
 - **Difficulty:** hero levels and equipment add power on top of buildings.
   After phases 3 and 4, re-run the reaction-bot sweep and tune.
-- **Content:** about 24 items need names and stats, and 18 building
-  sprites need drawing. Items live in one data table.
+- **Content:** about 24 items need names and stats. The Town needs about 17
+  building and Lantern sprites, 12 decorations and a road tile set.
+- **Town power across rings:** buildings now carry over, so their total
+  power grows over the whole campaign. The Lantern's ring conditions cap
+  it; re-run the bot sweep on ring 2 and 3 with a full town. Items live in one data table.
 - **Tests:** the playtest needs rewriting for the new menu (it taps title
   buttons today).
 - **Gameplay frame offset:** absolute coordinates in the HUD and joystick

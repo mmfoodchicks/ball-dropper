@@ -240,7 +240,7 @@ func show_title(preview := "") -> void:
 	else:
 		for item: Dictionary in BalanceS.META_UNLOCKS:
 			if item["id"] == cfg["unlock"]:
-				start.text = "SHOP   /   %d MATERIALS" % item["cost"]
+				start.text = "SHOP   /   %d SHARDS" % item["cost"]
 		start.pressed.connect(show_shop.bind(true))
 	run_row.add_child(start)
 	if available and Meta.mega_unlocked():
@@ -252,7 +252,7 @@ func show_title(preview := "") -> void:
 		run_row.add_child(mega)
 	box.add_child(
 		_label(
-			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
+			"GOLD  %s       SHARDS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
 			15,
 			Color("ffda75")
 		)
@@ -305,7 +305,7 @@ func show_mega_confirm(character_id: String) -> void:
 	box.add_child(_label(StoryS.TOLL, 13, Color("ffda75")))
 	box.add_child(
 		_label(
-			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
+			"GOLD  %s       SHARDS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
 			14,
 			Color("ffda75")
 		)
@@ -385,7 +385,7 @@ func show_guide() -> void:
 			(
 				"After every wave, buy upgrades with balls.\n"
 				+ "No limit, but each buy raises the next price.\n"
-				+ "Beat the wave 15 boss to earn materials."
+				+ "Beat the wave 15 boss to earn shards."
 			)
 		],
 	]
@@ -541,7 +541,7 @@ func show_victory(rewards: Dictionary) -> void:
 	if not area_cleared:
 		_spacer(box, 2)
 		box.add_child(_label("TOTAL  +%d GOLD" % int(rewards["gold"]), 20, Color(1.0, 0.84, 0.3)))
-		box.add_child(_label("+%d MATERIALS" % int(rewards["mats"]), 16, Color(0.8, 0.55, 1.0)))
+		box.add_child(_label("+%d SHARDS" % int(rewards["mats"]), 16, Color(0.8, 0.55, 1.0)))
 	_spacer(box, 6)
 	var menu := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))
 	menu.pressed.connect(func() -> void: victory_menu.emit())
@@ -557,7 +557,7 @@ func show_shop(unlocks := false) -> void:
 	_clear(box)
 	box.add_child(_label("UPGRADE SHOP", 24, Color(1.0, 0.84, 0.3)))
 	box.add_child(
-		_label("GOLD %d      MATERIALS %d" % [Meta.gold, Meta.materials], 15, Color(1.0, 0.84, 0.3))
+		_label("GOLD %d      SHARDS %d" % [Meta.gold, Meta.materials], 15, Color(1.0, 0.84, 0.3))
 	)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(390, 520)
@@ -593,11 +593,7 @@ func show_shop(unlocks := false) -> void:
 		var owned: bool = Meta.has_unlock(str(def["id"]))
 		var text := (
 			"%s\n%s\n%s"
-			% [
-				def["name"],
-				def["desc"],
-				"OWNED" if owned else "BUY: %d materials" % int(def["cost"])
-			]
+			% [def["name"], def["desc"], "OWNED" if owned else "BUY: %d shards" % int(def["cost"])]
 		)
 		var b := _button(text, 13, Color(0.8, 0.55, 1.0) if not owned else Color(0.3, 0.35, 0.45))
 		b.disabled = owned or Meta.materials < int(def["cost"])
