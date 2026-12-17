@@ -8,6 +8,7 @@ extends Control
 signal start_requested(character_id)
 signal upgrade_chosen(upgrade_id)
 signal reroll_requested
+signal shop_continue
 signal result_continue
 signal gameover_retry
 signal gameover_menu
@@ -270,8 +271,8 @@ func show_guide() -> void:
 			"02   /   BUILD YOUR BANK",
 			(
 				"Elites drop gold balls. Walk over them.\n"
-				+ "Gold arrows point to loot. Each cleared\n"
-				+ "wave restores health and raises firepower."
+				+ "Take no hits in a wave for bonus balls.\n"
+				+ "Cleared waves heal you and add firepower."
 			)
 		],
 		[
@@ -286,9 +287,9 @@ func show_guide() -> void:
 		[
 			"04   /   POWER UP",
 			(
-				"Pick one upgrade. Rerolls cost balls.\n"
-				+ "Beat the wave 15 boss to earn materials.\n"
-				+ "Gold and unlocks save locally between runs."
+				"After every wave, buy upgrades with balls.\n"
+				+ "No limit, but each buy raises the next price.\n"
+				+ "Beat the wave 15 boss to earn materials."
 			)
 		],
 	]
@@ -322,13 +323,23 @@ func _on_wipe_pressed(btn: Button) -> void:
 # ---------------------------------------------------------------- upgrades
 
 
-func show_upgrades(offer: Array, run_ref, reroll_cost: int) -> void:
+func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
+	## Between-wave shop: buy any number of the offered upgrades with balls.
+	## Every purchase raises the next price; CONTINUE starts the next wave.
 	var balls: int = run_ref.balls
 	var box: VBoxContainer = _boxes["upgrade"]
 	_clear(box)
-	box.add_child(_label("CHOOSE 1 UPGRADE", 24, Color(1.0, 0.84, 0.3)))
-	box.add_child(_label("BALLS  %s" % BalanceS.fmt(balls), 15, Color(1.0, 0.84, 0.3)))
+	box.add_child(_label("SPEND BALLS ON UPGRADES", 22, Color(1.0, 0.84, 0.3)))
+	box.add_child(
+		_label(
+			"BALLS  %s     /     NEXT UPGRADE  %s" % [BalanceS.fmt(balls), BalanceS.fmt(price)],
+			15,
+			Color(1.0, 0.84, 0.3)
+		)
+	)
 	_spacer(box, 4)
+	if offer.is_empty():
+		box.add_child(_label("Sold out. Reroll for more.", 15, Color(0.55, 0.6, 0.75)))
 	for def: Dictionary in offer:
 		var cat := str(def["cat"])
 		var cat_color: Color = CAT_COLORS.get(cat, Color.WHITE)
@@ -339,10 +350,16 @@ func show_upgrades(offer: Array, run_ref, reroll_cost: int) -> void:
 		if UpgradePoolS.would_synergize(run_ref, str(def["id"])):
 			hint = "\n◆ SYNERGY?"
 		var b := _button(
-			"%s\n%s\n[%s]%s" % [def["name"], def["desc"], cat_name, hint], 15, cat_color
+			(
+				"%s\n%s\n[%s]   BUY %s BALLS%s"
+				% [def["name"], def["desc"], cat_name, BalanceS.fmt(price), hint]
+			),
+			15,
+			cat_color
 		)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(380, 111)
+		b.custom_minimum_size = Vector2(380, 104)
+		b.disabled = balls < price
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(str(def["id"])))
 		box.add_child(b)
 	_spacer(box, 4)
@@ -350,8 +367,19 @@ func show_upgrades(offer: Array, run_ref, reroll_cost: int) -> void:
 	reroll.disabled = balls < reroll_cost
 	reroll.pressed.connect(func() -> void: reroll_requested.emit())
 	box.add_child(reroll)
+	var next_wave: int = run_ref.wave + 1
+	var next_text := (
+		"NEXT: BOSS  >" if next_wave >= BalanceS.BOSS_WAVE else "NEXT: WAVE %d  >" % next_wave
+	)
+	var go := _button(next_text, 17, Color(0.36, 0.94, 0.55))
+	go.pressed.connect(func() -> void: shop_continue.emit())
+	box.add_child(go)
 	box.add_child(
-		_label("Rerolls spend balls. Cost doubles each time.", 11, Color(0.55, 0.6, 0.75))
+		_label(
+			"Each upgrade raises the next price.\nTake less damage for bigger ball bonuses.",
+			11,
+			Color(0.55, 0.6, 0.75)
+		)
 	)
 	show_only("upgrade")
 

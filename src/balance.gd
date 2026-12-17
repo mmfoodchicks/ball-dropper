@@ -1,8 +1,10 @@
 class_name Balance
 extends RefCounted
 ## Every tuning knob in the game lives here so design iteration is one-file.
-## Formulas follow the GDD scaling targets: balls per elite go from dozens
-## (early waves) to hundreds (mid) to thousands+ (late).
+## Ball economy: balls are scarce (tens per wave, a few hundred per run) and
+## are the currency for upgrades. Elites pay a small guaranteed drop; the
+## larger, skill-based share is the clean-clear bonus for taking little
+## damage, so better play buys more upgrades rather than a capped number.
 
 # ---------------------------------------------------------------- arena / waves
 
@@ -398,10 +400,25 @@ const SPITTER_CONTACT_DMG := 8.0
 const ENEMY_BULLET_SPEED := 210.0
 
 
-## Balls dropped by one elite. GDD: dozens early, hundreds mid, thousands late
-## (per wave in aggregate). Scales with wave number.
+## Balls dropped by one elite: a small guaranteed payout (5 at wave 1, 31 at
+## wave 14). Deliberately low; the clean-clear bonus carries the skill reward.
 static func elite_ball_drop(wave: int, bounty_mult: float) -> int:
-	return int(round((8.0 + 2.0 * wave) * pow(float(wave), 1.15) * bounty_mult))
+	return int(round((3.0 + 2.0 * wave) * bounty_mult))
+
+
+## Clean-clear bonus: paid when a wave is cleared, full for taking no damage
+## that wave, shrinking linearly to zero at CLEAN_DAMAGE_ZERO of max HP lost.
+const CLEAN_DAMAGE_ZERO := 0.5
+
+
+static func clean_clear_max(wave: int) -> int:
+	return 6 + 5 * wave
+
+
+static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> int:
+	var lost := damage_taken / maxf(1.0, max_hp)
+	var quality := clampf(1.0 - lost / CLEAN_DAMAGE_ZERO, 0.0, 1.0)
+	return int(round(clean_clear_max(wave) * quality))
 
 
 # ---------------------------------------------------------------- boss
@@ -411,7 +428,7 @@ const BOSS_RADIUS := 34.0
 const BOSS_SPEED := 55.0
 const BOSS_CONTACT_DMG := 18.0
 const BOSS_BULLET_DMG := 10.0
-const BOSS_BALL_DROP := 6000
+const BOSS_BALL_DROP := 300
 const BOSS_PHASE2_FRAC := 0.7
 const BOSS_PHASE3_FRAC := 0.35
 const HAZARD_RADIUS := 64.0
@@ -454,22 +471,46 @@ const MYSTERY_WEIGHTS := {
 	"mult": 30, "sub": 15, "split": 20, "teleport": 15, "gold": 10, "buff": 10
 }
 const MYSTERY_CHANCE := 0.55
+## ??? "gold" effect: gold per real ball removed. Stays well above the
+## end-of-run conversion rate so the trade is worth it.
+const MYSTERY_GOLD_PER_BALL := 4.0
 const MYSTERY_BUFF_TIME := 4.0
 
 # ---------------------------------------------------------------- economy
 
+## Upgrades cost balls. A shop opens after every cleared wave (after the
+## dropper on waves 5 and 10). There is no purchase limit; every upgrade
+## bought this run adds UPGRADE_COST_STEP to the next price. The rise is
+## linear on purpose: extra balls from good play turn into proportionally
+## more upgrades instead of being compressed by a geometric curve.
+const UPGRADE_BASE_COST := 10
+const UPGRADE_COST_STEP := 4
+
+
+static func upgrade_cost(bought: int) -> int:
+	return UPGRADE_BASE_COST + UPGRADE_COST_STEP * maxi(0, bought)
+
 
 static func reroll_cost(wave: int, rerolls_used: int) -> int:
-	var base := 30 if wave <= 5 else 150
-	return base * int(pow(2.0, rerolls_used))
+	return (3 + wave) * int(pow(2.0, rerolls_used))
 
 
-static func defeat_gold(wave: int, balls: int, golden_touch := 0.0) -> int:
-	return wave * 12 + int(balls * 0.05 * (1.0 + golden_touch))
+## End-of-run gold converts every ball the run earned: the bank plus balls
+## invested in upgrades, so buying upgrades does not shrink meta progress.
+const VICTORY_GOLD_PER_BALL := 1.2
+const DEFEAT_GOLD_PER_BALL := 0.5
 
 
-static func victory_gold(balls: int, hp_frac: float, golden_touch: float) -> int:
-	var conversion := int(balls * 0.10 * (1.0 + golden_touch))
+static func ball_conversion(balls_earned: int, rate: float, golden_touch: float) -> int:
+	return int(balls_earned * rate * (1.0 + golden_touch))
+
+
+static func defeat_gold(wave: int, balls_earned: int, golden_touch := 0.0) -> int:
+	return wave * 12 + ball_conversion(balls_earned, DEFEAT_GOLD_PER_BALL, golden_touch)
+
+
+static func victory_gold(balls_earned: int, hp_frac: float, golden_touch: float) -> int:
+	var conversion := ball_conversion(balls_earned, VICTORY_GOLD_PER_BALL, golden_touch)
 	var perf := int(round(200.0 * clampf(hp_frac, 0.0, 1.0)))
 	return WAVE_COUNT * 12 + 300 + conversion + perf
 
@@ -520,11 +561,11 @@ const META_UPGRADES := [
 	{
 		"id": "headstart",
 		"name": "Head Start",
-		"desc": "+40 starting Balls per level",
+		"desc": "+5 starting Balls per level",
 		"max": 10,
 		"base_cost": 80,
 		"growth": 1.5,
-		"per": 40.0,
+		"per": 5.0,
 	},
 	{
 		"id": "bounty",

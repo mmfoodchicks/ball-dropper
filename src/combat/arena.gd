@@ -4,10 +4,12 @@ extends Node2D
 ## steps them explicitly so pause/turbo behave deterministically.
 ##
 ## Signals tell main.gd when the phase changes hands:
+##   shop_ready(wave)     -> any other wave cleared; idle until next_wave()
 ##   dropper_ready(wave)  -> waves 5/10 cleared, hand over to the dropper
 ##   boss_defeated        -> wave 15 boss killed, hand over to victory flow
 ##   hero_down            -> run ended in defeat
 
+signal shop_ready(wave)
 signal dropper_ready(wave)
 signal boss_defeated
 signal hero_down
@@ -96,6 +98,7 @@ func start_wave(w: int) -> void:
 	_spawn_timer = 0.0
 	_wave_t = 0.0
 	_stall_report_at = 45.0
+	run.wave_damage = 0.0
 	state = "banner"
 	_banner_text = "BOSS INCOMING" if _is_boss_wave else "WAVE %d" % w
 	_biome_banner = ""
@@ -167,7 +170,10 @@ func step(dt: float) -> void:
 				if wave in BalanceS.DROPPER_WAVES:
 					state = "loot"
 				else:
-					start_wave(wave + 1)
+					# Freeze until main.gd closes the upgrade shop. Balls
+					# still on the ground stay there for the next wave.
+					state = "idle"
+					shop_ready.emit(wave)
 		"loot":
 			if pickups.remaining == 0:
 				finish_looting()
@@ -198,6 +204,12 @@ func step(dt: float) -> void:
 	fx.step(dt)
 	_follow()
 	queue_redraw()
+
+
+func next_wave() -> void:
+	## Called by main.gd when the between-wave shop closes.
+	if state == "idle" and hero.alive and not _is_boss_wave:
+		start_wave(wave + 1)
 
 
 func finish_looting() -> void:
@@ -295,6 +307,19 @@ func _check_cleared() -> void:
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
 		fx.floater(hero.position + Vector2(0, -26), "WAVE CLEAR  +HP", Color(0.5, 1.0, 0.7), 17)
+		# Skill reward: the cleaner the wave, the bigger the ball bonus.
+		var bonus := BalanceS.clean_clear_bonus(wave, run.wave_damage, run.max_hp)
+		if bonus > 0:
+			run.balls += bonus
+			run.clean_bonus_total += bonus
+			var label := "FLAWLESS" if run.wave_damage <= 0.0 else "CLEAN CLEAR"
+			fx.floater(
+				hero.position + Vector2(0, -48),
+				"%s  +%d BALLS" % [label, bonus],
+				Color("ffda61"),
+				17
+			)
+			Sfx.play("ball_tick", 0.1)
 
 
 # ---------------------------------------------------------------- stepping

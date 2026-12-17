@@ -9,14 +9,14 @@ tuning surface.
 
 | GDD system | Where | Status |
 |---|---|---|
-| Core loop state machine | `src/main.gd` | ✅ title → combat → dropper (5/10) → upgrade → … → boss (15) → victory/defeat → meta |
+| Core loop state machine | `src/main.gd` | ✅ title → combat → upgrade shop → combat … (waves 5/10: dropper → shop) → boss (15) → victory/defeat → meta |
 | Scrolling arena | `src/combat/arena.gd`, `terrain.gd`, `floor.gd` | 2,400 × 3,360 world with shared collision and navigation geometry |
 | Left move / right aim / auto-aim / auto-fire | `src/ui/joystick.gd`, `src/combat/hero.gd` | ✅ dynamic twin sticks, auto-aim + auto-fire when right thumb idle, keyboard fallback |
 | Player stats (HP/dmg/fire rate/speed/crit) | `src/run_state.gd` | ✅ plus pierce, projectiles, crit damage, damage taken, regen |
 | Peons (swarm, no drops) | `src/combat/enemy.gd` | ✅ separation-steered chasers |
 | Elites drop wave-scaled balls | `src/combat/enemy.gd` (`brute`, `spitter`) | ✅ charger + ranged kiter archetypes, gold carrier ring |
 | Ground pickups | `src/combat/pickups.gd` | Landing animation, proximity collection and unbanked total |
-| Ball scaling dozens → hundreds → thousands | `Balance.elite_ball_drop` | ✅ `(8+2w)·w^1.15`; asserted in smoke tests |
+| Scarce balls, skill-weighted | `Balance.elite_ball_drop`, `Balance.clean_clear_bonus` | ✅ elites pay `3+2w`; a clean wave clear pays up to `6+5w`, shrinking to 0 at 50% max HP lost that wave; boss drops 300. Banks stay in the hundreds (was 20k+); asserted in smoke tests |
 | Boss wave 15: phases + hazards | `src/combat/boss.gd`, `hazard.gd` | ✅ 3 HP-gated phases: rings/fans → charges + summons → spiral + burn zones |
 | Dropper every 5 waves | `src/main.gd` | ✅ after waves 5 and 10 |
 | Choose exact drop position (tap/drag) | `src/dropper/dropper.gd` | ✅ also re-aimable mid-stream |
@@ -26,11 +26,11 @@ tuning surface.
 | ??? gate, rare, random effects | `dropper.gd` `_apply_mystery` | ✅ all six effects: random mult / random subtract / split / teleport / balls→gold / temporary +1 to all multiplier gates |
 | Guiding physics lines, no pegs | `board_gen.gd` | ✅ 4–6 random angled bars + guards; never intersect gates |
 | Fairness: never block exits, validate before play | `board_gen.gd` `validate` | ✅ phantom-ball sim must reach exit from ≥3 of 9 drop positions; 6 retries then a safe sparse fallback; anti-stuck nudges guarantee resolution in play |
-| Upgrade phase: 3 offered, pick 1 | `src/upgrades.gd`, `src/ui/screens.gd` | ✅ 35 upgrades across the 5 GDD categories ("Wider Choice" unlock makes it 4), plus 16 hidden positive/negative synergy pairs (`UpgradePool.SYNERGIES`) revealed only after committing |
+| Upgrade shop after every wave | `src/upgrades.gd`, `src/ui/screens.gd`, `src/main.gd` | ✅ upgrades cost balls (`10 + 4×bought`, no purchase cap); 3 offered per shop, buy any number; 35 upgrades across the 5 GDD categories ("Wider Choice" unlock makes it 4), plus 16 hidden positive/negative synergy pairs (`UpgradePool.SYNERGIES`) revealed only after committing |
 | New biomes (GDD future idea) | `Balance.BIOMES`, `Balance.ENEMY_KINDS`, `arena.gd` | ✅ 3 biomes shuffled per run (one per 5-wave segment): arena tint + per-biome rosters over 15 data-driven enemy kinds with 11 behavior archetypes |
-| Reroll costs balls, escalating | `Balance.reroll_cost` | ✅ 30 (wave 5) / 150 (wave 10) base, ×2 per reroll within a phase |
+| Reroll costs balls, escalating | `Balance.reroll_cost` | ✅ `3 + wave` base, ×2 per reroll within a shop |
 | 15 waves, difficulty per wave | `Balance` wave formulas | ✅ counts + HP + speed scale per wave |
-| Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 10% ball conversion + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
+| Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 1.2 gold per ball earned (bank + balls spent on upgrades) + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
 | Meta: gold upgrades / material unlocks | `src/autoload/meta.gd` | ✅ 6 stat tracks; unlocks: guaranteed ??? gate, 4th upgrade option, character BLITZ |
 | New playable characters | `Balance.CHARACTERS` | ✅ RANGER, EMBER and FERN start unlocked. BLITZ, BASTION, JINX and VOLT cost materials |
 | Strong audio/visual feedback | `src/autoload/sfx.gd`, `src/fx/fx.gd` | ✅ procedural SFX, floaters, bursts, shake, gate flashes |
@@ -41,16 +41,20 @@ tuning surface.
 - **Best gate per ball.** Improving a ×2 ball to ×3 scales its remaining
   value by 3/2. A split retains the best gate on both resulting balls.
   Only an improvement spends a charge. A stronger gate has fewer uses.
-- **Upgrades happen after each dropper only** (waves 5 and 10) — a strict
-  reading of the GDD core loop. Meta progression carries power growth
-  elsewhere.
-- **Defeat still pays out** (`wave×12 + 5%` of bank) so first sessions
-  progress the meta; victory pays roughly 10× more.
+- **A ball-priced upgrade shop opens after every wave** (after the dropper
+  on waves 5 and 10). Upgrades used to be two free picks per run while balls
+  piled up into the tens of thousands; now balls are scarce and spending
+  them on upgrades competes with saving them to multiply on the dropper.
+  There is no purchase cap: linear price growth means extra balls from good
+  play (clean clears, good drops) become proportionally more upgrades.
+- **End-of-run gold counts balls earned** (bank + balls spent on upgrades),
+  so buying upgrades never shrinks meta progress. Defeat pays `wave×12` +
+  0.5 gold per ball earned; victory 1.2 per ball plus fixed bonuses.
 - **Boss balls skip a third dropper** and convert at victory; boss-specific
   boards are listed as future expansion in the GDD.
 - **Elites exist from wave 1** so the player can begin collecting immediately.
 
-## The chunking model (thousands of balls, mobile-safe)
+## The chunking model (large banks, mobile-safe)
 
 Simulating 20k rigid bodies isn't viable on phones. The dropper streams at
 most `MAX_SIM_BALLS = 420` physical balls; each carries

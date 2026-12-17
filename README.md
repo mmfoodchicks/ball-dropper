@@ -1,9 +1,10 @@
 # Orbfall Arena
 
 **Orbfall Arena** is a portrait-mode,
-top-down roguelite where you fight 15 escalating waves, bank balls from elite
-kills, and multiply the bank on physics-based dropper boards before picking
-upgrades — boss on wave 15, persistent gold/material meta between runs.
+top-down roguelite where you fight 15 escalating waves, earn balls from elite
+kills and clean wave clears, spend them on upgrades after every wave, and
+multiply what you save on physics-based dropper boards — boss on wave 15,
+persistent gold/material meta between runs.
 
 - Design document: [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md)
 - Design → code mapping and tuning notes: [`docs/IMPLEMENTATION_NOTES.md`](docs/IMPLEMENTATION_NOTES.md)
@@ -64,6 +65,11 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
   splitters, teleporters, tanks) and 6 ball-dropping elites (charger,
   shield-cycler, sniper, brood spawner, self-detonator, burst caster) — plus
   the universal 3-phase boss.
+- **Ball economy** — balls are scarce (a few hundred per run) and are the
+  upgrade currency. Elites pay a small guaranteed drop; clearing a wave
+  without taking damage pays a bigger bonus, so better play buys more.
+  A shop opens after every wave: no purchase limit, but each upgrade bought
+  adds 4 balls to the next price (`Balance.upgrade_cost`).
 - **35 in-run upgrades** across the 5 GDD categories, with **16 hidden
   synergy pairs** (8 beneficial, 8 detrimental, Isaac-style): offer cards
   hint "◆ SYNERGY?" when a pick would complete a pair, but the polarity is
@@ -160,13 +166,15 @@ docs/                  # design doc + implementation notes
 Parked decisions where the GDD allows more than one reading — current
 prototype behavior noted; see `docs/IMPLEMENTATION_NOTES.md` for detail:
 
-1. **Upgrade cadence** — upgrades only follow dropper boards (waves 5/10), so
-   2 picks per run. Intended, or add lighter per-wave picks?
+1. **Upgrade cadence** — a ball-priced shop after every wave, no purchase
+   cap, linear price growth. Runs now buy ~20–30 upgrades; watch for power
+   creep alongside the automatic per-wave damage/fire-rate growth.
 2. **Post-boss dropper** — the GDD lists boss-specific boards under future
    ideas; currently the boss bank converts straight to gold on victory.
-3. **Defeat consolation** — dying still pays `wave×12 + 5%` of the bank in
-   gold so early runs progress the meta. Keep?
-4. **Reroll pricing** — 30 balls at wave 5, 150 at wave 10, doubling per
-   reroll. Cheap enough to be tempting, expensive enough to sting?
+3. **Defeat consolation** — dying still pays `wave×12` plus 0.5 gold per
+   ball earned (bank + balls spent on upgrades) so early runs progress the
+   meta. Keep?
+4. **Reroll pricing** — `3 + wave` balls, doubling per reroll within a shop.
+   Cheap enough to be tempting, expensive enough to sting?
 5. **Orientation** — portrait-locked per the GDD recommendation; landscape
    would need a HUD relayout only.

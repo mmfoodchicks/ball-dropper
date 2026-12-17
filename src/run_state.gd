@@ -65,6 +65,12 @@ var biomes: Array = ["foundry", "mire", "void"]
 # Progress.
 var wave := 1
 var balls := 0
+## Balls paid for upgrades this run; still counted for end-of-run gold.
+var balls_spent := 0
+## Damage taken in the current wave; the clean-clear bonus shrinks with it.
+var wave_damage := 0.0
+## Clean-clear bonus balls earned this run (the skill reward).
+var clean_bonus_total := 0
 var bonus_gold := 0
 var kills := 0
 var elite_kills := 0
@@ -127,6 +133,15 @@ static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary)
 	run.biomes.shuffle()
 	run.hp = run.max_hp
 	return run
+
+
+func upgrade_price() -> int:
+	## Every upgrade bought this run raises the price of the next one.
+	return BalanceS.upgrade_cost(picked_upgrades.size())
+
+
+func balls_earned() -> int:
+	return balls + balls_spent
 
 
 func heal_fraction(frac: float) -> void:

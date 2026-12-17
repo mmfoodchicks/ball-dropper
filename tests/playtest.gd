@@ -145,12 +145,50 @@ func _ready() -> void:
 	tap("CONTINUE")
 	await screen("upgrade")
 	var bank: int = game.run.balls
+	var reroll_cost := Bank.reroll_cost(5, 0)
 	tap("REROLL")
 	await settle()
-	check(game.run.balls == bank - 30 and game.current_offer.size() == 4, "reroll and fourth card")
+	check(
+		game.run.balls == bank - reroll_cost and game.current_offer.size() == 4,
+		"reroll and fourth card"
+	)
+	bank = game.run.balls
+	var price: int = game.run.upgrade_price()
 	tap(game.current_offer[0]["name"])
 	await settle()
-	check(game.state == "combat" and game.run.wave == 6, "upgrade continues")
+	check(game.run.balls == bank - price and game.run.balls_spent == price, "upgrade costs balls")
+	check(game.state == "upgrade" and game.current_offer.size() == 3, "shop stays open")
+	check(game.run.upgrade_price() == price + Bank.UPGRADE_COST_STEP, "next upgrade costs more")
+	tap(game.current_offer[0]["name"])
+	await settle()
+	check(game.run.picked_upgrades.size() == 2, "no purchase limit")
+	tap("NEXT")
+	await settle()
+	check(game.state == "combat" and game.run.wave == 6, "shop continues to wave 6")
+	# A regular wave clear opens the shop in place, then resumes the arena.
+	var arena = game.arena
+	arena.state = "cleared"
+	arena._inter_t = 0.01
+	game.run.balls = 500
+	await settle()
+	check(game.state == "upgrade" and arena.state == "idle", "regular wave opens shop")
+	tap("NEXT")
+	await settle()
+	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
+	check(game.state == "combat" and arena.state == "banner", "arena resumes after shop")
+	# A clean clear pays more than a messy one.
+	game.run.balls = 0
+	game.run.wave_damage = 0.0
+	arena.enemies.clear()
+	arena._spawn_queue.clear()
+	arena.state = "fight"
+	arena._check_cleared()
+	var clean: int = game.run.balls
+	game.run.balls = 0
+	game.run.wave_damage = game.run.max_hp
+	arena.state = "fight"
+	arena._check_cleared()
+	check(clean == Bank.clean_clear_max(7) and game.run.balls == 0, "clean clear bonus")
 	game._on_pause_pressed()
 	await settle()
 	tap("ABANDON RUN")

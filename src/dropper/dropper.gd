@@ -334,7 +334,7 @@ func _apply_mystery(ball: Dictionary, _gate: Dictionary) -> void:
 			ball["vel"] = Vector2.ZERO
 			fx.floater(pos, "WARP", Color(0.8, 0.6, 1.0), 14)
 		"gold":
-			var g := maxi(1, int(ceil(int(ball["val"]) * 0.5)))
+			var g := maxi(1, int(ceil(int(ball["val"]) * BalanceS.MYSTERY_GOLD_PER_BALL)))
 			gold_bonus += g
 			ball["dead"] = true
 			fx.floater(pos, "+%d GOLD" % g, Color(1.0, 0.9, 0.4), 15)

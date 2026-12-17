@@ -1,7 +1,10 @@
 extends Node
 ## Root orchestrator. Owns the GDD core loop as a state machine:
-##   title -> combat (waves) -> dropper (after 5/10) -> upgrade -> combat ...
+##   title -> combat (wave) -> upgrade shop -> combat (next wave) ...
+##         waves 5/10: combat -> dropper -> upgrade shop -> combat ...
 ##         -> boss (wave 15) -> victory/defeat -> meta -> title
+## The upgrade shop sells upgrades for balls; each purchase raises the next
+## price (Balance.upgrade_cost), so the bank is spent instead of hoarded.
 ##
 ## Command-line flags (after "--") for headless verification:
 ##   --autoplay      bot plays the run (kite + auto-aim + auto menus)
@@ -90,6 +93,7 @@ func _ready() -> void:
 	screens.start_requested.connect(start_run)
 	screens.upgrade_chosen.connect(_on_upgrade_chosen)
 	screens.reroll_requested.connect(_on_reroll)
+	screens.shop_continue.connect(_on_shop_continue)
 	screens.result_continue.connect(_on_result_continue)
 	screens.gameover_retry.connect(_on_gameover_retry)
 	screens.gameover_menu.connect(_go_title)
@@ -144,6 +148,7 @@ func _enter_combat(wave: int) -> void:
 	arena.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(arena)
 	arena.hero.god = god_mode
+	arena.shop_ready.connect(_on_shop_ready)
 	arena.dropper_ready.connect(_on_dropper_ready)
 	arena.boss_defeated.connect(_on_boss_defeated)
 	arena.hero_down.connect(_on_hero_down)
@@ -189,45 +194,102 @@ func _on_dropper_finished(result: Dictionary) -> void:
 
 func _on_result_continue() -> void:
 	_free_dropper()
-	_open_upgrades()
+	_open_shop()
 
 
-func _open_upgrades() -> void:
-	state = "upgrade"
+func _on_shop_ready(_wave: int) -> void:
+	## A regular wave was cleared; the arena idles until the shop closes.
+	_open_shop()
+
+
+func _offer_size() -> int:
+	return 4 if Meta.has_unlock("fourth") else 3
+
+
+func _open_shop() -> void:
 	run.rerolls_this_phase = 0
-	var count := 4 if Meta.has_unlock("fourth") else 3
-	current_offer = UpgradePoolS.roll_offer(_rng, run, count)
-	screens.show_upgrades(current_offer, run, BalanceS.reroll_cost(run.wave, 0))
+	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
+	# Nothing affordable: don't make the player tap through an empty shop.
+	if current_offer.is_empty() or run.balls < run.upgrade_price():
+		if arena != null:
+			arena.fx.floater(
+				arena.hero.position + Vector2(0, -70),
+				"NEXT UPGRADE  %d BALLS" % run.upgrade_price(),
+				Color(0.7, 0.78, 0.95),
+				14
+			)
+		_on_shop_continue()
+		return
+	state = "upgrade"
+	hud.set_mode("hidden")
+	_set_joysticks(false)
+	_show_shop()
+
+
+func _show_shop() -> void:
+	screens.show_upgrades(
+		current_offer,
+		run,
+		run.upgrade_price(),
+		BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
+	)
 
 
 func _on_reroll() -> void:
 	var cost := BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
-	if run.balls < cost:
+	if state != "upgrade" or run.balls < cost:
 		return
 	run.balls -= cost
 	run.rerolls_this_phase += 1
 	Sfx.play("reroll")
-	var count := 4 if Meta.has_unlock("fourth") else 3
-	current_offer = UpgradePoolS.roll_offer(_rng, run, count)
-	screens.show_upgrades(
-		current_offer, run, BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
-	)
+	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
+	_show_shop()
 
 
 func _on_upgrade_chosen(upgrade_id: String) -> void:
+	## Buy one upgrade. The shop stays open: keep buying while affordable.
+	if state != "upgrade":
+		return
+	var price: int = run.upgrade_price()
+	var index := -1
+	for i in current_offer.size():
+		if str(current_offer[i]["id"]) == upgrade_id:
+			index = i
+	if index < 0 or run.balls < price:
+		return
+	run.balls -= price
+	run.balls_spent += price
+	current_offer.remove_at(index)
 	var triggered: Array = UpgradePoolS.apply(run, upgrade_id)
-	run.pending_synergies = triggered
+	run.pending_synergies.append_array(triggered)
 	if autoplay:
+		print("AUTOPLAY: bought %s for %d (bank %d)" % [upgrade_id, price, run.balls])
 		for rule: Dictionary in triggered:
 			print("AUTOPLAY: synergy %s (%s)" % [rule["name"], "good" if rule["good"] else "bad"])
 	Sfx.play("upgrade")
-	_enter_combat(run.wave + 1)
+	_show_shop()
+
+
+func _on_shop_continue() -> void:
+	screens.hide_all()
+	current_offer = []
+	if arena != null:
+		# Between regular waves the same arena carries on.
+		state = "combat"
+		hud.set_mode("combat")
+		_set_joysticks(not autoplay)
+		arena.next_wave()
+	else:
+		_enter_combat(run.wave + 1)
 
 
 func _on_boss_defeated() -> void:
-	var conversion := int(run.balls * 0.10 * (1.0 + run.golden_touch))
+	var earned: int = run.balls_earned()
+	var conversion := BalanceS.ball_conversion(
+		earned, BalanceS.VICTORY_GOLD_PER_BALL, run.golden_touch
+	)
 	var performance := int(round(200.0 * run.hp_frac()))
-	var gold := BalanceS.victory_gold(run.balls, run.hp_frac(), run.golden_touch)
+	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch)
 	gold += run.bonus_gold
 	var mats := BalanceS.victory_materials(run.boss_flawless)
 	Meta.add_rewards(gold, mats)
@@ -235,7 +297,7 @@ func _on_boss_defeated() -> void:
 	var lines := [
 		["waves cleared", "+%d" % (BalanceS.WAVE_COUNT * 12)],
 		["boss bonus", "+300"],
-		["ball conversion", "+%d" % conversion],
+		["balls earned (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
 	if run.bonus_gold > 0:
@@ -251,7 +313,9 @@ func _on_boss_defeated() -> void:
 
 
 func _on_hero_down() -> void:
-	var gold: int = BalanceS.defeat_gold(run.wave, run.balls, run.golden_touch) + run.bonus_gold
+	var gold: int = (
+		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
+	)
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
@@ -317,7 +381,9 @@ func _on_abandon() -> void:
 	if dropper != null and dropper.phase != "aim":
 		run.balls = dropper.collected + dropper.queue_left
 		run.bonus_gold += dropper.gold_bonus
-	var gold: int = BalanceS.defeat_gold(run.wave, run.balls, run.golden_touch) + run.bonus_gold
+	var gold: int = (
+		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
+	)
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
@@ -376,9 +442,12 @@ func _autoplay_screens(delta: float) -> void:
 		"result":
 			_on_result_continue()
 		"upgrade":
-			if not current_offer.is_empty():
+			# Greedy shopper: buy a random card while affordable, then go on.
+			if not current_offer.is_empty() and run.balls >= run.upgrade_price():
 				var pick: Dictionary = current_offer[_rng.randi_range(0, current_offer.size() - 1)]
 				_on_upgrade_chosen(str(pick["id"]))
+			else:
+				_on_shop_continue()
 		"victory":
 			_finish_autoplay(true)
 		"gameover":
@@ -394,6 +463,10 @@ func _finish_autoplay(won: bool) -> void:
 			"simulation_seconds": snappedf(_elapsed, 0.1),
 			"wave": run.wave,
 			"balls": run.balls,
+			"balls_spent": run.balls_spent,
+			"balls_earned": run.balls_earned(),
+			"clean_bonus": run.clean_bonus_total,
+			"upgrades_bought": run.picked_upgrades.size(),
 			"gold": Meta.gold,
 			"materials": Meta.materials,
 			"kills": run.kills,

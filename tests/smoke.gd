@@ -59,16 +59,49 @@ func _test_balance() -> void:
 	for w in range(1, 15):
 		_check(BalanceS.elite_count(w) <= 6, "elite count capped (wave %d)" % w)
 
-	# GDD scaling: dozens early, hundreds mid, thousands late (aggregate).
+	# Scarce balls: a single elite pays a handful, a whole run's guaranteed
+	# drops stay in the hundreds (no more banks in the thousands).
 	var w1 := BalanceS.elite_ball_drop(1, 1.0)
-	var w5 := BalanceS.elite_ball_drop(5, 1.0)
-	var w10 := BalanceS.elite_ball_drop(10, 1.0)
 	var w14 := BalanceS.elite_ball_drop(14, 1.0)
-	_check(w1 >= 8 and w1 <= 40, "wave-1 elite drops dozens (%d)" % w1)
-	_check(w5 >= 90 and w5 <= 250, "wave-5 elite drops ~hundreds (%d)" % w5)
-	_check(w10 >= 300, "wave-10 elite drops hundreds+ (%d)" % w10)
-	_check(w14 * 5 >= 3000, "wave-14 wave total is thousands (%d)" % (w14 * 5))
-	_check(BalanceS.elite_ball_drop(5, 1.3) > w5, "bounty multiplier increases drops")
+	_check(w1 >= 3 and w1 <= 10, "wave-1 elite drops a handful (%d)" % w1)
+	_check(w14 > w1 and w14 <= 40, "wave-14 elite drop stays small (%d)" % w14)
+	var run_drops := 0
+	var run_clean := 0
+	for w in range(1, BalanceS.BOSS_WAVE):
+		run_drops += BalanceS.elite_count(w) * BalanceS.elite_ball_drop(w, 1.0)
+		run_clean += BalanceS.clean_clear_max(w)
+	_check(run_drops < 1500, "guaranteed run drops stay in the hundreds (%d)" % run_drops)
+	_check(BalanceS.BOSS_BALL_DROP < 1000, "boss drop is not thousands")
+	_check(
+		run_clean * 2 >= run_drops,
+		"skill bonus is a big share of income (%d vs %d drops)" % [run_clean, run_drops]
+	)
+	_check(BalanceS.elite_ball_drop(5, 1.3) > BalanceS.elite_ball_drop(5, 1.0), "bounty multiplier")
+
+	# Clean-clear bonus rewards taking less damage.
+	var flawless := BalanceS.clean_clear_bonus(8, 0.0, 100.0)
+	var grazed := BalanceS.clean_clear_bonus(8, 20.0, 100.0)
+	var mauled := BalanceS.clean_clear_bonus(8, 60.0, 100.0)
+	_check(flawless == BalanceS.clean_clear_max(8), "flawless pays the full bonus")
+	_check(grazed > 0 and grazed < flawless, "some damage shrinks the bonus (%d)" % grazed)
+	_check(mauled == 0, "heavy damage forfeits the bonus")
+	_check(BalanceS.clean_clear_bonus(12, 0.0, 100.0) > flawless, "later waves pay a bigger bonus")
+
+	# Upgrades cost balls, rising linearly with every purchase and no cap.
+	_check(BalanceS.upgrade_cost(0) == BalanceS.UPGRADE_BASE_COST, "first upgrade at base price")
+	for n in 40:
+		var step := BalanceS.upgrade_cost(n + 1) - BalanceS.upgrade_cost(n)
+		_check(step == BalanceS.UPGRADE_COST_STEP, "price rises by a fixed step (%d)" % n)
+
+	# End-of-run gold counts balls invested in upgrades, not just the bank.
+	_check(
+		BalanceS.victory_gold(500, 1.0, 0.0) > BalanceS.victory_gold(100, 1.0, 0.0),
+		"victory gold grows with balls earned"
+	)
+	_check(
+		BalanceS.defeat_gold(6, 400) == 6 * 12 + int(400 * BalanceS.DEFEAT_GOLD_PER_BALL),
+		"defeat gold formula"
+	)
 
 	_check(BalanceS.fmt(999) == "999", "fmt small")
 	_check(BalanceS.fmt(1200) == "1.2K", "fmt K (%s)" % BalanceS.fmt(1200))
@@ -76,9 +109,9 @@ func _test_balance() -> void:
 	_check(BalanceS.fmt(150000) == "150K", "fmt 150K (%s)" % BalanceS.fmt(150000))
 	_check(BalanceS.fmt(-1200) == "-1.2K", "fmt negative")
 
-	_check(BalanceS.reroll_cost(5, 0) == 30, "reroll base cost wave 5")
-	_check(BalanceS.reroll_cost(5, 2) == 120, "reroll cost doubles")
-	_check(BalanceS.reroll_cost(10, 1) == 300, "reroll cost wave 10")
+	_check(BalanceS.reroll_cost(5, 0) == 8, "reroll base cost wave 5")
+	_check(BalanceS.reroll_cost(5, 2) == 32, "reroll cost doubles")
+	_check(BalanceS.reroll_cost(10, 1) > BalanceS.reroll_cost(5, 1), "reroll cost grows by wave")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -298,7 +331,7 @@ func _test_upgrades() -> void:
 	# Meta perks land on the run.
 	var perked = RunStateS.build("ranger", {"vital": 2, "headstart": 3}, {"mystery": true})
 	_check(perked.max_hp == cfg["hp"] + 24.0, "vitality meta adds hp")
-	_check(perked.balls == 120, "head start meta adds balls")
+	_check(perked.balls == 15, "head start meta adds balls (%d)" % perked.balls)
 	_check(perked.mystery_guaranteed, "mystery unlock flags the run")
 
 	# Every pool entry applies cleanly and is recorded.
