@@ -92,7 +92,12 @@ func start_wave(w: int) -> void:
 	wave = w
 	run.wave = w
 	if run.autoplay:
-		print("AUTOPLAY: wave %d starting (balls %d)" % [w, run.balls])
+		print(
+			(
+				"AUTOPLAY: wave %d starting (balls %d, hp %d/%d)"
+				% [w, run.balls, int(run.hp), int(run.max_hp)]
+			)
+		)
 	_is_boss_wave = w >= BalanceS.BOSS_WAVE
 	_spawn_queue = _build_queue(w)
 	_spawn_timer = 0.0
@@ -310,6 +315,13 @@ func _check_cleared() -> void:
 	if _is_boss_wave:
 		return
 	if _spawn_queue.is_empty() and enemies.is_empty():
+		if run.autoplay:
+			print(
+				(
+					"AUTOPLAY: wave %d cleared in %.1fs, damage %d"
+					% [wave, _wave_t, int(run.wave_damage)]
+				)
+			)
 		for projectile in enemy_bullets:
 			projectile.alive = false
 		_cleanup()
@@ -637,6 +649,13 @@ func on_enemy_died(e) -> void:
 func on_boss_died() -> void:
 	if state != "fight":
 		return
+	if run.autoplay:
+		print(
+			(
+				"AUTOPLAY: boss killed in %.1fs, damage %d, hp %d/%d"
+				% [_wave_t, int(run.wave_damage), int(run.hp), int(run.max_hp)]
+			)
+		)
 	for h in hazards:
 		h.done = true
 	boss.show_fall()
@@ -659,6 +678,8 @@ func on_boss_died() -> void:
 
 
 func on_hero_died() -> void:
+	if run.autoplay:
+		print("AUTOPLAY: hero died on wave %d after %.1fs" % [wave, _wave_t])
 	hero.show_fall()
 	hero.visible = false
 	fx.shake(12.0)
