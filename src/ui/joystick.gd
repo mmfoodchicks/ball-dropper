@@ -1,14 +1,21 @@
 extends Control
-## Dynamic virtual joystick. GDD mobile controls: left thumb = movement,
-## right thumb = aim (or auto-aim when untouched). The stick appears where the
-## thumb lands on its half of the screen. Mouse works too via Godot's
-## emulate_touch_from_mouse, so the prototype is desktop-testable.
+## Dynamic virtual joystick, used as a pair. The first finger down anywhere
+## on screen drives the "move" stick, so one-handed play works with either
+## thumb; a second finger, while the move stick is held, drives the "aim"
+## stick (auto-aim takes over when it is untouched). The stick appears where
+## the finger lands. Mouse works too via Godot's emulate_touch_from_mouse,
+## so the prototype is desktop-testable.
 
 const RADIUS := 58.0
 const DEADZONE := 0.16
 const KNOB_R := 22.0
+## Touches above this line belong to the HUD bar (pause button, counters).
+const HUD_BOTTOM := 78.0
 
-@export var left_side := true
+## "move" or "aim".
+@export var role := "move"
+## The other stick of the pair; set by main.gd.
+var partner = null
 
 var vec := Vector2.ZERO
 var active := false
@@ -23,9 +30,17 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func _in_my_half(pos: Vector2) -> bool:
-	var half_w := 480.0 * 0.5
-	return pos.x < half_w if left_side else pos.x >= half_w
+func _wants(touch: InputEventScreenTouch) -> bool:
+	## Both sticks see every touch, in either order, so each one checks that
+	## its partner has not already claimed this finger.
+	if _touch_index != -1 or touch.position.y <= HUD_BOTTOM:
+		return false
+	if partner != null and partner._touch_index == touch.index:
+		return false
+	if role == "aim":
+		# Aim only takes a second finger; the first always moves.
+		return partner != null and partner.active
+	return true
 
 
 func _input(event: InputEvent) -> void:
@@ -40,12 +55,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if (
-			touch.pressed
-			and touch.position.y > 78
-			and _touch_index == -1
-			and _in_my_half(touch.position)
-		):
+		if touch.pressed and _wants(touch):
 			_touch_index = touch.index
 			_origin = touch.position
 			_knob = touch.position

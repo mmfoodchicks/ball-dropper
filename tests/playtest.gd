@@ -106,6 +106,27 @@ func _ready() -> void:
 	tap("RESUME")
 	await settle()
 	check(not get_tree().paused and not game.joy_aim.active, "resume without stale input")
+	# One finger on the RIGHT half moves (one-handed play), it doesn't aim.
+	touch(2, Vector2(380, 600), true)
+	drag(2, Vector2(436, 600))
+	await settle()
+	check(
+		game.joy_move.active and game.joy_move.vec.x > 0.8 and not game.joy_aim.active,
+		"right-side finger moves"
+	)
+	for i in 3:
+		await get_tree().physics_frame
+	check(game.arena.hero.moving, "hero walks from a right-side drag")
+	# A second finger while moving aims, wherever it lands.
+	touch(3, Vector2(120, 650), true)
+	drag(3, Vector2(120, 594))
+	await settle()
+	check(game.joy_aim.active and game.joy_aim.vec.y < -0.8, "second finger aims")
+	check(game.joy_move.vec.x > 0.8, "moving finger keeps moving")
+	touch(3, Vector2(120, 594), false)
+	touch(2, Vector2(436, 600), false)
+	await settle()
+	check(not game.joy_move.active and not game.joy_aim.active, "both fingers released")
 	game.arena.hero.take_damage(1000)
 	for i in 90:
 		await get_tree().physics_frame

@@ -141,7 +141,7 @@ func _process(_delta: float) -> void:
 		if arena != null and arena.pickups.remaining > 0:
 			_drop_info.text = "On ground   %s" % BalanceS.fmt(arena.pickups.remaining)
 		if run.wave == 1 and arena != null and arena.state == "banner":
-			_drop_info.text = "Drag left to move   /   Auto-aim on"
+			_drop_info.text = "Drag anywhere to move   /   Auto-aim on"
 		_hp_fill.size.x = 196.0 * frac
 		_hp_fill.color = (Color(0.36, 0.94, 0.55) if frac > 0.35 else Color(1.0, 0.45, 0.35))
 		_hp_text.text = "%d / %d" % [int(ceil(run.hp)), int(run.max_hp)]

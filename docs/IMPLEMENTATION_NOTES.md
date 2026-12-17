@@ -11,7 +11,7 @@ tuning surface.
 |---|---|---|
 | Core loop state machine | `src/main.gd` | ✅ title → combat → upgrade shop → combat … (waves 5/10: dropper → shop) → boss (15) → victory/defeat → meta |
 | Scrolling arena | `src/combat/arena.gd`, `terrain.gd`, `floor.gd` | 2,400 × 3,360 world with shared collision and navigation geometry |
-| Left move / right aim / auto-aim / auto-fire | `src/ui/joystick.gd`, `src/combat/hero.gd` | ✅ dynamic twin sticks, auto-aim + auto-fire when right thumb idle, keyboard fallback |
+| Move / aim / auto-aim / auto-fire | `src/ui/joystick.gd`, `src/combat/hero.gd` | ✅ dynamic sticks: the first finger anywhere moves (one-handed with either thumb; the GDD said left thumb only), a second finger aims; auto-aim + auto-fire when no aim finger; keyboard fallback |
 | Player stats (HP/dmg/fire rate/speed/crit) | `src/run_state.gd` | ✅ plus pierce, projectiles, crit damage, damage taken, regen |
 | Peons (swarm, no drops) | `src/combat/enemy.gd` | ✅ separation-steered chasers |
 | Elites drop wave-scaled balls | `src/combat/enemy.gd` (`brute`, `spitter`) | ✅ charger + ranged kiter archetypes, gold carrier ring |

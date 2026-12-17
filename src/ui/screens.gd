@@ -262,9 +262,9 @@ func show_guide() -> void:
 		[
 			"01   /   MOVE & AIM",
 			(
-				"Drag on the left or use WASD to move.\n"
+				"Drag anywhere or use WASD to move.\n"
 				+ "Use crates for cover. Shots stop at walls.\n"
-				+ "Drag on the right to aim manually."
+				+ "A second finger aims manually."
 			)
 		],
 		[

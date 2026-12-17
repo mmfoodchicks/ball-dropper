@@ -80,8 +80,8 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
 
 | Input | Combat | Dropper |
 |---|---|---|
-| Left thumb / WASD·arrows | move | — |
-| Right thumb | manual aim + fire | — |
+| First finger anywhere / WASD·arrows | move (either thumb, one-handed) | — |
+| Second finger while moving | manual aim + fire | — |
 | No aim input | auto-aim + auto-fire | — |
 | Tap / drag anywhere | — | set drop position (also mid-drop) |
 | DROP button | — | release the whole ball bank |

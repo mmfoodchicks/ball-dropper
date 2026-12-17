@@ -83,11 +83,13 @@ func _ready() -> void:
 	add_child(ui)
 
 	joy_move = JoystickS.new()
-	joy_move.left_side = true
+	joy_move.role = "move"
 	ui.add_child(joy_move)
 	joy_aim = JoystickS.new()
-	joy_aim.left_side = false
+	joy_aim.role = "aim"
 	ui.add_child(joy_aim)
+	joy_move.partner = joy_aim
+	joy_aim.partner = joy_move
 
 	hud = HudS.new()
 	var menu_theme := Theme.new()
