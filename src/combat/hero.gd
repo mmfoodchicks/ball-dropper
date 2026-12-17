@@ -134,7 +134,9 @@ func take_damage(amount: float, from_hazard := false) -> void:
 		Sfx.play("bounce", 0.1)
 		return
 	_no_dmg_t = 0.0
-	var taken: float = amount * maxf(run.dmg_taken_mult, BalanceS.DMG_TAKEN_FLOOR)
+	var taken: float = (
+		amount * maxf(run.dmg_taken_mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
+	)
 	run.hp -= taken
 	run.wave_damage += taken
 	if arena.boss != null and run.hp < run.max_hp * 0.5:

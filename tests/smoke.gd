@@ -538,6 +538,17 @@ func _test_campaign() -> void:
 		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
 		"later areas have tougher enemies"
 	)
+	_check(BalanceS.area_dmg_mult(1) == 1.0, "ring 1 enemies hit at base damage")
+	_check(
+		is_equal_approx(BalanceS.area_dmg_mult(3), pow(BalanceS.AREA_DMG_SCALE, 2)),
+		"each ring past the first multiplies enemy damage"
+	)
+	var ring3 = RunStateS.build("ranger", {}, {})
+	ring3.set_campaign(3, false)
+	_check(
+		is_equal_approx(ring3.area_dmg_mult, BalanceS.area_dmg_mult(3)),
+		"a run takes its ring's scale"
+	)
 	_check(BalanceS.area_gold_mult(1) == 1.0, "no Lantern bonus in ring 1")
 	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "Lantern bonus grows")
 

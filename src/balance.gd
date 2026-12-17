@@ -567,6 +567,10 @@ const MEGA_WAVE_COUNT := 20
 const MEGA_BOSS_HP_MULT := 5.0
 ## Enemy and boss HP multiplier per area beyond the first.
 const AREA_HP_SCALE := 1.7
+## Damage the hero takes, multiplied per area beyond the first. Without it
+## a ring's danger fell as the hero's kept health grew (buildings, statues,
+## gear), and every loss came at the Warden (docs/MENU_PLAN.md, 3d).
+const AREA_DMG_SCALE := 1.0
 ## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
 
@@ -579,6 +583,10 @@ static func dropper_waves(wave_count: int) -> Array:
 
 static func area_hp_mult(area: int) -> float:
 	return pow(AREA_HP_SCALE, maxi(0, area - 1))
+
+
+static func area_dmg_mult(area: int) -> float:
+	return pow(AREA_DMG_SCALE, maxi(0, area - 1))
 
 
 static func boss_hp(area: int, mega: bool) -> float:

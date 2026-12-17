@@ -149,6 +149,16 @@ func _ready() -> void:
 		game.run.character_id == "ember" and game.run.hp == game.run.max_hp and game.run.hp >= 88,
 		"retry resets hero"
 	)
+	# A later ring's damage scale reaches every hit.
+	var hero_node = game.arena.hero
+	var hp_full: float = game.run.hp
+	game.run.area_dmg_mult = 2.0
+	hero_node.iframes = 0.0
+	hero_node.take_damage(10.0)
+	var expect: float = 20.0 * maxf(game.run.dmg_taken_mult, Bank.DMG_TAKEN_FLOOR)
+	check(is_equal_approx(hp_full - game.run.hp, expect), "a ring's damage scale applies")
+	game.run.area_dmg_mult = 1.0
+	game.run.hp = hp_full
 	game.run.wave = 5
 	game.arena.wave = 5
 	game.run.balls = 5000

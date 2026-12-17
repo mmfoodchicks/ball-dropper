@@ -27,6 +27,9 @@ var elite_heal := 0.0
 var bullet_speed := BalanceS.BULLET_SPEED
 var bullet_radius := BalanceS.BULLET_RADIUS
 var dmg_taken_mult := 1.0
+## The ring's damage scale (Balance.area_dmg_mult), applied after the
+## hero's own reductions and their floor. Set by set_campaign.
+var area_dmg_mult := 1.0
 var regen := 0.0
 ## Damage against elites (not bosses): the Huntress Statue.
 var elite_dmg_mult := 1.0
@@ -203,6 +206,7 @@ static func build(
 
 func set_campaign(area_number: int, is_mega: bool) -> void:
 	area = maxi(1, area_number)
+	area_dmg_mult = BalanceS.area_dmg_mult(area)
 	mega = is_mega
 	wave_count = BalanceS.MEGA_WAVE_COUNT if is_mega else BalanceS.WAVE_COUNT
 
