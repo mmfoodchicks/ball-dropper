@@ -503,10 +503,16 @@ agreed with ten changes, all applied below.
   - **The set is chosen by where players are,** not by politics. North
     Korea is eligible but not in the set, because almost nobody there can
     reach an app store. Any eligible flag can be added by name.
-  - **Towns are private,** so nobody sees another player's flag; the risk
-    is only the picker list. If the Alliance ever lets players visit
-    Towns, revisit this (for example, a setting to show visitors' flags as
-    the Town banner).
+  - **Towns are private for now,** so nobody sees another player's flag.
+    The owner plans multiplayer that lets players view each other's Towns
+    (see Alliance), and the flag rules are set for that already:
+    - every flag comes from this fixed list, with no uploads or custom
+      text, so there is nothing new to moderate when Towns become visible;
+    - a Settings switch, "Show other players' country flags": on by
+      default; when off, other players' country flags are drawn as the
+      Town banner. Animal and silly banners always show;
+    - if a storefront ever needs it, the same switch can be forced off for
+      that region.
   - **Banners for players who would rather not fly a country** (the
     owner: "add animals and some silly ones"):
     - eight animals: Wolf, Fox, Bear, Cat, Owl, Frog, Rabbit and Fish;
@@ -705,7 +711,11 @@ agreed with ten changes, all applied below.
 
 - 2c-i: ornaments, flags, Glow, the four monuments, deeds, the Decor tab
   and the cards.
-- 2c-ii: roads (paint mode).
+- 2c-ii: roads (paint mode). No save-shape tie to phase 3 (`roads` is a
+  new key inside `town`), so it can slot in at any point; phase 3a goes
+  first, since only phase 3 brings the balance gate back into band. To
+  settle when built: whether a road tile blocks placement, which changes
+  `validate` and `free_spot`.
 
 **As built in 2c-i** (where it differs from or adds to the above)
 
@@ -857,13 +867,16 @@ with six changes, which are applied below.
 - **The card shows the plan for the set:** "Hunter set 3/4 · set ★★",
   each bonus with a tick when it is active, and what the next set star
   needs ("all pieces at ★★★").
-- **Does gear wipe at a ring clear? The owner decides.** Our
-  recommendation is to keep gear, like the Town. A full 5★ set is 64
-  copies, far more than one ring of about six runs gives, so wiping gear
-  would make merging and set stars mostly unreachable. The Forge cap still
-  makes each ring a step up, and gold and hero levels still wipe. Fable's
-  simulation agrees: wiped, no set would get past about 2★. "Campaign
-  wipe" below changes once the owner answers.
+- **Gear stays at a ring clear** (the owner: "gear stays"), like the
+  Town. A full 5★ set is 64 copies, far more than one ring of about six
+  runs gives, so wiping gear would make merging and set stars mostly
+  unreachable (Fable's simulation: no set past about 2★). The Forge cap
+  still makes each ring a step up, and gold and hero levels still wipe.
+  - **Spare copies must not become a gold bank across the wipe.** Gold
+    wipes and gear does not, so a player could hoard spares and sell them
+    right after a ring clear. Sell prices stay small against a ring's gold
+    income; 3b checks this when selling is built.
+  - The mega-run toll text gains "Gear is kept" in 3a.
 - Effects apply in `RunState.build`, after buildings and hero level, and are
   smoke-tested. Gear power goes through the phase 3 balance gate (the
   60–80% target band).
@@ -885,6 +898,15 @@ with six changes, which are applied below.
 
 - A locked tab with a padlock and a themed "Not built yet" banner. No
   functionality.
+- **Later (the owner): multiplayer, including viewing other players'
+  Towns.** Not planned in detail yet. It needs accounts, a server and
+  online saves, so it comes after real sign-in (see Settings). What is
+  already settled for it: Town layouts are plain saved data
+  (`town.placed`, `town.decor`), so a visited Town can be drawn by the
+  same view, read-only; flags are covered under Decorations. A visited
+  Town is untrusted data: it goes through `Town.validate` before it is
+  drawn, and an unknown flag code falls back to the Town banner. Any free
+  text (a Town name, chat) would need moderation and comes with that plan.
 
 ### Settings
 
@@ -916,22 +938,24 @@ and feature unlocks. The owner's decision: **"Keep the Town, wipe
 everything else."** So:
 
 - **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels,
-  and feature unlocks. Equipment waits on the owner: revision 6
-  recommends keeping it (see Equipment). Players will spend everything on the
-  Town before a mega run; the confirmation screen says so.
+  and feature unlocks. Players will spend everything on the Town and
+  their gear before a mega run; the confirmation screen says so.
 - **Kept:** the Town (layout, buildings, Lantern level, decorations),
+  **gear** (every copy, its stars and the loadout; the owner, revision 6),
   unlocked heroes, campaign progress, the map trail, settings.
-- **Why the Town stays:** each ring's enemies have 1.7× the health, so the
-  player needs some power that carries over. The Town is that power, and
-  it is paced by the Lantern's requirements. The per-ring climb (gold, gear
-  and hero levels) still starts fresh, so each ring stays a new challenge.
+- **Why the Town and gear stay:** each ring's enemies have 1.7× the
+  health, so the player needs some power that carries over. The Town is
+  that power, paced by the Lantern's requirements, and gear is the second,
+  paced by the Forge's star cap (which the Lantern caps per ring). The
+  per-ring climb (gold and hero levels) still starts fresh, so each ring
+  stays a new challenge.
 - **Softening:** the first Store visit after a wipe is a cheap starter
   stock, and the Lantern's +25% gold per ring still applies.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
 - **In code since 2b-i:** a ring clear no longer wipes `upgrade_levels`
   (the building levels) or `town`. The toll text says so, and the ring 1–3
-  bot sweep was re-run (see the Town's as-built notes). Hero levels and
-  equipment do not exist yet; they join the wipe in phases 3 and 4.
+  bot sweep was re-run (see the Town's as-built notes). Hero levels do not
+  exist yet; they join the wipe in phase 3. Gear is never wiped.
 - Before phase 4 ships, the owner sees the exact wipe list once more.
 
 ## Save data
@@ -943,7 +967,11 @@ everything else."** So:
   - `materials` is shown as Shards.
   - `hero_levels` (`{hero: level}`).
   - `gear` (`[{uid, id, star}]`, one entry per copy) and `loadout`
-    (`{weapon, armor, acc1, acc2: uid}`), revision 6.
+    (`{weapon, armor, acc1, acc2: uid}`), revision 6. Gear lasts the whole
+    campaign, so it is healed on load like the Town (built in 3a): loadout
+    uids that no longer exist are emptied, stars are clamped to 1–5, an
+    unknown item id is dropped from the loadout, and a copy is never
+    deleted.
   - `settings` (`{music, sfx, haptics}`). Built in phase 1. `muted` stays as
     a master mute on top of the sliders, so the in-run mute button still
     works.
@@ -1003,9 +1031,9 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
   After phases 3 and 4, re-run the reaction-bot sweep and tune.
 - **Content:** about 24 items need names and stats. The Town needs about 17
   building and Lantern sprites, 12 decorations and a road tile set.
-- **Town power across rings:** buildings now carry over, so their total
-  power grows over the whole campaign. The Lantern's ring conditions cap
-  it. Both 2b-i sweeps (`--meta=N` and `--town=N`) support the caps;
+- **Town power across rings:** buildings, statues and gear now carry
+  over, so their total power grows over the whole campaign. The Lantern's
+  ring conditions cap it (gear through the Forge's star cap). Both 2b-i sweeps (`--meta=N` and `--town=N`) support the caps;
   re-run them on rings 2 and 3 once equipment and hero levels add power.
   Items live in one data table.
 - **Tests:** the playtest needs rewriting for the new menu (it taps title
