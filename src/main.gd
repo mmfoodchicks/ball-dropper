@@ -12,6 +12,7 @@ extends Node
 ##   --turbo         steps the sim 8x per frame
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
+##   --meta=N        autoplay starts with every permanent upgrade at level N
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -66,6 +67,11 @@ func _ready() -> void:
 					push_error("Unknown --shop=%s (use greedy or none)" % shop_policy)
 					get_tree().quit(2)
 					return
+			if arg.begins_with("--meta="):
+				# Simulate a profile that has played a few runs already.
+				var level := int(arg.trim_prefix("--meta="))
+				for def: Dictionary in BalanceS.META_UPGRADES:
+					Meta.upgrade_levels[def["id"]] = clampi(level, 0, int(def["max"]))
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:

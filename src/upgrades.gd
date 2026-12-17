@@ -31,7 +31,7 @@ const POOL := [
 		"desc": "+25% damage, -5% fire rate",
 		"cat": "weapon",
 		"weight": 10,
-		"max_stacks": 0,
+		"max_stacks": 5,
 	},
 	{
 		"id": "rapid",
@@ -39,7 +39,7 @@ const POOL := [
 		"desc": "+20% fire rate",
 		"cat": "weapon",
 		"weight": 10,
-		"max_stacks": 0,
+		"max_stacks": 5,
 	},
 	{
 		"id": "sharpshooter",
@@ -47,7 +47,7 @@ const POOL := [
 		"desc": "+12% critical chance",
 		"cat": "weapon",
 		"weight": 8,
-		"max_stacks": 0,
+		"max_stacks": 6,
 	},
 	{
 		"id": "big_bullets",
@@ -79,7 +79,7 @@ const POOL := [
 		"desc": "+60% damage, -25% fire rate, slower shots",
 		"cat": "weapon",
 		"weight": 7,
-		"max_stacks": 0,
+		"max_stacks": 3,
 	},
 	{
 		"id": "hollow_points",
@@ -112,7 +112,7 @@ const POOL := [
 		"desc": "+12% movement speed",
 		"cat": "passive",
 		"weight": 9,
-		"max_stacks": 0,
+		"max_stacks": 4,
 	},
 	{
 		"id": "deadly",
@@ -128,7 +128,7 @@ const POOL := [
 		"desc": "+8% fire rate, +6% speed",
 		"cat": "passive",
 		"weight": 8,
-		"max_stacks": 0,
+		"max_stacks": 5,
 	},
 	{
 		"id": "glass_cannon",
@@ -210,7 +210,7 @@ const POOL := [
 		"desc": "Elites drop +30% more balls",
 		"cat": "dropper",
 		"weight": 9,
-		"max_stacks": 0,
+		"max_stacks": 2,
 	},
 	{
 		"id": "lucky",

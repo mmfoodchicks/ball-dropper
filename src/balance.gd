@@ -374,9 +374,16 @@ static func enemy_def(kind: String) -> Dictionary:
 	return ENEMY_KINDS.get(kind, ENEMY_KINDS["scrapper"])
 
 
+## Enemy HP grows linearly per wave. With no free hero growth, this is what
+## the bought upgrades race against; tuned so a fresh profile usually falls
+## short and a few runs of permanent meta upgrades tip it into wins.
+const ELITE_HP_GROWTH := 0.18
+const PEON_HP_GROWTH := 0.14
+
+
 static func enemy_hp(kind: String, wave: int) -> float:
 	var def := enemy_def(kind)
-	var growth := 0.10 if def["class"] == "elite" else 0.075
+	var growth := ELITE_HP_GROWTH if def["class"] == "elite" else PEON_HP_GROWTH
 	return float(def["hp"]) * (1.0 + growth * (wave - 1))
 
 
