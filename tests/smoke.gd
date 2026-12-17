@@ -517,8 +517,32 @@ func _test_boss_pathing() -> void:
 
 func _test_campaign() -> void:
 	# Run shapes.
-	_check(BalanceS.dropper_waves(15) == [5, 10], "normal run droppers after 5 and 10")
-	_check(BalanceS.dropper_waves(20) == [5, 10, 15], "mega run adds a dropper after 15")
+	_check(BalanceS.dropper_waves(15) == [5, 10, 14], "normal run: Sieves after 5, 10 and 14")
+	_check(BalanceS.dropper_waves(20) == [5, 10, 15, 19], "mega run: Sieves after 5, 10, 15, 19")
+	# No double dipping: a Sieve throws only what was earned since the last.
+	var dip = RunStateS.build("ranger", {}, {})
+	dip.balls = 34
+	_check(dip.sieve_throw() == 34, "the first Sieve throws everything earned")
+	dip.balls -= 34
+	dip.bank_sieve(34, 204)
+	_check(dip.balls == 204 and dip.sieve_throw() == 0, "a Sieve's return is banked")
+	dip.spend(46)
+	_check(dip.balls == 158 and dip.banked == 158, "spending lowers the bank")
+	dip.balls += 79
+	_check(dip.sieve_throw() == 79, "the next Sieve throws only the new 79")
+	_check(dip.sieve_gain == 170, "the Sieve's net gain is tracked")
+	_check(
+		(
+			dip.gold_balls()
+			== dip.balls_earned() - int(round(170 * (1.0 - BalanceS.SIEVE_GOLD_SHARE)))
+		),
+		"Sieve gains count for gold at a third"
+	)
+	var lost = RunStateS.build("ranger", {}, {})
+	lost.balls = 40
+	lost.balls -= 40
+	lost.bank_sieve(40, 0)
+	_check(lost.balls == 0 and lost.gold_balls() == 0, "a Sieve can lose the whole throw")
 	var mega_run = RunStateS.build("ranger", {}, {})
 	mega_run.set_campaign(1, true)
 	_check(mega_run.wave_count == BalanceS.MEGA_WAVE_COUNT, "mega run is 20 waves")

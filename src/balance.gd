@@ -584,12 +584,21 @@ const AREA_HP_LATE := 1.15
 const AREA_DMG_LATE := 1.07
 ## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
+## Balls a Sieve adds turn into end-of-run gold at this share of the usual
+## rate, so a lucky Sieve does not flood the meta economy
+## (docs/SIEVE_PLAN.md, section 5).
+const SIEVE_GOLD_SHARE := 1.0 / 3.0
 
 
 static func dropper_waves(wave_count: int) -> Array:
-	## A dropper after every DROPPER_EVERY waves before the boss: [5, 10]
-	## for a 15-wave run, [5, 10, 15] for the 20-wave mega run.
-	return range(DROPPER_EVERY, wave_count, DROPPER_EVERY)
+	## A Sieve after every DROPPER_EVERY waves, and one just before the boss
+	## (the last block of waves ends in the boss, so its Sieve comes first;
+	## the owner, docs/SIEVE_PLAN.md): [5, 10, 14] for a 15-wave run and
+	## [5, 10, 15, 19] for the 20-wave mega run.
+	var waves: Array = range(DROPPER_EVERY, wave_count - 1, DROPPER_EVERY)
+	if wave_count > 2:
+		waves.append(wave_count - 1)
+	return waves
 
 
 static func area_curve(area: int, first: float, scale: float, late: float) -> float:

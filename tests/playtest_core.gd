@@ -340,7 +340,9 @@ func test_heroes() -> void:
 				game.run.hp == 50 + game.run.elite_heal and game.run.elite_heal >= 4.0,
 				"heal on elite"
 			)
-		game.run.wave = 10
+		# The last Sieve is after wave 14: from there, board upgrades are
+		# never offered (they would have no board left to act on).
+		game.run.wave = 14
 		for item in Pool.POOL:
 			if (
 				item.id
@@ -414,7 +416,7 @@ func test_campaign() -> void:
 	tap("START MEGA RUN")
 	await settle()
 	check(game.run.mega and game.run.wave_count == Bank.MEGA_WAVE_COUNT, "mega run starts")
-	check(game.run.dropper_waves() == [5, 10, 15], "mega run has three droppers")
+	check(game.run.dropper_waves() == [5, 10, 15, 19], "mega run has four Sieves")
 	check(game.hud._wave_label.text.begins_with("MEGA"), "HUD shows the mega run")
 	game._free_arena()
 	game._enter_combat(Bank.MEGA_WAVE_COUNT)

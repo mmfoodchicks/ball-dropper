@@ -96,6 +96,13 @@ var balls := 0
 ## Balls spent in the shop (upgrades and rerolls); still counted for
 ## end-of-run gold.
 var balls_spent := 0
+## The part of the bank already thrown in a Sieve. Each Sieve throws only
+## the balls earned since the last one (the owner: no double dipping), so
+## this part is never thrown again. Spending lowers it.
+var banked := 0
+## Net balls the Sieves added this run (what came back minus what was
+## thrown). They count for gold at Balance.SIEVE_GOLD_SHARE.
+var sieve_gain := 0
 ## Damage taken in the current wave; the clean-clear bonus shrinks with it.
 var wave_damage := 0.0
 ## Clean-clear bonus balls earned this run (the skill reward).
@@ -231,6 +238,33 @@ func upgrade_price() -> int:
 
 func balls_earned() -> int:
 	return balls + balls_spent
+
+
+func sieve_throw() -> int:
+	## What the next Sieve throws: the balls earned since the last one.
+	return maxi(0, balls - banked)
+
+
+func spend(amount: int) -> void:
+	## Pay for an upgrade or a reroll.
+	balls -= amount
+	balls_spent += amount
+	banked = mini(banked, balls)
+
+
+func bank_sieve(thrown: int, returned: int) -> void:
+	## A Sieve threw `thrown` (already out of the bank) and returned
+	## `returned`. Everything in the bank is now banked.
+	balls += returned
+	sieve_gain += returned - thrown
+	banked = balls
+
+
+func gold_balls() -> int:
+	## The balls that count for end-of-run gold: the Sieves' net gains count
+	## at Balance.SIEVE_GOLD_SHARE; a net Sieve loss is already gone.
+	var discount := int(round(maxi(0, sieve_gain) * (1.0 - BalanceS.SIEVE_GOLD_SHARE)))
+	return maxi(0, balls_earned() - discount)
 
 
 func heal_fraction(frac: float) -> void:

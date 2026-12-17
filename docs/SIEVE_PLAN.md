@@ -1,8 +1,9 @@
 # The Sieve overhaul and the shop — plan
 
-Status: revision 2. Fable agreed with revision 1 subject to changes; they
-are applied below and marked (Fable). One question is open for the owner:
-a third Sieve before the Warden (section 1).
+Status: revision 3. Fable agreed with revision 1 subject to changes; they
+are applied below and marked (Fable). The owner then decided three things,
+marked (owner): a third Sieve before the Warden, no floor, and no double
+dipping.
 
 ## What the owner asked for
 
@@ -45,12 +46,22 @@ at "-0", and the bottom third of the board is empty.
 - Code: `main._on_shop_ready` continues instead of opening the shop; the
   signal keeps its name. Playtest cases that expect a shop after a regular
   wave change to expect the next banner. **Built (S1).**
-- **Open for the owner (Fable): a third Sieve before the Warden.** With the
-  last shop after wave 10, balls from waves 11–14 can never be spent in a
-  normal run (they only become gold), and board upgrades bought at wave 5
-  get one use. A Sieve and shop after wave 14, just before the Warden,
-  keeps "the shop only after the Sieve" and lets the last third of the run
-  count. The mega run would get one after wave 19 the same way.
+- **A third Sieve before the Warden (owner, on Fable's point).** With the
+  last shop after wave 10, balls from waves 11–14 could never be spent in a
+  normal run. Every block of waves ends in a Sieve except the last, which
+  ends in the boss, so the last Sieve comes just before it: after waves 5,
+  10 and 14 (the mega run: 5, 10, 15 and 19), each followed by the shop.
+- **No double dipping (owner).** Each Sieve throws only the balls earned
+  since the last one; what is left after the shop stays in the bank but is
+  never thrown again. The owner's example: 34 balls from waves 1–5 hit x2
+  then x3; after the shop, 158 are left. Waves 6–10 earn 79, so the second
+  Sieve throws 79, and what it returns is added to the 158. The last Sieve
+  follows the same rule for waves 11–14. Starting balls count as earned
+  before the first Sieve.
+  - Code: the run keeps `banked`, the part of the bank already thrown. A
+    Sieve throws `balls - banked`; afterwards everything is banked. A
+    purchase lowers `banked` to at most the bank. The HUD shows the bank
+    and, separately, the balls waiting for the next Sieve.
 
 ## 2. Boards
 
@@ -140,11 +151,10 @@ Random gates are placed in the board's slots each visit: 3–5 multipliers,
   - **The counter grows through the campaign:** 5 at the first Sieve of
     ring 1, rising with each Sieve and ring to at most 35. Gate Hacker
     halves it, as today.
-  - **The floor:** one subtract never holds more than a quarter of the
-    balls dropped, and all the subtracts on a board together never more
-    than 20%. With the multipliers, a Sieve should almost never pay below
-    x1, and never below x0.8 (Fable: the Sieve is now the only way to the
-    shop, so a bad board costs five waves of upgrades).
+  - **No floor (owner):** "a player can hit 0 if it's their fault", from a
+    wrong path or an unlucky "?". They just get no upgrades from that
+    Sieve. Subtracts still run out, and aim decides how many balls meet
+    them. (Fable had suggested a floor at x0.8; the owner chose otherwise.)
 - **"?"** (random): it rolls once, when the board is set up, between a
   multiplier (x2–x4), an add and a subtract, and stays that for every ball.
   It shows "?" until the first ball hits it, then shows what it is.
@@ -156,16 +166,16 @@ Random gates are placed in the board's slots each visit: 3–5 multipliers,
 
 - Up to **600 balls on screen** (today 420). Physics uses a grid so each
   ball only checks the pegs and rails near it.
-- **Each ball on screen carries a share of the bank (Fable).** At most 150
-  balls are dropped, each worth bank ÷ 150 (rounded, so the total is exact).
-  A 400-ball bank drops 150 balls worth 2 or 3 each. That leaves room for
+- **Each ball on screen carries a share of the throw (Fable).** At most 150
+  balls are dropped, each worth throw ÷ 150 (rounded, so the total is
+  exact). A 400-ball throw drops 150 balls worth 2 or 3 each. That leaves room for
   two doublings on screen before the 600 cap, so the board visibly fills
   even late in the campaign.
-- **Gate numbers count balls on screen.** "+5" adds five balls like the one
-  passing, and "-12" removes twelve balls as they pass. So adds and
-  subtracts mean the same at any bank size, and the owner's 5-to-35
-  subtract range keeps its weight late in the campaign. The floor uses the
-  same units.
+- **Gate numbers count balls on screen** (the drop's ball size). "+5" adds
+  five balls of the drop's size, and "-12" removes twelve as they pass (a
+  larger ball loses twelve balls' worth, not all of itself). So adds and
+  subtracts mean the same at any throw size, and the owner's 5-to-35
+  subtract range keeps its weight late in the campaign.
 - Past 600, a multiplier or add puts the extra balls inside the passing
   ball instead (it is drawn larger), so the count is always right and the
   frame rate holds.
@@ -189,8 +199,8 @@ price rises with every upgrade, so four times the balls buys about twice
 the upgrades.
 
 - **Quitting mid-Sieve** banks what has landed plus what is still in play
-  or queued, with the floor applied (today it adds `collected` and
-  `queue_left`; carried values change that sum).
+  or queued (today it adds `collected` and `queue_left`; carried values
+  change that sum).
 - **Old "?" effects are removed with their code:** `MYSTERY_GOLD_PER_BALL`,
   `MYSTERY_BUFF_TIME`, the dropper's gold bonus and the victory screen's
   "??? gates" gold line (Fable).
@@ -213,12 +223,14 @@ fights are checked too.
   never switches off; a ball cannot use the same multiplier twice; a jump
   bar resets that once; copies inherit used gates; a teleport moves the
   ball to its partner once; an add runs out; a subtract counts down and
-  switches off; the floor holds; "?" rolls once and keeps its roll.
+  switches off; "?" rolls once and keeps its roll; a Sieve throws only
+  what was earned since the last one.
 - **The board check** (section 2) runs in CI over all 40 boards.
 - **A payout test** over all boards with fixed seeds and the bot's aim:
   - targets: median about x2, one Sieve in ten x4 or more, one in fifty x8
-    or more, fewer than one in ten below x1, never below x0.8, and the x12
-    jackpot cap holds;
+    or more, and the x12 jackpot cap holds. With no floor, it reports how
+    often a Sieve pays below x1 and how often it pays 0, by aim: a good aim
+    should rarely lose balls, a bad one can;
   - it reports the largest payout on every board;
   - and the frame budget: the busiest Sieve stays under 600 balls on
     screen.

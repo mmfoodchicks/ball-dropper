@@ -143,7 +143,7 @@ func set_mode(mode: String) -> void:
 func _process(_delta: float) -> void:
 	if run == null or _mode == "hidden":
 		return
-	_bank_label.text = "BALLS  %s" % BalanceS.fmt(run.balls)
+	_bank_label.text = "BALLS  %s" % BalanceS.fmt(run.sieve_throw())
 	if _mode == "combat":
 		_wave_label.text = (
 			"%sWAVE %d / %d" % ["MEGA  " if run.mega else "", run.wave, run.wave_count]
@@ -157,6 +157,9 @@ func _process(_delta: float) -> void:
 			_wave_label.text = "COLLECT BALLS"
 			_leave_btn.text = "Leave %s behind  >" % BalanceS.fmt(arena.pickups.remaining)
 		_drop_info.text = BalanceS.biome_for_wave(run.biomes, run.wave)["name"]
+		if run.banked > 0:
+			# Balls already thrown wait in the bank for the next shop.
+			_drop_info.text = "Bank %s   /   %s" % [BalanceS.fmt(run.banked), _drop_info.text]
 		if arena != null and arena.pickups.remaining > 0:
 			_drop_info.text = "On ground   %s" % BalanceS.fmt(arena.pickups.remaining)
 		if run.wave == 1 and arena != null and arena.state == "banner":
@@ -176,7 +179,7 @@ func _process(_delta: float) -> void:
 		match s["phase"]:
 			"aim":
 				_drop_btn.disabled = false
-				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.balls)
+				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
 				_drop_info.text = "Best gate per ball   /   Aim & drop"
 			"dropping":
 				_drop_btn.visible = false

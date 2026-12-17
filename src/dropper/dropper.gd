@@ -62,7 +62,7 @@ func _ready() -> void:
 		"wall": clampf(BalanceS.WALL_RESTITUTION * run.ball_restitution_mult, 0.2, 0.92),
 		"line": clampf(BalanceS.LINE_RESTITUTION * run.ball_restitution_mult, 0.2, 0.92),
 	}
-	BoardGenS.charge_gates(board, run.balls, _chunk_size(run.balls))
+	BoardGenS.charge_gates(board, run.sieve_throw(), _chunk_size(run.sieve_throw()))
 	fx = FxS.new()
 	fx.z_index = 10
 	add_child(fx)
@@ -85,11 +85,13 @@ func begin_drop() -> void:
 	if phase != "aim":
 		return
 	phase = "dropping"
-	started_bank = run.balls
+	# Only what was earned since the last Sieve is thrown (no double
+	# dipping); the rest of the bank waits untouched.
+	started_bank = run.sieve_throw()
 	queue_left = started_bank
 	chunk = _chunk_size(started_bank)
 	BoardGenS.charge_gates(board, started_bank, chunk)
-	run.balls = 0
+	run.balls -= started_bank
 	_timeout = BalanceS.BOARD_TIMEOUT
 	Sfx.play("drop_start")
 

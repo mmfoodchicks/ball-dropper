@@ -369,8 +369,8 @@ func _enter_combat(wave: int) -> void:
 
 func _on_dropper_ready(_wave: int) -> void:
 	_free_arena()
-	if run.balls <= 0:
-		# Everything was spent on upgrades: there is nothing to drop, so
+	if run.sieve_throw() <= 0:
+		# Nothing earned since the last Sieve: there is nothing to drop, so
 		# skip the board (it would only show DROP 0 and an x0.00 result).
 		state = "result"
 		_open_shop()
@@ -393,7 +393,7 @@ func _on_drop_pressed() -> void:
 
 
 func _on_dropper_finished(result: Dictionary) -> void:
-	run.balls = int(result["final"])
+	run.bank_sieve(int(result["start"]), int(result["final"]))
 	run.bonus_gold += int(result["gold"])
 	if autoplay:
 		print(
@@ -456,8 +456,7 @@ func _on_reroll() -> void:
 	var cost := BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
 	if state != "upgrade" or run.balls < cost:
 		return
-	run.balls -= cost
-	run.balls_spent += cost
+	run.spend(cost)
 	run.rerolls_this_phase += 1
 	Sfx.play("reroll")
 	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
@@ -475,8 +474,7 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 			index = i
 	if index < 0 or run.balls < price:
 		return
-	run.balls -= price
-	run.balls_spent += price
+	run.spend(price)
 	current_offer.remove_at(index)
 	var triggered: Array = UpgradePoolS.apply(run, upgrade_id)
 	run.pending_synergies.append_array(triggered)
@@ -531,7 +529,7 @@ func _on_boss_defeated() -> void:
 		}
 		screens.show_victory(cleared)
 		return
-	var earned: int = run.balls_earned()
+	var earned: int = run.gold_balls()
 	var mult: float = BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)
 	var conversion := BalanceS.ball_conversion(
 		earned, BalanceS.VICTORY_GOLD_PER_BALL, run.golden_touch
@@ -592,7 +590,7 @@ func _on_gameover_retry() -> void:
 
 func _defeat_gold() -> int:
 	var gold: int = (
-		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
+		BalanceS.defeat_gold(run.wave, run.gold_balls(), run.golden_touch) + run.bonus_gold
 	)
 	return int(round(gold * BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)))
 
@@ -663,8 +661,9 @@ func _on_resume() -> void:
 
 func _on_abandon() -> void:
 	get_tree().paused = false
-	if dropper != null and dropper.phase != "aim":
-		run.balls = dropper.collected + dropper.queue_left
+	if dropper != null and dropper.phase != "aim" and not dropper._finished_emitted:
+		var s: Dictionary = dropper.status()
+		run.bank_sieve(dropper.started_bank, int(s["collected"]) + int(s["in_flight"]))
 		run.bonus_gold += dropper.gold_bonus
 	Meta.add_rewards(_defeat_gold(), 0)
 	Meta.record_run(run.wave, false)
