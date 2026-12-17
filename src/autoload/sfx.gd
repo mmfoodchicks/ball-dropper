@@ -11,6 +11,8 @@ const POOL_SIZE := 12
 const MUSIC_PATH := "res://assets/audio/music_lantern.ogg"
 ## Minimum gap between vibrations, so a burst of hits is one buzz.
 const BUZZ_GAP_MS := 80
+## Music level during a run, relative to the menu, so it sits under combat.
+const RUN_MUSIC := 0.5
 
 var _streams := {}
 var _pool: Array = []
@@ -19,6 +21,7 @@ var _seq_queue: Array = []
 var _seq_t := 0.0
 var _music: AudioStreamPlayer
 var _last_buzz := -100000
+var _in_run := false
 
 
 func _ready() -> void:
@@ -61,17 +64,26 @@ func apply_settings() -> void:
 		if idx == -1:
 			continue
 		var v := float(Meta.settings.get(pair[1], 1.0))
+		if pair[0] == "Music" and _in_run:
+			v *= RUN_MUSIC
 		AudioServer.set_bus_mute(idx, v <= 0.001)
 		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
 
 
-func buzz(ms := 30) -> void:
+func set_in_run(on: bool) -> void:
+	## Lower the music under combat; full level again in the menus.
+	_in_run = on
+	apply_settings()
+
+
+func buzz(ms := 30, gap_ms := BUZZ_GAP_MS) -> void:
 	## A short vibration for big moments (hits taken, elite kills, Sieve
 	## gates), throttled and only on phones with haptics switched on.
+	## Frequent sources pass a longer gap_ms so they never hum constantly.
 	if not bool(Meta.settings.get("haptics", true)) or not OS.has_feature("mobile"):
 		return
 	var now := Time.get_ticks_msec()
-	if now - _last_buzz < BUZZ_GAP_MS:
+	if now - _last_buzz < gap_ms:
 		return
 	_last_buzz = now
 	Input.vibrate_handheld(ms)

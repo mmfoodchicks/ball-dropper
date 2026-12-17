@@ -187,6 +187,9 @@ func _ready() -> void:
 
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	# Android can report the cutout insets late, with no resize to follow.
+	for delay: float in [0.1, 0.6]:
+		get_tree().create_timer(delay).timeout.connect(_layout)
 	_set_joysticks(false)
 	_go_title()
 
@@ -202,6 +205,12 @@ func _layout() -> void:
 		c.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		c.position = Vector2.ZERO
 		c.size = ScreenFit.DESIGN
+	# With no spare height (a 480x854 screen with a notch) the frame cannot
+	# dodge the insets, so the HUD moves its own bars clear of them.
+	hud.set_insets(
+		maxf(0.0, insets.position.y - frame.position.y),
+		maxf(0.0, frame.end.y - (view.y - insets.size.y))
+	)
 	_bands.frame_hole = frame
 	_bands.queue_redraw()
 	menu.set_insets(insets)
@@ -212,6 +221,7 @@ func _go_title() -> void:
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	_bands.visible = false
+	Sfx.set_in_run(false)
 	if old_title:
 		screens.show_title()
 		return
@@ -238,6 +248,7 @@ func start_run(character_id: String, mega := false) -> void:
 	_elapsed = 0.0
 	menu.visible = false
 	_bands.visible = true
+	Sfx.set_in_run(true)
 	_enter_combat(1)
 
 
@@ -496,6 +507,8 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if not autoplay and not get_tree().paused:
 			_on_pause_pressed()
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_layout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
 

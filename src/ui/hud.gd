@@ -24,18 +24,20 @@ var _leave_btn: Button
 var _drop_btn: Button
 var _drop_info: Label
 var _mode := "hidden"
+var _bar: ColorRect
+var _base_y := {}
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var bar := ColorRect.new()
-	bar.color = Color(0.02, 0.03, 0.06, 0.88)
-	bar.position = Vector2(0, 0)
-	bar.size = Vector2(480, 78)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bar)
+	_bar = ColorRect.new()
+	_bar.color = Color(0.02, 0.03, 0.06, 0.88)
+	_bar.position = Vector2(0, 0)
+	_bar.size = Vector2(480, 78)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bar)
 
 	_wave_label = _label(Vector2(14, 8), 17, Color(1, 1, 1))
 	_bank_label = _label(Vector2(14, 44), 19, Color(1.0, 0.84, 0.3))
@@ -96,7 +98,22 @@ func _ready() -> void:
 	add_child(_drop_btn)
 
 	_drop_info = _label(Vector2(206, 44), 13, Color(0.8, 0.85, 0.95))
+	for child in get_children():
+		_base_y[child] = (child as Control).position.y
 	set_mode("hidden")
+
+
+func set_insets(top: float, bottom: float) -> void:
+	## Parts of the safe-area insets the gameplay frame could not avoid: the
+	## top bar grows down past a notch and DROP rises above the gesture bar.
+	if _bar == null:
+		return
+	for child: Control in _base_y:
+		if child == _bar:
+			continue
+		var base: float = _base_y[child]
+		child.position.y = base - bottom if child == _drop_btn else base + top
+	_bar.size.y = 78.0 + top
 
 
 func _label(pos: Vector2, size: int, color: Color) -> Label:

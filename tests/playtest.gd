@@ -728,6 +728,20 @@ func test_menu() -> void:
 	Meta.set_setting("haptics", true)
 	Meta.set_setting("music", 0.35)
 
+	# A slider held while its page is rebuilt must not freeze scrolling.
+	slider = menu_node("MusicSlider") as Control
+	if slider != null:
+		var r := slider.get_global_rect()
+		press_at(r.get_center(), true)
+		await settle()
+		check(UiSlider.any_held, "slider holds while pressed")
+		game.menu.open("settings")
+		await settle()
+		check(not UiSlider.any_held, "page rebuild releases a held slider")
+		press_at(r.get_center(), false)
+		await settle()
+		Meta.set_setting("music", 0.35)
+
 	# Reset save needs two taps.
 	game.menu.open("settings")
 	await settle()
@@ -749,6 +763,12 @@ func test_menu() -> void:
 	tap("ABANDON RUN")
 	await settle()
 	check(game.state == "title" and game.menu.visible, "abandon returns to the menu")
+
+	# A modal blocks drag-scrolling of the page underneath.
+	game.menu._show_modal(UiTheme.label("test"))
+	check(DragScroll.blocked, "modal blocks page scrolling")
+	game.menu.open("play")
+	check(not DragScroll.blocked, "closing the modal unblocks scrolling")
 
 
 func meta_cost_of(id: String, level: int) -> int:
@@ -778,6 +798,15 @@ func test_frame() -> void:
 	await settle()
 	check(not game.joy_move.active, "top band (above the HUD) does not move")
 	touch(6, Vector2(240, 60), false)
+	# A notch the frame cannot dodge: the HUD's bars move clear of it.
+	var pause_y: float = game.hud._pause_btn.position.y
+	var drop_y: float = game.hud._drop_btn.position.y
+	game.hud.set_insets(30.0, 20.0)
+	check(game.hud._pause_btn.position.y == pause_y + 30.0, "HUD top moves below a notch")
+	check(game.hud._drop_btn.position.y == drop_y - 20.0, "DROP rises above the gesture bar")
+	check(game.hud._bar.size.y == 108.0, "HUD bar covers the notch")
+	game.hud.set_insets(0.0, 0.0)
+	check(game.hud._pause_btn.position.y == pause_y, "HUD insets reset")
 	game._on_pause_pressed()
 	await settle()
 	tap("ABANDON RUN")

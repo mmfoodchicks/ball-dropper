@@ -6,9 +6,22 @@ extends ScrollContainer
 ## (which Android also emulates from touch). A press only becomes a drag
 ## after DRAG_START px; when it does, any button under the finger is
 ## cancelled so lifting the finger never fires it.
+##
+## Depends on input_devices/pointing/emulate_mouse_from_touch (on by
+## default, project.godot) and on scroll_deadzone switching off Godot's own
+## touch scrolling. Keep both if this is ever reworked.
 
 const DRAG_START := 10.0
 const FRICTION := 5.0
+## A drag that pauses this long before the finger lifts does not fling.
+const FLING_STALE_MS := 80
+
+## Set while a modal covers the pages, so a drag on the modal does not
+## scroll the page underneath (this runs in _input, before the GUI).
+static var blocked := false
+
+## Show the scroll bar (lists) or hide it (the trail map).
+var show_bar := true
 
 var _tracking := false
 var _dragging := false
@@ -17,11 +30,14 @@ var _start_scroll := 0.0
 var _last_y := 0.0
 var _velocity := 0.0
 var _fling := 0.0
+var _last_motion_ms := 0
 
 
 func _ready() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_AUTO if show_bar else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	)
 	scroll_deadzone = 1000000
 	set_process(true)
 
@@ -40,7 +56,7 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if mb.pressed:
-			_tracking = _contains(mb.position)
+			_tracking = _contains(mb.position) and not blocked
 			_dragging = false
 			_start = mb.position
 			_start_scroll = scroll_vertical
@@ -48,7 +64,7 @@ func _input(event: InputEvent) -> void:
 			_velocity = 0.0
 			_fling = 0.0
 		else:
-			if _dragging:
+			if _dragging and Time.get_ticks_msec() - _last_motion_ms < FLING_STALE_MS:
 				_fling = _velocity
 			_tracking = false
 			_dragging = false
@@ -65,6 +81,7 @@ func _input(event: InputEvent) -> void:
 			_velocity = lerpf(_velocity, -dy / maxf(get_process_delta_time(), 1.0 / 120.0), 0.4)
 			scroll_vertical = int(_start_scroll - (mm.position.y - _start.y))
 		_last_y = mm.position.y
+		_last_motion_ms = Time.get_ticks_msec()
 
 
 func _process(delta: float) -> void:

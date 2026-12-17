@@ -31,6 +31,31 @@ var _held := false
 func _ready() -> void:
 	custom_minimum_size = Vector2(160, 36)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	visibility_changed.connect(_on_visibility)
+
+
+func _on_visibility() -> void:
+	if not is_visible_in_tree():
+		_let_go()
+
+
+func _exit_tree() -> void:
+	_let_go()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_let_go()
+
+
+func _let_go() -> void:
+	## The finger's release may never arrive (page rebuilt, app sent to the
+	## background); drop the hold so scrolling keeps working.
+	if not _held:
+		return
+	_held = false
+	any_held = false
+	released.emit()
 
 
 func _gui_input(event: InputEvent) -> void:

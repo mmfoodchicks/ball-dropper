@@ -351,14 +351,21 @@ func _ring_chip() -> Button:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text)
-	var info := StoryS.area_info(Meta.area)
-	text.add_child(UiTheme.center_label(str(info["name"]), 15, UiTheme.CREAM, true))
+	text.add_child(UiTheme.center_label("THE TRAIL", 15, UiTheme.CREAM, true))
+	var found := StoryS.memories_found(Meta.area, Meta.area_wins)
 	var wins := mini(Meta.area_wins, BalanceS.MEGA_UNLOCK_WINS)
-	var sub := "Warden %d / %d   ·   tap for the trail" % [wins, BalanceS.MEGA_UNLOCK_WINS]
+	var sub := "Warden %d / %d   ·   %s" % [wins, BalanceS.MEGA_UNLOCK_WINS, _memories_text(found)]
 	if Meta.mega_unlocked():
-		sub = "The Eclipse waits   ·   tap for the trail"
+		sub = "The Eclipse waits   ·   %s" % _memories_text(found)
 	text.add_child(UiTheme.center_label(sub, 11, UiTheme.SOFT))
 	return b
+
+
+static func _memories_text(found: int) -> String:
+	## No total: it would reveal how far the trail goes.
+	if found <= 0:
+		return "no memories yet"
+	return "1 memory" if found == 1 else "%d memories" % found
 
 
 func _stage(hero: String, available: bool) -> Control:
@@ -902,12 +909,14 @@ func _show_modal(body: Control) -> void:
 	p.add_child(body)
 	center.add_child(p)
 	_modal.visible = true
+	DragScroll.blocked = true
 
 
 func _close_modal() -> void:
 	if _modal == null:
 		return
 	_modal.visible = false
+	DragScroll.blocked = false
 	for child in _modal.get_children():
 		_modal.remove_child(child)
 		child.queue_free()

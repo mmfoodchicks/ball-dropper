@@ -360,7 +360,7 @@ func _auto_aim_x() -> float:
 func _play_events() -> void:
 	if _evt.has("mult"):
 		Sfx.play("gate_mult", 0.05, -4.0 + mini(int(_evt["mult"]), 10) * 0.5)
-		Sfx.buzz(15)
+		Sfx.buzz(15, 250)
 	if _evt.has("sub"):
 		Sfx.play("gate_sub", 0.05, -6.0)
 	if _evt.has("bounce"):
