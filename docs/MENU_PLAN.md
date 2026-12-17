@@ -293,11 +293,31 @@ game.
   rendered to a 2:1 isometric pixel sprite in the cast's palette, with lit
   tops, shaded walls, edge lines and the ink outline. The Town view becomes
   isometric; the rules keep their square cells. Mockups:
-  `docs/mockups/town_mockup.png` (in the menu at the planned 1.5 logical px
-  per art pixel) and `docs/mockups/town_lineup.png`. Waiting on the
-  owner's approval before 2b-ii is built.
-- **Phase 2b art:** each building in two looks (levels 1–5 and 6+), and the
-  Lantern in five looks. Plus about 12 decorations, a road tile set (16
+  `docs/mockups/town_mockup.png` (in the menu at about 2 logical px per
+  art pixel), `docs/mockups/town_lineup.png` and
+  `docs/mockups/town_upgrades.png`. Waiting on the owner's approval before
+  2b-ii is built.
+- **Fable's art notes, applied to the mockup:**
+  - Scale: about 2 logical px per art pixel, rounded so each art pixel is
+    a whole number of screen pixels (uneven pixels read as amateur).
+  - One bright accent per building (Hearth red, Forge fire, Orb Cellar
+    gold, Gunsmith teal, Hunters' Hall purple banners, Scout Lodge green
+    and a red pennant); distinct silhouettes (tall Forge, long Hall with
+    antlers, Gunsmith with a rifle rack and brass rifle sign).
+  - Calm ground that fades into the dark at the town's edge; level badges
+    at the footprint's front corner, never over a door.
+  - Three looks per building (levels 1–2, 3–5, 6+) that change the
+    silhouette, and five Lantern looks (1–2 … 9–10) so each ring's cap
+    shows a new one: taller, more lamp tiers, amber to white-gold.
+- **Fable's notes for the isometric view:** mapping in two static
+  functions with a round-trip test; ground, roads and decor drawn flat
+  first, then standing pieces sorted by "A is behind B if A.maxX ≤ B.minX
+  or A.maxY ≤ B.minY" (x + y alone breaks between 3×3 and 2×2); taps test
+  sprite rectangles front to back, then fall back to the cell; the ghost
+  draws on top, ✓/✗ in screen space; pan clamped in cell space; glow as
+  one additive layer of pre-made textures (no Light2D), flickered by alpha.
+- **Phase 2b art:** each building in three looks (levels 1–2, 3–5 and 6+),
+  and the Lantern in five looks. Plus about 12 decorations, a road tile set (16
   auto-join pieces) and ground tiles.
 - No build timers. Upgrades are instant.
 
