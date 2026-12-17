@@ -371,9 +371,10 @@ func show_guide() -> void:
 			)
 		],
 		[
-			"03   /   MULTIPLY",
+			"03   /   THE SIEVE",
 			(
-				"Every 5 waves, drag to aim and tap DROP.\n"
+				"Every 5 waves, pour your orbs through the\n"
+				+ "Sieve to multiply them. Aim, tap DROP.\n"
 				+ "Steer before green charge bars run out.\n"
 				+ "Only the best multiplier counts per ball.\n"
 				+ "Red takes balls. Arrows bounce. ? is random."

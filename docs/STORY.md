@@ -46,15 +46,16 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
    Eclipse is the hole where the heart was.
 2. **Ring 2:** the Wardens were the Sieve's engineers, who swallowed shards
    to survive; every shard names the Lamplighter as the one who pulled the
-   lever; the Lamplighter stayed and built the Lantern; the Eclipse seals
-   another gate.
+   lever; the Lamplighter stayed and built the Lantern; the Eclipse drops
+   another ring, and the gate will not open without a toll.
 3. **Ring 3:** the sun was dying, and the Sieve was a rescue attempt; it
    nearly worked, but the light came out as orbs, not a sun; every orb you
    bring home is old sunlight the Lamplighter is rebuilding; the Eclipse
    warns that a rebuilt sun will die again.
-4. **Ring 4:** the Lamplighter answers, "then we build a better Sieve"; the
-   Lantern has relit you many times before; the Lamplighter was the first
-   Wick; below the last ring, the sun's heart still beats.
+4. **Ring 4:** the Lamplighter answers, "then we build a better Sieve";
+   before the Orbfall every Wick worked the Sieve, and the Lantern only
+   relights its crew; the Lamplighter was the first one the Lantern relit;
+   below the last ring, the sun's heart still beats.
 
 ## The Wicks' motives
 
@@ -77,8 +78,9 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
 - **Boss banner:** the Warden's or the Eclipse's name.
 - **Victory:** the shard's memory. A ring clear adds the toll and the
   Lantern's new bonus.
-- **Defeat:** the Lamplighter reacts to how the run ended (early, late, to a
-  Warden, or to the Eclipse).
+- **Defeat:** the Lamplighter reacts to how the run ended (early, a new best
+  wave, late, to a Warden, or to the Eclipse).
+- **The dropper** is labelled THE SIEVE in the HUD and the guide.
 - **Mega run confirmation:** the toll, explained before you commit.
 
 ## Research behind the design

@@ -152,7 +152,7 @@ func _process(_delta: float) -> void:
 		if boss != null:
 			_boss_fill.size.x = 356.0 * clampf(boss.hp / boss.max_hp, 0.0, 1.0)
 	elif _mode == "dropper" and dropper != null:
-		_wave_label.text = "DROPPER"
+		_wave_label.text = "THE SIEVE"
 		var s: Dictionary = dropper.status()
 		if s["phase"] != "aim":
 			_bank_label.text = "BANK  %s" % BalanceS.fmt(s["collected"])

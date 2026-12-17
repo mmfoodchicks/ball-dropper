@@ -386,6 +386,7 @@ func _on_boss_defeated() -> void:
 
 
 func _on_hero_down() -> void:
+	var prior_best: int = Meta.best_wave
 	var gold := _defeat_gold()
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
@@ -394,7 +395,7 @@ func _on_hero_down() -> void:
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	Sfx.jingle_lose()
-	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega)
+	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega, prior_best)
 	screens.show_gameover(run.wave, gold, story)
 
 

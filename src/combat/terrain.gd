@@ -131,8 +131,20 @@ func grid_for(radius: float) -> AStarGrid2D:
 	g.offset = grid.offset
 	g.diagonal_mode = grid.diagonal_mode
 	g.update()
+	var end := grid.region.end
 	for rect: Rect2i in _solid_cells:
-		g.fill_solid_region(rect.grow(k))
+		# A gap to the map edge narrower than the body is not a lane.
+		var lo := rect.position - Vector2i(k, k)
+		var hi := rect.end + Vector2i(k, k)
+		if rect.position.x < 2 * k:
+			lo.x = 0
+		if rect.position.y < 2 * k:
+			lo.y = 0
+		if end.x - rect.end.x < 2 * k:
+			hi.x = end.x
+		if end.y - rect.end.y < 2 * k:
+			hi.y = end.y
+		g.fill_solid_region(Rect2i(lo, hi - lo))
 	_grids[k] = g
 	return g
 
@@ -140,7 +152,26 @@ func grid_for(radius: float) -> AStarGrid2D:
 func _walk_cell(p: Vector2, k := 1) -> Vector2i:
 	# Snap outside the padded crate (+ half a cell) so the cell is walkable.
 	var cell := Vector2i(free_point(p, k * STEP + STEP * 0.5) / STEP)
-	return cell.clamp(Vector2i.ONE, grid.region.end - Vector2i(2, 2))
+	cell = cell.clamp(Vector2i.ONE, grid.region.end - Vector2i(2, 2))
+	if k == 1:
+		return cell
+	# Wider grids pad crates up to the clamp row next to a wall, so the
+	# snapped cell can be solid there: take the nearest open cell instead.
+	var g: AStarGrid2D = grid_for(k * float(STEP))
+	if not g.is_point_solid(cell):
+		return cell
+	var best := cell
+	var best_d := INF
+	for dx in range(-k - 4, k + 5):
+		for dy in range(-k - 4, k + 5):
+			var c := cell + Vector2i(dx, dy)
+			if not g.is_in_boundsv(c) or g.is_point_solid(c):
+				continue
+			var d := (Vector2(c) + Vector2(0.5, 0.5)).distance_squared_to(p / STEP)
+			if d < best_d:
+				best_d = d
+				best = c
+	return best
 
 
 func heading(origin: Vector2, goal: Vector2, radius: float) -> Vector2:
@@ -156,4 +187,26 @@ func heading(origin: Vector2, goal: Vector2, radius: float) -> Vector2:
 	# carry the body along the crate edge, rather than stopping dead.
 	if path.size() > 1:
 		return origin.direction_to(path[1])
+	if k > 1:
+		return origin.direction_to(dest)
 	return origin.direction_to(free_point(origin, k * STEP + STEP * 0.5))
+
+
+func flank_point(target: Vector2, from: Vector2, radius: float, lof: float) -> Vector2:
+	## An open spot near `target` with a clear line of fire to it (at the
+	## given thickness), closest to `from`. A boss that cannot see the hero
+	## after following heading() (hero tucked into a corner pocket behind a
+	## crate) re-routes here instead of waiting at the nearest blind spot.
+	var best := target
+	var best_d := INF
+	for i in 16:
+		var dir := Vector2.from_angle(TAU * i / 16.0)
+		for dist: float in [110.0, 180.0, 260.0]:
+			var p := free_point(target + dir * dist, radius + 2.0)
+			if blocked(p, target, lof):
+				continue
+			var d := p.distance_squared_to(from)
+			if d < best_d:
+				best_d = d
+				best = p
+	return best

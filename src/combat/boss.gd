@@ -28,6 +28,12 @@ var _charge_t := 0.0
 var _charge_dir := Vector2.ZERO
 var _orbit_dir := 1.0
 var _orbit_flip_t := 3.0
+## Seconds without a line of fire; past FLANK_AFTER the boss re-routes to
+## a spot that has one (terrain.flank_point), refreshed every second.
+const FLANK_AFTER := 2.0
+var _no_lof_t := 0.0
+var _flank := Vector2.ZERO
+var _flank_t := 0.0
 
 var _tex: Texture2D = preload("res://assets/sprites/boss.png")
 var _strike_t := 0.0
@@ -51,7 +57,9 @@ func setup(area: int, is_mega: bool) -> void:
 	hp = BalanceS.boss_hp(area, mega)
 	max_hp = hp
 	if mega:
-		radius = BalanceS.BOSS_RADIUS * 1.3
+		# Drawn bigger, but the body keeps the normal boss's radius: at 44 px
+		# it could not fit the 72 px gaps between edge crates and walls, so
+		# it froze when the hero stood in a corner.
 		_pace = 0.8
 		_extra = 6
 		_draw_scale = 1.35
@@ -102,11 +110,21 @@ func _move(dt: float, hero) -> void:
 			# Line of fire, not the whole body: a hero hugging a crate is
 			# still shootable, and testing the body width there parked the
 			# boss at the crate corner forever.
-			if (
-				dist > 360
-				or arena.terrain.blocked(position, hero.position, BalanceS.BOSS_LINE_OF_FIRE)
-			):
-				var route: Vector2 = arena.terrain.heading(position, hero.position, radius)
+			var no_lof: bool = arena.terrain.blocked(
+				position, hero.position, BalanceS.BOSS_LINE_OF_FIRE
+			)
+			_no_lof_t = _no_lof_t + dt if no_lof else 0.0
+			if dist > 360 or no_lof:
+				var goal: Vector2 = hero.position
+				if _no_lof_t > FLANK_AFTER:
+					_flank_t -= dt
+					if _flank_t <= 0.0:
+						_flank_t = 1.0
+						_flank = arena.terrain.flank_point(
+							hero.position, position, radius, BalanceS.BOSS_LINE_OF_FIRE
+						)
+					goal = _flank
+				var route: Vector2 = arena.terrain.heading(position, goal, radius)
 				position += route * dt * (150.0 if dist > 360 else 85.0)
 				return
 			var dir := to_hero.normalized()
@@ -236,10 +254,11 @@ func _draw() -> void:
 	if _move_state == "windup":
 		var pulse := 0.5 + 0.5 * sin(_charge_t * 40.0)
 		draw_line(Vector2.ZERO, _charge_dir * 500.0, Color(1.0, 0.3, 0.2, 0.35 * pulse), 4.0)
-		draw_circle(Vector2.ZERO, radius + 8.0, Color(1.0, 0.3, 0.2, 0.3 * pulse))
+		draw_circle(Vector2.ZERO, radius * _draw_scale + 8.0, Color(1.0, 0.3, 0.2, 0.3 * pulse))
 	var pose := _pose()
-	draw_circle(Vector2.ZERO, radius + 6.0, Color(core.r, core.g, core.b, 0.16))
-	draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
+	var aura := radius * _draw_scale
+	draw_circle(Vector2.ZERO, aura + 6.0, Color(core.r, core.g, core.b, 0.16))
+	draw_arc(Vector2.ZERO, aura + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
 	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
 	if mega and flash_t <= 0:
 		tint = Color(0.75, 0.6, 1.0)  # the Eclipse: dimmed, cold violet

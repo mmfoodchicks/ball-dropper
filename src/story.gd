@@ -80,14 +80,14 @@ const MEMORIES := [
 	"The Wardens were the Sieve's engineers.\nThey swallowed shards to outlast the dark.",
 	"Every shard repeats one title: the\nLamplighter. The one who pulled the lever.",
 	"The Lamplighter stayed. Built the Lantern.\nBegan relighting anyone who would go down.",
-	"The Eclipse drops another ring and seals\nthe gate. The Lantern pays the toll again.",
+	"The Eclipse drops another ring. The gate\nwill not open without a toll.",
 	"The sun was not broken by greed. It was\ndying. The Sieve was a last-ditch rescue.",
 	"It nearly worked. The light came out\nmultiplied, but as orbs, not as a sun.",
 	"Every orb you carry home is old sunlight.\nThe Lamplighter is rebuilding it. Slowly.",
 	"Cornered, the Eclipse speaks at last:\n'Put it back together and it dies again.'",
 	"You tell the Lamplighter. They only nod:\n'Then we build a better Sieve.'",
-	"The Lantern has relit you before. Many\ntimes. That is why your hands know this.",
-	"The Lamplighter was a Wick once. The\nfirst one. The one who never stopped.",
+	"Before the Orbfall, every Wick worked the\nSieve. The Lantern only relights its crew.",
+	"The Lamplighter was the first one the\nLantern relit. They never stopped.",
 	"Below the last ring, something warm beats\nonce. The sun's heart. Still alive.",
 ]
 
@@ -151,7 +151,7 @@ static func memories_found(area: int, wins: int) -> int:
 static func objective(area: int, wins: int) -> String:
 	var need := BalanceS.MEGA_UNLOCK_WINS
 	if wins >= need:
-		return "%s has surfaced. Take the\nMEGA RUN to follow it down a ring." % MEGA_BOSS
+		return "%s has turned to face you. Take\nthe MEGA RUN to drive it down a ring." % MEGA_BOSS
 	return "Defeat %s  %d / %d\nto draw out %s." % [boss_name(area, false), wins, need, MEGA_BOSS]
 
 
@@ -162,7 +162,7 @@ static func win_line(area: int, wins_after: int) -> String:
 		return "This shard holds no new memory.\n%s is still waiting below." % MEGA_BOSS
 	var text := memory(memories_found(area, wins_after))
 	if wins_after == BalanceS.MEGA_UNLOCK_WINS:
-		text += "\n%s has surfaced." % MEGA_BOSS
+		text += "\n%s has turned to face you." % MEGA_BOSS
 	return text
 
 
@@ -181,16 +181,21 @@ static func mega_win_lines(next_area: int) -> Array:
 	]
 
 
-static func defeat_line(area: int, wave: int, wave_count: int, mega: bool) -> String:
-	## The Lamplighter reacts to how the run ended.
+static func defeat_line(
+	area: int, wave: int, wave_count: int, mega: bool, prior_best := 0
+) -> String:
+	## The Lamplighter reacts to how the run ended. prior_best is the best
+	## wave before this run, so "further than ever" is only said when true.
 	if wave >= wave_count and mega:
 		return "'The Eclipse does not fight fair. Neither\nshould you. Spend more orbs, Wick.'"
 	if wave >= wave_count:
-		return "'%s keeps its shard close.\nHit it where it glows.'" % boss_name(area, false)
+		return "'%s keeps its shard close.\nBuy more before you face it.'" % boss_name(area, false)
 	if wave >= wave_count - 4:
 		return "'So close the Lantern flickered.\nRest. Then go again.'"
+	if prior_best > 0 and wave > prior_best:
+		return "'Further than ever before. The Lantern\nnoticed. Go again.'"
 	if wave >= 6:
-		return "'Further than last time? I stopped\ncounting your relights. Go again.'"
+		return "'Not your best, but the light came home.\nGo again.'"
 	return "'Back already? The Lantern barely\ndimmed. Go again.'"
 
 

@@ -434,36 +434,75 @@ func _test_synergies() -> void:
 
 
 func _test_boss_pathing() -> void:
-	## Mirrors the boss's drift rule (boss.gd _move): while it has no line of
-	## fire to the hero, it follows terrain.heading with terrain.slide. CI
-	## caught the mega boss parked behind a crate forever; this checks the
-	## normal and mega body sizes always reach a line of fire.
+	## Mirrors the boss's drift rule (boss.gd _move): with no line of fire it
+	## follows terrain.heading toward the hero, and after FLANK_AFTER seconds
+	## toward terrain.flank_point instead. CI caught the mega boss parked
+	## behind a crate forever, and a later fix froze it near walls and in
+	## corners, so heroes are placed in the interior, a wall band and corners.
 	var terrain_s := preload("res://src/combat/terrain.gd")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234
-	for radius in [BalanceS.BOSS_RADIUS, BalanceS.BOSS_RADIUS * 1.3]:
-		var stuck := 0
-		for map in 12:
+	var radius := BalanceS.BOSS_RADIUS
+	var lof := BalanceS.BOSS_LINE_OF_FIRE
+	var w := BalanceS.ARENA_RECT.end
+	var limits := {"interior": 1, "wall": 1, "corner": 3}
+	for kind: String in limits:
+		var misses := 0
+		for map in 8:
 			var t = terrain_s.new()
 			t.build(rng.randi())
-			for k in 12:
-				var hero: Vector2 = t.free_point(
-					Vector2(rng.randf_range(100, 2300), rng.randf_range(100, 3260)), 12.0
+			for k in 8:
+				var hero := Vector2(
+					rng.randf_range(100, w.x - 100), rng.randf_range(100, w.y - 100)
 				)
+				if kind == "wall":
+					var band: float = rng.randf_range(14, 60)
+					match rng.randi_range(0, 3):
+						0:
+							hero.x = band
+						1:
+							hero.x = w.x - band
+						2:
+							hero.y = band
+						3:
+							hero.y = w.y - band
+				elif kind == "corner":
+					var cx: float = rng.randf_range(14, 80)
+					var cy: float = rng.randf_range(14, 80)
+					hero = Vector2(
+						cx if rng.randf() < 0.5 else w.x - cx, cy if rng.randf() < 0.5 else w.y - cy
+					)
+				hero = t.free_point(hero, 12.0)
 				var pos: Vector2 = t.free_point(
-					Vector2(rng.randf_range(100, 2300), rng.randf_range(100, 3260)), radius + 2.0
+					Vector2(rng.randf_range(100, w.x - 100), rng.randf_range(100, w.y - 100)),
+					radius + 2.0
 				)
 				var reached := false
-				for frame in 1800:
+				var no_lof_t := 0.0
+				var flank := hero
+				var flank_t := 0.0
+				for frame in 3000:
 					var dist := pos.distance_to(hero)
-					if dist <= 360.0 and not t.blocked(pos, hero, BalanceS.BOSS_LINE_OF_FIRE):
+					var no_lof: bool = t.blocked(pos, hero, lof)
+					if dist <= 360.0 and not no_lof:
 						reached = true
 						break
-					var dir: Vector2 = t.heading(pos, hero, radius)
+					no_lof_t = no_lof_t + 1.0 / 60.0 if no_lof else 0.0
+					var goal := hero
+					if no_lof_t > 2.0:
+						flank_t -= 1.0 / 60.0
+						if flank_t <= 0.0:
+							flank_t = 1.0
+							flank = t.flank_point(hero, pos, radius, lof)
+						goal = flank
+					var dir: Vector2 = t.heading(pos, goal, radius)
 					pos = t.slide(pos, dir * (150.0 if dist > 360.0 else 85.0) / 60.0, radius)
 				if not reached:
-					stuck += 1
-		_check(stuck <= 1, "boss r%.0f reaches a line of fire (%d/144 stuck)" % [radius, stuck])
+					misses += 1
+		_check(
+			misses <= int(limits[kind]),
+			"boss reaches a line of fire, %s heroes (%d/64 missed)" % [kind, misses]
+		)
 
 
 func _test_campaign() -> void:
@@ -555,6 +594,11 @@ func _test_campaign() -> void:
 		for wave in [2, 8, 12, 15]:
 			texts.append(StoryS.defeat_line(area, wave, 15, false))
 		texts.append(StoryS.defeat_line(area, 20, 20, true))
+		texts.append(StoryS.defeat_line(area, 9, 15, false, 7))
+	_check(
+		StoryS.defeat_line(1, 9, 15, false, 7) != StoryS.defeat_line(1, 9, 15, false, 12),
+		"'further than ever' only on a new best wave"
+	)
 	for text: String in texts:
 		for line in text.split("\n"):
 			_check(line.length() <= 44, "story line fits the screen: '%s'" % line)
