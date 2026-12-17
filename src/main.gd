@@ -339,13 +339,13 @@ func _on_boss_defeated() -> void:
 	_set_joysticks(false)
 	Sfx.jingle_win()
 	if run.mega:
-		# Area cleared: head office confiscates everything (see Story), so
-		# this run's gold would be wiped at once; the reward is the new area
-		# and its permanent seniority pay.
+		# Ring cleared: the Lantern burns everything it holds to pass the
+		# gate (see Story), so this run's gold would be wiped at once; the
+		# reward is the next ring and the Lantern's permanent gold bonus.
 		Meta.record_boss_win(true)
 		var cleared := {
-			"title": "AREA CLEARED",
-			"subtitle": "%s defeated" % StoryS.MEGA_BOSS,
+			"title": "RING CLEARED",
+			"subtitle": "%s driven down a ring" % StoryS.MEGA_BOSS,
 			"story": "\n".join(StoryS.mega_win_lines(Meta.area)),
 			"lines": [],
 			"gold": 0,
@@ -373,7 +373,7 @@ func _on_boss_defeated() -> void:
 	if run.bonus_gold > 0:
 		lines.append(["??? gates", "+%d" % run.bonus_gold])
 	if mult > 1.0:
-		lines.append(["seniority pay", "x%.2f" % mult])
+		lines.append(["Lantern bonus", "x%.2f" % mult])
 	if run.boss_flawless:
 		lines.append(["kept at least 50% HP", "+1 material"])
 	var rewards := {
@@ -394,7 +394,8 @@ func _on_hero_down() -> void:
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	Sfx.jingle_lose()
-	screens.show_gameover(run.wave, gold, StoryS.defeat_line(run.wave, run.wave_count))
+	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega)
+	screens.show_gameover(run.wave, gold, story)
 
 
 func _on_gameover_retry() -> void:

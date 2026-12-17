@@ -156,7 +156,7 @@ func record_boss_win(mega: bool) -> bool:
 
 
 func advance_area() -> void:
-	## Area cleared: head office "confiscates company property". Gold,
+	## Ring cleared: the Lantern burns everything it holds to pass. Gold,
 	## materials, permanent upgrades and feature unlocks reset; unlocked
 	## characters stay.
 	area += 1

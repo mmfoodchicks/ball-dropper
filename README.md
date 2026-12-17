@@ -56,13 +56,15 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
 
 ### Content at a glance
 
-- **Campaign + story.** Count Tilt, a pinball machine in a cape, stole every
-  ball in the arcade. Beat an area's manager (the wave-15 boss) 3 times to
-  unlock the **MEGA RUN**: 20 waves and Count Tilt himself. Beating him
-  clears the area: gold, materials, permanent upgrades and feature unlocks
-  are "confiscated" (unlocked characters stay; the game asks first), the
-  next area's enemies have x1.6 HP, and every cleared area adds +25% gold
-  forever. Tap the area line on the title for the story.
+- **Campaign + story** (`docs/STORY.md`). The sun broke and fell as the
+  Orbfall; Wardens hoard its light, and the Lamplighter relights the Wicks
+  (your heroes) who go down to bring it home. Beat a ring's Warden (the
+  wave-15 boss) 3 times to unlock the **MEGA RUN**: 20 waves and the
+  Eclipse. Beating it opens the gate to the next ring, which costs the
+  Lantern everything: gold, materials, permanent upgrades and feature
+  unlocks (heroes stay; the game asks first). Each ring has tougher
+  enemies (x1.6 HP) and adds +25% gold forever. Every boss shard reveals a
+  memory of how the sun broke. Tap the ring line on the title for the story.
 - **7 playable characters**. Ranger, Ember and Fern are available immediately.
   Every fourth Ember volley deals area damage. Fern heals 4 HP on an elite
   kill. Unlock Blitz, Bastion, Jinx and Volt with materials from boss wins.

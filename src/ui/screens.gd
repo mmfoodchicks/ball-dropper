@@ -212,7 +212,7 @@ func show_title(preview := "") -> void:
 	# The area line doubles as the way into the story screen.
 	var area_btn := _button(
 		(
-			"AREA %d   /   %s\n%s"
+			"RING %d   /   %s\n%s"
 			% [
 				Meta.area,
 				StoryS.area_info(Meta.area)["name"],
@@ -296,24 +296,13 @@ func show_mega_confirm(character_id: String) -> void:
 	box.add_child(_label("MEGA RUN", 28, Color("ff5d5d")))
 	box.add_child(
 		_label(
-			"%d waves of overtime vs %s" % [BalanceS.MEGA_WAVE_COUNT, StoryS.MEGA_BOSS],
+			"%d waves, then %s" % [BalanceS.MEGA_WAVE_COUNT, StoryS.MEGA_BOSS],
 			14,
 			Color(0.85, 0.88, 1.0)
 		)
 	)
 	_spacer(box, 4)
-	box.add_child(
-		_label(
-			(
-				"Winning clears the area. Head office confiscates\n"
-				+ "your gold, materials, permanent upgrades and\n"
-				+ "feature unlocks. Unlocked characters stay.\n"
-				+ "Spend your gold and materials first."
-			),
-			13,
-			Color("ffda75")
-		)
-	)
+	box.add_child(_label(StoryS.TOLL, 13, Color("ffda75")))
 	box.add_child(
 		_label(
 			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
@@ -335,21 +324,23 @@ func show_story() -> void:
 	var box: VBoxContainer = _boxes["story"]
 	_clear(box)
 	box.add_child(_label("THE STORY SO FAR", 24, Color("ffda75")))
-	box.add_child(_label(StoryS.PREMISE, 13))
-	_spacer(box, 6)
+	box.add_child(_label(StoryS.PREMISE, 12))
 	var info := StoryS.area_info(Meta.area)
-	box.add_child(_label("AREA %d   /   %s" % [Meta.area, info["name"]], 16, Color("ffda75")))
-	box.add_child(_label(str(info["intro"]), 13, Color(0.85, 0.88, 1.0)))
-	_spacer(box, 4)
-	box.add_child(_label(StoryS.objective(Meta.area, Meta.area_wins), 13, Color("66e3de")))
+	var ring := "RING %d   /   %s" % [Meta.area, info["name"]]
 	var pay := roundi(100.0 * (BalanceS.area_gold_mult(Meta.area) - 1.0))
-	box.add_child(
-		_label(
-			"AREAS CLEARED  %d       SENIORITY PAY  +%d%% GOLD" % [Meta.area - 1, pay],
-			12,
-			Color("9eafd4")
-		)
-	)
+	if pay > 0:
+		ring += "   /   LANTERN +%d%%" % pay
+	box.add_child(_label(ring, 15, Color("ffda75")))
+	box.add_child(_label(str(info["intro"]), 13, Color(0.85, 0.88, 1.0)))
+	box.add_child(_label(StoryS.objective(Meta.area, Meta.area_wins), 13, Color("66e3de")))
+	# Drip-fed mystery: the latest memory recovered from a boss shard.
+	var found := StoryS.memories_found(Meta.area, Meta.area_wins)
+	if found > 0:
+		box.add_child(_label("MEMORY %d" % found, 12, Color("ffda75")))
+		box.add_child(_label(StoryS.memory(found), 12, Color(0.85, 0.88, 1.0)))
+	var wick: String = BalanceS.CHARACTERS[Meta.selected_character]["name"]
+	box.add_child(_label("YOUR WICK  /  %s" % wick, 12, Color("66e3de")))
+	box.add_child(_label(StoryS.motive(Meta.selected_character), 12, Color(0.85, 0.88, 1.0)))
 	var back := _button("BACK", 18)
 	back.pressed.connect(show_title)
 	box.add_child(back)

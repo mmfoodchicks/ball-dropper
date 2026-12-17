@@ -489,8 +489,8 @@ func _test_campaign() -> void:
 		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
 		"later areas have tougher enemies"
 	)
-	_check(BalanceS.area_gold_mult(1) == 1.0, "no seniority pay in area 1")
-	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "seniority pay grows")
+	_check(BalanceS.area_gold_mult(1) == 1.0, "no Lantern bonus in ring 1")
+	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "Lantern bonus grows")
 
 	# Meta progression: wins unlock the mega run, a mega win clears the area.
 	var path := "user://smoke_campaign_save.json"
@@ -532,6 +532,32 @@ func _test_campaign() -> void:
 	_check(StoryS.area_info(6)["name"] != StoryS.area_info(5)["name"], "endless areas numbered")
 	for wins in range(1, BalanceS.MEGA_UNLOCK_WINS + 3):
 		_check(StoryS.win_line(1, wins) != "", "win line after %d wins" % wins)
+	# Every memory is used exactly once along the campaign, then the
+	# endless lines take over; nothing comes back empty.
+	_check(StoryS.memory(1) == StoryS.MEMORIES[0], "first memory on the first win")
+	_check(
+		StoryS.memory(StoryS.MEMORIES.size() + 1) == StoryS.ENDLESS_MEMORIES[0],
+		"endless memories after the written arc"
+	)
+	_check(StoryS.memories_found(2, 0) == StoryS.steps_per_ring(), "a cleared ring counts 4")
+	for hero: String in BalanceS.CHARACTERS:
+		_check(StoryS.motive(hero) != "", "every hero has a motive: %s" % hero)
+	# Every line fits the 480 px portrait panels (44 chars at these sizes).
+	var texts: Array = [StoryS.PREMISE, StoryS.TOLL]
+	texts.append_array(StoryS.MEMORIES)
+	texts.append_array(StoryS.ENDLESS_MEMORIES)
+	texts.append_array(StoryS.MOTIVES.values())
+	for area in range(1, 7):
+		texts.append(StoryS.area_info(area)["intro"])
+		texts.append(StoryS.objective(area, 0))
+		texts.append(StoryS.objective(area, BalanceS.MEGA_UNLOCK_WINS))
+		texts.append_array(StoryS.mega_win_lines(area + 1))
+		for wave in [2, 8, 12, 15]:
+			texts.append(StoryS.defeat_line(area, wave, 15, false))
+		texts.append(StoryS.defeat_line(area, 20, 20, true))
+	for text: String in texts:
+		for line in text.split("\n"):
+			_check(line.length() <= 44, "story line fits the screen: '%s'" % line)
 
 
 func _test_meta() -> void:

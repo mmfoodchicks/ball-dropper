@@ -1,7 +1,7 @@
 extends Node2D
 ## Final-wave boss. Three HP-gated phases (GDD: multiple attack phases +
 ## arena hazards). setup(area, mega) scales HP per campaign area; the mega
-## boss (Count Tilt, end of the 20-wave mega run) is bigger, faster and
+## boss (the Eclipse, end of the 20-wave mega run) is bigger, faster and
 ## fires denser patterns. Phases:
 ##   P1  (100-70%): radial bullet rings + aimed fans
 ##   P2  (70-35%):  adds telegraphed charges and peon summons
@@ -242,7 +242,7 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
 	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
 	if mega and flash_t <= 0:
-		tint = Color(1.25, 0.85, 0.7)  # Count Tilt runs hot
+		tint = Color(0.75, 0.6, 1.0)  # the Eclipse: dimmed, cold violet
 	var half := 56.0 * _draw_scale
 	draw_texture_rect_region(
 		_tex, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(pose * 64, Vector2i(64, 64)), tint

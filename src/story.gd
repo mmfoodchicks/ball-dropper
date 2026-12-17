@@ -1,80 +1,130 @@
 class_name Story
 extends RefCounted
-## The plot, such as it is. You are an orb wrangler of the Orb Wranglers'
-## Union, Local 15 (contract: 15 waves per shift). Count Tilt, a sentient
-## pinball machine in a cape, stole every ball in the arcade multiverse
-## "for tax reasons". Each area's manager guards the loot; beat them enough
-## times and they call Tilt in for a 20-wave overtime shift (the mega run).
-## Beat Tilt and head office transfers you to the next sector, confiscating
-## your gear as company property (the area wipe). Tilt always escapes.
+## The story. Built on what works in roguelites (see docs/STORY.md):
+## the fiction explains the loop (the Lantern relights fallen Wicks), each
+## boss shard pays out a memory so progress is rewarded with story, the
+## mystery is drip-fed across many runs, the Lamplighter reacts to how a
+## run ended, and the area wipe is the toll for descending a ring.
 ##
-## Pure data and lookups; screens.gd and arena.gd call these at milestones.
-## Lines are kept short to fit a 480 px wide portrait screen.
+## Pure data and lookups; screens.gd, main.gd and arena.gd call these at
+## milestones. Every line fits a 480 px portrait screen (smoke-tested).
 
 const BalanceS := preload("res://src/balance.gd")
 
-const MEGA_BOSS := "COUNT TILT"
+const MEGA_BOSS := "THE ECLIPSE"
 
 const PREMISE := (
-	"You are an orb wrangler of the Orb Wranglers'\n"
-	+ "Union, Local 15. Contract: 15 waves a shift.\n"
-	+ "Count Tilt, a pinball machine in a cape, has\n"
-	+ "stolen every ball in the arcade multiverse.\n"
-	+ "Beat an area's manager enough times and\n"
-	+ "they'll call him in for a 20-wave overtime\n"
-	+ "shift. Beat Tilt and head office moves you\n"
-	+ "on, keeping your gear (company property).\n"
-	+ "Tilt always escapes. That's capitalism."
+	"The sun did not set. It broke, and fell\n"
+	+ "as a rain of light: the Orbfall.\n"
+	+ "In the dark it left, Wardens grew, and\n"
+	+ "they hoard every orb they can catch.\n"
+	+ "The Lamplighter keeps the last Lantern\n"
+	+ "lit, and relights anyone brave enough\n"
+	+ "to go down and bring the light home.\n"
+	+ "Those are the Wicks. You are one. When\n"
+	+ "you fall, the Lantern relights you. It\n"
+	+ "always has. Nobody asks how many times."
 )
 
-const AREAS := [
+## One ring per campaign area. Rings past the last reuse it, numbered.
+const RINGS := [
 	{
-		"name": "THE BARGAIN BIN",
-		"boss": "MANAGER GRUMBLE",
+		"name": "THE RIM",
+		"boss": "THE FOREMAN",
 		"intro":
 		(
-			"Count Tilt, a pinball machine in a cape,\n"
-			+ 'stole every ball in the arcade "for tax\n'
-			+ 'reasons". Union rule 15: get them back.'
+			"The first ring below the Lantern. The\n"
+			+ "Foreman guards a shard of the old sun\n"
+			+ "and the way down. Bring its light home."
 		),
 	},
 	{
-		"name": "THE PRIZE COUNTER WASTES",
-		"boss": "REGIONAL MANAGER PIP",
+		"name": "THE ASHFALL",
+		"boss": "THE CINDER WARDEN",
 		"intro":
 		(
-			"Head office moved you here and kept your\n"
-			+ "gear. Tilt robbed this sector too. The\n"
-			+ "prize tickets out here have gone feral."
+			"Down here the orbs fall as ash. The\n"
+			+ "Lantern paid everything to reach it,\n"
+			+ "and the Wardens are older and hungrier."
 		),
 	},
 	{
-		"name": "THE HIGH-SCORE HEAVENS",
-		"boss": "THE VP OF FUN",
+		"name": "THE HOLLOW",
+		"boss": "THE NAMELESS",
 		"intro":
 		(
-			"Where initials go when they die. Tilt's\n"
-			+ "goons keep spelling rude words on the\n"
-			+ "leaderboard. This cannot stand."
+			"No light has touched the Hollow in an\n"
+			+ "age. Its Wardens forgot their names.\n"
+			+ "The Eclipse did not forget yours."
 		),
 	},
 	{
-		"name": "THE COIN SLOT ABYSS",
-		"boss": "THE BOARD OF DIRECTORS",
+		"name": "THE HEARTWARD",
+		"boss": "THE LAST ENGINEER",
 		"intro":
 		(
-			"Nobody comes back from the coin slot.\n"
-			+ "Except you. Every single time. Tilt is\n"
-			+ "running out of places to hide."
+			"The last ring before the heart. Every\n"
+			+ "shard here is warm. So is the Eclipse.\n"
+			+ "For the first time, it is afraid."
 		),
 	},
 ]
 
+## Memories recovered from boss shards, in order: three Warden kills and
+## one Eclipse kill per ring. The mystery: who broke the sun, and why.
+const MEMORIES := [
+	"Inside the Foreman's shard, a voice:\n'It was never meant to break. Only open.'",
+	"A memory: a city under one great light,\ncheering as a machine rose beneath it.",
+	"The machine was the Sieve. It drew light\nfrom the sun and multiplied it. Then more.",
+	"The Eclipse is no beast. It is a hole the\nshape of the sun's heart, falling deeper.",
+	"The Wardens were the Sieve's engineers.\nThey swallowed shards to outlast the dark.",
+	"Every shard repeats one title: the\nLamplighter. The one who pulled the lever.",
+	"The Lamplighter stayed. Built the Lantern.\nBegan relighting anyone who would go down.",
+	"The Eclipse drops another ring and seals\nthe gate. The Lantern pays the toll again.",
+	"The sun was not broken by greed. It was\ndying. The Sieve was a last-ditch rescue.",
+	"It nearly worked. The light came out\nmultiplied, but as orbs, not as a sun.",
+	"Every orb you carry home is old sunlight.\nThe Lamplighter is rebuilding it. Slowly.",
+	"Cornered, the Eclipse speaks at last:\n'Put it back together and it dies again.'",
+	"You tell the Lamplighter. They only nod:\n'Then we build a better Sieve.'",
+	"The Lantern has relit you before. Many\ntimes. That is why your hands know this.",
+	"The Lamplighter was a Wick once. The\nfirst one. The one who never stopped.",
+	"Below the last ring, something warm beats\nonce. The sun's heart. Still alive.",
+]
+
+## After the written arc runs out, the deeper rings cycle these.
+const ENDLESS_MEMORIES := [
+	"Deeper still. The heart beats louder\neach time the Lantern comes down.",
+	"The Eclipse is smaller every time. So\nis the dark. Keep going.",
+	"Somewhere below, a new sun waits for\nenough light. Bring it home.",
+]
+
+## Why each Wick keeps going down.
+const MOTIVES := {
+	"ranger": "Counted every lamp in the Rim as it\nwent out. Means to relight them all.",
+	"ember": "Fed the Sieve's furnaces once. Knows\nexactly how much light it can take.",
+	"fern": "Grows things in the dark. Thinks the\nsun only needs tending.",
+	"blitz": "Too fast to stay dead. Treats every\nrelight as a rematch.",
+	"bastion": "Guarded the Lantern before anyone\nasked. Has never asked why.",
+	"jinx": "Bet the Lamplighter a sunrise. Fully\nintends to collect.",
+	"volt": "Hears the orbs hum. Swears they all\nhum the same song.",
+}
+
+const TOLL := (
+	"Winning opens the gate to the next ring.\n"
+	+ "The Lantern burns everything it holds to\n"
+	+ "pass: gold, materials, upgrades and\n"
+	+ "unlocks. Your Wicks come with you.\n"
+	+ "Spend your gold and materials first."
+)
+
+
+static func steps_per_ring() -> int:
+	return BalanceS.MEGA_UNLOCK_WINS + 1
+
 
 static func area_info(area: int) -> Dictionary:
-	## Areas past the last one reuse it with a number: "THE COIN SLOT ABYSS 2".
-	var last := AREAS.size() - 1
-	var info: Dictionary = AREAS[clampi(area - 1, 0, last)].duplicate()
+	var last := RINGS.size() - 1
+	var info: Dictionary = RINGS[clampi(area - 1, 0, last)].duplicate()
 	if area - 1 > last:
 		info["name"] = "%s %d" % [info["name"], area - last]
 	return info
@@ -84,54 +134,65 @@ static func boss_name(area: int, mega: bool) -> String:
 	return MEGA_BOSS if mega else str(area_info(area)["boss"])
 
 
-static func boss_banner(area: int, mega: bool) -> String:
-	return "%s INCOMING" % boss_name(area, mega)
+static func memory(step: int) -> String:
+	## step is 1-based progress: ring r's wins are steps (r-1)*4 + 1..3, its
+	## Eclipse kill is (r-1)*4 + 4.
+	if step <= 0:
+		return ""
+	if step <= MEMORIES.size():
+		return MEMORIES[step - 1]
+	return ENDLESS_MEMORIES[(step - MEMORIES.size() - 1) % ENDLESS_MEMORIES.size()]
+
+
+static func memories_found(area: int, wins: int) -> int:
+	return (area - 1) * steps_per_ring() + mini(wins, BalanceS.MEGA_UNLOCK_WINS)
 
 
 static func objective(area: int, wins: int) -> String:
-	## Title-screen "what am I doing" line.
 	var need := BalanceS.MEGA_UNLOCK_WINS
 	if wins >= need:
-		return (
-			"%s showed up. Take the MEGA RUN:\n%d waves of overtime clears the area."
-			% [MEGA_BOSS, BalanceS.MEGA_WAVE_COUNT]
-		)
-	return (
-		"Beat %s  %d / %d\nand they'll call in %s."
-		% [boss_name(area, false), wins, need, MEGA_BOSS]
-	)
+		return "%s has surfaced. Take the\nMEGA RUN to follow it down a ring." % MEGA_BOSS
+	return "Defeat %s  %d / %d\nto draw out %s." % [boss_name(area, false), wins, need, MEGA_BOSS]
 
 
 static func win_line(area: int, wins_after: int) -> String:
-	## Punchline after a normal boss kill; wins_after counts this one.
-	var boss := boss_name(area, false)
-	var need := BalanceS.MEGA_UNLOCK_WINS
-	if wins_after >= need + 1:
-		return "%s files a complaint.\n%s is still waiting. In overtime." % [boss, MEGA_BOSS]
-	if wins_after == need:
-		return (
-			"%s calls in %s.\nOvertime unlocked: the %d-wave MEGA RUN."
-			% [boss, MEGA_BOSS, BalanceS.MEGA_WAVE_COUNT]
-		)
-	if wins_after == 1:
-		return "%s retreats, muttering about HR.\nThey'll be back. They always come back." % boss
-	return "%s returns with a clipboard.\nYou defeat them with the clipboard." % boss
+	## After a Warden kill: the shard's memory, or a nudge once the Eclipse
+	## is already out (extra wins keep paying gold, not story).
+	if wins_after > BalanceS.MEGA_UNLOCK_WINS:
+		return "This shard holds no new memory.\n%s is still waiting below." % MEGA_BOSS
+	var text := memory(memories_found(area, wins_after))
+	if wins_after == BalanceS.MEGA_UNLOCK_WINS:
+		text += "\n%s has surfaced." % MEGA_BOSS
+	return text
 
 
 static func mega_win_lines(next_area: int) -> Array:
+	## next_area is the ring just reached; the memory is the previous ring's
+	## Eclipse step.
+	var step := (next_area - 1) * steps_per_ring()
+	var pay := roundi(100.0 * (BalanceS.area_gold_mult(next_area) - 1.0))
 	return [
-		"%s is TILTED. He flees to the next" % MEGA_BOSS,
-		"sector with the balls. Head office takes",
-		"your gear back (company property).",
-		(
-			"Seniority pay: +%d%% gold, forever."
-			% roundi(100.0 * (BalanceS.area_gold_mult(next_area) - 1.0))
-		),
+		memory(step),
+		"",
+		"The gate burns open. The Lantern pays",
+		"with everything it held, and grows:",
+		"+%d%% gold from every run, forever." % pay,
 		"Next: %s" % area_info(next_area)["name"],
 	]
 
 
-static func defeat_line(wave: int, wave_count: int) -> String:
+static func defeat_line(area: int, wave: int, wave_count: int, mega: bool) -> String:
+	## The Lamplighter reacts to how the run ended.
+	if wave >= wave_count and mega:
+		return "'The Eclipse does not fight fair. Neither\nshould you. Spend more orbs, Wick.'"
 	if wave >= wave_count:
-		return "The boss sends you to the lost and found."
-	return "Your shift ended early. Union rep is disappointed."
+		return "'%s keeps its shard close.\nHit it where it glows.'" % boss_name(area, false)
+	if wave >= wave_count - 4:
+		return "'So close the Lantern flickered.\nRest. Then go again.'"
+	if wave >= 6:
+		return "'Further than last time? I stopped\ncounting your relights. Go again.'"
+	return "'Back already? The Lantern barely\ndimmed. Go again.'"
+
+
+static func motive(hero_id: String) -> String:
+	return str(MOTIVES.get(hero_id, ""))

@@ -356,7 +356,7 @@ func test_campaign() -> void:
 	Meta.unlocks["fourth"] = true
 	game.screens.show_title()
 	await screen("title")
-	tap("AREA 1")
+	tap("RING 1")
 	await screen("story")
 	tap("BACK")
 	await screen("title")
@@ -422,10 +422,10 @@ func test_campaign() -> void:
 	await screen("title")
 	var shows_area := false
 	for b in game.screens._boxes["title"].find_children("*", "Button", true, false):
-		if b.text.begins_with("AREA 2"):
+		if b.text.begins_with("RING 2"):
 			shows_area = true
-	check(shows_area, "title shows the new area")
-	tap("AREA 2")
+	check(shows_area, "title shows the new ring")
+	tap("RING 2")
 	await screen("story")
 	tap("BACK")
 	await screen("title")

@@ -562,7 +562,7 @@ const MEGA_WAVE_COUNT := 20
 const MEGA_BOSS_HP_MULT := 5.0
 ## Enemy and boss HP multiplier per area beyond the first.
 const AREA_HP_SCALE := 1.6
-## Gold bonus per cleared area (seniority pay); never wiped.
+## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
 
 
