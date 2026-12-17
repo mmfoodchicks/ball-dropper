@@ -288,6 +288,14 @@ game.
 
 **Art and time**
 
+- **Art direction (owner, after 2b-i):** "unique design and 3D pixel". Each
+  building is a small voxel model built in code (`tools/make_town.py`) and
+  rendered to a 2:1 isometric pixel sprite in the cast's palette, with lit
+  tops, shaded walls, edge lines and the ink outline. The Town view becomes
+  isometric; the rules keep their square cells. Mockups:
+  `docs/mockups/town_mockup.png` (in the menu at the planned 1.5 logical px
+  per art pixel) and `docs/mockups/town_lineup.png`. Waiting on the
+  owner's approval before 2b-ii is built.
 - **Phase 2b art:** each building in two looks (levels 1–5 and 6+), and the
   Lantern in five looks. Plus about 12 decorations, a road tile set (16
   auto-join pieces) and ground tiles.
@@ -312,8 +320,13 @@ game.
   level ("3 buildings at level 4") or a named building, plus one Warden kill
   in every other step.
 - Decor and Roads tabs are shown in the drawer but disabled until 2c.
-- `--town=N` sets the Lantern to N (capped by the ring) and every unlocked
-  building to its cap, for bot runs.
+- `--town=N` sets the Lantern to N and every building it unlocks to its
+  cap, for bot runs. It does not check the ring's cap; pass a level the
+  ring allows.
+- **Gold sink:** in ring 1 the Lantern and buildings reach the ring cap
+  for roughly one win's gold (Fable's estimate), after which gold has
+  nothing to buy and is burned at the clear. Decorations (2c) are that
+  sink: gold only, Glow capped at +10%, never combat power.
 - **Bot sweep** (reaction-0.25 bot, 8 runs per cell, run with `--meta=N`:
   all six buildings at level N, which is a little stronger than a real
   Lantern-N town because it includes buildings Lantern N has not unlocked):
@@ -470,7 +483,7 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      `tests/playtest_core.gd` holds the harness and the run cases,
      `tests/playtest.gd` the menu, frame, map and Town cases.
    - 2b-ii: the Town art, after the owner approves one Town mockup screen.
-   - 2c: decorations, Glow, and roads.
+   - 2c: decorations, Glow, and roads (the late-ring gold sink).
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.
 4. **Store**, the wipe changes and the starter stock. Then re-run the

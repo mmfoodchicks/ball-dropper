@@ -681,6 +681,11 @@ func _test_town() -> void:
 		if not TownS.fits(healed, p["id"], Vector2i(p["x"], p["y"])):
 			clear = false
 	_check(ids.get("vital") == 1 and not ids.has("junk") and clear, "healed layout is clean")
+	# Nulls and text from a corrupted save never throw (int(null) would).
+	var nulls := {"lantern": null, "placed": [{"id": "vital", "x": null, "y": "2"}]}
+	healed = TownS.validate(nulls, {"vital": null, "power": 2})
+	_check(int(healed["lantern"]) == 2, "null Lantern falls back (%s)" % healed["lantern"])
+	_check(TownS.is_placed(healed, "power"), "null fields still heal")
 	var full := TownS.empty()
 	for b: Dictionary in TownS.BUILDINGS:
 		var spot := TownS.free_spot(full, b["id"])

@@ -182,7 +182,7 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 	## the levels the save already has (old saves had no Lantern).
 	var town := empty()
 	var src: Dictionary = raw if raw is Dictionary else {}
-	var lantern := clampi(int(src.get("lantern", 1)), 1, LANTERN_MAX)
+	var lantern := clampi(_num(src.get("lantern"), 1), 1, LANTERN_MAX)
 	var placed_src: Variant = src.get("placed", [])
 	if placed_src is Array:
 		for p: Variant in placed_src:
@@ -191,11 +191,11 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 			var id := str((p as Dictionary).get("id", ""))
 			if building(id).is_empty() or is_placed(town, id):
 				continue
-			var cell := Vector2i(int(p.get("x", -1)), int(p.get("y", -1)))
+			var cell := Vector2i(_num(p.get("x"), -1), _num(p.get("y"), -1))
 			place(town, id, cell)
 	for b: Dictionary in BUILDINGS:
 		var id: String = b["id"]
-		var lvl := int(levels.get(id, 0))
+		var lvl := _num(levels.get(id), 0)
 		if lvl <= 0:
 			continue
 		lantern = maxi(lantern, maxi(lvl, int(b["lantern"])))
@@ -205,6 +205,12 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 				place(town, id, spot)
 	town["lantern"] = mini(lantern, LANTERN_MAX)
 	return town
+
+
+static func _num(v: Variant, fallback: int) -> int:
+	## A saved number, or the fallback for null, text or anything else a
+	## hand-edited or corrupted save might hold (int(null) would throw).
+	return int(v) if v is int or v is float else fallback
 
 
 # ---------------------------------------------------------------- the Lantern

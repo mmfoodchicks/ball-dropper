@@ -381,10 +381,13 @@ func start_place(id: String) -> void:
 	_moving = ""
 	drawer.visible = false
 	view.bottom_room = 0.0
-	var spot := TownS.free_spot(Meta.town, id)
 	var center: Vector2i = view.view_center_cell()
-	# Prefer the middle of the screen; fall back to the nearest free spot.
-	view.start_ghost(id, center if TownS.fits(Meta.town, id, center) else spot)
+	# Prefer the middle of the screen; fall back to the nearest free spot,
+	# and bring that spot into view so the ghost never starts off-screen.
+	if not TownS.fits(Meta.town, id, center):
+		center = TownS.free_spot(Meta.town, id)
+		view.center_on(center, TownS.BUILDING_SIZE)
+	view.start_ghost(id, center)
 	_refresh()
 
 

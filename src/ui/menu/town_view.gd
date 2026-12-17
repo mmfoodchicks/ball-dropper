@@ -22,6 +22,8 @@ const EDGE := 72.0
 ## Ghost drags near the view edge pan the view this fast.
 const AUTO_PAN := 420.0
 const AUTO_PAN_ZONE := 40.0
+## The ✓ and ✗ sit this far outside the ghost's corners.
+const MARK_OUT := 12.0
 
 ## Building looks: wall, roof (placeholder art until phase 2b-ii).
 const LOOKS := {
@@ -151,6 +153,17 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 
 
+func _notification(what: int) -> void:
+	# A release lost to an app switch must not leave a drag (and the edge
+	# auto-pan) running. The ghost itself stays where it was.
+	if (
+		what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		or what == NOTIFICATION_APPLICATION_PAUSED
+		or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree())
+	):
+		_mode = ""
+
+
 func _process(delta: float) -> void:
 	# A ghost held near an edge pans the view, so far spots are reachable.
 	if _mode != "ghost":
@@ -229,8 +242,11 @@ func _place_marks() -> void:
 	if not on:
 		return
 	var r := _ghost_rect()
-	_no_btn.position = r.position + Vector2(-_no_btn.size.x * 0.5, -_no_btn.size.y - 6.0)
-	_ok_btn.position = r.position + Vector2(r.size.x - _ok_btn.size.x * 0.5, -_ok_btn.size.y - 6.0)
+	# Centred a little outside the ghost's corners: 56-unit targets with a
+	# clear gap, so a mis-tap on ✓ does not cancel.
+	var lift := Vector2(0, -_ok_btn.size.y - 6.0)
+	_no_btn.position = r.position + lift + Vector2(-MARK_OUT - _no_btn.size.x * 0.5, 0)
+	_ok_btn.position = r.position + lift + Vector2(r.size.x + MARK_OUT - _ok_btn.size.x * 0.5, 0)
 	_ok_btn.disabled = not ghost_ok
 
 
@@ -392,16 +408,16 @@ class MarkButton:
 	func _ready() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
-		size = Vector2(44, 44)
+		size = Vector2(56, 56)
 
 	func _draw() -> void:
 		var c := size * 0.5
 		var col := UiTheme.GOOD if ok else UiTheme.BAD
 		if disabled:
 			col = UiTheme.MUTED
-		draw_circle(c, 20.0, UiTheme.INK)
-		draw_circle(c, 17.0, col.darkened(0.35))
-		draw_circle(c, 15.0, col.darkened(0.1))
+		draw_circle(c, 24.0, UiTheme.INK)
+		draw_circle(c, 21.0, col.darkened(0.35))
+		draw_circle(c, 19.0, col.darkened(0.1))
 		var ink := UiTheme.INK
 		if ok:
 			draw_polyline(
