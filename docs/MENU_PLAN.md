@@ -845,7 +845,7 @@ with six changes, which are applied below.
   | Blitz | Slipstream | speed | Swift Boots | +3% move speed | Momentum | +2% move speed |
   | Blitz | Spray | projectiles | Multishot | +3% damage | Flak Loader | +3% damage |
   | Blitz | Daredevil | crits | Sharpshooter | +2% crit chance | Deadly Precision | +1.5% crit chance |
-  | Bastion | Rampart ◆ | armor | Bulwark | +10 max HP | his armor trait counts twice (12% → about 23% less damage taken) | 2% less damage taken |
+  | Bastion | Rampart ◆ | armor | Bulwark | +10 max HP | his armor trait counts twice (8% → about 15% less damage taken; 12% → 23% before the 3d trim) | 2% less damage taken |
   | Bastion | Siegebreaker | heavy hits | Heavy Caliber | +5% crit damage | Cannonball | +3% damage |
   | Bastion | Juggernaut | push through | Vitality | +3% move speed | Momentum | +8 max HP |
   | Bastion | Warden's Oath | elites | Hollow Points | +6% vs elites | Executioner | +4% vs elites |
@@ -1143,14 +1143,24 @@ Ring 3 entry by set (other heroes at the same power):
 | Juggernaut, Bastion's armor trimmed, final curve | 29/32 (91%, 76–97%) | 213 |
 | Rampart, Bastion's armor trimmed, final curve | 27/31 (87%, 71–95%) | 188 |
 
-- **Measured on a curve within 3% of the final one,** with two
-  exceptions. Ring 2 entry used the final step and the mega-at-unlock cell
-  one 2% softer; rings 3 to 6 and the sets used 2.2 × 1.53 health and
-  1.8 × 1.21 damage, which differ from the final curve by 1–3% in those
-  rings. The exceptions: the end-of-ring mega cell and the level 10 cell
-  came from gate B (2.1 × 1.6 and 1.7 × 1.28), about 7–9% softer in ring 2,
-  and Spray, Ashfall and Longwatch from gate B too. Ring 1 does not depend
-  on the curve.
+- **Measured on a curve within 3% of the final one,** with one
+  exception. Ring 2 entry used the final step and the mega-at-unlock cell
+  one about 2.5% softer. Rings 3 to 6 and most sets used 2.2 × 1.53 health
+  and 1.8 × 1.21 damage, 0.4–2.2% off the final curve in those rings. The
+  level 10, Spray, Ashfall and Longwatch cells came from gate B (2.1 × 1.6
+  and 1.7 × 1.28), which is within about 1% of the final curve in ring 3.
+  **The exception** is the end-of-ring mega cell, a ring 2 cell from gate
+  B, so 7–9% softer than the final ring 2. Ring 1 does not depend on the
+  curve.
+- **Ring 2's 72% is probably a little low.** The two slightly softer
+  steps gave 84% and 91%, which is not in order, so run-to-run noise here
+  is about ten points. The true rate is likely in the high 70s, still in
+  the band.
+- **Rings 5 and 6 are 16-run cells,** so their intervals are wide.
+- **The climb never stops.** The designed campaign is rings 1 to 5, where
+  kept power grows. Each ring after that adds 15% health and 7% damage
+  with nothing new to buy, so the win rate keeps falling slowly: an
+  endless mode, which is the intent.
 - **Ring 1 stays above the band, on purpose.** It is a new player's first
   ring, with no Town and only the starter pieces, and the bot reacts in a
   quarter second. Fable's fallback if play shows it too easy: give the
@@ -1175,6 +1185,15 @@ Ring 3 entry by set (other heroes at the same power):
   The gate measures the boss more than the ring. If later rings' waves
   1–14 feel dull in play, move some of the scale from the boss to the
   waves (Fable).
+- **Follow-ups (Fable, not blocking):** re-measure the end-of-ring mega
+  on the final curve, take rings 5 and 6 to 32 runs, and keep the ring 1
+  starter trim unapplied until the owner has played it.
+- **A rare stall.** One trimmed-Rampart run gave no result in 900 seconds
+  (the revision 5 statue gate had one too, also ring 3), about one run in
+  350. Twenty-four re-runs of that setup with full logs all finished
+  within two minutes. The arena prints `AUTOPLAY-STALL` lines when a wave
+  runs long, so a logged hunt of a few hundred runs is under way to find
+  the cause.
 - **Gate history:**
   - Gate A, the old 1.7× health-only scale with gear and levels: ring 1
     14/16, ring 2 32/32, ring 3 32/32, ring 4 16/16, ring 3 at level 10
