@@ -6,9 +6,14 @@ extends Control
 ##
 ## Lives inside a DragScroll. Ring scenery drifts sideways as the view
 ## scrolls up, so the climb reads as heading up and to the right.
+##
+## Drawn in three layers so scrolling stays cheap on long trails: ground
+## and the path with its nodes are drawn once (and on resize); only the
+## scenery between them redraws while scrolling, and only what is on screen.
 
 signal node_tapped(step: int)
 signal ring_tapped(ring: int)
+signal next_tapped
 
 const StoryS := preload("res://src/story.gd")
 
@@ -25,6 +30,8 @@ const GROUND := [Color("2c2540"), Color("3a201c"), Color("251c36"), Color("3d271
 const DRIFT := 0.14
 ## Height over which two rings' ground tints blend.
 const BLEND := 80.0
+## How bright the next, unknown node is (1 is fully lit).
+const NEXT_FADE := 0.7
 
 var area := 1
 var wins := 0
@@ -35,10 +42,21 @@ var reached := 0
 var scroll_offset := 0.0:
 	set(v):
 		scroll_offset = v
-		queue_redraw()
+		if _props_layer != null:
+			_props_layer.queue_redraw()
+## The visible band of the trail, in this control's coordinates.
+var view_top := 0.0
+var view_height := 2000.0
 
 var _props: Array = []
 var _hero: Control
+## The layer being drawn; every draw call below goes to it.
+var _c: CanvasItem = self
+var _ground_layer: Control
+var _props_layer: Control
+var _path_layer: Control
+## The whole path as one polyline (for keeping scenery off it).
+var _path_pts := PackedVector2Array()
 # Held here: a texture loaded inside _draw is freed before the frame renders.
 var _lamp_tex := UiTheme.icon_tex("lantern")
 var _dawn_tex := UiTheme.icon_tex("sunrise")
@@ -58,6 +76,9 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	custom_minimum_size.y = content_height()
 	resized.connect(_place)
+	_ground_layer = _layer("Ground", _paint_ground)
+	_props_layer = _layer("Scenery", _paint_props)
+	_path_layer = _layer("Path", _paint_path)
 	_build_props()
 	_hero = HeroToken.new()
 	_hero.hero_id = hero_id
@@ -71,21 +92,45 @@ func _ready() -> void:
 		b.size = Vector2(76, 76)
 		b.pressed.connect(_tap_node.bind(step))
 		add_child(b)
+	var nxt := Button.new()
+	nxt.name = "NextNode"
+	nxt.flat = true
+	nxt.focus_mode = Control.FOCUS_NONE
+	nxt.size = Vector2(76, 76)
+	nxt.pressed.connect(func() -> void: next_tapped.emit())
+	add_child(nxt)
 	for ring in range(1, ring_of(reached + 1) + 1):
-		var tag := Button.new()
-		tag.name = "Ring%d" % ring
-		tag.focus_mode = Control.FOCUS_NONE
-		tag.text = StoryS.area_info(ring)["name"]
-		var chip := UiTheme.frame("panel_chip", 14, 8).with_padding(14, 6)
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			tag.add_theme_stylebox_override(state, chip)
-		tag.add_theme_font_override("font", UiTheme.HEADING_FONT)
-		tag.add_theme_font_size_override("font_size", 13)
-		for col_name in ["font_color", "font_hover_color", "font_pressed_color"]:
-			tag.add_theme_color_override(col_name, UiTheme.AMBER)
-		tag.pressed.connect(func() -> void: ring_tapped.emit(ring))
-		add_child(tag)
+		add_child(_ring_tag(ring))
 	_place()
+
+
+func _layer(layer_name: String, painter: Callable) -> Control:
+	var layer := Layer.new()
+	layer.name = layer_name
+	layer.painter = painter
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	return layer
+
+
+func _ring_tag(ring: int) -> Button:
+	## A ring's name on a brass chip. The button is taller than the chip so
+	## the tap target is a comfortable 56 px.
+	var tag := Button.new()
+	tag.name = "Ring%d" % ring
+	tag.flat = true
+	tag.focus_mode = Control.FOCUS_NONE
+	tag.pressed.connect(func() -> void: ring_tapped.emit(ring))
+	var chip := UiTheme.panel("ChipPanel")
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	chip.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var label := UiTheme.label(str(StoryS.area_info(ring)["name"]), 13, UiTheme.AMBER, true)
+	chip.add_child(label)
+	tag.add_child(chip)
+	return tag
 
 
 func content_height() -> float:
@@ -125,8 +170,8 @@ func fade(y: float) -> float:
 	if y >= y_hero:
 		return 1.0
 	if y >= y_next:
-		return lerpf(0.55, 1.0, (y - y_next) / (y_hero - y_next))
-	return clampf(0.55 * (y - y_end) / (y_next - y_end), 0.0, 0.55)
+		return lerpf(NEXT_FADE, 1.0, (y - y_next) / (y_hero - y_next))
+	return clampf(NEXT_FADE * (y - y_end) / (y_next - y_end), 0.0, NEXT_FADE)
 
 
 func _place() -> void:
@@ -138,14 +183,22 @@ func _place() -> void:
 	for step in reached + 1:
 		var b: Button = get_node("Node%d" % step)
 		b.position = node_pos(step) - b.size * 0.5
+	var nxt: Button = get_node("NextNode")
+	nxt.position = node_pos(reached + 1) - nxt.size * 0.5
+	_path_pts = PackedVector2Array()
+	for step in reached + 2:
+		_path_pts.append_array(_bezier(step))
 	for ring in range(1, ring_of(reached + 1) + 1):
 		var tag: Button = get_node("Ring%d" % ring)
-		tag.size = tag.get_combined_minimum_size()
+		# Measured here, in the tree, where the theme sizes the chip.
+		var chip_w := (tag.get_child(0) as Control).get_combined_minimum_size().x
+		tag.size = Vector2(chip_w + 8.0, 56.0)
 		var y := boundary_y(ring)
 		# Sit on the side of the width the path is not crossing.
 		var left := _path_x(y) > size.x * 0.5
 		tag.position = Vector2(12.0 if left else size.x - tag.size.x - 12.0, y - tag.size.y * 0.5)
-	queue_redraw()
+	for layer: Control in [_ground_layer, _props_layer, _path_layer]:
+		layer.queue_redraw()
 
 
 func _tap_node(step: int) -> void:
@@ -155,10 +208,19 @@ func _tap_node(step: int) -> void:
 # ---------------------------------------------------------------- drawing
 
 
-func _draw() -> void:
+func _paint_ground(layer: CanvasItem) -> void:
+	_c = layer
 	_draw_ground()
-	_draw_props()
 	_draw_boundaries()
+
+
+func _paint_props(layer: CanvasItem) -> void:
+	_c = layer
+	_draw_props()
+
+
+func _paint_path(layer: CanvasItem) -> void:
+	_c = layer
 	_draw_trail()
 	_draw_nodes()
 
@@ -178,7 +240,7 @@ func _draw_ground() -> void:
 		var pts := PackedVector2Array(
 			[Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y2), Vector2(0, y2)]
 		)
-		draw_polygon(pts, PackedColorArray([c1, c1, c2, c2]))
+		_c.draw_polygon(pts, PackedColorArray([c1, c1, c2, c2]))
 		y = y2
 
 
@@ -195,10 +257,12 @@ static func _ground(ring: int) -> Color:
 
 func _ground_at(y: float) -> Color:
 	## The ring's tint, meeting its neighbours halfway at each boundary.
-	var ring := _ring_at(y)
+	# Never tint ahead with a ring not reached yet (it would leak its look
+	# before the Eclipse falls).
+	var ring := mini(_ring_at(y), area)
 	var col := _ground(ring)
 	var to_top := y - boundary_y(ring + 1)
-	if to_top < BLEND:
+	if to_top < BLEND and ring < area:
 		col = col.lerp(_ground(ring + 1), 0.5 * (1.0 - to_top / BLEND))
 	if ring > 1:
 		var to_bottom := boundary_y(ring) - y
@@ -215,7 +279,7 @@ func _draw_boundaries() -> void:
 		var a := fade(y)
 		var x := 10.0
 		while x < size.x:
-			draw_circle(Vector2(x, y), 1.6, Color(UiTheme.BRASS, 0.55 * a))
+			_c.draw_circle(Vector2(x, y), 1.6, Color(UiTheme.BRASS, 0.55 * a))
 			x += 14.0
 
 
@@ -235,10 +299,10 @@ func _bezier(from: int) -> PackedVector2Array:
 func _draw_trail() -> void:
 	for step in reached:
 		var pts := _bezier(step)
-		draw_polyline(pts, Color(1.0, 0.7, 0.3, 0.12), 18.0, true)
-		draw_polyline(pts, UiTheme.INK, 9.0, true)
-		draw_polyline(pts, Color("d99a48"), 6.0, true)
-		draw_polyline(pts, Color(1.0, 0.95, 0.8, 0.55), 2.0, true)
+		_c.draw_polyline(pts, Color(1.0, 0.7, 0.3, 0.12), 18.0, true)
+		_c.draw_polyline(pts, UiTheme.INK, 9.0, true)
+		_c.draw_polyline(pts, Color("d99a48"), 6.0, true)
+		_c.draw_polyline(pts, Color(1.0, 0.95, 0.8, 0.55), 2.0, true)
 	# Ahead: dots to the next node, then dots that fade out one step on.
 	for step in [reached, reached + 1]:
 		var pts := _bezier(step)
@@ -251,8 +315,8 @@ func _draw_trail() -> void:
 			while d < seg:
 				var p := a.lerp(b, d / seg)
 				var alpha := fade(p.y) * 0.9
-				draw_circle(p, 3.4, Color(UiTheme.INK, alpha))
-				draw_circle(p, 2.4, Color(UiTheme.SOFT, alpha))
+				_c.draw_circle(p, 3.4, Color(UiTheme.INK, alpha))
+				_c.draw_circle(p, 2.4, Color(UiTheme.SOFT, alpha))
 				d += 17.0
 			carry = d - seg
 
@@ -261,19 +325,19 @@ func _draw_nodes() -> void:
 	# The Lantern, home.
 	var home := node_pos(0)
 	for i in 6:
-		draw_circle(home, 54.0 - i * 7.0, Color(1.0, 0.7, 0.3, 0.05))
+		_c.draw_circle(home, 54.0 - i * 7.0, Color(1.0, 0.7, 0.3, 0.05))
 	_disc(home, 30.0)
-	draw_texture_rect(_lamp_tex, Rect2(home - Vector2(28, 44), Vector2(56, 56)), false)
+	_c.draw_texture_rect(_lamp_tex, Rect2(home - Vector2(28, 44), Vector2(56, 56)), false)
 	_caption(home + Vector2(0, 34), "THE LANTERN", UiTheme.SOFT)
 	# Steps already reached: a lit lamp each, a dawn for an Eclipse.
 	for step in range(1, reached + 1):
 		var p := node_pos(step)
 		for i in 4:
-			draw_circle(p, 34.0 - i * 6.0, Color(1.0, 0.7, 0.3, 0.05))
+			_c.draw_circle(p, 34.0 - i * 6.0, Color(1.0, 0.7, 0.3, 0.05))
 		_disc(p, 24.0)
 		var off := Vector2(-30, -34) if step == reached else Vector2(0, -12)
 		var sz := 30.0 if step == reached else 40.0
-		draw_texture_rect(
+		_c.draw_texture_rect(
 			_dawn_tex if is_eclipse(step) else _lamp_tex,
 			Rect2(p + off - Vector2(sz, sz) * 0.5, Vector2(sz, sz)),
 			false
@@ -282,11 +346,11 @@ func _draw_nodes() -> void:
 	# The next step: unknown.
 	var nxt := node_pos(reached + 1)
 	var a := fade(nxt.y)
-	draw_arc(nxt, 22.0, 0.0, TAU, 40, Color(UiTheme.INK, a), 5.0, true)
-	draw_arc(nxt, 22.0, 0.0, TAU, 40, Color(UiTheme.SOFT, a * 0.8), 2.0, true)
+	_c.draw_arc(nxt, 22.0, 0.0, TAU, 40, Color(UiTheme.INK, a), 5.0, true)
+	_c.draw_arc(nxt, 22.0, 0.0, TAU, 40, Color(UiTheme.SOFT, a * 0.8), 2.0, true)
 	var font := UiTheme.HEADING_FONT
 	var q_size := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
-	draw_string_outline(
+	_c.draw_string_outline(
 		font,
 		nxt + Vector2(-q_size.x * 0.5, 9),
 		"?",
@@ -296,7 +360,7 @@ func _draw_nodes() -> void:
 		4,
 		Color(UiTheme.INK, a)
 	)
-	draw_string(
+	_c.draw_string(
 		font,
 		nxt + Vector2(-q_size.x * 0.5, 9),
 		"?",
@@ -318,8 +382,8 @@ func _caption(at: Vector2, text: String, col: Color) -> void:
 	var font := UiTheme.BODY_FONT
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var pos := at + Vector2(-w * 0.5, 12)
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, UiTheme.INK)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+	_c.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, UiTheme.INK)
+	_c.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 
 func _side_caption(node: Vector2, text: String, col: Color) -> void:
@@ -329,8 +393,8 @@ func _side_caption(node: Vector2, text: String, col: Color) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var x := node.x + 34.0 if node.x >= size.x * 0.5 else node.x - 34.0 - w
 	var pos := Vector2(clampf(x, 6.0, size.x - w - 6.0), node.y + 8.0)
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, UiTheme.INK)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+	_c.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, UiTheme.INK)
+	_c.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 
 func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
@@ -338,7 +402,7 @@ func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 	for i in 32:
 		var ang := TAU * i / 32.0
 		pts.append(c + Vector2(cos(ang) * r.x, sin(ang) * r.y))
-	draw_colored_polygon(pts, col)
+	_c.draw_colored_polygon(pts, col)
 
 
 # ---------------------------------------------------------------- scenery
@@ -352,7 +416,7 @@ func _build_props() -> void:
 	for step in last_step:
 		rng.seed = 7919 * (step + 1)
 		for i in 4:
-			var ring := ring_of(step + 1)
+			var ring := mini(ring_of(step + 1), area)
 			(
 				_props
 				. append(
@@ -384,6 +448,8 @@ func _draw_props() -> void:
 	var span := size.x + 120.0
 	for prop: Dictionary in _props:
 		var y: float = size.y - BOTTOM_PAD - float(prop["step"]) * STEP
+		if y < view_top - 80.0 or y > view_top + view_height + 80.0:
+			continue
 		var x: float = fposmod(float(prop["x"]) * span + drift, span) - 60.0
 		# Keep the trail clear: props fade out as they drift onto the path.
 		var a := fade(y) * clampf((absf(x - _path_x(y)) - 40.0) / 30.0, 0.0, 1.0)
@@ -395,11 +461,19 @@ func _draw_props() -> void:
 
 
 func _path_x(y: float) -> float:
+	## Where the drawn path crosses height y (sampled from the beziers).
+	var n := _path_pts.size()
+	if n < 2:
+		return size.x * 0.5
 	var t := (size.y - BOTTOM_PAD - y) / STEP
-	var step := clampi(floori(t), 0, reached + 1)
-	var f := clampf(t - step, 0.0, 1.0)
-	var e := f * f * (3.0 - 2.0 * f)
-	return lerpf(node_pos(step).x, node_pos(step + 1).x, e)
+	var seg := clampi(floori(t), 0, reached + 1)
+	var first := seg * 25
+	for i in range(first, mini(first + 25, n) - 1):
+		var a := _path_pts[i]
+		var b := _path_pts[i + 1]
+		if (a.y - y) * (b.y - y) <= 0.0:
+			return lerpf(a.x, b.x, (a.y - y) / maxf(a.y - b.y, 0.001))
+	return _path_pts[clampi(first, 0, n - 1)].x
 
 
 func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
@@ -408,17 +482,19 @@ func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
 	match kind:
 		"lamp":
 			# A dead lamp post: nobody has lit it since the Orbfall.
-			draw_line(p, p + Vector2(0, -46) * s, ink, 5.0 * s)
-			draw_line(p, p + Vector2(0, -46) * s, Color(0.29, 0.25, 0.33, a), 3.0 * s)
-			draw_line(
+			_c.draw_line(p, p + Vector2(0, -46) * s, ink, 5.0 * s)
+			_c.draw_line(p, p + Vector2(0, -46) * s, Color(0.29, 0.25, 0.33, a), 3.0 * s)
+			_c.draw_line(
 				p + Vector2(0, -44) * s,
 				p + Vector2(9 * dir, -44) * s,
 				Color(0.29, 0.25, 0.33, a),
 				2.5 * s
 			)
 			var head := p + Vector2(9 * dir, -40) * s
-			draw_rect(Rect2(head - Vector2(5, 6) * s, Vector2(10, 11) * s), ink)
-			draw_rect(Rect2(head - Vector2(3, 4) * s, Vector2(6, 7) * s), Color(0.2, 0.18, 0.26, a))
+			_c.draw_rect(Rect2(head - Vector2(5, 6) * s, Vector2(10, 11) * s), ink)
+			_c.draw_rect(
+				Rect2(head - Vector2(3, 4) * s, Vector2(6, 7) * s), Color(0.2, 0.18, 0.26, a)
+			)
 		"rock":
 			_poly(p, s, dir, [[-16, 0], [-12, -10], [-3, -15], [8, -12], [15, -4], [14, 0]], ink)
 			_poly(
@@ -446,29 +522,29 @@ func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
 			)
 			for d: Vector2 in [Vector2(-7, -5), Vector2(3, -8), Vector2(9, -3), Vector2(-1, -2)]:
 				var q := p + Vector2(d.x * dir, d.y) * s
-				draw_circle(q, 3.5 * s, Color(1.0, 0.45, 0.15, 0.18 * a))
-				draw_circle(q, 1.4 * s, Color(1.0, 0.62, 0.25, 0.95 * a))
+				_c.draw_circle(q, 3.5 * s, Color(1.0, 0.45, 0.15, 0.18 * a))
+				_c.draw_circle(q, 1.4 * s, Color(1.0, 0.62, 0.25, 0.95 * a))
 		"tree":
 			var trunk := Color(0.23, 0.14, 0.12, a)
-			draw_line(p, p + Vector2(2 * dir, -40) * s, ink, 6.0 * s)
-			draw_line(p, p + Vector2(2 * dir, -40) * s, trunk, 4.0 * s)
+			_c.draw_line(p, p + Vector2(2 * dir, -40) * s, ink, 6.0 * s)
+			_c.draw_line(p, p + Vector2(2 * dir, -40) * s, trunk, 4.0 * s)
 			for br: Array in [[-26, -10, -18], [-33, 11, -28], [-20, 9, -30]]:
 				var from: Vector2 = p + Vector2(1 * dir, br[0]) * s
 				var to: Vector2 = p + Vector2(br[1] * dir, br[2]) * s
-				draw_line(from, to, ink, 4.0 * s)
-				draw_line(from, to, trunk, 2.2 * s)
+				_c.draw_line(from, to, ink, 4.0 * s)
+				_c.draw_line(from, to, trunk, 2.2 * s)
 		"crystal":
 			for c: Array in [[-7, 30, -0.25], [4, 42, 0.12], [12, 22, 0.4]]:
 				var base: Vector2 = p + Vector2(c[0] * dir, 0) * s
 				var tip: Vector2 = base + Vector2(sin(c[2]) * dir, -1).normalized() * c[1] * s
 				var side := Vector2(5, 0) * s
 				var pts := PackedVector2Array([base - side * 1.3, tip, base + side * 1.3])
-				draw_colored_polygon(pts, ink)
-				draw_colored_polygon(
+				_c.draw_colored_polygon(pts, ink)
+				_c.draw_colored_polygon(
 					PackedVector2Array([base - side, tip, base + side]),
 					Color(0.55, 0.42, 0.85, 0.85 * a)
 				)
-				draw_colored_polygon(
+				_c.draw_colored_polygon(
 					PackedVector2Array([base, tip, base + side]), Color(0.78, 0.68, 1.0, 0.7 * a)
 				)
 		"spire":
@@ -489,7 +565,7 @@ func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
 			)
 		"vent":
 			for i in 4:
-				draw_circle(
+				_c.draw_circle(
 					p + Vector2(0, -22 - i * 4) * s,
 					(14 - i * 3) * s,
 					Color(1.0, 0.6, 0.25, 0.06 * a)
@@ -502,7 +578,7 @@ func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
 				[[-15, 0], [-8, -10], [8, -10], [15, 0]],
 				Color(0.3, 0.18, 0.12, a)
 			)
-			draw_line(
+			_c.draw_line(
 				p + Vector2(-6, -10) * s,
 				p + Vector2(6, -10) * s,
 				Color(1.0, 0.7, 0.3, 0.9 * a),
@@ -510,11 +586,11 @@ func _prop(kind: String, p: Vector2, s: float, dir: float, a: float) -> void:
 			)
 		_:
 			# A broken pillar of the old city.
-			draw_rect(Rect2(p + Vector2(-9, -44) * s, Vector2(18, 44) * s), ink)
-			draw_rect(
+			_c.draw_rect(Rect2(p + Vector2(-9, -44) * s, Vector2(18, 44) * s), ink)
+			_c.draw_rect(
 				Rect2(p + Vector2(-7, -42) * s, Vector2(14, 42) * s), Color(0.42, 0.3, 0.22, a)
 			)
-			draw_rect(
+			_c.draw_rect(
 				Rect2(p + Vector2(-7, -42) * s, Vector2(4, 42) * s), Color(0.55, 0.42, 0.3, a)
 			)
 			_poly(p, s, dir, [[-12, -44], [12, -44], [8, -52], [-4, -48]], ink)
@@ -524,7 +600,20 @@ func _poly(p: Vector2, s: float, dir: float, pts: Array, col: Color) -> void:
 	var out := PackedVector2Array()
 	for v: Array in pts:
 		out.append(p + Vector2(v[0] * dir, v[1]) * s)
-	draw_colored_polygon(out, col)
+	_c.draw_colored_polygon(out, col)
+
+
+class Layer:
+	extends Control
+	## One drawing layer of the trail; the map paints it through `painter`.
+	var painter: Callable
+	## How many times this layer has been painted (tests check that
+	## scrolling repaints only the scenery).
+	var paints := 0
+
+	func _draw() -> void:
+		paints += 1
+		painter.call(self)
 
 
 class HeroToken:

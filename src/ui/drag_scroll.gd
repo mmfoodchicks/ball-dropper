@@ -11,6 +11,8 @@ extends ScrollContainer
 ## default, project.godot) and on scroll_deadzone switching off Godot's own
 ## touch scrolling. Keep both if this is ever reworked.
 
+signal drag_started
+
 const DRAG_START := 10.0
 const FRICTION := 5.0
 ## A drag that pauses this long before the finger lifts does not fling.
@@ -76,6 +78,7 @@ func _input(event: InputEvent) -> void:
 		if not _dragging and mm.position.distance_to(_start) > DRAG_START:
 			_dragging = true
 			_cancel_buttons(self)
+			drag_started.emit()
 		if _dragging:
 			var dy := mm.position.y - _last_y
 			_velocity = lerpf(_velocity, -dy / maxf(get_process_delta_time(), 1.0 / 120.0), 0.4)

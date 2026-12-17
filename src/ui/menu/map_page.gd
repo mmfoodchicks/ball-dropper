@@ -15,6 +15,7 @@ var trail: Control
 var card: PanelContainer
 var home: Button
 var hint: Label
+var _tween: Tween
 var _card_title: Label
 var _card_text: Label
 
@@ -70,8 +71,11 @@ func _ready() -> void:
 	var bar := scroll.get_v_scroll_bar()
 	bar.changed.connect(_on_range_changed)
 	bar.value_changed.connect(_on_scrolled)
+	scroll.drag_started.connect(_on_drag_started)
+	scroll.resized.connect(func() -> void: _on_scrolled(scroll.scroll_vertical))
 	trail.node_tapped.connect(show_memory)
 	trail.ring_tapped.connect(show_ring)
+	trail.next_tapped.connect(show_next)
 
 
 func _header() -> HBoxContainer:
@@ -108,10 +112,19 @@ func _on_range_changed() -> void:
 		center_on_hero(false)
 
 
+func _on_drag_started() -> void:
+	## The finger wins: stop following the hero, stop a return in flight,
+	## and put the card away so it does not ride over a moving map.
+	trail.set_meta("moved", true)
+	if _tween != null:
+		_tween.kill()
+	card.visible = false
+
+
 func _on_scrolled(v: float) -> void:
 	var bar := scroll.get_v_scroll_bar()
-	if scroll.is_dragging():
-		trail.set_meta("moved", true)
+	trail.view_top = v
+	trail.view_height = scroll.size.y
 	trail.scroll_offset = v - maxf(0.0, bar.max_value - bar.page)
 	var hero_y: float = trail.hero_pos().y - v
 	home.visible = hero_y < 20.0 or hero_y > scroll.size.y - 20.0
@@ -121,8 +134,12 @@ func center_on_hero(smooth: bool) -> void:
 	var most := maxf(0.0, trail.size.y - scroll.size.y)
 	var target := clampf(trail.hero_pos().y - scroll.size.y * 0.55, 0.0, most)
 	if smooth:
-		var tw := create_tween()
-		tw.tween_property(scroll, "scroll_vertical", int(target), 0.35).set_trans(Tween.TRANS_SINE)
+		if _tween != null:
+			_tween.kill()
+		_tween = create_tween()
+		_tween.tween_property(scroll, "scroll_vertical", int(target), 0.35).set_trans(
+			Tween.TRANS_SINE
+		)
 	else:
 		scroll.scroll_vertical = int(target)
 
@@ -176,6 +193,11 @@ func show_memory(step: int) -> void:
 		return
 	var ring: int = TrailMapS.ring_of(step)
 	_show_card("MEMORY %d  ·  %s" % [step, StoryS.area_info(ring)["name"]], StoryS.memory(step))
+
+
+func show_next() -> void:
+	## The "?": nothing about what is there, only what opens it.
+	_show_card("THE WAY ON", StoryS.objective(Meta.area, Meta.area_wins))
 
 
 func show_ring(ring: int) -> void:

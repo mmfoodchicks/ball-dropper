@@ -874,9 +874,26 @@ func test_map() -> void:
 	check(text.text.contains("Defeat"), "current ring shows the objective")
 	card.visible = false
 
-	# Dragging from a lamp scrolls instead of opening it.
+	# The "?" tells what opens the way on, nothing about what is there.
+	tap_node(trail.get_node("NextNode"))
+	await settle()
+	check(map._card_title.text == "THE WAY ON" and text.text.contains("Defeat"), "? shows the goal")
+	check(trail.get_node("Ring2").size.y >= 56.0, "ring banner tap target is 56 tall")
+
+	# Scrolling repaints only the scenery; ground and path are cached.
+	var path_paints: int = trail.get_node("Path").paints
+	var prop_paints: int = trail.get_node("Scenery").paints
+	scroll.scroll_vertical -= 40
+	await settle()
+	scroll.scroll_vertical += 40
+	await settle()
+	check(trail.get_node("Path").paints == path_paints, "path layer not repainted on scroll")
+	check(trail.get_node("Scenery").paints > prop_paints, "scenery repaints on scroll")
+
+	# Dragging from a lamp scrolls instead of opening it, and closes the card.
 	map.center_on_hero(false)
 	await settle()
+	check(card.visible, "card still open before the drag")
 	var lamp: Control = trail.get_node("Node4")
 	var start: Vector2 = lamp.get_global_rect().get_center()
 	var before: int = scroll.scroll_vertical
@@ -886,7 +903,7 @@ func test_map() -> void:
 	press_at(start + Vector2(0, 80), false)
 	await settle()
 	check(scroll.scroll_vertical < before, "drag scrolls the trail")
-	check(not card.visible, "drag from a lamp does not open it")
+	check(not card.visible, "a drag closes the card and does not open the lamp")
 
 	# Far from the hero, YOUR WICK brings the view back.
 	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
@@ -907,11 +924,22 @@ func test_map() -> void:
 	map = game.menu._pages.get_child(0)
 	check(map.trail.reached == 0 and not map.trail.has_node("Node1"), "fresh trail: the Lantern")
 	check((menu_node("MemoryCount") as Label).text == "No memories yet", "no memories yet")
-	# Extra Warden wins past the third add no steps.
+	# Extra Warden wins past the third add no steps, and nothing of the next
+	# ring (ground tint, scenery) shows before the Eclipse falls.
 	Meta.area_wins = 7
 	game.menu.open("map")
 	await settle()
-	check(game.menu._pages.get_child(0).trail.reached == 3, "wins past 3 add no steps")
+	trail = game.menu._pages.get_child(0).trail
+	check(trail.reached == 3, "wins past 3 add no steps")
+	var far: Color = trail._ground_at(trail.node_pos(5).y)
+	var rim: Color = trail.GROUND[0]
+	check(far.r == rim.r and far.g == rim.g and far.b == rim.b, "no ring 2 tint before the Eclipse")
+	var kinds := {}
+	for prop: Dictionary in trail._props:
+		kinds[prop["kind"]] = true
+	check(
+		kinds.keys().all(func(k: String) -> bool: return k in ["lamp", "rock"]), "only Rim scenery"
+	)
 	tap_node(menu_node("BackButton"))
 	await settle()
 	check(game.menu.page == "play", "back returns to Play")
