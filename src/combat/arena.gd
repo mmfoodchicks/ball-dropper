@@ -272,12 +272,13 @@ func _spawn_next() -> void:
 	_spawn_enemy(kind, _edge_point())
 
 
-func _spawn_enemy(kind: String, pos: Vector2) -> void:
+func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> void:
+	## as_wave lets boss summons spawn with an earlier wave's stats.
 	var e := EnemyS.new()
 	e.position = terrain.free_point(pos, 20.0)
 	e.z_index = 3
 	add_child(e)
-	e.setup(kind, wave, self)
+	e.setup(kind, as_wave if as_wave > 0 else wave, self)
 	enemies.append(e)
 
 
@@ -603,7 +604,10 @@ func spawn_summons(count: int) -> void:
 	for i in count:
 		if alive_enemy_count() >= 26:
 			return
-		_spawn_enemy(peons[rng.randi_range(0, peons.size() - 1)], _edge_point())
+		# Summons use an early wave's stats: at final-wave HP they soaked
+		# auto-aim and stretched boss fights out to minutes.
+		var kind: String = peons[rng.randi_range(0, peons.size() - 1)]
+		_spawn_enemy(kind, _edge_point(), mini(wave, BalanceS.SUMMON_STATS_WAVE))
 
 
 func spawn_reinforcement(kind: String, pos: Vector2) -> void:

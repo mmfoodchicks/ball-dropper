@@ -40,7 +40,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for panel_name in [
-		"title", "upgrade", "result", "gameover", "victory", "shop", "pause", "guide", "story"
+		"title",
+		"upgrade",
+		"result",
+		"gameover",
+		"victory",
+		"shop",
+		"pause",
+		"guide",
+		"story",
+		"mega"
 	]:
 		_build_screen(panel_name)
 	show_only("")
@@ -239,7 +248,7 @@ func show_title(preview := "") -> void:
 		var mega := _button("MEGA RUN\n%d WAVES" % BalanceS.MEGA_WAVE_COUNT, 15, Color("ff5d5d"))
 		mega.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mega.custom_minimum_size.y = 60
-		mega.pressed.connect(func() -> void: start_requested.emit(current, true))
+		mega.pressed.connect(show_mega_confirm.bind(current))
 		run_row.add_child(mega)
 	box.add_child(
 		_label(
@@ -278,6 +287,48 @@ func show_title(preview := "") -> void:
 	)
 	box.add_child(snd)
 	show_only("title")
+
+
+func show_mega_confirm(character_id: String) -> void:
+	## Winning the mega run wipes progress, so never start it on one tap.
+	var box: VBoxContainer = _boxes["mega"]
+	_clear(box)
+	box.add_child(_label("MEGA RUN", 28, Color("ff5d5d")))
+	box.add_child(
+		_label(
+			"%d waves of overtime vs %s" % [BalanceS.MEGA_WAVE_COUNT, StoryS.MEGA_BOSS],
+			14,
+			Color(0.85, 0.88, 1.0)
+		)
+	)
+	_spacer(box, 4)
+	box.add_child(
+		_label(
+			(
+				"Winning clears the area. Head office confiscates\n"
+				+ "your gold, materials, permanent upgrades and\n"
+				+ "feature unlocks. Unlocked characters stay.\n"
+				+ "Spend your gold and materials first."
+			),
+			13,
+			Color("ffda75")
+		)
+	)
+	box.add_child(
+		_label(
+			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
+			14,
+			Color("ffda75")
+		)
+	)
+	_spacer(box, 4)
+	var go := _button("START MEGA RUN", 20, Color("ff5d5d"))
+	go.pressed.connect(func() -> void: start_requested.emit(character_id, true))
+	box.add_child(go)
+	var back := _button("BACK", 16)
+	back.pressed.connect(show_title)
+	box.add_child(back)
+	show_only("mega")
 
 
 func show_story() -> void:
@@ -331,7 +382,7 @@ func show_guide() -> void:
 		[
 			"03   /   MULTIPLY",
 			(
-				"After waves 5 and 10, drag to aim and tap DROP.\n"
+				"Every 5 waves, drag to aim and tap DROP.\n"
 				+ "Steer before green charge bars run out.\n"
 				+ "Only the best multiplier counts per ball.\n"
 				+ "Red takes balls. Arrows bounce. ? is random."
@@ -594,7 +645,7 @@ func show_pause() -> void:
 	_clear(box)
 	box.add_child(_label("PAUSED", 26))
 	_spacer(box, 4)
-	box.add_child(_label("Left drag to move    /    Right drag to aim", 14))
+	box.add_child(_label("Drag anywhere to move    /    2nd finger aims", 14))
 	box.add_child(_label("Release aim for automatic targeting", 13, Color("91ccd9")))
 	var resume := _button("RESUME", 20, Color(1.0, 0.84, 0.3))
 	resume.pressed.connect(func() -> void: resume_pressed.emit())

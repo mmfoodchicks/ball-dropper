@@ -465,7 +465,7 @@ func _test_campaign() -> void:
 	m.gold = 700
 	m.materials = 5
 	m.upgrade_levels = {"power": 3}
-	m.unlocks = {"char_blitz": true}
+	m.unlocks = {"char_blitz": true, "fourth": true}
 	for i in BalanceS.MEGA_UNLOCK_WINS:
 		_check(not m.mega_unlocked(), "mega locked before %d wins" % BalanceS.MEGA_UNLOCK_WINS)
 		_check(not m.record_boss_win(false), "normal win does not clear the area")
@@ -477,6 +477,7 @@ func _test_campaign() -> void:
 		"area clear wipes gold, materials, permanent upgrades"
 	)
 	_check(m.character_available("blitz"), "unlocked characters survive the wipe")
+	_check(not m.has_unlock("fourth"), "feature unlocks are wiped with the area")
 	m.area_wins = 2
 	m.save()
 	var m2 = MetaS.new()

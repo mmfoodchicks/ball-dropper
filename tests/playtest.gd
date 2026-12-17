@@ -353,6 +353,7 @@ func test_campaign() -> void:
 	Meta.gold = 500
 	Meta.materials = 4
 	Meta.upgrade_levels["vital"] = 2
+	Meta.unlocks["fourth"] = true
 	game.screens.show_title()
 	await screen("title")
 	tap("AREA 1")
@@ -360,6 +361,13 @@ func test_campaign() -> void:
 	tap("BACK")
 	await screen("title")
 	tap("MEGA RUN")
+	await screen("mega")
+	check(game.state == "title", "mega run asks before starting")
+	tap("BACK")
+	await screen("title")
+	tap("MEGA RUN")
+	await screen("mega")
+	tap("START MEGA RUN")
 	await settle()
 	check(game.run.mega and game.run.wave_count == Bank.MEGA_WAVE_COUNT, "mega run starts")
 	check(game.run.dropper_waves() == [5, 10, 15], "mega run has three droppers")
@@ -394,6 +402,7 @@ func test_campaign() -> void:
 		"area clear wipes gold, materials and permanent upgrades"
 	)
 	check(Meta.character_available("blitz"), "unlocked characters survive the wipe")
+	check(not Meta.has_unlock("fourth"), "feature unlocks are wiped")
 	tap("CONTINUE")
 	await screen("title")
 	var shows_area := false

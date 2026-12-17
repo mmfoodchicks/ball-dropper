@@ -157,12 +157,18 @@ func record_boss_win(mega: bool) -> bool:
 
 func advance_area() -> void:
 	## Area cleared: head office "confiscates company property". Gold,
-	## materials and permanent upgrades reset; unlocked characters stay.
+	## materials, permanent upgrades and feature unlocks reset; unlocked
+	## characters stay.
 	area += 1
 	area_wins = 0
 	gold = 0
 	materials = 0
 	upgrade_levels = {}
+	var kept := {}
+	for id: String in unlocks:
+		if id.begins_with("char_"):
+			kept[id] = unlocks[id]
+	unlocks = kept
 	save()
 
 

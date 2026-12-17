@@ -59,9 +59,10 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
 - **Campaign + story.** Count Tilt, a pinball machine in a cape, stole every
   ball in the arcade. Beat an area's manager (the wave-15 boss) 3 times to
   unlock the **MEGA RUN**: 20 waves and Count Tilt himself. Beating him
-  clears the area: gold, materials and permanent upgrades are "confiscated"
-  (unlocked characters stay), the next area is tougher, and every cleared
-  area adds +25% gold forever. Tap the area line on the title for the story.
+  clears the area: gold, materials, permanent upgrades and feature unlocks
+  are "confiscated" (unlocked characters stay; the game asks first), the
+  next area's enemies have x1.6 HP, and every cleared area adds +25% gold
+  forever. Tap the area line on the title for the story.
 - **7 playable characters**. Ranger, Ember and Fern are available immediately.
   Every fourth Ember volley deals area damage. Fern heals 4 HP on an elite
   kill. Unlock Blitz, Bastion, Jinx and Volt with materials from boss wins.

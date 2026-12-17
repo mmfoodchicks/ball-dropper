@@ -445,7 +445,9 @@ static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> 
 
 # ---------------------------------------------------------------- boss
 
-const BOSS_HP := 12000.0
+const BOSS_HP := 18000.0
+## Boss summons spawn with this wave's enemy stats (see arena.spawn_summons).
+const SUMMON_STATS_WAVE := 8
 const BOSS_RADIUS := 34.0
 const BOSS_SPEED := 55.0
 const BOSS_CONTACT_DMG := 18.0
@@ -501,7 +503,7 @@ const MYSTERY_BUFF_TIME := 4.0
 # ---------------------------------------------------------------- economy
 
 ## Upgrades cost balls. A shop opens after every cleared wave (after the
-## dropper on waves 5 and 10). There is no purchase limit; every upgrade
+## dropper every 5 waves). There is no purchase limit; every upgrade
 ## bought this run adds UPGRADE_COST_STEP to the next price. The total cost
 ## of n upgrades is quadratic, so upgrades bought grow with the square root
 ## of balls earned: slower than proportional, but far less compressed than
@@ -554,9 +556,9 @@ static func victory_materials(flawless_boss: bool) -> int:
 
 const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20
-const MEGA_BOSS_HP_MULT := 3.0
+const MEGA_BOSS_HP_MULT := 5.0
 ## Enemy and boss HP multiplier per area beyond the first.
-const AREA_HP_SCALE := 1.35
+const AREA_HP_SCALE := 1.6
 ## Gold bonus per cleared area (seniority pay); never wiped.
 const AREA_GOLD_BONUS := 0.25
 

@@ -3,8 +3,8 @@ extends Control
 ## on screen drives the "move" stick, so one-handed play works with either
 ## thumb; a second finger, while the move stick is held, drives the "aim"
 ## stick (auto-aim takes over when it is untouched). The stick appears where
-## the finger lands. Mouse works too via Godot's emulate_touch_from_mouse,
-## so the prototype is desktop-testable.
+## the finger lands. Mouse works too via Godot's emulate_touch_from_mouse:
+## the mouse moves, or aims while WASD/arrows are held (keyboard moving).
 
 const RADIUS := 58.0
 const DEADZONE := 0.16
@@ -38,9 +38,17 @@ func _wants(touch: InputEventScreenTouch) -> bool:
 	if partner != null and partner._touch_index == touch.index:
 		return false
 	if role == "aim":
-		# Aim only takes a second finger; the first always moves.
-		return partner != null and partner.active
-	return true
+		# Aim takes a second finger (the first always moves), or the mouse
+		# while the keyboard is already moving the hero.
+		return (partner != null and partner.active) or _keyboard_moving()
+	return not _keyboard_moving()
+
+
+static func _keyboard_moving() -> bool:
+	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		if Input.is_physical_key_pressed(key):
+			return true
+	return false
 
 
 func _input(event: InputEvent) -> void:
