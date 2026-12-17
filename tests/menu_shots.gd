@@ -206,6 +206,12 @@ func _gear_shots(game: Node, out: String) -> void:
 	page.scroll.scroll_vertical = 400
 	await _frames(3)
 	_save(out, sz, "gear_sets")
+	Meta.hero_levels["ranger"] = 7
+	page.rebuild()
+	await _frames(2)
+	page.scroll.ensure_control_visible(page.find_child("HeroLevel", true, false))
+	await _frames(3)
+	_save(out, sz, "gear_level")
 	await _gilded_shots(game, page, out)
 	game.menu.visible = false
 	game.screens.show_gameover(

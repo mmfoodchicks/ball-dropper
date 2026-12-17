@@ -101,6 +101,8 @@ func rebuild() -> void:
 			)
 		)
 	_list.add_child(_doll())
+	# The level panel sits under the doll, so it stays put as gear piles up.
+	_list.add_child(_level_panel())
 	_list.add_child(_inventory())
 	_list.add_child(_sets_panel())
 	_list.add_child(
@@ -240,6 +242,98 @@ func _on_slot(s: String, equipped_uid: int) -> void:
 	uid = equipped_uid
 	_sell_armed = -1
 	rebuild()
+
+
+# ---------------------------------------------------------------- hero level
+
+
+class LevelBar:
+	## The hero level track: one segment per level, milestones taller.
+	extends Control
+	const LIT := Color("ffb347")
+	const MILE := Color("ffd98a")
+	const DIM := Color("3a3048")
+	var level := 0
+	var dim := false
+
+	func _init(lvl: int, locked: bool) -> void:
+		level = lvl
+		dim = locked
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 20)
+
+	func _draw() -> void:
+		var n := BalanceS.HERO_LEVEL_MAX
+		var gap := 3.0
+		var w := (size.x - gap * (n - 1)) / n
+		for i in n:
+			var mile: bool = (i + 1) in BalanceS.HERO_LEVEL_MILESTONES
+			var h := size.y if mile else size.y * 0.6
+			var r := Rect2(i * (w + gap), size.y - h, w, h)
+			var col := DIM
+			if i < level:
+				col = MILE if mile else LIT
+			if dim:
+				col = col.darkened(0.5)
+			draw_rect(r, col)
+			draw_rect(r, Color("1a1220"), false, 1.0)
+
+
+func _level_panel() -> Control:
+	## LEVEL UP for the shown hero, paid in gold and wiped at a ring clear.
+	var p := UiTheme.panel("PlainPanel")
+	p.name = "HeroLevel"
+	var v := UiTheme.vbox(6)
+	p.add_child(v)
+	var lvl := Meta.hero_level(hero)
+	var locked := not Meta.character_available(hero)
+	var head := UiTheme.hbox(6)
+	var t := UiTheme.label("HERO LEVEL", 15, UiTheme.AMBER, true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var n := UiTheme.label("%d / %d" % [lvl, BalanceS.HERO_LEVEL_MAX], 15, UiTheme.CREAM)
+	n.name = "LevelNumber"
+	head.add_child(n)
+	v.add_child(head)
+	v.add_child(LevelBar.new(lvl, locked))
+	var now := _note_left(BalanceS.hero_level_text(lvl), UiTheme.GOOD if lvl > 0 else UiTheme.MUTED)
+	now.name = "LevelBonus"
+	v.add_child(now)
+	if lvl < BalanceS.HERO_LEVEL_MAX:
+		var next_text := "Next: +%d%% max HP and damage" % roundi(BalanceS.HERO_LEVEL_HP * 100.0)
+		for m: int in BalanceS.HERO_LEVEL_MILESTONES:
+			if m > lvl:
+				next_text += (
+					"  ·  level %d: +%d starting balls" % [m, BalanceS.HERO_LEVEL_MILESTONE_BALLS]
+				)
+				break
+		v.add_child(_note_left(next_text, UiTheme.SOFT))
+	var blocker := Meta.hero_level_blocker(hero)
+	var up := UiTheme.button("LEVEL UP", "PrimaryButton", 15)
+	up.name = "LevelUp"
+	if lvl >= BalanceS.HERO_LEVEL_MAX:
+		up.text = "TOP LEVEL"
+	else:
+		up.text = "LEVEL UP  %s" % BalanceS.fmt(BalanceS.hero_level_cost(lvl))
+	up.disabled = blocker != ""
+	up.custom_minimum_size = Vector2(0, 46)
+	up.pressed.connect(_on_level_up)
+	v.add_child(up)
+	if blocker != "" and lvl < BalanceS.HERO_LEVEL_MAX:
+		var why := _note_left(blocker, UiTheme.MUTED)
+		why.name = "LevelBlocker"
+		v.add_child(why)
+	v.add_child(_note_left("Levels last until the ring is cleared.", UiTheme.MUTED))
+	if locked:
+		p.modulate = Color(1, 1, 1, 0.6)
+	return p
+
+
+func _on_level_up() -> void:
+	if Meta.level_up_hero(hero):
+		Sfx.play("upgrade")
+	rebuild()
+	changed.emit()
 
 
 # ---------------------------------------------------------------- sets

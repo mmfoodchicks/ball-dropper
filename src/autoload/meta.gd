@@ -18,7 +18,8 @@ signal settings_changed
 
 ## 2: the Town gained decorations and Meta its lifetime deeds.
 ## 3: gear (every copy, each hero's loadout, the starter pieces given).
-const SAVE_VERSION := 3
+## 4: hero levels.
+const SAVE_VERSION := 4
 ## Lifetime counts that grow the monuments (src/town_decor.gd). Never wiped
 ## by a ring clear.
 const DEED_KEYS := ["waves", "crits", "elites", "wardens"]
@@ -57,6 +58,9 @@ var gear_seeded: Array = []
 ## The set each hero's drops are aimed at ({hero: set_id}); unset, drops
 ## lean towards the set being built.
 var gear_aim := {}
+## Each hero's own level ({hero: 1..15}), bought with gold. Wiped with gold
+## at a ring clear.
+var hero_levels := {}
 
 
 func _ready() -> void:
@@ -122,6 +126,7 @@ func load_save() -> void:
 		for hero: Variant in seeded:
 			if BalanceS.CHARACTERS.has(str(hero)) and not str(hero) in gear_seeded:
 				gear_seeded.append(str(hero))
+	hero_levels = _clean_hero_levels(data.get("hero_levels"))
 
 
 func save() -> void:
@@ -146,6 +151,7 @@ func save() -> void:
 		"gear_next_uid": gear_next_uid,
 		"gear_seeded": gear_seeded,
 		"gear_aim": gear_aim,
+		"hero_levels": hero_levels,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -177,8 +183,20 @@ func wipe() -> void:
 	gear_next_uid = 1
 	gear_seeded = []
 	gear_aim = {}
+	hero_levels = {}
 	seed_starter_gear()
 	save()
+
+
+static func _clean_hero_levels(raw: Variant) -> Dictionary:
+	## Saved hero levels made valid: known heroes only, 1 to the cap.
+	var out := {}
+	if raw is Dictionary:
+		for hero: Variant in raw:
+			var lvl := clampi(GearS.num((raw as Dictionary)[hero]), 0, BalanceS.HERO_LEVEL_MAX)
+			if BalanceS.CHARACTERS.has(str(hero)) and lvl > 0:
+				out[str(hero)] = lvl
+	return out
 
 
 static func _clean_deeds(raw: Variant) -> Dictionary:
@@ -273,13 +291,14 @@ func record_boss_win(mega: bool) -> bool:
 
 func advance_area() -> void:
 	## Ring cleared: the Lantern burns what it holds to pass. Gold,
-	## Shards and feature unlocks reset. The Town (its buildings and their
-	## levels) and unlocked characters stay: "Keep the Town, wipe
-	## everything else" (the owner, docs/MENU_PLAN.md).
+	## Shards, hero levels and feature unlocks reset. The Town (its
+	## buildings and their levels), gear and unlocked characters stay: "Keep
+	## the Town, wipe everything else" (the owner, docs/MENU_PLAN.md).
 	area += 1
 	area_wins = 0
 	gold = 0
 	materials = 0
+	hero_levels = {}
 	var kept := {}
 	for id: String in unlocks:
 		if id.begins_with("char_"):
@@ -706,3 +725,37 @@ func seed_starter_gear() -> void:
 		changed = true
 	if changed:
 		save()
+
+
+# ---------------------------------------------------------------- hero levels
+
+
+func hero_level(hero: String) -> int:
+	return int(hero_levels.get(hero, 0))
+
+
+func hero_level_blocker(hero: String) -> String:
+	## Why LEVEL UP cannot be bought for `hero` now, or "".
+	if not character_available(hero):
+		return (
+			"Unlock %s first"
+			% str(BalanceS.CHARACTERS.get(hero, {}).get("name", hero)).capitalize()
+		)
+	var lvl := hero_level(hero)
+	if lvl >= BalanceS.HERO_LEVEL_MAX:
+		return "At the top level"
+	if gold < BalanceS.hero_level_cost(lvl):
+		return "Not enough gold"
+	return ""
+
+
+func level_up_hero(hero: String) -> bool:
+	## Buy the hero's next level with gold. It lasts until the ring is
+	## cleared.
+	if hero_level_blocker(hero) != "":
+		return false
+	var lvl := hero_level(hero)
+	gold -= BalanceS.hero_level_cost(lvl)
+	hero_levels[hero] = lvl + 1
+	save()
+	return true

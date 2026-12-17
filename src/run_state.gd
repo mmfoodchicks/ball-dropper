@@ -8,6 +8,8 @@ const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
 
 var character_id := "ranger"
+## The hero's own level when the run began (Meta.hero_level).
+var hero_level := 0
 
 # Combat stats (mutated by upgrades).
 var max_hp := 100.0
@@ -108,12 +110,18 @@ var bot_reaction := 0.0
 
 
 static func build(
-	char_id: String, meta_levels: Dictionary, unlocks: Dictionary, monuments := {}, gear := []
+	char_id: String,
+	meta_levels: Dictionary,
+	unlocks: Dictionary,
+	monuments := {},
+	gear := [],
+	hero_level := 0
 ) -> RunState:
 	## meta_levels: {upgrade_id: level}, unlocks: {unlock_id: true},
 	## monuments: {statue_id: level} (the Town's earned statues),
 	## gear: the hero's equipped items, [{id, star}] with stars already
-	## capped by the Forge (Meta.snapshot_gear).
+	## capped by the Forge (Meta.snapshot_gear), hero_level: the hero's own
+	## level (Meta.hero_level).
 	var run := RunState.new()
 	run.character_id = char_id
 	var cfg: Dictionary = BalanceS.CHARACTERS.get(char_id, BalanceS.CHARACTERS["ranger"])
@@ -158,6 +166,13 @@ static func build(
 				run.elite_dmg_mult += per
 			"sun":
 				run.regen += per
+
+	# The hero's own level (bought on the Equipment page, wiped at a ring
+	# clear).
+	run.hero_level = clampi(hero_level, 0, BalanceS.HERO_LEVEL_MAX)
+	run.max_hp *= 1.0 + BalanceS.HERO_LEVEL_HP * run.hero_level
+	run.dmg *= 1.0 + BalanceS.HERO_LEVEL_DMG * run.hero_level
+	run.balls += BalanceS.hero_level_balls(run.hero_level)
 
 	# Character innate perks.
 	var innate: Dictionary = cfg.get("innate", {})

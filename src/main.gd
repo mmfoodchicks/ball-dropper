@@ -23,6 +23,7 @@ extends Node
 ##                   not capped by the Forge (--set=<id> picks another of
 ##                   its sets; --gear=0 none).
 ##                   Without it the hero has its two starter pieces.
+##   --level=N       the hero starts at hero level N (default 0)
 ##   --old-title     show the pre-redesign title screen instead of the menu
 ##
 ## Screen fit (docs/MENU_PLAN.md): the window uses the EXPAND aspect. The
@@ -145,6 +146,10 @@ func _ready() -> void:
 					Meta.selected_character = id
 		if not _bot_gear(args):
 			return
+		for arg: String in args:
+			if arg.begins_with("--level="):
+				var lvl := clampi(int(arg.trim_prefix("--level=")), 0, BalanceS.HERO_LEVEL_MAX)
+				Meta.hero_levels[Meta.selected_character] = lvl
 	Meta.town = TownS.validate(Meta.town, Meta.upgrade_levels)
 	god_mode = "--god" in args
 	turbo = "--turbo" in args
@@ -319,7 +324,8 @@ func start_run(character_id: String, mega := false) -> void:
 		Meta.snapshot_levels(),
 		Meta.snapshot_unlocks(),
 		Meta.snapshot_monuments(),
-		Meta.equipped(character_id) if bot_gear_uncapped else Meta.snapshot_gear(character_id)
+		Meta.equipped(character_id) if bot_gear_uncapped else Meta.snapshot_gear(character_id),
+		Meta.hero_level(character_id)
 	)
 	run.glow_bonus = Meta.glow_bonus()
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
@@ -756,6 +762,7 @@ func _finish_autoplay(won: bool) -> void:
 			"upgrades": run.picked_upgrades,
 			"granted": run.granted_upgrades,
 			"gear_found": new_gear.size(),
+			"hero_level": run.hero_level,
 		}
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
 		get_tree().quit(0 if won else 1)

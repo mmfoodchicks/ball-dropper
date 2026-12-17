@@ -1,7 +1,8 @@
 extends RefCounted
-## Gear checks for tests/smoke.gd (split out to keep files short): the set
-## table, stars and the Forge cap, set bonuses and twists in a run, granted
-## upgrades, drops, healing saves, and Meta's gear actions and save.
+## Equipment checks for tests/smoke.gd (split out to keep files short): the
+## set table, stars and the Forge cap, set bonuses and twists in a run,
+## granted upgrades, drops, healing saves, Meta's gear actions and save, and
+## hero levels.
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -24,6 +25,7 @@ func run(report: Callable) -> void:
 	_test_drops()
 	_test_heal()
 	_test_meta_gear()
+	_test_hero_levels()
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -397,3 +399,84 @@ func _test_meta_gear() -> void:
 	m.free()
 	m2.free()
 	old.free()
+
+
+func _test_hero_levels() -> void:
+	# The price: 120 gold, 22% more each level; about 10,200 for all 15.
+	_check(BalanceS.hero_level_cost(0) == 120, "level 1 costs 120")
+	var total := 0
+	var ten := 0
+	for lvl in BalanceS.HERO_LEVEL_MAX:
+		total += BalanceS.hero_level_cost(lvl)
+		if lvl < 10:
+			ten += BalanceS.hero_level_cost(lvl)
+	_check(total > 10000 and total < 10500, "all 15 levels cost about 10,200 (%d)" % total)
+	_check(ten > 3300 and ten < 3600, "the first ten cost about 3,400 (%d)" % ten)
+	_check(
+		(
+			[4, 5, 9, 10, 15].map(func(l: int) -> int: return BalanceS.hero_level_balls(l))
+			== [0, 5, 5, 10, 15]
+		),
+		"+5 starting balls at levels 5, 10 and 15"
+	)
+	_check(BalanceS.hero_level_text(0) == "No bonus yet", "level 0 has no bonus")
+	_check(
+		BalanceS.hero_level_text(5) == "+10% max HP  ·  +10% damage  ·  +5 starting balls",
+		"level 5 bonus text (%s)" % BalanceS.hero_level_text(5)
+	)
+
+	# In a run: +2% max HP and damage a level, and the milestone balls.
+	var base = RunStateS.build("ranger", {}, {})
+	var ten_up = RunStateS.build("ranger", {}, {}, {}, [], 10)
+	_check(is_equal_approx(ten_up.max_hp, base.max_hp * 1.2), "level 10: +20% max HP")
+	_check(is_equal_approx(ten_up.dmg, base.dmg * 1.2), "level 10: +20% damage")
+	_check(ten_up.balls == base.balls + 10 and ten_up.hero_level == 10, "and 10 starting balls")
+	var high = RunStateS.build("ranger", {}, {}, {}, [], 99)
+	_check(high.hero_level == BalanceS.HERO_LEVEL_MAX, "levels are capped at 15")
+
+	# Meta: gold, the cap, locked heroes, saves, and the ring clear.
+	var path := "user://smoke_level_save.json"
+	var m = MetaS.new()
+	m.save_path = path
+	m.wipe()
+	_check(m.hero_level("ranger") == 0, "heroes start at level 0")
+	_check(m.hero_level_blocker("ranger") == "Not enough gold", "LEVEL UP needs gold")
+	_check(not m.level_up_hero("ranger"), "and does nothing without it")
+	m.gold = 20000
+	_check(m.level_up_hero("ranger") and m.gold == 19880, "level 1 for 120 gold")
+	_check(m.hero_level("ranger") == 1 and m.hero_level("ember") == 0, "per hero")
+	_check(m.hero_level_blocker("blitz") == "Unlock Blitz first", "a locked hero cannot level")
+	_check(not m.level_up_hero("blitz"), "and LEVEL UP refuses it")
+	while m.level_up_hero("ranger"):
+		pass
+	_check(m.hero_level("ranger") == BalanceS.HERO_LEVEL_MAX, "up to level 15")
+	_check(m.hero_level_blocker("ranger") == "At the top level", "then it stops")
+	_check(m.gold == 20000 - total, "the whole track paid for (%d)" % m.gold)
+	m.save()
+	var m2 = MetaS.new()
+	m2.save_path = path
+	m2.load_save()
+	_check(m2.hero_level("ranger") == BalanceS.HERO_LEVEL_MAX, "levels survive a save")
+	var gear_count: int = m2.gear.size()
+	m2.advance_area()
+	_check(m2.hero_levels.is_empty(), "a ring clear wipes hero levels")
+	_check(m2.gear.size() == gear_count, "and keeps gear")
+	_check("hero levels" in StoryS.TOLL, "the toll says hero levels are wiped")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(
+		JSON.stringify(
+			{"hero_levels": {"ranger": "7", "ember": 99, "nobody": 3, "fern": null, "volt": -2}}
+		)
+	)
+	f.close()
+	var healed = MetaS.new()
+	healed.save_path = path
+	healed.load_save()
+	_check(
+		healed.hero_levels == {"ranger": 7, "ember": BalanceS.HERO_LEVEL_MAX},
+		"saved levels heal (%s)" % [healed.hero_levels]
+	)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	m.free()
+	m2.free()
+	healed.free()

@@ -3,7 +3,8 @@
 Status: phase 1 done (Fable agreed); phase 2a (the trail map) done (Fable
 agreed); phase 2b-i (the Town core) built; phase 2b-ii (the Town's 3D pixel
 art, approved by the owner) built; phase 2c-i (decorations: ornaments,
-flags, Glow and the earned statues) built.
+flags, Glow and the earned statues) built; phase 3a/3b (gear) and 3c
+(hero levels) built.
 Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
 those five changes and added the owner's follow-up requests (a scrolling
 linear map and a building area). Fable agreed with revision 2 subject to
@@ -777,6 +778,25 @@ A paper doll, top to bottom:
      cap and about 3,400 for the first ten levels. For comparison, the Forge
      gives +80% damage for about 21,800. Tuned after the bot sweep.
    - Locked heroes show the track greyed out.
+   - **The owner's question (3c): hero copies from chests, or gold?** Fable
+     and I recommended gold, and the owner agreed ("Sure I like that").
+     In ring 1 every building to its cap costs about 3,100 gold while one
+     win pays 4,400–7,200, so most of a ring's gold has nothing to buy and
+     is wiped anyway; the level track uses it. Hero copies would repeat
+     gear's collect-and-merge loop, need a chest system, and would have to
+     be kept, adding a fourth kept power layer. Chests, if wanted later,
+     fit the Store as gear for a chosen hero.
+   - **As built (3c):** levels are saved per hero (`Meta.hero_levels`,
+     healed on load) and wiped at a ring clear; the toll now names them.
+     **Milestones:** levels 5, 10 and 15 each add +5 starting balls (Fable's
+     idea, so a level feels like a step without a new currency). The panel
+     sits right under the doll (Fable: so it stays one screen from the top
+     as the gear list grows): a 15-segment track with taller milestone
+     segments, the bonus now, the next step, LEVEL UP with its price (or
+     why it waits), and "Levels last until the ring is cleared." The Play
+     page's stats include the level. Bot flag `--level=N`;
+     AUTOPLAY_RESULT gains `hero_level`. The 3d gate runs with levels at an
+     expected value (Fable suggests 10) as well as gear and statues.
 
 **Gear, revision 6: stars, merging and sets.** The owner, on refining:
 "standard is duplicate gear. Then different gear does different things and
@@ -1068,8 +1088,8 @@ everything else."** So:
 - **The mega-run confirmation screen** lists exactly what will be wiped.
 - **In code since 2b-i:** a ring clear no longer wipes `upgrade_levels`
   (the building levels) or `town`. The toll text says so, and the ring 1–3
-  bot sweep was re-run (see the Town's as-built notes). Hero levels do not
-  exist yet; they join the wipe in phase 3. Gear is never wiped.
+  bot sweep was re-run (see the Town's as-built notes). Hero levels joined
+  the wipe in 3c (`Meta.advance_area`). Gear is never wiped.
 - Before phase 4 ships, the owner sees the exact wipe list once more.
 
 ## Save data
@@ -1121,7 +1141,8 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      1–3 before it ships. Buildings take over the old upgrade list.
      Built. The playtest was split in two to stay under the lint line limit:
      `tests/playtest_core.gd` holds the harness and the run cases,
-     `tests/playtest.gd` the menu, frame, map and Town cases.
+     `tests/playtest.gd` the menu, frame, map and Town cases (the Equipment
+     cases are in `tests/playtest_gear.gd`).
    - 2b-ii: the Town art, after the owner approves one Town mockup screen.
      Built (see the Town's as-built notes).
    - 2c: decorations, Glow, and roads (the late-ring gold sink). Decor

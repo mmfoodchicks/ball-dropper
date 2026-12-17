@@ -1,7 +1,8 @@
 extends Node
 ## Playtest core: the harness (checks, input helpers) and the in-run cases.
-## tests/playtest.gd extends it with the main-menu cases; playtest.tscn
-## runs that script.
+## tests/playtest.gd extends it with the main-menu cases, and
+## tests/playtest_gear.gd extends that with the Equipment cases;
+## playtest.tscn runs playtest_gear.gd.
 ## Run with godot --headless --fixed-fps 60 tests/playtest.tscn
 const Game := preload("res://main.tscn")
 const Bank := preload("res://src/balance.gd")
@@ -273,7 +274,8 @@ func _ready() -> void:
 	await test_heroes()
 	await test_campaign()
 	# A script error aborts a test silently, so each one must reach its end.
-	# The menu cases live in tests/playtest.gd, which extends this file.
+	# The menu cases live in tests/playtest.gd and playtest_gear.gd, which
+	# extend this file.
 	for t_name: String in [
 		"test_menu", "test_frame", "test_map", "test_town", "test_decor", "test_gear"
 	]:

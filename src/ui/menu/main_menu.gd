@@ -461,13 +461,15 @@ func _round_arrow(left: bool) -> Button:
 
 
 func _stats_row(hero: String) -> Control:
-	## The hero's real starting stats, Lantern upgrades and gear included.
+	## The hero's real starting stats: buildings, statues, its level and
+	## gear included.
 	var run = RunStateS.build(
 		hero,
 		Meta.snapshot_levels(),
 		Meta.snapshot_unlocks(),
 		Meta.snapshot_monuments(),
-		Meta.snapshot_gear(hero)
+		Meta.snapshot_gear(hero),
+		Meta.hero_level(hero)
 	)
 	var row := UiTheme.hbox(4)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -692,6 +692,48 @@ static func meta_cost(def: Dictionary, level: int) -> int:
 	return int(round(def["base_cost"] * pow(def["growth"], level)))
 
 
+# ---------------------------------------------------------------- hero levels
+# Each hero's own level, bought with gold on the Equipment page and wiped
+# with gold at a ring clear (docs/MENU_PLAN.md, Equipment, hero level). It
+# spends the gold a ring leaves over once its buildings are at the cap.
+
+const HERO_LEVEL_MAX := 15
+const HERO_LEVEL_BASE_COST := 120
+const HERO_LEVEL_GROWTH := 1.22
+## Per level, multiplied in after the buildings and statues.
+const HERO_LEVEL_HP := 0.02
+const HERO_LEVEL_DMG := 0.02
+## Milestone levels: each adds starting balls, so a level feels like a step.
+const HERO_LEVEL_MILESTONES := [5, 10, 15]
+const HERO_LEVEL_MILESTONE_BALLS := 5
+
+
+static func hero_level_cost(level: int) -> int:
+	## Gold to go from `level` to `level + 1`.
+	return int(round(HERO_LEVEL_BASE_COST * pow(HERO_LEVEL_GROWTH, maxi(0, level))))
+
+
+static func hero_level_balls(level: int) -> int:
+	## Starting balls from the milestones reached at `level`.
+	var n := 0
+	for m: int in HERO_LEVEL_MILESTONES:
+		if level >= m:
+			n += 1
+	return n * HERO_LEVEL_MILESTONE_BALLS
+
+
+static func hero_level_text(level: int) -> String:
+	## "+14% max HP · +14% damage · +5 starting balls" (or "No bonus yet").
+	if level <= 0:
+		return "No bonus yet"
+	var pct := roundi(HERO_LEVEL_HP * 100.0 * level)
+	var text := "+%d%% max HP  ·  +%d%% damage" % [pct, roundi(HERO_LEVEL_DMG * 100.0 * level)]
+	var balls := hero_level_balls(level)
+	if balls > 0:
+		text += "  ·  +%d starting balls" % balls
+	return text
+
+
 # ---------------------------------------------------------------- helpers
 
 
