@@ -718,6 +718,24 @@ func _print_stall_state() -> void:
 				% [e.kind, e.hp, e.spawn_t, e.alive, e.position.x, e.position.y]
 			)
 		)
+	if boss != null and boss.alive:
+		(
+			parts
+			. append(
+				(
+					"BOSS hp%.0f/%.0f %s @(%.0f,%.0f) dist%.0f los%s"
+					% [
+						boss.hp,
+						boss.max_hp,
+						boss._move_state,
+						boss.position.x,
+						boss.position.y,
+						boss.position.distance_to(hero.position),
+						not terrain.blocked(hero.position, boss.position, run.bullet_radius),
+					]
+				)
+			)
+		)
 	print(
 		(
 			(
