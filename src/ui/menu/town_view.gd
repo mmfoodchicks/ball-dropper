@@ -1,122 +1,270 @@
 extends Control
-## The Town grid (docs/MENU_PLAN.md, The Town): a top-down field of 32 px
-## tiles around the Lantern. One finger drags to pan; a tap selects the
-## Lantern or a building. In placement mode a ghost building sits on the
-## grid: dragging the ghost moves it (snapped, green where it fits, red
-## where it does not), dragging anywhere else pans, and ✓ / ✗ ride with it.
+## The Town (docs/MENU_PLAN.md, The Town) in 3D pixel art: voxel buildings
+## rendered to isometric sprites by tools/make_town.py. The rules keep
+## square cells (src/town.gd); only the picture is isometric
+## (src/ui/menu/town_iso.gd).
 ##
-## The whole town is drawn once into a child "World" control; panning only
-## moves that control, so nothing is redrawn while the finger moves.
+## One finger drags to pan; a tap selects the Lantern or a building. In
+## placement mode a ghost building stands on the grid: dragging the ghost
+## moves it (snapped, green where it fits, red where it does not), dragging
+## anywhere else pans, and ✓ / ✗ ride beside it.
+##
+## Layers, back to front: the ground (one baked texture), the Lantern's
+## warm halo, the pieces (sorted, the ghost on top), their glow (additive,
+## flickering), then an unscaled overlay with level badges and ✓ / ✗. The
+## world is scaled so one art pixel is a whole number of screen pixels;
+## panning only moves it.
 
 signal tapped(id: String)
 signal ghost_confirmed(id: String, cell: Vector2i)
 signal ghost_cancelled
 
 const TownS := preload("res://src/town.gd")
+const IsoS := preload("res://src/ui/menu/town_iso.gd")
+const ArtS := preload("res://src/ui/menu/town_art.gd")
+const ATLAS := preload("res://assets/town/town_atlas.png")
+const BLOOM := preload("res://assets/town/town_bloom.png")
+const GROUND := preload("res://assets/town/town_ground.png")
 
-const TILE := float(TownS.TILE)
+## The night past the town's edge: the ground fades to this (the art's
+## background under the night tint), so the edge has no seam.
+const BG := Color("0e0c1c")
 ## A press becomes a pan (or a ghost drag) after this many pixels.
 const DRAG_START := 10.0
-## How far past the grid edge the view may pan.
-const EDGE := 72.0
 ## Ghost drags near the view edge pan the view this fast.
 const AUTO_PAN := 420.0
 const AUTO_PAN_ZONE := 40.0
-## The ✓ and ✗ sit this far outside the ghost's corners.
-const MARK_OUT := 12.0
-
-## Building looks: wall, roof (placeholder art until phase 2b-ii).
-const LOOKS := {
-	"vital": [Color("8a5a3c"), Color("b8442c")],
-	"power": [Color("6c6470"), Color("3e3a48")],
-	"headstart": [Color("7a6a4a"), Color("4c6a3a")],
-	"rapid": [Color("6a5040"), Color("8a6a2a")],
-	"bounty": [Color("5a6a4a"), Color("6a3a2a")],
-	"swift": [Color("6a7280"), Color("2e5a6a")],
-}
+## The ✓ and ✗ sit this far outside the ghost's side corners.
+const MARK_OUT := 10.0
+## Logical pixels per art pixel, before rounding to whole screen pixels.
+const ART_SCALE := 2.0
+## How far past the grid's edge cells the view's centre may pan.
+const EDGE_CELLS := 1.0
+## The Lantern's light on the pieces, as in the baked ground: an ellipse
+## (art pixels) from warm at the Lantern to night blue at its edge.
+const LIGHT_REACH := Vector2(240, 120)
+const NIGHT := Color(0.74, 0.76, 0.92)
+const WARM := Color(1.08, 0.98, 0.86)
+## The tall Lantern is centred this many art pixels above its footprint.
+const LANTERN_LIFT := 28.0
 
 var town: Dictionary = {}
 var levels: Dictionary = {}
 var selected := ""
-## Extra room to pan past the bottom edge (the drawer covers it).
+## Room taken at the bottom by a card or drawer: the view centres and
+## clamps on the part above it.
 var bottom_room := 0.0:
 	set(v):
 		bottom_room = v
 		_clamp_cam()
 
-var world: Control
+## The world: ground, halo, pieces and glow, scaled to art pixels.
+var world: Node2D
+## Top-left of the view in world pixels (art pixels times the scale).
 var cam := Vector2.ZERO
+## Logical pixels per art pixel (ART_SCALE rounded to whole screen pixels).
+var art_scale := ART_SCALE
 
 var ghost_id := ""
 var ghost_cell := Vector2i.ZERO
 var ghost_ok := false
+
+var _ground: Sprite2D
+var _halo: Node2D
+var _pieces: Node2D
+var _bloom: Node2D
+var _overlay: Control
 var _ok_btn: Button
 var _no_btn: Button
+var _halo_tex: GradientTexture2D
+## Building icons, for the signs over foundations.
+var _icons := {}
 
+## The pieces as last drawn, back to front: {id, key, cell, size, rect, tint}.
+var _drawn: Array = []
+var _centred := false
 var _mode := ""  # "", "pending", "pan", "ghost"
 var _press := Vector2.ZERO
 var _press_cam := Vector2.ZERO
 var _grab := Vector2.ZERO
 var _last := Vector2.ZERO
-var _textures := {}
-var _lantern_tex: Texture2D
+var _t := 0.0
 
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	world = Control.new()
+	world = Node2D.new()
 	world.name = "World"
-	world.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	world.size = Vector2(TownS.GRID) * TILE
-	world.draw.connect(_draw_world)
+	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(world)
-	_lantern_tex = UiTheme.icon_tex("lantern")
+	_ground = Sprite2D.new()
+	_ground.texture = GROUND
+	_ground.centered = false
+	world.add_child(_ground)
+	_halo = _layer("Halo", true)
+	_halo.draw.connect(_draw_halo)
+	_pieces = _layer("Pieces", false)
+	_pieces.draw.connect(_draw_pieces)
+	_bloom = _layer("Glow", true)
+	_bloom.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_bloom.draw.connect(_draw_bloom)
+	_overlay = Control.new()
+	_overlay.name = "Overlay"
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.draw.connect(_draw_overlay)
+	add_child(_overlay)
+	_halo_tex = _make_halo()
 	for b: Dictionary in TownS.BUILDINGS:
-		_textures[b["id"]] = UiTheme.icon_tex(str(b["icon"]))
+		_icons[b["id"]] = UiTheme.icon_tex(str(b["icon"]))
 	_ok_btn = _mark_button(true)
 	_no_btn = _mark_button(false)
 	resized.connect(_on_resized)
 
 
+func _layer(layer_name: String, additive: bool) -> Node2D:
+	var n := Node2D.new()
+	n.name = layer_name
+	if additive:
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		n.material = mat
+	world.add_child(n)
+	return n
+
+
+func _make_halo() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1.0, 0.62, 0.28, 1.0), Color(1.0, 0.5, 0.2, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	return tex
+
+
 func setup(town_data: Dictionary, building_levels: Dictionary) -> void:
 	town = town_data
 	levels = building_levels
-	if world != null:
-		world.queue_redraw()
+	redraw()
+
+
+func redraw() -> void:
+	## Something changed (levels, selection, the ghost): draw it again.
+	if world == null:
+		return
+	_halo.queue_redraw()
+	_pieces.queue_redraw()
+	_bloom.queue_redraw()
+	_overlay.queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), BG)
+
+
+# ---------------------------------------------------------------- mapping
+
+
+func _origin() -> Vector2:
+	return Vector2(ArtS.GROUND_ANCHOR)
+
+
+func cell_to_screen(cell: Vector2) -> Vector2:
+	## Where a point on the ground (in cells) shows, in this view's pixels.
+	return world.position + (_origin() + IsoS.cell_to_surface(cell)) * art_scale
+
+
+func screen_to_cell(at: Vector2) -> Vector2:
+	## The ground cell (fractional) under a point in this view's pixels.
+	return IsoS.surface_to_cell((at - world.position) / art_scale - _origin())
+
+
+func _sprite_rect(key: String, cell: Vector2i) -> Rect2:
+	## The sprite's rectangle in art pixels.
+	var piece: Array = ArtS.PIECES[key]
+	var r: Rect2i = piece[0]
+	var at := _origin() + IsoS.cell_to_art(Vector2(cell)) - Vector2(piece[4])
+	return Rect2(at, Vector2(r.size))
+
+
+# ---------------------------------------------------------------- camera
 
 
 func _on_resized() -> void:
-	if cam == Vector2.ZERO:
-		center_on(TownS.LANTERN_AT, TownS.LANTERN_SIZE)
+	_update_scale()
+	if not _centred and size.x > 0.0:
+		_centred = true
+		center_on(TownS.LANTERN_AT, TownS.LANTERN_SIZE, LANTERN_LIFT)
 	_clamp_cam()
 
 
-func center_on(cell: Vector2i, cells: Vector2i) -> void:
-	var c := (Vector2(cell) + Vector2(cells) * 0.5) * TILE
-	cam = c - size * 0.5
+func _update_scale() -> void:
+	## Round the art scale so one art pixel covers a whole number of screen
+	## pixels (uneven pixels read as amateur).
+	var device := get_viewport().get_final_transform().get_scale().x
+	if device <= 0.0:
+		device = 1.0
+	art_scale = maxf(1.0, roundf(ART_SCALE * device)) / device
+	world.scale = Vector2(art_scale, art_scale)
+
+
+func _view_middle() -> Vector2:
+	## The middle of the part of the view not covered by a card or drawer.
+	return Vector2(size.x * 0.5, maxf(size.y - bottom_room, size.y * 0.3) * 0.5)
+
+
+func center_on(cell: Vector2i, cells: Vector2i, lift := 0.0) -> void:
+	var p := _origin() + IsoS.cell_to_art(Vector2(cell) + Vector2(cells) * 0.5)
+	cam = (p - Vector2(0, lift)) * art_scale - _view_middle()
+	_clamp_cam()
+
+
+func reveal(cell: Vector2i, cells: Vector2i, room: float) -> void:
+	## Pan just enough that a piece's footprint shows above `room` pixels
+	## at the bottom (a card) and below the top edge.
+	var at := cell_to_screen(Vector2(cell) + Vector2(cells) * 0.5)
+	var low := size.y - room - 24.0
+	var high := 96.0
+	if at.y > low:
+		cam.y += at.y - low
+	elif at.y < high:
+		cam.y -= high - at.y
+	if at.x < 40.0 or at.x > size.x - 40.0:
+		cam.x += at.x - size.x * 0.5
 	_clamp_cam()
 
 
 func view_center_cell() -> Vector2i:
-	var c := (cam + size * 0.5) / TILE - Vector2(TownS.BUILDING_SIZE) * 0.5
+	## The top-left cell of a building standing in the middle of the view.
+	var c := screen_to_cell(_view_middle()) - Vector2(TownS.BUILDING_SIZE) * 0.5
 	return Vector2i(roundi(c.x), roundi(c.y))
 
 
 func _clamp_cam() -> void:
+	## Keep the view's middle over the grid, measured in cells, so the
+	## diamond's empty corners never fill the view.
 	if world == null:
 		return
-	var span := world.size
-	var lo := Vector2(-EDGE, -EDGE)
-	var hi := span - size + Vector2(EDGE, EDGE + bottom_room)
-	for axis in 2:
-		if hi[axis] < lo[axis]:
-			var mid := (span[axis] - size[axis]) * 0.5
-			lo[axis] = mid
-			hi[axis] = mid
-	cam = cam.clamp(lo, hi)
-	world.position = -cam
+	var mid := _view_middle()
+	var art := (cam + mid) / art_scale - _origin()
+	var cell := IsoS.art_to_cell(art)
+	var lo := Vector2(-EDGE_CELLS, -EDGE_CELLS)
+	var hi := Vector2(TownS.GRID) + Vector2(EDGE_CELLS, EDGE_CELLS)
+	var held := cell.clamp(lo, hi)
+	if held != cell:
+		cam = (_origin() + IsoS.cell_to_art(held)) * art_scale - mid
+	# Snap the world to whole screen pixels so the art stays crisp.
+	var device := get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 1.0
+	device = maxf(device, 0.001)
+	var g := get_global_rect().position if is_inside_tree() else Vector2.ZERO
+	world.position = ((g - cam) * device).round() / device - g
 	_place_marks()
+	_overlay.queue_redraw()
 
 
 # ---------------------------------------------------------------- input
@@ -130,12 +278,12 @@ func _gui_input(event: InputEvent) -> void:
 			_last = mb.position
 			_press_cam = cam
 			_mode = "pending"
-			if ghost_id != "" and _ghost_rect().grow(8.0).has_point(mb.position + cam):
+			if ghost_id != "" and _hits_ghost(mb.position):
 				_mode = "ghost"
-				_grab = mb.position + cam - Vector2(ghost_cell) * TILE
+				_grab = screen_to_cell(mb.position) - Vector2(ghost_cell)
 		else:
 			if _mode == "pending":
-				_tap(mb.position + cam)
+				tapped.emit(pick_at(mb.position))
 			_mode = ""
 		accept_event()
 		return
@@ -165,6 +313,11 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	# The lights flicker.
+	_t += delta
+	_bloom.queue_redraw()
 	# A ghost held near an edge pans the view, so far spots are reachable.
 	if _mode != "ghost":
 		return
@@ -183,18 +336,43 @@ func _process(delta: float) -> void:
 		_move_ghost_to(_last)
 
 
-func _tap(at: Vector2) -> void:
-	var cell := Vector2i(floori(at.x / TILE), floori(at.y / TILE))
+func pick_at(at: Vector2) -> String:
+	## What a tap at this view point lands on: the frontmost piece whose
+	## shape holds it, else whatever stands on the cell, else "".
+	var art := (at - world.position) / art_scale
+	for i in range(_drawn.size() - 1, -1, -1):
+		var p: Dictionary = _drawn[i]
+		if p["id"] != ghost_id and _hits(p["cell"], p["size"], p["rect"], art):
+			return p["id"]
+	var c := screen_to_cell(at)
+	var cell := Vector2i(floori(c.x), floori(c.y))
 	if TownS.lantern_rect().has_point(cell):
-		tapped.emit("lantern")
-		return
+		return "lantern"
 	for p: Dictionary in town.get("placed", []):
 		if p["id"] == ghost_id:
 			continue
 		if TownS.footprint(Vector2i(int(p["x"]), int(p["y"]))).has_point(cell):
-			tapped.emit(str(p["id"]))
-			return
-	tapped.emit("")
+			return str(p["id"])
+	return ""
+
+
+func _hits(cell: Vector2i, cells: Vector2i, rect: Rect2, art: Vector2) -> bool:
+	## A piece's tap shape: its footprint diamond raised to the top of its
+	## sprite (the outline of the box it stands in). The same on every
+	## device, and in headless tests, unlike reading texture pixels.
+	if not rect.has_point(art):
+		return false
+	var d := IsoS.diamond(Vector2(cell), Vector2(cells))
+	var rise := Vector2(0, minf(0.0, rect.position.y - (_origin().y + d[0].y)))
+	var shape := PackedVector2Array([d[3], d[2], d[1], d[1] + rise, d[0] + rise, d[3] + rise])
+	return Geometry2D.is_point_in_polygon(art - _origin(), shape)
+
+
+func _hits_ghost(at: Vector2) -> bool:
+	var key := _key_for(ghost_id)
+	var art := (at - world.position) / art_scale
+	var rect := _sprite_rect(key, ghost_cell).grow(4.0)
+	return _hits(ghost_cell, TownS.BUILDING_SIZE, rect, art)
 
 
 # ---------------------------------------------------------------- ghost
@@ -205,19 +383,19 @@ func start_ghost(id: String, cell: Vector2i) -> void:
 	ghost_cell = cell.clamp(Vector2i.ZERO, TownS.GRID - TownS.BUILDING_SIZE)
 	ghost_ok = TownS.fits(town, id, ghost_cell)
 	selected = ""
-	world.queue_redraw()
+	redraw()
 	_place_marks()
 
 
 func end_ghost() -> void:
 	ghost_id = ""
 	_mode = ""
-	world.queue_redraw()
+	redraw()
 	_place_marks()
 
 
 func _move_ghost_to(pointer: Vector2) -> void:
-	var at := (pointer + cam - _grab) / TILE
+	var at := screen_to_cell(pointer) - _grab
 	var cell := Vector2i(roundi(at.x), roundi(at.y)).clamp(
 		Vector2i.ZERO, TownS.GRID - TownS.BUILDING_SIZE
 	)
@@ -225,12 +403,8 @@ func _move_ghost_to(pointer: Vector2) -> void:
 		return
 	ghost_cell = cell
 	ghost_ok = TownS.fits(town, ghost_id, cell)
-	world.queue_redraw()
+	redraw()
 	_place_marks()
-
-
-func _ghost_rect() -> Rect2:
-	return Rect2(Vector2(ghost_cell) * TILE, Vector2(TownS.BUILDING_SIZE) * TILE)
 
 
 func _place_marks() -> void:
@@ -241,12 +415,15 @@ func _place_marks() -> void:
 	_no_btn.visible = on
 	if not on:
 		return
-	var r := _ghost_rect()
-	# Centred a little outside the ghost's corners: 56-unit targets with a
-	# clear gap, so a mis-tap on ✓ does not cancel.
-	var lift := Vector2(0, -_ok_btn.size.y - 6.0)
-	_no_btn.position = r.position + lift + Vector2(-MARK_OUT - _no_btn.size.x * 0.5, 0)
-	_ok_btn.position = r.position + lift + Vector2(r.size.x + MARK_OUT - _ok_btn.size.x * 0.5, 0)
+	# Beside the footprint's left and right corners, a little raised: big
+	# targets with a clear gap, so a mis-tap on ✓ does not cancel.
+	var cells := Vector2(TownS.BUILDING_SIZE)
+	var left := cell_to_screen(Vector2(ghost_cell) + Vector2(0, cells.y))
+	var right := cell_to_screen(Vector2(ghost_cell) + Vector2(cells.x, 0))
+	var half := _ok_btn.size * 0.5
+	var raise := Vector2(0, -half.y - 4.0)
+	_no_btn.position = left + raise - Vector2(MARK_OUT + half.x * 2.0, half.y)
+	_ok_btn.position = right + raise + Vector2(MARK_OUT, -half.y)
 	_ok_btn.disabled = not ghost_ok
 
 
@@ -256,7 +433,7 @@ func _mark_button(ok: bool) -> Button:
 	b.ok = ok
 	b.visible = false
 	b.pressed.connect(_on_mark.bind(ok))
-	world.add_child(b)
+	_overlay.add_child(b)
 	return b
 
 
@@ -270,133 +447,179 @@ func _on_mark(ok: bool) -> void:
 # ---------------------------------------------------------------- drawing
 
 
-func _draw_world() -> void:
-	var w := world
-	var grid := Vector2(TownS.GRID)
-	# Night earth with a soft tile pattern, warmer near the Lantern.
-	w.draw_rect(Rect2(Vector2.ZERO, grid * TILE), Color("1d1820"))
-	for y in TownS.GRID.y:
-		for x in TownS.GRID.x:
-			if (x + y) % 2 == 0:
-				w.draw_rect(Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE)), Color(1, 1, 1, 0.018))
+func _key_for(id: String) -> String:
+	## Which sprite a piece shows at its level: buildings have three looks
+	## (levels 1-2, 3-5, 6+) and a foundation at 0; the Lantern has five.
+	if id == "lantern":
+		return "lantern_%d" % clampi((int(town.get("lantern", 1)) + 1) / 2, 1, 5)
+	var lvl := int(levels.get(id, 0))
+	if lvl <= 0:
+		return "foundation"
+	return "%s_%d" % [id, 1 if lvl <= 2 else (2 if lvl <= 5 else 3)]
+
+
+func _light_at(cell: Vector2) -> Color:
+	## The tint of the Lantern's light (or the night) on a piece.
+	var heart := Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5
+	var d := (IsoS.cell_to_art(cell) - IsoS.cell_to_art(heart)) / LIGHT_REACH
+	var lit := pow(clampf(1.0 - d.length(), 0.0, 1.0), 1.5)
+	return NIGHT.lerp(WARM, lit)
+
+
+func _layout() -> Array:
+	## The standing pieces (not the ghost), back to front.
+	var list := [
+		{"id": "lantern", "cell": TownS.LANTERN_AT, "size": TownS.LANTERN_SIZE},
+	]
+	for p: Dictionary in town.get("placed", []):
+		var id := str(p["id"])
+		if id != ghost_id:
+			list.append(
+				{"id": id, "cell": Vector2i(int(p["x"]), int(p["y"])), "size": TownS.BUILDING_SIZE}
+			)
+	var feet := []
+	var boxes := []
+	for p: Dictionary in list:
+		p["key"] = _key_for(p["id"])
+		p["rect"] = _sprite_rect(p["key"], p["cell"])
+		p["tint"] = _light_at(Vector2(p["cell"]) + Vector2(p["size"]) * 0.5)
+		feet.append(Rect2i(p["cell"], p["size"]))
+		boxes.append(p["rect"])
+	var out := []
+	for i: int in IsoS.draw_order(feet, boxes):
+		out.append(list[i])
+	return out
+
+
+func _draw_halo() -> void:
+	# The Lantern's warm pool on the ground grows as it rises.
 	var lantern := int(town.get("lantern", 1))
-	var heart := (Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5) * TILE
-	var reach := 150.0 + 26.0 * lantern
-	for i in 8:
-		w.draw_circle(heart, reach * (1.0 - i / 8.0), Color(1.0, 0.66, 0.3, 0.035))
+	var heart := Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5
+	var c := _origin() + IsoS.cell_to_surface(heart)
+	var r := 70.0 + 9.0 * lantern
+	var rect := Rect2(c - Vector2(r, r * 0.5), Vector2(r * 2.0, r))
+	_halo.draw_texture_rect(_halo_tex, rect, false, Color(1, 1, 1, 0.1 + 0.02 * lantern))
+
+
+func _draw_pieces() -> void:
+	var w := _pieces
+	_drawn = _layout()
 	if ghost_id != "":
-		_draw_grid_lines(w)
-	_draw_lantern(w, lantern)
+		# The grid, faintly, while placing.
+		var col := Color(1, 1, 1, 0.07)
+		for x in TownS.GRID.x + 1:
+			w.draw_line(
+				_origin() + IsoS.cell_to_surface(Vector2(x, 0)),
+				_origin() + IsoS.cell_to_surface(Vector2(x, TownS.GRID.y)),
+				col,
+				-1.0
+			)
+		for y in TownS.GRID.y + 1:
+			w.draw_line(
+				_origin() + IsoS.cell_to_surface(Vector2(0, y)),
+				_origin() + IsoS.cell_to_surface(Vector2(TownS.GRID.x, y)),
+				col,
+				-1.0
+			)
+	for p: Dictionary in _drawn:
+		if p["id"] == selected:
+			_foot(w, p["cell"], p["size"], UiTheme.AMBER, 0.22)
+	for p: Dictionary in _drawn:
+		var glow := 1.2 if p["id"] == selected else 1.0
+		_sprite(w, p["key"], p["rect"], (p["tint"] as Color) * glow, 1.0)
+	if ghost_id != "":
+		var good := UiTheme.GOOD if ghost_ok else UiTheme.BAD
+		_foot(w, ghost_cell, TownS.BUILDING_SIZE, good, 0.35)
+		var key := _key_for(ghost_id)
+		_sprite(w, key, _sprite_rect(key, ghost_cell), Color(1, 1, 1), 0.72)
+
+
+func _foot(w: CanvasItem, cell: Vector2i, cells: Vector2i, col: Color, fill: float) -> void:
+	var pts := IsoS.diamond(Vector2(cell), Vector2(cells))
+	for i in pts.size():
+		pts[i] += _origin()
+	w.draw_colored_polygon(pts, Color(col, fill))
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	w.draw_polyline(ring, Color(col, 0.9), 1.0)
+
+
+func _sprite(w: CanvasItem, key: String, rect: Rect2, tint: Color, alpha: float) -> void:
+	var piece: Array = ArtS.PIECES[key]
+	w.draw_texture_rect_region(ATLAS, rect, Rect2(piece[0]), Color(tint, alpha))
+	var light: Rect2i = piece[1]
+	if light.size.x > 0:
+		# Lit windows and fires are not tinted by the night.
+		w.draw_texture_rect_region(ATLAS, rect, Rect2(light), Color(1, 1, 1, alpha))
+
+
+func _draw_bloom() -> void:
+	var list := _drawn.duplicate()
+	if ghost_id != "":
+		var key := _key_for(ghost_id)
+		list.append({"id": ghost_id, "key": key, "rect": _sprite_rect(key, ghost_cell), "ghost": 1})
+	for p: Dictionary in list:
+		var piece: Array = ArtS.PIECES[p["key"]]
+		var src: Rect2i = piece[2]
+		if src.size.x <= 0:
+			continue
+		var phase := float(hash(p["id"]) % 628) * 0.01
+		var flick := 0.86 + 0.09 * sin(_t * 2.3 + phase) + 0.05 * sin(_t * 5.9 + phase * 1.7)
+		var alpha := flick * (0.6 if p.has("ghost") else 1.0)
+		var at: Vector2 = (p["rect"] as Rect2).position + Vector2(piece[3])
+		_bloom.draw_texture_rect_region(
+			BLOOM, Rect2(at, Vector2(src.size) * 2.0), Rect2(src), Color(1, 1, 1, alpha)
+		)
+
+
+func _draw_overlay() -> void:
+	# Level badges at each footprint's front corner, in screen pixels so
+	# the numbers stay sharp.
+	if world == null:
+		return
+	var lantern := int(town.get("lantern", 1))
+	var front := Vector2(TownS.LANTERN_AT + TownS.LANTERN_SIZE)
+	_badge(cell_to_screen(front) + Vector2(0, 4), str(lantern))
+	var half := Vector2(TownS.BUILDING_SIZE) * 0.5
 	for p: Dictionary in town.get("placed", []):
 		var id := str(p["id"])
 		if id == ghost_id:
 			continue
-		_draw_building(w, id, Vector2i(int(p["x"]), int(p["y"])), 1.0)
-	if ghost_id != "":
-		var r := _ghost_rect()
-		var tint := Color(UiTheme.GOOD, 0.28) if ghost_ok else Color(UiTheme.BAD, 0.32)
-		w.draw_rect(r, tint)
-		_draw_building(w, ghost_id, ghost_cell, 0.7)
-		w.draw_rect(r, Color(UiTheme.GOOD if ghost_ok else UiTheme.BAD, 0.9), false, 2.0)
-	# Grid border.
-	w.draw_rect(Rect2(Vector2.ZERO, grid * TILE), Color(UiTheme.BRASS, 0.35), false, 2.0)
+		var cell := Vector2(int(p["x"]), int(p["y"]))
+		var lvl := int(levels.get(id, 0))
+		if lvl <= 0:
+			_sign(cell_to_screen(cell + half), id, 1.0)
+		else:
+			_badge(cell_to_screen(cell + Vector2(TownS.BUILDING_SIZE)) + Vector2(0, 4), str(lvl))
+	if ghost_id != "" and int(levels.get(ghost_id, 0)) <= 0:
+		_sign(cell_to_screen(Vector2(ghost_cell) + half), ghost_id, 0.85)
 
 
-func _draw_grid_lines(w: CanvasItem) -> void:
-	var col := Color(1, 1, 1, 0.06)
-	for x in TownS.GRID.x + 1:
-		w.draw_line(Vector2(x * TILE, 0), Vector2(x * TILE, TownS.GRID.y * TILE), col, 1.0)
-	for y in TownS.GRID.y + 1:
-		w.draw_line(Vector2(0, y * TILE), Vector2(TownS.GRID.x * TILE, y * TILE), col, 1.0)
-
-
-func _draw_lantern(w: CanvasItem, lantern: int) -> void:
-	var r := Rect2(Vector2(TownS.LANTERN_AT) * TILE, Vector2(TownS.LANTERN_SIZE) * TILE)
-	var c := r.get_center()
-	_ellipse(w, c + Vector2(0, 30), Vector2(44, 14), Color(0, 0, 0, 0.45))
-	# Stone plinth, brass band, then the Lantern itself.
-	w.draw_rect(Rect2(c + Vector2(-30, 8), Vector2(60, 22)), UiTheme.INK)
-	w.draw_rect(Rect2(c + Vector2(-28, 10), Vector2(56, 18)), Color("7a6a62"))
-	w.draw_rect(Rect2(c + Vector2(-28, 10), Vector2(56, 4)), Color("b9873a"))
-	w.draw_texture_rect(_lantern_tex, Rect2(c + Vector2(-34, -52), Vector2(68, 68)), false)
-	if selected == "lantern":
-		w.draw_rect(r.grow(-2.0), UiTheme.AMBER, false, 2.0)
-	_badge(w, r.end - Vector2(14, 14), str(lantern))
-
-
-func _draw_building(w: CanvasItem, id: String, cell: Vector2i, alpha: float) -> void:
-	var r := Rect2(Vector2(cell) * TILE, Vector2(TownS.BUILDING_SIZE) * TILE)
-	var look: Array = LOOKS.get(id, [Color.GRAY, Color.DIM_GRAY])
-	var lvl := int(levels.get(id, 0))
-	var a := alpha
-	_ellipse(w, r.get_center() + Vector2(0, 24), Vector2(30, 8), Color(0, 0, 0, 0.4 * a))
-	if lvl <= 0:
-		# Foundations: a stone outline and beams, waiting for level 1.
-		w.draw_rect(r.grow(-8.0), Color(0.45, 0.4, 0.42, 0.55 * a), false, 3.0)
-		w.draw_line(
-			r.position + Vector2(10, 52),
-			r.position + Vector2(30, 18),
-			Color(0.55, 0.4, 0.3, a),
-			4.0
-		)
-		w.draw_line(
-			r.position + Vector2(54, 52),
-			r.position + Vector2(34, 18),
-			Color(0.55, 0.4, 0.3, a),
-			4.0
-		)
-	else:
-		var wall := Rect2(r.position + Vector2(9, 26), Vector2(46, 30))
-		w.draw_rect(wall.grow(2.0), Color(UiTheme.INK, a))
-		w.draw_rect(wall, Color(look[0], a))
-		w.draw_rect(Rect2(wall.position, Vector2(wall.size.x, 4)), Color(1, 1, 1, 0.08 * a))
-		var roof := PackedVector2Array(
-			[
-				r.position + Vector2(4, 28),
-				r.position + Vector2(32, 6),
-				r.position + Vector2(60, 28),
-			]
-		)
-		var rim := PackedVector2Array(
-			[
-				r.position + Vector2(1, 30),
-				r.position + Vector2(32, 3),
-				r.position + Vector2(63, 30),
-			]
-		)
-		w.draw_colored_polygon(rim, Color(UiTheme.INK, a))
-		w.draw_colored_polygon(roof, Color(look[1], a))
-		# A lit door: the building is in use.
-		w.draw_rect(Rect2(r.position + Vector2(27, 40), Vector2(10, 16)), Color(UiTheme.INK, a))
-		w.draw_rect(Rect2(r.position + Vector2(29, 42), Vector2(6, 14)), Color(1.0, 0.72, 0.35, a))
-	var tex: Texture2D = _textures.get(id)
-	if tex != null:
-		w.draw_texture_rect(
-			tex, Rect2(r.position + Vector2(20, 8), Vector2(24, 24)), false, Color(1, 1, 1, a)
-		)
-	if id == selected:
-		w.draw_rect(r.grow(1.0), UiTheme.AMBER, false, 2.0)
-	if lvl > 0 and alpha >= 1.0:
-		_badge(w, r.end - Vector2(9, 9), str(lvl))
-
-
-func _badge(w: CanvasItem, at: Vector2, text: String) -> void:
-	w.draw_circle(at, 11.0, UiTheme.INK)
-	w.draw_circle(at, 9.0, Color("6a4520"))
-	w.draw_circle(at, 7.5, UiTheme.AMBER.darkened(0.15))
-	var font := UiTheme.BODY_FONT
-	var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-	w.draw_string(
-		font, at + Vector2(-sz.x * 0.5, 4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.INK
+func _sign(at: Vector2, id: String, alpha: float) -> void:
+	## A foundation's sign: the building it will be, floating above it.
+	var tex: Texture2D = _icons.get(id)
+	if tex == null:
+		return
+	var c := at + Vector2(0, -30)
+	_overlay.draw_circle(c, 16.0, Color(UiTheme.INK, alpha))
+	_overlay.draw_circle(c, 14.0, Color(Color("6a4520"), alpha))
+	_overlay.draw_texture_rect(
+		tex, Rect2(c - Vector2(11, 11), Vector2(22, 22)), false, Color(1, 1, 1, alpha)
 	)
 
 
-func _ellipse(w: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 24:
-		var ang := TAU * i / 24.0
-		pts.append(c + Vector2(cos(ang) * r.x, sin(ang) * r.y))
-	w.draw_colored_polygon(pts, col)
+func _badge(at: Vector2, text: String) -> void:
+	var o := _overlay
+	if not Rect2(Vector2.ZERO, size).grow(16.0).has_point(at):
+		return
+	o.draw_circle(at, 11.0, UiTheme.INK)
+	o.draw_circle(at, 9.0, Color("6a4520"))
+	o.draw_circle(at, 7.5, UiTheme.AMBER.darkened(0.15))
+	var font := UiTheme.BODY_FONT
+	var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+	o.draw_string(
+		font, at + Vector2(-sz.x * 0.5, 4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.INK
+	)
 
 
 class MarkButton:

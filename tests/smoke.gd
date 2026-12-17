@@ -19,6 +19,8 @@ const RunStateS := preload("res://src/run_state.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
 const StoryS := preload("res://src/story.gd")
 const TownS := preload("res://src/town.gd")
+const TownIsoS := preload("res://src/ui/menu/town_iso.gd")
+const TownArtS := preload("res://src/ui/menu/town_art.gd")
 
 var checks := 0
 var fails := 0
@@ -33,6 +35,7 @@ func _init() -> void:
 	_test_synergies()
 	_test_meta()
 	_test_town()
+	_test_town_art()
 	_test_campaign()
 	_test_boss_pathing()
 	print("SMOKE: %d checks, %d failures" % [checks, fails])
@@ -606,6 +609,57 @@ func _test_campaign() -> void:
 	for text: String in texts:
 		for line in text.split("\n"):
 			_check(line.length() <= 44, "story line fits the screen: '%s'" % line)
+
+
+func _test_town_art() -> void:
+	# The isometric mapping goes there and back.
+	for c: Vector2 in [Vector2.ZERO, Vector2(3, 7), Vector2(23.5, 0.25), Vector2(11.5, 15.5)]:
+		var back := TownIsoS.art_to_cell(TownIsoS.cell_to_art(c))
+		_check(back.distance_to(c) < 0.0001, "iso round trip %s" % c)
+		back = TownIsoS.surface_to_cell(TownIsoS.cell_to_surface(c))
+		_check(back.distance_to(c) < 0.0001, "iso surface round trip %s" % c)
+	_check(TownIsoS.cell_to_art(Vector2(1, 0)) == Vector2(16, 8), "a step along x")
+	_check(TownIsoS.cell_to_art(Vector2(0, 1)) == Vector2(-16, 8), "a step along y")
+	# Draw order: the Lantern (3 x 3) against a 2 x 2 on each side.
+	var lantern := TownS.lantern_rect()
+	var box := Rect2(0, 0, 10, 10)
+	for case: Array in [
+		[Vector2i(13, 12), true],
+		[Vector2i(8, 17), true],
+		[Vector2i(13, 15), true],
+		[Vector2i(8, 12), false],
+		[Vector2i(11, 11), false],
+		[Vector2i(7, 15), false],
+	]:
+		var foot := TownS.footprint(case[0])
+		var order: Array = TownIsoS.draw_order([lantern, foot], [box, box])
+		var lantern_first: bool = order[0] == 0
+		_check(lantern_first == case[1], "draw order: Lantern vs %s" % case[0])
+	var three: Array = TownIsoS.draw_order(
+		[TownS.footprint(Vector2i(0, 5)), TownS.footprint(Vector2i(3, 0)), lantern], [box, box, box]
+	)
+	_check(three.size() == 3 and three.has(0) and three.has(1) and three.has(2), "order covers all")
+	# The art table has every look the view asks for, inside its textures.
+	var atlas: Texture2D = load("res://assets/town/town_atlas.png")
+	var bloom: Texture2D = load("res://assets/town/town_bloom.png")
+	var keys := ["foundation"]
+	for b: Dictionary in TownS.BUILDINGS:
+		for tier in 3:
+			keys.append("%s_%d" % [b["id"], tier + 1])
+	for look in 5:
+		keys.append("lantern_%d" % (look + 1))
+	var atlas_rect := Rect2i(Vector2i.ZERO, atlas.get_size())
+	var bloom_rect := Rect2i(Vector2i.ZERO, bloom.get_size())
+	for key: String in keys:
+		_check(TownArtS.PIECES.has(key), "town art has %s" % key)
+		if not TownArtS.PIECES.has(key):
+			continue
+		var piece: Array = TownArtS.PIECES[key]
+		_check(atlas_rect.encloses(piece[0]), "%s sprite inside the atlas" % key)
+		var lit: Rect2i = piece[1]
+		_check(lit.size.x == 0 or atlas_rect.encloses(lit), "%s light inside the atlas" % key)
+		var glow: Rect2i = piece[2]
+		_check(glow.size.x == 0 or bloom_rect.encloses(glow), "%s glow inside the bloom" % key)
 
 
 func _test_town() -> void:

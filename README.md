@@ -178,13 +178,16 @@ src/
   dropper/             # board generation + validation, ball physics, gates
   ui/                  # HUD, virtual joysticks, in-run screens (built in code)
   ui/menu/             # main menu: tab bar, pages, trail map (map_page,
-                       # trail_map), the Town (town_page, town_view)
+                       # trail_map), the Town (town_page, town_view, town_iso,
+                       # town_art: generated)
   ui/ui_theme.gd       # the menu Theme: generated frames, Cinzel + DM Sans
   fx/                  # floating numbers, particles, screen shake
 tests/smoke.gd         # headless logic test suite
 tests/playtest*.gd     # touch-driven playtest: core harness + run cases, menu cases
 tests/menu_shots.tscn  # renders every menu page at 3 screen sizes (needs a display)
 tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
+tools/make_town.py     # voxel Town art: --export writes assets/town and
+                       # src/ui/menu/town_art.gd; --tiers / --mockup draw sheets
 tools/make_music.py    # generates the menu music loop
 docs/                  # design doc, implementation notes, MENU_PLAN.md
 ```

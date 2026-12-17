@@ -1,7 +1,8 @@
 # Main menu redesign — plan
 
 Status: phase 1 done (Fable agreed); phase 2a (the trail map) done (Fable
-agreed); phase 2b-i (the Town core, placeholder art) built.
+agreed); phase 2b-i (the Town core) built; phase 2b-ii (the Town's 3D pixel
+art, approved by the owner) built.
 Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
 those five changes and added the owner's follow-up requests (a scrolling
 linear map and a building area). Fable agreed with revision 2 subject to
@@ -295,8 +296,9 @@ game.
   isometric; the rules keep their square cells. Mockups:
   `docs/mockups/town_mockup.png` (in the menu at about 2 logical px per
   art pixel), `docs/mockups/town_lineup.png` and
-  `docs/mockups/town_upgrades.png`. Waiting on the owner's approval before
-  2b-ii is built.
+  `docs/mockups/town_upgrades.png`. The owner approved this style ("Yes go
+  for it"); 2b-ii builds it. `docs/mockups/town_tiers.png` shows every
+  building's three looks.
 - **Fable's art notes, applied to the mockup:**
   - Scale: about 2 logical px per art pixel, rounded so each art pixel is
     a whole number of screen pixels (uneven pixels read as amateur).
@@ -320,6 +322,42 @@ game.
   and the Lantern in five looks. Plus about 12 decorations, a road tile set (16
   auto-join pieces) and ground tiles.
 - No build timers. Upgrades are instant.
+
+**As built in 2b-ii** (the art)
+
+- Pipeline: `python3 tools/make_town.py --export` models every piece and
+  writes three textures to `assets/town` (`town_atlas.png`: each sprite and,
+  beside it, its light pixels; `town_bloom.png`: each piece's glow, blurred,
+  at half size; `town_ground.png`: the whole grid's ground, lit for the
+  night around the Lantern) plus the generated table
+  `src/ui/menu/town_art.gd` that says where each piece sits.
+  `--tiers DIR` draws the looks sheet. 24 pieces: six buildings in three
+  looks (levels 1–2, 3–5, 6+), five Lantern looks (levels 1–2 … 9–10), and
+  a foundation for a building placed at level 0.
+- The view (`src/ui/menu/town_view.gd`) follows Fable's notes. The mapping
+  and draw order live in `src/ui/menu/town_iso.gd` (pure; the smoke suite
+  checks the round trip and the Lantern-versus-building order on every
+  side). Layers, back to front: ground, the Lantern's warm halo (additive,
+  wider as it rises), the pieces (sorted, ghost on top), their glow
+  (additive, flickering by alpha), then an unscaled overlay for badges,
+  foundation signs and ✓ / ✗.
+- Scale: about 2 logical px per art pixel, rounded so one art pixel is a
+  whole number of screen pixels, and the world snapped to whole screen
+  pixels while panning.
+- Lighting: the ground is baked with the night tint and the Lantern's
+  light; each piece is tinted by the same light at its footprint, except
+  its windows and fires, which are drawn over untinted. The ground fades
+  to the night colour at the grid's edge, and the view's background is
+  that colour, so there is no seam.
+- Taps: front to back, each piece's footprint diamond raised to the top of
+  its sprite, then the cell under the finger. (Not texture pixels: those
+  cannot be read in headless tests, so the shape is the same everywhere.)
+- Foundations carry a sign with the building's icon, so a level-0 piece
+  (and the ghost of one) says what it will become.
+- Tapping a piece opens its card and pans just enough to keep the piece
+  above the card.
+- Pan is clamped in cell space: the view's middle stays within a cell of
+  the grid.
 
 **As built in 2b-i** (where it differs from or adds to the above)
 
@@ -519,6 +557,7 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      `tests/playtest_core.gd` holds the harness and the run cases,
      `tests/playtest.gd` the menu, frame, map and Town cases.
    - 2b-ii: the Town art, after the owner approves one Town mockup screen.
+     Built (see the Town's as-built notes).
    - 2c: decorations, Glow, and roads (the late-ring gold sink).
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.

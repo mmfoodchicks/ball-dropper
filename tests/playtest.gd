@@ -382,9 +382,24 @@ func test_map() -> void:
 	_finished = true
 
 
-func town_point(view: Control, world_pos: Vector2) -> Vector2:
-	## Screen position of a point on the Town grid.
-	return view.get_global_rect().position + world_pos - view.cam
+func town_point(view: Control, cell: Vector2) -> Vector2:
+	## Screen position of a point on the Town's ground, given in cells.
+	return view.get_global_rect().position + view.cell_to_screen(cell)
+
+
+func town_spot_on(view: Control, id: String, cell: Vector2i) -> Vector2:
+	## A screen point on a piece, inside the view, that a tap there would
+	## pick (pieces in front can cover part of it), or Vector2.INF.
+	var origin: Vector2 = view.get_global_rect().position
+	var inside := Rect2(Vector2.ZERO, view.size).grow(-30.0)
+	for lift in [0.0, 10.0, 20.0, 30.0]:
+		for y in [1.0, 0.5, 1.5]:
+			for x in [1.0, 0.5, 1.5]:
+				var at: Vector2 = view.cell_to_screen(Vector2(cell) + Vector2(x, y))
+				at.y -= lift
+				if inside.has_point(at) and view.pick_at(at) == id:
+					return origin + at
+	return Vector2.INF
 
 
 func test_town() -> void:
@@ -398,10 +413,10 @@ func test_town() -> void:
 	await settle()
 	var page: Control = game.menu._pages.get_child(0)
 	var view: Control = page.view
-	var tile := float(TownS.TILE)
-	var heart: Vector2 = (Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5) * tile
-	var on_screen: Vector2 = heart - view.cam
+	var heart: Vector2 = Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5
+	var on_screen: Vector2 = view.cell_to_screen(heart)
 	check(Rect2(Vector2.ZERO, view.size).has_point(on_screen), "the Town opens on the Lantern")
+	check(view.pick_at(on_screen) == "lantern", "the Lantern is under its own footprint")
 	check(page.build_btn.visible and page.build_btn.text == "BUILD  ·  2", "two buildings to build")
 
 	# BUILD lists what can stand; locked ones show their Lantern level.
@@ -422,11 +437,12 @@ func test_town() -> void:
 
 	# Dragging the ghost moves it two tiles; dragging elsewhere pans.
 	var start_cell: Vector2i = view.ghost_cell
-	var grab: Vector2 = town_point(view, view._ghost_rect().get_center())
+	var grab: Vector2 = town_point(view, Vector2(start_cell) + Vector2(1, 1))
+	var drop: Vector2 = town_point(view, Vector2(start_cell) + Vector2(3, 1))
 	press_at(grab, true)
-	move_to(grab + Vector2(20, 0), grab)
-	move_to(grab + Vector2(64, 0), grab + Vector2(20, 0))
-	press_at(grab + Vector2(64, 0), false)
+	move_to(grab.lerp(drop, 0.3), grab)
+	move_to(drop, grab.lerp(drop, 0.3))
+	press_at(drop, false)
 	await settle()
 	check(view.ghost_cell == start_cell + Vector2i(2, 0), "ghost follows the finger, snapped")
 	var cam_before: Vector2 = view.cam
@@ -482,14 +498,17 @@ func test_town() -> void:
 	check(TownS.cell_of(Meta.town, "vital") == cell and view.ghost_id == "", "cancel keeps it put")
 
 	# A tap on a building selects it; a drag that starts on it does not.
-	var hearth: Vector2 = town_point(view, (Vector2(cell) + Vector2(1, 1)) * tile)
 	page._close_sheets()
+	view.center_on(cell, TownS.BUILDING_SIZE)
+	await settle()
+	var hearth: Vector2 = town_spot_on(view, "vital", cell)
+	check(hearth != Vector2.INF, "the Hearth can be tapped somewhere")
 	press_at(hearth, true)
 	move_to(hearth + Vector2(0, 40), hearth)
 	press_at(hearth + Vector2(0, 40), false)
 	await settle()
 	check(not page.card.visible, "a drag from a building does not select it")
-	hearth = town_point(view, (Vector2(cell) + Vector2(1, 1)) * tile)
+	hearth = town_spot_on(view, "vital", cell)
 	tap_node_at(hearth)
 	await settle()
 	check(page.card.visible and view.selected == "vital", "tap selects a building")

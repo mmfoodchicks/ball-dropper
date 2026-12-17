@@ -11,7 +11,9 @@ two walls the camera sees are the +x face (right) and the +y face (left),
 so doors and signs go on those. A town tile is TILE x TILE voxels; a 2x2
 building stands on 16 x 16.
 
-    python3 tools/make_town.py --mockup DIR   # night scene + lineup PNGs
+    python3 tools/make_town.py --export        # assets/town + town_art.gd
+    python3 tools/make_town.py --tiers DIR     # every building in its looks
+    python3 tools/make_town.py --mockup DIR [--shot SHOT]   # night scene
 """
 
 from __future__ import annotations
@@ -205,10 +207,12 @@ def iso(x, y, z):
     return (x - y) * 2, (x + y) - 2 * z
 
 
-def _shade(m: Model, p, face: str):
+def _shade(m: Model, p, face: str, flat=False):
     x, y, z = p
     c, glow = m.v[p]
     v = m.v
+    if flat and face == "T" and z == 0:
+        return c  # pre-lit ground (see ground())
     if glow:
         if face == "T":
             return mix(c, LIGHT, 0.35)
@@ -231,7 +235,7 @@ def _shade(m: Model, p, face: str):
     return out
 
 
-def render(m: Model, outline=True, lines=True, pad=1):
+def render(m: Model, outline=True, lines=True, pad=1, flat=False):
     """Returns (rgba image, glow image, anchor). The anchor is the pixel
     where world point (0, 0, 0) lands, for placing the sprite."""
     v = m.v
@@ -258,7 +262,7 @@ def render(m: Model, outline=True, lines=True, pad=1):
         ):
             if nb in v:
                 continue
-            c = _shade(m, p, face)
+            c = _shade(m, p, face, flat)
             for dx, dy in pix:
                 col[oy + dy, ox + dx] = c
                 alpha[oy + dy, ox + dx] = True
@@ -375,11 +379,45 @@ def hearth(tier: int = 2) -> Model:
     return m
 
 
-def forge() -> Model:
+def _anvil_yard(m: Model, ore=True) -> None:
+    """An anvil on a stump with a glowing blade, a quench barrel, ore."""
+    m.box(11, 9, 1, 12, 10, 2, WOOD)
+    m.box(10, 9, 3, 13, 10, 3, IRON)
+    m.box(11, 9, 4, 12, 10, 4, STEEL)
+    m.put(13, 9, 4, STEEL)
+    m.box(10, 10, 5, 13, 10, 5, FIRE, True)
+    m.cyl(12.5, 4.5, 1.6, 1, 3, WOOD)
+    m.cyl(12.5, 4.5, 1.0, 3, 3, ("3a5a78",))
+    if ore:
+        m.box(10, 13, 1, 12, 14, 1, ("5a5d75", "6f7c90", "e59a4e"))
+        m.put(11, 13, 2, ("6f7c90",))
+
+
+def forge(tier: int = 2) -> Model:
     """The Forge: a tall stone smithy under a slate shed roof, open at the
-    front, the furnace roaring inside and a hot blade on the anvil."""
+    front, the furnace roaring inside and a hot blade on the anvil. Tier 1
+    is a squat open smithy under a thatch lean-to; tier 3 adds a second
+    chimney, a brass-trimmed roof, a red banner and a grindstone."""
     m = Model()
     plot(m, 16, COBBLE)
+    if tier == 1:
+        # One back wall, a squat furnace, a lean-to on two posts.
+        m.box(1, 1, 1, 2, 13, 6, STONE)
+        m.box(3, 3, 1, 5, 7, 4, BRICK)
+        m.paint_box(5, 4, 1, 5, 6, 3, FIRE, True)
+        m.paint_box(5, 5, 2, 5, 5, 2, CORE, True)
+        for y in (2, 12):
+            m.box(8, y, 1, 8, y, 6, WOOD_D)
+        for x in range(0, 10):
+            z = 10 - x // 3
+            m.box(x, 0, z, x, 14, z, THATCH)
+        m.box(9, 0, 7, 9, 14, 7, THATCH_D)
+        m.box(3, 3, 5, 4, 4, 14, BRICK)
+        m.box(3, 3, 14, 4, 4, 14, STONE_D)
+        m.put(3, 4, 14, EMBER, True)
+        m.put(4, 3, 16, EMBER, True)
+        _anvil_yard(m)
+        return m
     # Back walls (the far x and far y sides), tall.
     m.box(1, 1, 1, 8, 2, 10, STONE)
     m.box(1, 1, 1, 2, 14, 10, STONE)
@@ -407,24 +445,54 @@ def forge() -> Model:
     m.put(4, 4, 24, EMBER, True)
     m.put(5, 3, 25, FIRE, True)
     m.put(3, 4, 27, EMBER, True)
-    # The yard: anvil on a stump with a glowing blade, a quench barrel, ore.
-    m.box(11, 9, 1, 12, 10, 2, WOOD)
-    m.box(10, 9, 3, 13, 10, 3, IRON)
-    m.box(11, 9, 4, 12, 10, 4, STEEL)
-    m.put(13, 9, 4, STEEL)
-    m.box(10, 10, 5, 13, 10, 5, FIRE, True)
-    m.cyl(12.5, 4.5, 1.6, 1, 3, WOOD)
-    m.cyl(12.5, 4.5, 1.0, 3, 3, ("3a5a78",))
-    m.box(10, 13, 1, 12, 14, 1, ("5a5d75", "6f7c90", "e59a4e"))
-    m.put(11, 13, 2, ("6f7c90",))
+    _anvil_yard(m, ore=tier < 3)
+    if tier >= 3:
+        # Brass along the roof's high edge, a second chimney, a red banner
+        # on the front post and a grindstone wheel in the yard.
+        m.box(0, 0, 15, 0, 15, 15, BRASS)
+        m.box(6, 11, 9, 7, 12, 21, BRICK)
+        m.box(5, 10, 19, 8, 13, 19, BRASS)
+        m.box(5, 10, 21, 8, 13, 21, STONE_D)
+        m.put(6, 12, 21, EMBER, True)
+        m.put(7, 11, 23, EMBER, True)
+        m.box(9, 3, 4, 9, 3, 9, RED)
+        m.box(9, 4, 5, 9, 4, 9, RED)
+        m.put(9, 4, 4, GOLD)
+        for dx in range(-3, 4):
+            for dz in range(-3, 4):
+                d = math.hypot(dx, dz)
+                if d <= 3.2:
+                    m.put(11 + dx, 13, 4 + dz, STONE_L if d > 2.2 else STONE)
+        m.box(11, 12, 4, 11, 14, 4, WOOD_D)
+        m.box(11, 14, 1, 11, 14, 3, WOOD_D)
     return m
 
 
-def orb_cellar() -> Model:
+def orb_cellar(tier: int = 2) -> Model:
     """The Orb Cellar: a mossy stone vault dug into the ground, its arch
-    glowing from the hoard below, a great orb held up on its crown."""
+    glowing from the hoard below, a great orb held up on its crown. Tier 1
+    is an earth mound with a timber door and a small orb on a post; tier 3
+    rings the great orb in brass and flanks the door with orb lamps."""
     m = Model()
     plot(m, 16, DIRT)
+    if tier == 1:
+        for x in range(2, 14):
+            for y in range(2, 14):
+                for z in range(1, 7):
+                    d = (x + 0.5 - 7.5) ** 2 + (y + 0.5 - 7.5) ** 2 + ((z - 0.5) * 1.05) ** 2
+                    if d <= 5.4**2:
+                        m.put(x, y, z, MOSS if z >= 4 and vhash(x, y, z) % 3 else DIRT)
+        m.box(5, 11, 1, 10, 13, 5, WOOD_D)
+        m.carve(6, 11, 1, 9, 13, 4)
+        m.box(6, 10, 1, 9, 10, 4, ("211d2b",))
+        m.box(6, 11, 1, 9, 11, 2, ORB, True)
+        m.box(6, 12, 1, 9, 12, 1, WINDOW, True)
+        m.box(6, 14, 0, 9, 15, 0, PLANK)
+        m.box(7, 7, 6, 8, 8, 8, WOOD_D)
+        m.ball(7.5, 7.5, 10.3, 1.9, ORB, True)
+        m.cyl(13.0, 4.0, 1.6, 1, 3, WOOD)
+        m.cyl(13.0, 4.0, 1.2, 4, 4, ORB, True)
+        return m
     for x in range(1, 15):
         for y in range(1, 15):
             for z in range(1, 10):
@@ -445,7 +513,23 @@ def orb_cellar() -> Model:
     m.box(5, 5, 10, 10, 10, 10, STONE_D)
     m.box(5, 5, 11, 10, 10, 11, BRASS)
     m.carve(6, 6, 11, 9, 9, 11)
-    m.ball(7.5, 7.5, 14.0, 3.1, ORB, True)
+    m.ball(7.5, 7.5, 14.0, 3.4 if tier >= 3 else 3.1, ORB, True)
+    if tier >= 3:
+        # A brass ring around the orb's middle, held by four struts.
+        for x in range(1, 15):
+            for y in range(1, 15):
+                d = math.hypot(x + 0.5 - 7.5, y + 0.5 - 7.5)
+                if 4.3 <= d <= 5.2:
+                    m.put(x, y, 14, BRASS)
+        for x, y in ((3, 7), (12, 8), (7, 3), (8, 12)):
+            m.box(x, y, 11, x, y, 13, IRON)
+        # Orb lamps either side of the portal, gold spilling out the door.
+        for x in (3, 12):
+            m.box(x, 13, 1, x, 13, 7, STONE_L)
+            m.box(x, 13, 8, x, 13, 8, BRASS)
+            m.ball(x + 0.5, 13.5, 9.6, 1.2, ORB, True)
+        for x, y in ((6, 15), (7, 15), (8, 14), (9, 15), (7, 14)):
+            m.put(x, y, 1, GOLD)
     # Barrels and a crate of orbs by the door.
     m.cyl(13.0, 4.0, 1.6, 1, 3, WOOD)
     m.paint_box(11, 2, 2, 15, 6, 2, WOOD_D)
@@ -456,11 +540,42 @@ def orb_cellar() -> Model:
     return m
 
 
-def gunsmith() -> Model:
+def _target(m: Model, x: int, y: int, z: int) -> None:
+    for dz in range(-2, 3):
+        for dx in range(-2, 3):
+            r = math.hypot(dx, dz)
+            if r <= 2.4:
+                c = GOLD if r < 0.7 else RED if r < 1.6 else IVORY
+                m.put(x + dx, y, z + dz, c)
+    m.box(x - 1, y, 1, x - 1, y, z - 3, WOOD_D)
+    m.box(x + 1, y, 1, x + 1, y, z - 3, WOOD_D)
+
+
+def _rifle_rack(m: Model, x: int, ys) -> None:
+    m.box(x, min(ys) - 1, 4, x, max(ys) + 1, 4, WOOD_D)
+    for y in ys:
+        m.box(x, y, 1, x, y, 2, WOOD_L)
+        m.box(x, y, 3, x, y, 5, STEEL)
+
+
+def gunsmith(tier: int = 2) -> Model:
     """The Gunsmith: a narrow two-storey half-timbered workshop with a
-    steep teal roof, a hanging sign and a target in the yard."""
+    steep teal roof, a hanging sign and a target in the yard. Tier 1 is a
+    one-storey stone shop; tier 3 adds a round corner turret under a teal
+    cone, an awning and a second target."""
     m = Model()
     plot(m, 16, COBBLE)
+    if tier == 1:
+        m.box(3, 3, 1, 11, 10, 6, STONE)
+        m.paint_box(3, 10, 1, 11, 10, 1, STONE_D)
+        m.paint_box(5, 10, 3, 8, 10, 4, WINDOW, True)
+        m.paint_box(11, 5, 1, 11, 7, 4, WOOD_D)
+        m.gable(2, 2, 12, 11, 7, "y", ROOF_TEAL, fill=STONE)
+        m.box(12, 9, 6, 13, 9, 6, IRON)
+        m.box(13, 7, 4, 13, 11, 4, BRASS)
+        _rifle_rack(m, 12, (3, 8))
+        _target(m, 13, 14, 5)
+        return m
     m.box(3, 3, 1, 11, 10, 5, STONE)
     # The jettied upper floor, plaster between dark timbers.
     m.box(2, 2, 6, 12, 11, 11, PLASTER)
@@ -485,8 +600,22 @@ def gunsmith() -> Model:
     # The roof: ridge along y, steep, with plaster gable ends.
     m.gable(1, 1, 13, 12, 12, "y", ROOF_TEAL, fill=PLASTER)
     m.paint_box(7, 12, 14, 7, 12, 15, WINDOW, True)
-    # A chimney and a weathervane.
-    m.box(3, 4, 14, 4, 5, 19, BRICK)
+    if tier >= 3:
+        # A round turret on the back corner, under a tall teal cone.
+        m.cyl(2.5, 2.5, 2.6, 1, 18, STONE)
+        m.face_x(2, 14, WINDOW, True)
+        m.face_x(3, 14, WINDOW, True)
+        m.face_y(2, 9, WINDOW, True)
+        m.cyl(2.5, 2.5, 3.2, 19, 19, BRASS)
+        top = m.cone(2.5, 2.5, 3.0, 20, ROOF_TEAL, shrink=0.6)
+        m.box(2, 2, top, 2, 2, top + 2, BRASS)
+        # A teal awning over the shop front.
+        m.box(4, 12, 5, 9, 12, 5, ROOF_TEAL)
+        m.box(4, 13, 4, 9, 13, 4, ROOF_TEAL)
+    else:
+        # A chimney.
+        m.box(3, 4, 14, 4, 5, 19, BRICK)
+    # A weathervane.
     m.put(7, 6, 19, IRON)
     m.put(7, 6, 20, IRON)
     m.box(6, 6, 21, 8, 6, 21, BRASS)
@@ -495,29 +624,58 @@ def gunsmith() -> Model:
     m.box(14, 5, 8, 14, 11, 8, BRASS)
     m.box(14, 11, 7, 14, 12, 8, WOOD_L)
     m.put(14, 9, 9, IRON)
-    # A rack of rifles against the shop's right wall.
-    m.box(12, 3, 4, 12, 9, 4, WOOD_D)
-    for y in (4, 6, 8):
-        m.box(12, y, 1, 12, y, 2, WOOD_L)
-        m.box(12, y, 3, 12, y, 5, STEEL)
-    # The target on a stand in the yard.
-    for dz in range(-2, 3):
-        for dx in range(-2, 3):
-            r = math.hypot(dx, dz)
-            if r <= 2.4:
-                c = GOLD if r < 0.7 else RED if r < 1.6 else IVORY
-                m.put(13 + dx, 14, 5 + dz, c)
-    m.box(12, 14, 1, 12, 14, 2, WOOD_D)
-    m.box(14, 14, 1, 14, 14, 2, WOOD_D)
-    m.box(1, 13, 1, 2, 14, 2, PLANK)
+    # A rack of rifles against the shop's right wall, targets in the yard.
+    _rifle_rack(m, 12, (4, 6, 8))
+    _target(m, 13, 14, 5)
+    if tier >= 3:
+        _target(m, 13, 2, 5)
+        m.cyl(1.5, 13.5, 1.3, 1, 3, WOOD)
+        m.cyl(1.5, 13.5, 1.3, 2, 2, RED)
+    else:
+        m.box(1, 13, 1, 2, 14, 2, PLANK)
     return m
 
 
-def hunters_hall() -> Model:
+HIDE = ("a86543", "9c5d3e", "b07a3f", "94603f")
+
+
+def _antlers(m: Model, x: int, y0: int, z0: int, big=True) -> None:
+    """A pair of antlers facing +x, spread along y from y0 and y0 + 1."""
+    beam = ((1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (5, 5), (6, 6), (6, 7))
+    tines = ((3, 3), (3, 4), (4, 5), (4, 6), (7, 8), (2, 2))
+    if not big:
+        beam = ((1, 0), (2, 1), (3, 2), (3, 3), (4, 4))
+        tines = ((2, 2), (2, 3), (5, 5))
+    for side, base in ((-1, y0), (1, y0 + 1)):
+        for dy, dz in beam + tines:
+            m.put(x, base + side * dy, z0 + dz, BONE)
+
+
+def hunters_hall(tier: int = 2) -> Model:
     """Hunters' Hall: a low log longhouse under a steep dark roof, its
-    beams crossed above the ridge and great horns over the door."""
+    beams crossed above the ridge and great horns over the door. Tier 1
+    is a hide tent with antlers on a pole and a campfire; tier 3 adds a
+    stone footing, horns on both gables, a totem and a smoke lantern."""
     m = Model()
     plot(m, 16, DIRT)
+    if tier == 1:
+        m.gable(2, 4, 11, 11, 1, "x", HIDE, fill=HIDE, rise=2)
+        m.box(2, 7, 1, 2, 8, 9, WOOD_D)
+        m.box(11, 7, 1, 11, 8, 9, WOOD_D)
+        m.paint_box(10, 6, 1, 10, 9, 5, WOOD_D)
+        m.paint_box(10, 7, 1, 10, 8, 3, FIRE, True)
+        m.box(14, 7, 1, 14, 7, 8, WOOD_D)
+        _antlers(m, 14, 6, 8, big=False)
+        m.box(12, 12, 1, 14, 14, 1, STONE_D)
+        m.put(13, 13, 1, EMBER, True)
+        m.box(13, 13, 2, 13, 13, 3, FIRE, True)
+        m.box(4, 13, 1, 4, 13, 4, WOOD_D)
+        m.box(8, 13, 1, 8, 13, 4, WOOD_D)
+        m.box(4, 13, 4, 8, 13, 4, WOOD)
+        m.box(5, 13, 2, 7, 13, 3, ("bbcad2", "e8dcb0"))
+        return m
+    if tier >= 3:
+        m.box(0, 3, 1, 14, 12, 1, STONE_L)
     for z in range(1, 6):
         m.box(1, 4, z, 13, 11, z, WOOD if z % 2 else WOOD_D)
     m.box(1, 4, 1, 13, 11, 1, STONE_D)
@@ -530,14 +688,24 @@ def hunters_hall() -> Model:
         m.box(14, y, 1, 14, y, 4, WOOD_D)
         m.put(14, y, 5, FIRE, True)
     m.box(14, 7, 7, 15, 8, 8, BONE)
-    beam = ((1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (5, 5), (6, 6), (6, 7))
-    tines = ((3, 3), (3, 4), (4, 5), (4, 6), (7, 8), (2, 2))
-    for side, base in ((-1, 7), (1, 8)):
-        for dy, dz in beam + tines:
-            m.put(15, base + side * dy, 8 + dz, BONE)
+    _antlers(m, 15, 7, 8)
     # Purple banners on the long left wall, a rack of pelts in front.
     for x in (3, 10):
         m.paint_box(x, 11, 2, x + 1, 11, 5, BANNER)
+    if tier >= 3:
+        m.paint_box(6, 11, 2, 7, 11, 5, BANNER)
+        # Horns on the back gable too, and a lit smoke lantern on the ridge.
+        _antlers(m, 0, 7, 16, big=False)
+        m.box(6, 7, 15, 8, 8, 17, WOOD_D)
+        m.paint_box(6, 8, 16, 8, 8, 16, FIRE, True)
+        m.box(6, 7, 18, 8, 8, 18, THATCH_D)
+        # A carved totem with a skull at the front corner.
+        for z in range(1, 13):
+            m.put(14, 14, z, (WOOD_D, WOOD_L, RED, WOOD_D)[(z // 3) % 4])
+        m.box(14, 14, 13, 14, 14, 14, BONE)
+        m.put(14, 15, 13, ("211d2b",))
+        m.put(13, 14, 15, BONE)
+        m.put(15, 14, 15, BONE)
     m.box(4, 13, 1, 4, 13, 5, WOOD_D)
     m.box(9, 13, 1, 9, 13, 5, WOOD_D)
     m.box(4, 13, 5, 9, 13, 5, WOOD)
@@ -546,11 +714,35 @@ def hunters_hall() -> Model:
     return m
 
 
-def scout_lodge() -> Model:
+def scout_lodge(tier: int = 2) -> Model:
     """The Scout Lodge: a tall timber watchtower on braced stilts, a
-    lookout with a lamp, a green roof and a pennant on top."""
+    lookout with a lamp, a green roof and a pennant on top. Tier 1 is a
+    low lookout platform with a flag; tier 3 adds a balcony halfway up, a
+    long red banner and a lit signal lamp on a brass spire."""
     m = Model()
     plot(m, 16, DIRT, inset=3)
+    if tier == 1:
+        m.box(4, 4, 1, 11, 11, 1, STONE_D)
+        for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
+            m.box(x, y, 1, x, y, 7, WOOD_D)
+        for i in range(5):
+            m.put(11, 5 + i, 2 + i, WOOD)
+            m.put(5 + i, 11, 2 + i, WOOD)
+        for z in range(1, 9):
+            m.put(6, 12, z, WOOD_L)
+            m.put(9, 12, z, WOOD_L)
+            if z % 2 == 0:
+                m.box(7, 12, z, 8, 12, z, PLANK)
+        m.box(3, 3, 8, 12, 12, 8, PLANK)
+        for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+            m.box(x, y, 9, x, y, 10, WOOD_D)
+        m.box(12, 3, 10, 12, 12, 10, WOOD)
+        m.box(3, 12, 10, 12, 12, 10, WOOD)
+        m.box(4, 4, 9, 4, 4, 19, WOOD_D)
+        for i in range(4):
+            m.box(4, 5 + i, 19 - i // 2, 4, 5 + i, 19, RED)
+        m.box(8, 8, 9, 9, 9, 9, WINDOW, True)
+        return m
     m.box(4, 4, 1, 11, 11, 1, STONE_D)
     for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
         m.box(x, y, 1, x, y, 14, WOOD_D)
@@ -578,6 +770,20 @@ def scout_lodge() -> Model:
     m.box(12, 9, 18, 14, 9, 18, BRASS)
     # The roof and the pennant.
     top = m.pyramid(2, 2, 13, 13, 20, ROOF_GREEN)
+    if tier >= 3:
+        # A balcony halfway up, a long banner and a signal lamp on a spire.
+        m.box(3, 3, 8, 12, 12, 8, PLANK)
+        m.box(12, 3, 9, 12, 12, 9, WOOD)
+        m.box(3, 12, 9, 12, 12, 9, WOOD)
+        m.box(12, 6, 9, 12, 9, 14, RED)
+        m.box(12, 7, 10, 12, 8, 11, GOLD)
+        m.box(7, 7, top, 8, 8, top, BRASS)
+        m.box(7, 7, top + 1, 8, 8, top + 2, WINDOW, True)
+        m.box(7, 7, top + 3, 8, 8, top + 3, BRASS)
+        m.box(7, 7, top + 4, 7, 7, top + 9, WOOD_D)
+        for i in range(6):
+            m.box(7, 8 + i, top + 9 - i // 2, 7, 8 + i, top + 9, RED)
+        return m
     m.box(7, 7, top, 7, 7, top + 5, WOOD_D)
     for i in range(4):
         m.box(7, 8 + i, top + 5 - i // 2, 7, 8 + i, top + 5, RED)
@@ -718,7 +924,7 @@ GRASS = ("2f3d38", "34433b", "2b3934")
 BG = (0x16, 0x13, 0x20)
 
 
-def ground(tiles_x: int, tiles_y: int, roads: set) -> Model:
+def ground(tiles_x: int, tiles_y: int, roads: set, lit=False) -> Model:
     m = Model()
     xm, ym = tiles_x * TILE - 1, tiles_y * TILE - 1
     for tx in range(tiles_x):
@@ -740,6 +946,10 @@ def ground(tiles_x: int, tiles_y: int, roads: set) -> Model:
                     edge = min(x, y, xm - x, ym - y)
                     fade = max(0.0, 1.0 - edge / 28.0) ** 1.4
                     c = rgb(mat[vhash(x, y, 0) % len(mat)])
+                    if lit:
+                        # Lit here, not by render(flat=True), so the edge
+                        # fades to exactly the background.
+                        c = mix(c, LIGHT, 0.16)
                     m.put_rgb(x, y, 0, mix(c, BG, fade))
                     if tuft and fade < 0.5:
                         m.put(x, y, 1, MOSS)
@@ -916,15 +1126,16 @@ def mockup(out: Path, shot: Path | None) -> None:
     print("wrote", out)
 
 
-def _upgrades_sheet(out: Path, font) -> None:
+def _upgrades_sheet(out: Path, font, rows=None, name="town_upgrades.png") -> None:
     """How a building and the Lantern change as they level up."""
     from PIL import ImageDraw
 
-    rows = [
-        [("Hearth 1-2", hearth(1)), ("Hearth 3-5", hearth(2)), ("Hearth 6+", hearth(3))],
-        [("Lantern %s" % t, lantern(i + 1)) for i, t in enumerate(("1-2", "3-4", "5-6", "7-8", "9-10"))],
-    ]
-    rendered = [[(name, render(mm)) for name, mm in row] for row in rows]
+    if rows is None:
+        rows = [
+            [("Hearth 1-2", hearth(1)), ("Hearth 3-5", hearth(2)), ("Hearth 6+", hearth(3))],
+            [("Lantern %s" % t, lantern(i + 1)) for i, t in enumerate(("1-2", "3-4", "5-6", "7-8", "9-10"))],
+        ]
+    rendered = [[(lbl, render(mm)) for lbl, mm in row] for row in rows]
     cell_w = max(r[1][0].width for row in rendered for r in row) + 10
     heights = [max(r[1][0].height for r in row) + 22 for row in rendered]
     cols = max(len(row) for row in rendered)
@@ -934,12 +1145,12 @@ def _upgrades_sheet(out: Path, font) -> None:
     y0 = 0
     for row, hgt in zip(rendered, heights):
         off = (cols - len(row)) * cell_w // 2
-        for i, (name, (img, glow, _)) in enumerate(row):
+        for i, (lbl, (img, glow, _)) in enumerate(row):
             x = off + i * cell_w + (cell_w - img.width) // 2
             y = y0 + hgt - img.height - 16
             sheet.alpha_composite(img, (x, y))
             glow_all.alpha_composite(glow, (x, y))
-            labels.append((name, off + i * cell_w + cell_w // 2, y0 + hgt))
+            labels.append((lbl, off + i * cell_w + cell_w // 2, y0 + hgt))
         y0 += hgt
     arr = np.asarray(sheet).astype(np.float32)
     bl = np.asarray(glow_all.filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
@@ -947,12 +1158,200 @@ def _upgrades_sheet(out: Path, font) -> None:
     sheet = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
     sheet = sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST)
     d = ImageDraw.Draw(sheet)
-    for name, x, y in labels:
-        d.text((x * 3, y * 3 - 6), name, font=font, fill=(0xFF, 0xD5, 0x75), anchor="md")
-    sheet.save(out / "town_upgrades.png")
+    for label, x, y in labels:
+        d.text((x * 3, y * 3 - 6), label, font=font, fill=(0xFF, 0xD5, 0x75), anchor="md")
+    sheet.save(out / name)
+
+
+def tiers_sheet(out: Path) -> None:
+    """Every building in its three looks, one building per row."""
+    from PIL import ImageFont
+
+    out.mkdir(parents=True, exist_ok=True)
+    font_path = Path(__file__).resolve().parent.parent / "assets/font/DMSans_700Bold.ttf"
+    font = ImageFont.truetype(str(font_path), 22)
+    rows = []
+    for bid, fn in BUILDINGS.items():
+        rows.append([("%s %s" % (NAMES[bid], t), fn(i + 1)) for i, t in enumerate(("1-2", "3-5", "6+"))])
+    _upgrades_sheet(out, font, rows, "town_tiers.png")
+    print("wrote", out / "town_tiers.png")
+
+
+# ---------------------------------------------------------------- export
+# The game draws the Town from three textures in assets/town:
+#   town_atlas.png   every piece's sprite and, beside it, its light pixels
+#   town_bloom.png   every piece's glow, blurred, at half size
+#   town_ground.png  the whole grid's ground, night-lit around the Lantern
+# and src/ui/menu/town_art.gd says where each piece sits in them.
+
+GRID = (24, 32)
+LANTERN_AT = (10, 14)
+BLOOM_PAD = 18
+LANTERN_HALO = 56
+
+
+def export_pieces() -> dict:
+    pieces = {}
+    for bid, fn in BUILDINGS.items():
+        for tier in (1, 2, 3):
+            pieces["%s_%d" % (bid, tier)] = fn(tier)
+    for look in range(1, 6):
+        pieces["lantern_%d" % look] = lantern(look)
+    pieces["foundation"] = foundation()
+    return pieces
+
+
+def _bloom(glow: Image.Image, halo: float = 0.0):
+    """The blurred glow of a piece's light pixels, padded, at half size.
+    Stored as colour plus strength (alpha), for additive drawing."""
+    pad = BLOOM_PAD + (LANTERN_HALO if halo else 0)
+    w, h = glow.width + pad * 2, glow.height + pad * 2
+    w += w % 2
+    h += h % 2
+    src = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    src.alpha_composite(glow, (pad, pad))
+    acc = np.zeros((h, w, 3), np.float32)
+    for radius, k in ((2, 0.5), (8, 0.55)):
+        bl = np.asarray(src.filter(ImageFilter.GaussianBlur(radius))).astype(np.float32)
+        acc += bl[..., :3] * (bl[..., 3:4] / 255.0) * k
+    if halo:
+        # The Lantern's warm halo, centred on its flame.
+        a = np.asarray(src)[..., 3]
+        ys, xs = np.nonzero(a)
+        if len(xs):
+            cx, cy = xs.mean(), ys.mean()
+            yy, xx = np.mgrid[0:h, 0:w]
+            d = np.sqrt(((xx - cx) / halo) ** 2 + ((yy - cy) / halo) ** 2)
+            acc += (np.clip(1 - d, 0, 1) ** 2)[..., None] * np.array([80, 52, 16], np.float32)
+    small = acc.reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))
+    strength = np.clip(small.max(axis=2), 0, 255)
+    rgbv = np.where(strength[..., None] > 0, small / np.maximum(strength[..., None], 1e-6) * 255, 0)
+    out = np.zeros((h // 2, w // 2, 4), np.uint8)
+    out[..., :3] = np.clip(rgbv, 0, 255)
+    out[..., 3] = strength
+    return Image.fromarray(out, "RGBA"), (-pad, -pad)
+
+
+def _shelf_pack(sizes: list, width: int):
+    """Shelf-pack rectangles (tallest first); returns positions and height."""
+    order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
+    pos = [None] * len(sizes)
+    x = y = shelf = 0
+    for i in order:
+        w, h = sizes[i]
+        if x + w > width:
+            x, y, shelf = 0, y + shelf + 1, 0
+        pos[i] = (x, y)
+        x += w + 1
+        shelf = max(shelf, h)
+    return pos, y + shelf
+
+
+def _ground_image():
+    """The grid's ground, lit for the night around the Lantern."""
+    g = ground(GRID[0], GRID[1], set(), lit=True)
+    img, _, anchor = render(g, outline=False, lines=False, flat=True)
+    w, h = img.size
+    base = np.asarray(img).astype(np.float32) / 255.0
+    lc = iso(LANTERN_AT[0] * TILE + 12, LANTERN_AT[1] * TILE + 12, 0)
+    cx, cy = anchor[0] + lc[0], anchor[1] + lc[1]
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((xx - cx) / 240.0) ** 2 + ((yy - cy) / 120.0) ** 2)
+    light = (np.clip(1.0 - d, 0.0, 1.0) ** 1.5)[..., None]
+    shade = np.array([0.62, 0.64, 0.86], np.float32) * (1 - light) + np.array([1.25, 1.0, 0.72], np.float32) * light
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = np.clip(base[..., :3] * shade * 255, 0, 255)
+    out[..., 3] = base[..., 3] * 255
+    return Image.fromarray(out, "RGBA"), anchor
+
+
+def _r(x, y, w, h) -> str:
+    return "Rect2i(%d, %d, %d, %d)" % (x, y, w, h)
+
+
+def export(assets: Path, gd: Path) -> None:
+    assets.mkdir(parents=True, exist_ok=True)
+    names = []
+    sprites, lits, blooms, anchors, bloom_at = [], [], [], [], []
+    for key, model in export_pieces().items():
+        img, glow, anchor = render(model)
+        has_light = np.asarray(glow)[..., 3].any()
+        names.append(key)
+        sprites.append(img)
+        lits.append(glow if has_light else None)
+        b, off = _bloom(glow, LANTERN_HALO if key.startswith("lantern") else 0.0) if has_light else (None, (0, 0))
+        blooms.append(b)
+        bloom_at.append(off)
+        anchors.append(anchor)
+    # The atlas: sprites and light layers side by side.
+    items = []
+    for i in range(len(names)):
+        items.append(("s", i, sprites[i]))
+        if lits[i] is not None:
+            items.append(("l", i, lits[i]))
+    pos, height = _shelf_pack([it[2].size for it in items], 1024)
+    atlas = Image.new("RGBA", (1024, height), (0, 0, 0, 0))
+    rects = {}
+    for (kind, i, im), (x, y) in zip(items, pos):
+        atlas.alpha_composite(im, (x, y))
+        rects[(kind, i)] = (x, y, im.width, im.height)
+    atlas.save(assets / "town_atlas.png", optimize=True)
+    bitems = [(i, blooms[i]) for i in range(len(names)) if blooms[i] is not None]
+    bpos, bheight = _shelf_pack([b.size for _, b in bitems], 512)
+    bloom_img = Image.new("RGBA", (512, bheight), (0, 0, 0, 0))
+    brects = {}
+    for (i, im), (x, y) in zip(bitems, bpos):
+        bloom_img.paste(im, (x, y))
+        brects[i] = (x, y, im.width, im.height)
+    bloom_img.save(assets / "town_bloom.png", optimize=True)
+    gimg, ganchor = _ground_image()
+    gimg.save(assets / "town_ground.png", optimize=True)
+
+    lines = [
+        "extends RefCounted",
+        "## Where the Town's pieces sit in assets/town. Generated by",
+        "## tools/make_town.py --export; do not edit by hand.",
+        "##",
+        '## Each piece: [sprite, light, bloom, bloom_at, anchor]. "sprite" and',
+        '## "light" (its light pixels, same size; empty when it has none) are',
+        '## regions of town_atlas.png; "bloom" is a half-size region of',
+        '## town_bloom.png, drawn at twice its size with its top-left at the',
+        '## sprite\'s top-left plus "bloom_at"; "anchor" is the sprite pixel where',
+        "## the footprint's back corner stands on the ground.",
+        "",
+        "## The ground pixel where cell (0, 0)'s back corner stands.",
+        "const GROUND_ANCHOR := Vector2i(%d, %d)" % ganchor,
+        "",
+        "const PIECES := {",
+    ]
+    for i, key in enumerate(names):
+        light = rects.get(("l", i), (0, 0, 0, 0))
+        bloom = brects.get(i, (0, 0, 0, 0))
+        lines.append(
+            '\t"%s": [%s, %s, %s, Vector2i(%d, %d), Vector2i(%d, %d)],'
+            % (key, _r(*rects[("s", i)]), _r(*light), _r(*bloom), *bloom_at[i], *anchors[i])
+        )
+    lines.append("}")
+    gd.write_text("\n".join(lines) + "\n")
+    # Match the repo's GDScript style (CI checks it), when gdformat is here.
+    import shutil
+    import subprocess
+
+    if shutil.which("gdformat"):
+        subprocess.run(["gdformat", str(gd)], check=False, capture_output=True)
+    else:
+        print("note: run gdformat on", gd)
+    print("wrote", assets, gd, "atlas", atlas.size, "bloom", bloom_img.size, "ground", gimg.size)
 
 
 def main(argv: list[str]) -> None:
+    if "--export" in argv:
+        root = Path(__file__).resolve().parent.parent
+        export(root / "assets/town", root / "src/ui/menu/town_art.gd")
+        return
+    if "--tiers" in argv:
+        tiers_sheet(Path(argv[argv.index("--tiers") + 1]))
+        return
     if "--mockup" in argv:
         shot = Path(argv[argv.index("--shot") + 1]) if "--shot" in argv else None
         mockup(Path(argv[argv.index("--mockup") + 1]), shot)

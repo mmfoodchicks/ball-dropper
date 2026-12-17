@@ -22,6 +22,9 @@ const EFFECT := {
 	"bounty": ["+%d%% balls from elites", 100.0],
 }
 
+## About how much of the view a building card covers.
+const CARD_ROOM := 200.0
+
 var view: Control
 var card: PanelContainer
 var drawer: PanelContainer
@@ -138,7 +141,7 @@ func _close_sheets() -> void:
 	drawer.visible = false
 	view.selected = ""
 	view.bottom_room = 0.0
-	view.world.queue_redraw()
+	view.redraw()
 	_refresh()
 
 
@@ -180,11 +183,14 @@ func _on_tapped(id: String) -> void:
 		_close_sheets()
 		return
 	view.selected = id
-	view.world.queue_redraw()
+	view.redraw()
+	# The card covers the bottom of the view: keep what was tapped in sight.
 	if id == "lantern":
 		show_lantern()
+		view.reveal(TownS.LANTERN_AT, TownS.LANTERN_SIZE, CARD_ROOM + 50.0)
 	else:
 		show_building(id)
+		view.reveal(TownS.cell_of(Meta.town, id), TownS.BUILDING_SIZE, CARD_ROOM)
 
 
 func show_building(id: String) -> void:
