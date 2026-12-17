@@ -1,9 +1,10 @@
 # The Sieve overhaul and the shop — plan
 
-Status: revision 3. Fable agreed with revision 1 subject to changes; they
+Status: revision 4. Fable agreed with revision 1 subject to changes; they
 are applied below and marked (Fable). The owner then decided three things,
 marked (owner): a third Sieve before the Warden, no floor, and no double
-dipping.
+dipping. Revision 4 replaces the peg boards with route boards after the
+owner saw them (section 2, "Route boards").
 
 ## What the owner asked for
 
@@ -113,11 +114,108 @@ at "-0", and the bottom third of the board is empty.
   The current anti-stuck nudge stays as a safety net only.
 - **Mirrored boards count as the same board** for "never twice in a run".
 
+### Route boards (owner, revision 4)
+
+The first generated set was peg fields with windows for gates. The owner:
+"I think you're taking plinko too seriously. There should be little amount
+of dots, most of the obstacles should be bars that lead somewhere with the
+player being able to pick their own path. Add moving obstacles and other
+factors. The player genuinely needs to make a decision or mental math to
+see which path will give them more balls and when it's ok to take risks.
+Add moving math gates too so the player has to move the balls to try to
+follow the multiplier or dodge it."
+
+So every board is now a **route map made of bars**:
+
+- **Levels of lanes.** Below an open top field, the board is two or three
+  levels. Each level is a row of 2-4 lanes (two upright bars) with
+  **hoppers** on top: sloped bars that meet in peaks, so every ball falls
+  into exactly one lane. Each lane holds one gate. Where you drop decides
+  your lane; where a lane empties decides the next one.
+- **Routes branch and merge.** A lane that empties onto a peak below splits
+  its balls about half and half (a gamble); one that empties into a hopper
+  keeps them together; a **deflector** bar under a lane shifts its stream
+  into the next lane over. Wide lanes merging into one make a big final
+  gate.
+- **Few dots.** Pegs only where a bar would not do; bumpers as features.
+- **Moving gates** in the open top field: a gate that slides left and right
+  (period 2.5-4.5 s). The player drags the pour point during the drop to
+  follow a multiplier or dodge a subtract. Values are rolled like any gate.
+- **Moving obstacles:** sliding bars (a short sloped bar that moves side to
+  side in the space between levels, sending a stream one way or the other
+  as it passes), spinners (a bar turning about its middle, in a wide lane
+  or the top field) and moving bumpers. Each moves on a fixed cycle, so it
+  can be read and timed.
+- **Other factors** as before: jump pads at the bottom of a lane throw its
+  balls back up through its gate (multipliers again), teleports carry a
+  lane's balls up to another route, "?" gates hide their roll.
+- **The decision:** all gates except "?" are visible before the drop, so a
+  player can do the math (x2 then -12, or +4 then x3, or a "?" that loops
+  through a teleport) and choose safe or risky. Aim matters much more than
+  on the peg boards; the payout test reports best aim and random aim apart.
+- **Geometry rules,** extended: bars may now join, but never in a cup (both
+  bars rising from the joint); peaks and bends are fine. A moving part's
+  whole sweep keeps 14 px from every other part and wall, so nothing can
+  pinch a ball. Moving gates sweep only open space.
+- **Families** (as built): ladder (four lanes over three: outer lanes keep
+  their stream, middle lanes split on a peak), split (two lanes over three,
+  the lower peaks under the upper lanes), merge (four lanes over two, outer
+  lanes bending inward), crossfire (three over three with bent lanes and a
+  drifting bumper in the top field), loop (a teleport from a bottom lane
+  back to the top, and pads), gauntlet (three levels with a sliding bar to
+  time), mixer (spinners in the top field and between levels) and drift
+  (two moving gates and a sliding bar). Five boards each plus mirrors.
+- Data: `src/dropper/boards.json`, written by `tools/make_boards.gd` (in
+  GDScript, so the check uses the game's own physics), reviewed on a
+  contact sheet from `tools/board_sheet.py`.
+
+**Fable's changes to revision 4 (agreed):**
+
+- **At most 8 gates a board** (`GATE_MAX`). Boards may have up to 12
+  slots; the lanes left without a gate are the safe route. Moving slots
+  always get a gate.
+- **Hold to pour.** After DROP, a finger on the board pours and steers;
+  lifting it pauses the pour, up to 10 seconds in all, so a player can wait
+  for a sliding bar or a moving gate. A drop takes at least 4.5 seconds to
+  pour, so there is time to steer. The bot never pauses.
+- **Readable math.** Gate labels are drawn above the balls on a dark plate
+  at 18 px; a dotted preview shows where a ball dropped at the aim goes;
+  movers are orange with their track drawn faintly.
+- **Moving parts** are under 200 px/s, advance every physics substep, and
+  balls bounce off them relative to their own motion. Moving gates stay in
+  the top field (y about 200-270) and sweep at most 60% of the width.
+- **Clearance** of 14 px is measured surface to surface, for movers over
+  their whole cycle; spinners are exempt from the 20-degree rule.
+- **Lanes:** at most 4 across at the top and 3 on lower levels, so each
+  gate is wide enough to read and hit.
+- **Payout targets** (`tests/payouts.gd`): random aim median x1.6-2.0
+  with at most 20% of drops below x1; best aim median x2.6-3.2 with at most
+  5% below x1; on each board best aim pays 1.3-2.5 times random aim; the
+  best fixed route at most x8; a jackpot in at most 1% of drops at best aim.
+
 ## 3. Gates
 
-Random gates are placed in the board's slots each visit: 3–5 multipliers,
-1–2 adds, 1–2 subtracts, and a "?" with today's chance (or always, with the
-"???" upgrade). Every slot gets a gate.
+Random gates are placed in the board's slots each visit, **by level**
+(revision 4b, after the first payout test of the route boards paid x5.3 at
+best aim, because a route through two multipliers was always there):
+
+- each level of lanes gets **one multiplier**; on a board of three levels
+  only two of them do, and a level of only two lanes gets one half the
+  time (its multiplier is too easy to find);
+- the level's other lanes get a **subtract**, then an **add**, in turn;
+- a **moving gate** is a multiplier to chase (40%) or a subtract to dodge;
+- a **"?"** takes the place of one lane's subtract or add, with today's
+  chance (or always, with the "???" upgrade);
+- at most **8 gates** (Fable); past that, adds and then subtracts are left
+  out, and those lanes are the safe way through.
+
+Values: x2 80%, x3 15%, x4 4%, x5 1% (capped at x4 in a run's first
+Sieve); adds +2 to +5 with 2-5 uses.
+
+Measured with `tests/payouts.gd` over all 80 boards (16 drops each, throw
+120): best aim median x3.2, 1.2% below x1, jackpot 1.2%; random aim median
+x1.9, 8.5% below x1, jackpot 0.5%. Pads lift a board's best-aim median from
+about x3.1 to x3.9, so about a third of the boards have one.
 
 - **Multiplier, xN** (never runs out):
   - A ball that passes becomes N balls: it keeps going and N-1 copies spawn
@@ -144,7 +242,8 @@ Random gates are placed in the board's slots each visit: 3–5 multipliers,
   other with its speed, heading down. Each ball uses each pair once, and
   copies inherit that.
 - **Add, +N** (runs out): each ball that passes adds N new balls beside it.
-  N is 2–5. It has 3–6 uses, shown as pips, then switches off and fades.
+  N is 2–5. It has 2–5 uses (revision 4b), shown as pips, then switches
+  off and fades.
   Each ball passes each add once.
 - **Subtract, -N** (runs out): it deletes balls that pass until its counter
   reaches 0, then switches off and fades. No "-0" left on the board.

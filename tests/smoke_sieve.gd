@@ -78,28 +78,32 @@ func _test_boards() -> void:
 
 
 func _board_layout(board: Dictionary) -> void:
-	## A board's fixed parts sit inside the walls, gate slots stay clear of
-	## pegs, rails, pads and portals, and every aim drains.
+	## A board's fixed parts sit inside the walls, gate slots (a moving
+	## slot's whole track) stay clear of pegs, rails, pads, portals and
+	## moving parts, and every aim drains.
 	var tag := "board %s" % board["id"]
 	var slots: Array = board["slots"]
-	_report.call(slots.size() >= 6 and slots.size() <= 10, "%s: 6-10 gate slots" % tag)
+	_report.call(slots.size() >= 6 and slots.size() <= 12, "%s: 6-12 gate slots" % tag)
 	_report.call(
-		board["jumps"].size() <= 4 and board["portals"].size() <= 2,
+		board["jumps"].size() <= 2 and board["portals"].size() <= 2,
 		"%s: few pads and portals" % tag
 	)
 	var left := BalanceS.BOARD_LEFT
 	var right := BalanceS.BOARD_RIGHT
+	var tracks: Array = []
 	for i in slots.size():
-		var rect := BoardGenS.slot_rect(slots[i])
+		var amp: float = (board["slot_motion"][i] as Vector3).x
+		tracks.append(
+			BoardGenS.slot_rect(slots[i], board["slot_w"][i]).grow_individual(amp, 0, amp, 0)
+		)
+	for i in slots.size():
+		var rect: Rect2 = tracks[i]
 		_report.call(
 			rect.position.x >= left and rect.end.x <= right,
 			"%s: slot %d inside the walls" % [tag, i]
 		)
 		for j in range(i + 1, slots.size()):
-			_report.call(
-				not rect.intersects(BoardGenS.slot_rect(slots[j])),
-				"%s: slots %d/%d overlap" % [tag, i, j]
-			)
+			_report.call(not rect.intersects(tracks[j]), "%s: slots %d/%d overlap" % [tag, i, j])
 		var clear := rect.grow(BalanceS.BALL_RADIUS)
 		var pegs: PackedVector2Array = board["pegs"]
 		for k in pegs.size():
@@ -122,6 +126,7 @@ func _board_layout(board: Dictionary) -> void:
 		var d: Vector2 = seg["b"] - seg["a"]
 		var slope := rad_to_deg(atan2(absf(d.y), absf(d.x)))
 		_report.call(slope >= 19.5, "%s: rail at least 20 degrees from flat (%.1f)" % [tag, slope])
+	_board_movers(board, tracks, tag)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	board["phys"] = {}
@@ -132,13 +137,64 @@ func _board_layout(board: Dictionary) -> void:
 		)
 
 
+func _board_movers(board: Dictionary, tracks: Array, tag: String) -> void:
+	## Moving parts stay inside the walls and off every gate slot through
+	## their whole cycle, and move no faster than 200 px/s (Fable).
+	var saved := float(board["t"])
+	var period := 0.0
+	for m: Dictionary in board["movers"]:
+		period = maxf(period, float(m["period"]))
+		var top := 0.0
+		if m["kind"] == "spin":
+			top = absf(float(m["speed"])) * float(m["len"])
+		else:
+			top = float(m["amp"]) * TAU / float(m["period"])
+		_report.call(top <= 200.0, "%s: a moving part under 200 px/s (%.0f)" % [tag, top])
+	if board["movers"].is_empty():
+		return
+	for step in 24:
+		board["t"] = period * 2.0 * step / 24.0
+		BoardGenS.pose(board)
+		for m: Dictionary in board["mover_now"]:
+			var box: Rect2 = m["box"]
+			_report.call(
+				box.position.x >= BalanceS.BOARD_LEFT and box.end.x <= BalanceS.BOARD_RIGHT,
+				"%s: a moving part inside the walls" % tag
+			)
+			var shape := (
+				Rect2(m["c"], Vector2.ZERO).grow(float(m["r"]))
+				if not m.has("a")
+				else (Rect2(m["a"], Vector2.ZERO).expand(m["b"]).grow(BoardGenS.RAIL_HALF))
+			)
+			for i in tracks.size():
+				var hits := false
+				if m.has("a"):
+					for k in 9:
+						var p: Vector2 = (m["a"] as Vector2).lerp(m["b"], k / 8.0)
+						hits = hits or (tracks[i] as Rect2).grow(BoardGenS.RAIL_HALF).has_point(p)
+				else:
+					hits = shape.intersects(tracks[i])
+				_report.call(not hits, "%s: a moving part crosses slot %d" % [tag, i])
+	board["t"] = saved
+	BoardGenS.pose(board)
+
+
 func _board_gates(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
 	var tag := "seed %d (%s)" % [seed_i, board["id"]]
 	var gates: Array = board["gates"]
 	var sieve := int(opts.get("sieve", 0))
 	var span := BalanceS.sub_range(int(opts.get("area", 1)), sieve)
 	var limit := BalanceS.gate_limit(sieve)
-	_report.call(gates.size() == board["slots"].size(), "%s: a gate in every slot" % tag)
+	var n_slots: int = board["slots"].size()
+	_report.call(
+		gates.size() == mini(n_slots, BalanceS.GATE_MAX), "%s: a gate in each slot, at most 8" % tag
+	)
+	var gated := {}
+	for gate: Dictionary in gates:
+		gated[int(gate["slot"])] = true
+	for i in n_slots:
+		if (board["slot_motion"][i] as Vector3).x > 0.0:
+			_report.call(gated.has(i), "%s: every moving slot has a gate" % tag)
 	var mult_n := 0
 	var hidden_n := 0
 	var ids := {}
@@ -177,7 +233,20 @@ func _board_gates(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
 			_:
 				_report.call(false, "%s: unknown gate type %s" % [tag, gate["type"]])
 	_report.call(ids.size() == gates.size(), "%s: gate ids unique" % tag)
-	_report.call(mult_n >= BalanceS.GATE_MULTS_MIN, "%s: at least 3 multipliers" % tag)
+	# Multipliers by level (revision 4b): at most one shown on a level, on
+	# at most two levels, and always at least one.
+	var per_level := {}
+	for gate: Dictionary in gates:
+		var t := int(board["slot_tier"][int(gate["slot"])])
+		if gate["type"] == "mult" and not gate["hidden"] and t > 0:
+			per_level[t] = int(per_level.get(t, 0)) + 1
+	_report.call(per_level.size() >= 1, "%s: a multiplier on some level" % tag)
+	_report.call(
+		per_level.size() <= BalanceS.MULT_LEVELS_MAX, "%s: multipliers on at most two levels" % tag
+	)
+	for t: int in per_level:
+		_report.call(int(per_level[t]) <= BalanceS.LEVEL_MULTS, "%s: one multiplier a level" % tag)
+	_report.call(mult_n >= 1, "%s: at least one multiplier" % tag)
 	_report.call(hidden_n <= 1, "%s: at most one ?" % tag)
 	if bool(opts.get("mystery", false)):
 		_report.call(hidden_n == 1, "%s: Mystery Magnet guarantees a ?" % tag)

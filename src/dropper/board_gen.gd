@@ -10,7 +10,8 @@ extends RefCounted
 ## only checks the pegs, rails and sensors near it.
 
 const BalanceS := preload("res://src/balance.gd")
-const BoardsS := preload("res://src/dropper/boards.gd")
+## The boards, written by tools/make_boards.gd (do not edit by hand).
+const BOARDS_PATH := "res://src/dropper/boards.json"
 
 const PEG_RADIUS := 4.0
 const RAIL_HALF := 3.0
@@ -23,6 +24,8 @@ const CELL := 32.0
 const GRID_COLS := 16
 const JUMP_SPEED_MIN := 560.0
 const JUMP_SPEED_MAX := 740.0
+
+static var _catalogue: Array = []
 
 ## Sensor kinds in a cell's sensor list.
 const S_GATE := 0
@@ -66,7 +69,17 @@ class Ball:
 
 
 static func catalogue() -> Array:
-	return BoardsS.BOARDS
+	## Every board, loaded once. Format: {"boards": [{id, family, mirror,
+	## pegs [x, y(, r)], rails [ax, ay, bx, by], jumps [x, y], portals
+	## [ax, ay, bx, by], slots [x, y]}]} in board space (x 16-464).
+	if _catalogue.is_empty():
+		var data = JSON.parse_string(FileAccess.get_file_as_string(BOARDS_PATH))
+		if data is Dictionary:
+			_catalogue = data.get("boards", [])
+		if _catalogue.is_empty():
+			push_error("no Sieve boards in %s" % BOARDS_PATH)
+			_catalogue = [{"id": "empty", "slots": [[90, 400], [240, 400], [390, 400]]}]
+	return _catalogue
 
 
 static func base_id(def: Dictionary) -> String:
@@ -114,8 +127,23 @@ static func build(def: Dictionary) -> Dictionary:
 			)
 		)
 	var slots: Array = []
+	var widths: Array = []
+	var motion: Array = []
 	for s: Array in def.get("slots", []):
+		# [x, y], [x, y, width] (a lane's gate spans the lane), or a moving
+		# slot [x, y, width, amp, period, phase] sliding side to side.
 		slots.append(Vector2(float(s[0]), float(s[1])))
+		widths.append(float(s[2]) if s.size() > 2 else GATE_W)
+		if s.size() >= 6:
+			motion.append(Vector3(float(s[3]), float(s[4]), float(s[5])))
+		else:
+			motion.append(Vector3.ZERO)
+	var movers: Array = []
+	for m: Dictionary in def.get("movers", []):
+		movers.append(_parse_mover(m))
+	var tiers: Array = def.get("tiers", [])
+	if tiers.size() != slots.size():
+		tiers = _derive_tiers(slots, motion)
 	var board := {
 		"id": str(def.get("id", "")),
 		"base": base_id(def),
@@ -126,12 +154,117 @@ static func build(def: Dictionary) -> Dictionary:
 		"jumps": jumps,
 		"portals": portals,
 		"slots": slots,
+		"slot_w": widths,
+		"slot_motion": motion,
+		"slot_tier": tiers,
+		"movers": movers,
 		"gates": [],
+		"moving_gates": [],
 		"limit": 5,
 		"phys": {},
+		"t": 0.0,
 	}
 	index(board)
+	pose(board)
 	return board
+
+
+static func _derive_tiers(slots: Array, motion: Array) -> Array:
+	## Level of each slot when the board data has none: 0 for moving slots,
+	## then 1, 2, ... down the board, a new level wherever the slots' heights
+	## jump by more than 45 px.
+	var order: Array = range(slots.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return slots[a].y < slots[b].y)
+	var tiers: Array = []
+	tiers.resize(slots.size())
+	var tier := 0
+	var last_y := -INF
+	for i: int in order:
+		if (motion[i] as Vector3).x > 0.0:
+			tiers[i] = 0
+			continue
+		var y: float = slots[i].y
+		if y - last_y > 45.0:
+			tier += 1
+		last_y = y
+		tiers[i] = tier
+	return tiers
+
+
+static func _parse_mover(m: Dictionary) -> Dictionary:
+	## Movers: "slide" (bar a-b moving side to side by amp), "spin" (bar of
+	## half-length len turning about c at speed rad/s) and "bumper" (circle
+	## c, r moving side to side by amp). Each moves on a fixed cycle.
+	var out := {
+		"kind": str(m.get("kind", "slide")),
+		"amp": float(m.get("amp", 0.0)),
+		"period": maxf(0.5, float(m.get("period", 3.0))),
+		"phase": float(m.get("phase", 0.0)),
+		"speed": float(m.get("speed", 0.0)),
+		"len": float(m.get("len", 0.0)),
+		"r": float(m.get("r", 0.0)),
+	}
+	for key in ["a", "b", "c"]:
+		if m.has(key):
+			out[key] = Vector2(float(m[key][0]), float(m[key][1]))
+	return out
+
+
+static func sway(amp: float, period: float, phase: float, t: float) -> Vector2:
+	## Offset and speed of a side-to-side motion at time t: (x, vx).
+	var w := TAU / period
+	return Vector2(amp * sin(w * t + phase), amp * w * cos(w * t + phase))
+
+
+static func pose(board: Dictionary) -> void:
+	## Puts the movers and moving gates where they are at board["t"]. The
+	## movers' current shapes go in board["mover_now"] for step_ball.
+	var t := float(board["t"])
+	var now: Array = []
+	var reach := BalanceS.BALL_RADIUS + RAIL_HALF + 2.0
+	for m: Dictionary in board["movers"]:
+		var p := {"kind": m["kind"]}
+		match str(m["kind"]):
+			"spin":
+				var ang: float = m["phase"] + m["speed"] * t
+				var d := Vector2(cos(ang), sin(ang)) * float(m["len"])
+				p["a"] = m["c"] - d
+				p["b"] = m["c"] + d
+				p["c"] = m["c"]
+				p["w"] = m["speed"]
+				p["v"] = Vector2.ZERO
+			"bumper":
+				var sw := sway(m["amp"], m["period"], m["phase"], t)
+				p["c"] = m["c"] + Vector2(sw.x, 0.0)
+				p["r"] = m["r"]
+				p["v"] = Vector2(sw.y, 0.0)
+			_:
+				var sw := sway(m["amp"], m["period"], m["phase"], t)
+				p["a"] = m["a"] + Vector2(sw.x, 0.0)
+				p["b"] = m["b"] + Vector2(sw.x, 0.0)
+				p["v"] = Vector2(sw.y, 0.0)
+		if p.has("a"):
+			p["box"] = Rect2(p["a"], Vector2.ZERO).expand(p["b"]).grow(reach)
+		else:
+			p["box"] = Rect2(p["c"], Vector2.ZERO).grow(float(p["r"]) + reach)
+		now.append(p)
+	board["mover_now"] = now
+	for gate: Dictionary in board["moving_gates"]:
+		gate["x"] = gate["x0"] + sway(gate["amp"], gate["period"], gate["phase"], t).x
+
+
+static func advance(board: Dictionary, dt: float) -> void:
+	board["t"] = float(board["t"]) + dt
+	pose(board)
+
+
+static func slot_pos(board: Dictionary, i: int, t: float) -> Vector2:
+	## Where slot i is at time t (moving slots slide).
+	var base: Vector2 = board["slots"][i]
+	var m: Vector3 = board["slot_motion"][i]
+	if m.x <= 0.0:
+		return base
+	return base + Vector2(sway(m.x, m.y, m.z, t).x, 0.0)
 
 
 static func setup(rng: RandomNumberGenerator, opts: Dictionary) -> Dictionary:
@@ -158,30 +291,78 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 	var lucky := int(opts.get("lucky", 0))
 	var limit := BalanceS.gate_limit(sieve)
 	board["limit"] = limit
-	var slots: Array = board["slots"].duplicate()
-	_shuffle(rng, slots)
-	var n := slots.size()
-	var kinds: Array = []
+	# Each level of lanes gets one multiplier and then a subtract and an add
+	# in turn; a moving gate is a multiplier or a subtract (revision 4b).
+	var by_tier := {}
+	for si in board["slots"].size():
+		var t := int(board["slot_tier"][si])
+		if not by_tier.has(t):
+			by_tier[t] = []
+		by_tier[t].append(si)
+	var tier_keys: Array = by_tier.keys()
+	tier_keys.sort()
+	var mult_levels: Array = tier_keys.filter(func(t: int) -> bool: return t > 0)
+	_shuffle(rng, mult_levels)
+	mult_levels = mult_levels.slice(0, BalanceS.MULT_LEVELS_MAX)
+	var plan: Array = []
+	for t: int in tier_keys:
+		var group: Array = by_tier[t]
+		_shuffle(rng, group)
+		var mults := BalanceS.LEVEL_MULTS if mult_levels.has(t) else 0
+		if group.size() <= 2 and rng.randf() >= BalanceS.TWO_LANE_MULT_CHANCE:
+			mults = 0
+		for j in group.size():
+			var kind := "add"
+			if t == 0:
+				kind = "mult" if rng.randf() < BalanceS.MOVING_MULT_CHANCE else "sub"
+			elif j < mults:
+				kind = "mult"
+			elif (j - mults) % 2 == 0:
+				kind = "sub"
+			plan.append([group[j], kind])
+	# At most GATE_MAX gates (Fable): adds go first, then subtracts; those
+	# lanes stay empty, the safe way through.
+	for drop_kind in ["add", "sub"]:
+		var spare: Array = []
+		for i in plan.size():
+			if plan[i][1] == drop_kind and int(board["slot_tier"][plan[i][0]]) > 0:
+				spare.append(i)
+		_shuffle(rng, spare)
+		var cut: Array = spare.slice(0, maxi(0, plan.size() - BalanceS.GATE_MAX))
+		cut.sort()
+		cut.reverse()
+		for i: int in cut:
+			plan.remove_at(i)
+	# The "?" replaces one lane's subtract or add.
 	var mystery := bool(opts.get("mystery", false)) or rng.randf() < BalanceS.MYSTERY_CHANCE
-	if mystery and n > BalanceS.GATE_MULTS_MIN + 2:
-		kinds.append("myst")
-	var adds := rng.randi_range(BalanceS.GATE_ADDS.x, BalanceS.GATE_ADDS.y)
-	var subs := rng.randi_range(BalanceS.GATE_SUBS.x, BalanceS.GATE_SUBS.y)
-	for i in adds:
-		if n - kinds.size() > BalanceS.GATE_MULTS_MIN:
-			kinds.append("add")
-	for i in subs:
-		if n - kinds.size() > BalanceS.GATE_MULTS_MIN:
-			kinds.append("sub")
-	while kinds.size() < n:
-		kinds.append("mult")
+	if mystery:
+		var spots: Array = []
+		for i in plan.size():
+			if plan[i][1] != "mult" and int(board["slot_tier"][plan[i][0]]) > 0:
+				spots.append(i)
+		if not spots.is_empty():
+			plan[spots[rng.randi_range(0, spots.size() - 1)]][1] = "myst"
+	var n := plan.size()
+	var order: Array = []
+	var kinds: Array = []
+	for entry: Array in plan:
+		order.append(entry[0])
+		kinds.append(entry[1])
 	var gates: Array = []
 	for i in n:
 		var kind: String = kinds[i]
 		var hidden := kind == "myst"
 		if hidden:
 			kind = str(BalanceS.pick_weighted(rng, BalanceS.MYSTERY_WEIGHTS))
-		var gate := make_gate(i, kind, slots[i])
+		var si: int = order[i]
+		var gate := make_gate(i, kind, board["slots"][si], board["slot_w"][si])
+		gate["slot"] = si
+		var motion: Vector3 = board["slot_motion"][si]
+		if motion.x > 0.0:
+			gate["x0"] = gate["x"]
+			gate["amp"] = motion.x
+			gate["period"] = motion.y
+			gate["phase"] = motion.z
 		gate["hidden"] = hidden
 		match kind:
 			"mult":
@@ -199,7 +380,13 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 				gate["value"] = counter
 		gates.append(gate)
 	board["gates"] = gates
+	var sliding: Array = []
+	for gate: Dictionary in gates:
+		if gate.has("amp"):
+			sliding.append(gate)
+	board["moving_gates"] = sliding
 	index(board)
+	pose(board)
 
 
 static func roll_mult(rng: RandomNumberGenerator, limit: int, lucky: int) -> int:
@@ -210,13 +397,13 @@ static func roll_mult(rng: RandomNumberGenerator, limit: int, lucky: int) -> int
 	return mini(v, limit)
 
 
-static func make_gate(id: int, kind: String, pos: Vector2) -> Dictionary:
+static func make_gate(id: int, kind: String, pos: Vector2, width := GATE_W) -> Dictionary:
 	return {
 		"id": id,
 		"type": kind,
 		"x": pos.x,
 		"y": pos.y,
-		"w": GATE_W,
+		"w": width,
 		"h": GATE_H,
 		"value": 0,
 		"uses": 0,
@@ -282,10 +469,12 @@ static func index(board: Dictionary) -> void:
 		for key: int in _cells_in(box):
 			_cell(cells, key)["rails"].append(seg)
 	for gate: Dictionary in board["gates"]:
+		if gate.has("amp"):
+			continue  # moving gates are checked on their own
 		for key: int in _cells_in(gate_rect(gate).grow(r)):
 			_cell(cells, key)["sensors"].append([S_GATE, gate])
 	for j in board["jumps"].size():
-		for key: int in _cells_in(jump_rect(board["jumps"][j]).grow(r)):
+		for key: int in _cells_in(jump_sense(board["jumps"][j]).grow(r)):
 			_cell(cells, key)["sensors"].append([S_JUMP, j])
 	for i in board["portals"].size():
 		var pair: Dictionary = board["portals"][i]
@@ -305,8 +494,14 @@ static func jump_rect(jump: Dictionary) -> Rect2:
 	return Rect2(jump["x"] - JUMP_W * 0.5, jump["y"] - JUMP_H * 0.5, JUMP_W, JUMP_H)
 
 
-static func slot_rect(slot: Vector2) -> Rect2:
-	return Rect2(slot.x - GATE_W * 0.5, slot.y - GATE_H * 0.5, GATE_W, GATE_H)
+static func jump_sense(jump: Dictionary) -> Rect2:
+	## Where a pad catches a ball: taller than the pad, so a ball at full
+	## speed (15 px a frame) cannot skip it (Fable).
+	return jump_rect(jump).grow_individual(2.0, 8.0, 2.0, 8.0)
+
+
+static func slot_rect(slot: Vector2, width := GATE_W) -> Rect2:
+	return Rect2(slot.x - width * 0.5, slot.y - GATE_H * 0.5, width, GATE_H)
 
 
 # ---------------------------------------------------------------- physics
@@ -385,6 +580,44 @@ static func step_ball(ball: Ball, board: Dictionary, dt: float) -> void:
 					var rest := clampf(BalanceS.LINE_RESTITUTION * bounce, 0.1, 0.92)
 					vel -= n * vn * (1.0 + rest)
 					vel *= 0.99
+					# Like a peg, a rail's end (a lane wall's top) never
+					# balances a ball.
+					var at_end: bool = cp == seg["a"] or cp == seg["b"]
+					if at_end and n.y < -0.9 and absf(vel.x) < 30.0:
+						vel.x += 40.0 if int(pos.x * 7.0 + pos.y * 3.0) % 2 == 0 else -40.0
+
+		# Moving parts: bounce off them relative to their own motion.
+		for m: Dictionary in board.get("mover_now", []):
+			if not (m["box"] as Rect2).has_point(pos):
+				continue
+			var contact: Vector2
+			var min_d: float
+			if m.has("a"):
+				contact = closest_point_on_segment(pos, m["a"], m["b"])
+				min_d = r + RAIL_HALF
+			else:
+				contact = m["c"]
+				min_d = r + float(m["r"])
+			var d := pos - contact
+			if d.length_squared() >= min_d * min_d:
+				continue
+			var dist := d.length()
+			var n := d / dist if dist > 0.001 else Vector2.UP
+			pos = contact + n * min_d
+			var surface: Vector2 = m["v"]
+			if m.has("w"):
+				var arm: Vector2 = contact - m["c"]
+				surface = Vector2(-arm.y, arm.x) * float(m["w"])
+			var rel := vel - surface
+			var vn := rel.dot(n)
+			if vn < 0.0:
+				var rest := (
+					BalanceS.BUMPER_RESTITUTION
+					if m["kind"] == "bumper"
+					else BalanceS.LINE_RESTITUTION
+				)
+				rel -= n * vn * (1.0 + clampf(rest * bounce, 0.1, 0.92))
+				vel = rel + surface
 
 	ball.pos = pos
 	ball.vel = vel
@@ -439,8 +672,10 @@ static func phantom_run(
 ) -> Dictionary:
 	## One ball with no gate effects, but jump pads and portals on, as a
 	## validation and aiming probe. Returns the gate slots it passed (in
-	## order, by slot index), pads and portals used, and how it ended:
-	## "exit", "timeout" or "stuck" (held within 20 px for 2 s).
+	## order, by slot index; -1 marks a jump pad's throw), the pads and
+	## portals used (counts and bitmasks), and how it ended: "exit",
+	## "timeout" or "stuck" (held within 20 px for 2 s). board["phys"] may
+	## hold "magnet": a pull toward slots within 80 px (Magnet Gates).
 	var ball := make_ball(
 		Vector2(x + rng.randf_range(-6.0, 6.0), BalanceS.DROP_Y),
 		Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(20.0, 60.0)),
@@ -457,10 +692,24 @@ static func phantom_run(
 	var hold_t := 0.0
 	var hold_at := ball.pos
 	var end := "timeout"
+	var magnet := float(board["phys"].get("magnet", 0.0))
+	# Moving parts run on the probe's own clock, from a random phase; the
+	# board's clock is put back afterwards.
+	var saved_t := float(board["t"])
+	var t0 := rng.randf_range(0.0, 30.0)
+	var has_motion: bool = not board["movers"].is_empty()
+	for m: Vector3 in board["slot_motion"]:
+		has_motion = has_motion or m.x > 0.0
 	while t < limit_s:
-		t += dt
+		if magnet > 0.0:
+			_pull_to_slots(ball, slots, magnet, dt)
 		for s in 3:
+			if has_motion:
+				# Movers advance every substep (Fable).
+				board["t"] = t0 + t + dt * (s + 1) / 3.0
+				pose(board)
 			step_ball(ball, board, dt / 3.0)
+		t += dt
 		if ball.pos.y > BalanceS.BOARD_EXIT_Y:
 			end = "exit"
 			break
@@ -473,13 +722,16 @@ static func phantom_run(
 				end = "stuck"
 				break
 		for i in slots.size():
-			if not seen.has(i) and slot_rect(slots[i]).grow(4.0).has_point(ball.pos):
+			if seen.has(i):
+				continue
+			var sp: Vector2 = slots[i] if not has_motion else slot_pos(board, i, t0 + t)
+			if slot_rect(sp, board["slot_w"][i]).grow(4.0).has_point(ball.pos):
 				seen[i] = true
 				passed.append(i)
 		for j in board["jumps"].size():
 			if ball.used_jump & (1 << j):
 				continue
-			if jump_rect(board["jumps"][j]).grow(2.0).has_point(ball.pos):
+			if jump_sense(board["jumps"][j]).has_point(ball.pos):
 				ball.used_jump |= 1 << j
 				pads += 1
 				ball.vel = jump_velocity(rng)
@@ -499,7 +751,45 @@ static func phantom_run(
 					ball.pos = out[0]
 					ball.vel = out[1]
 					break
-	return {"passed": passed, "pads": pads, "ports": ports, "end": end, "t": t}
+	if has_motion:
+		board["t"] = saved_t
+		pose(board)
+	return {
+		"passed": passed,
+		"pads": pads,
+		"ports": ports,
+		"pad_mask": ball.used_jump,
+		"port_mask": ball.used_port,
+		"end": end,
+		"t": t,
+	}
+
+
+static func _pull_to_slots(ball: Ball, slots: Array, strength: float, dt: float) -> void:
+	## Magnet Gates in a probe: a pull toward the nearest slot within 80 px.
+	var best_d := 80.0
+	var pull := Vector2.ZERO
+	for slot: Vector2 in slots:
+		var d := ball.pos.distance_to(slot)
+		if d < best_d and d > 4.0:
+			best_d = d
+			pull = (slot - ball.pos).normalized() * strength
+	ball.vel += pull * dt
+
+
+static func preview(board: Dictionary, x: float, max_y: float) -> PackedVector2Array:
+	## The path of one ball dropped at x with the board as it is now (movers
+	## held still), until it passes max_y or 2.5 s: the aiming guide.
+	var ball := make_ball(Vector2(x, BalanceS.DROP_Y), Vector2(0.0, 40.0), 1)
+	var pts := PackedVector2Array()
+	for frame in 150:
+		for s in 3:
+			step_ball(ball, board, 1.0 / 180.0)
+		if frame % 3 == 0:
+			pts.append(ball.pos)
+		if ball.pos.y > max_y:
+			break
+	return pts
 
 
 static func aim_score(board: Dictionary, x: float, rng: RandomNumberGenerator, balls := 8) -> float:
@@ -507,8 +797,7 @@ static func aim_score(board: Dictionary, x: float, rng: RandomNumberGenerator, b
 	## this visit's gates: the bot's aim (and a hint for tuning).
 	var by_slot := {}
 	for gate: Dictionary in board["gates"]:
-		by_slot[Vector2(gate["x"], gate["y"])] = gate
-	var slots: Array = board["slots"]
+		by_slot[int(gate.get("slot", gate["id"]))] = gate
 	var total := 0.0
 	for i in balls:
 		var run := phantom_run(board, x, rng, 8.0)
@@ -521,8 +810,9 @@ static func aim_score(board: Dictionary, x: float, rng: RandomNumberGenerator, b
 			if seen.has(idx):
 				continue
 			seen[idx] = true
-			var gate: Dictionary = by_slot.get(slots[idx], {})
-			if gate.is_empty() or not gate["active"]:
+			var gate: Dictionary = by_slot.get(idx, {})
+			# A hidden "?" is unknown to the bot too (Fable).
+			if gate.is_empty() or not gate["active"] or gate["hidden"]:
 				continue
 			match str(gate["type"]):
 				"mult":

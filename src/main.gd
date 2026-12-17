@@ -17,6 +17,7 @@ extends Node
 ##                   it opens at its cap (--statues=N sets the statues to
 ##                   level N instead; --no-statues leaves them out)
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
+##   --aim=random    the bot aims anywhere in the Sieve (default: its best)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
 ##   --gear=N        the hero's signature set, all four pieces at N stars,
@@ -75,6 +76,8 @@ var current_offer: Array = []
 var shop_policy := "greedy"
 ## Autoplay bot reaction time in seconds; 0 = frame-perfect.
 var bot_reaction := 0.0
+## Autoplay bot's Sieve aim: "best" or "random".
+var bot_aim := "best"
 ## Autoplay plays the mega run instead of a normal run.
 var autoplay_mega := false
 
@@ -109,6 +112,8 @@ func _ready() -> void:
 					return
 			if arg.begins_with("--reaction="):
 				bot_reaction = maxf(0.0, float(arg.trim_prefix("--reaction=")))
+			if arg.begins_with("--aim="):
+				bot_aim = arg.trim_prefix("--aim=")
 			if arg.begins_with("--area="):
 				Meta.area = maxi(1, int(arg.trim_prefix("--area=")))
 			if arg == "--mega":
@@ -331,6 +336,7 @@ func start_run(character_id: String, mega := false) -> void:
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
+	run.bot_aim = bot_aim
 	_elapsed = 0.0
 	menu.visible = false
 	_bands.visible = true
@@ -397,8 +403,14 @@ func _on_dropper_finished(result: Dictionary) -> void:
 	if autoplay:
 		print(
 			(
-				"AUTOPLAY: dropper %d -> %d (x%.2f)"
-				% [int(result["start"]), int(result["final"]), float(result["mult"])]
+				"AUTOPLAY: dropper %d -> %d (x%.2f) board %s%s"
+				% [
+					int(result["start"]),
+					int(result["final"]),
+					float(result["mult"]),
+					result["board"],
+					" JACKPOT" if result["jackpot"] else "",
+				]
 			)
 		)
 	state = "result"

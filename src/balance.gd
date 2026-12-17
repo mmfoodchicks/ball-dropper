@@ -491,13 +491,19 @@ const MAX_SIM_BALLS := 600
 ## throw, so a big throw still has room to double on screen (Fable).
 const DROP_MAX_VISIBLE := 150
 const DROP_RATE := 38.0
+## Every pour lasts at least this long, so there is time to steer (Fable).
+const DROP_TIME := 4.5
+const DROP_RATE_MIN := 6.0
+## Hold to pour, lift to pause: the pauses of one Sieve add up to at most
+## this, then the pour carries on.
+const POUR_PAUSE_MAX := 10.0
 const BOARD_TIMEOUT := 40.0
 ## A Sieve pays at most this many times its throw: the jackpot (Fable).
 const JACKPOT_MULT := 12
 
 ## Multipliers never run out. x2 is common and x5 rare; the first Sieve of
 ## a run tops out at x4.
-const MULT_WEIGHTS := [[2, 60], [3, 28], [4, 9], [5, 3]]
+const MULT_WEIGHTS := [[2, 80], [3, 15], [4, 4], [5, 1]]
 
 
 static func gate_limit(sieve_index: int) -> int:
@@ -506,8 +512,8 @@ static func gate_limit(sieve_index: int) -> int:
 
 ## Adds give +2 to +5 balls (of the drop's size) per pass and run out.
 const ADD_WEIGHTS := [[2, 35], [3, 30], [4, 22], [5, 13]]
-const ADD_USES_MIN := 3
-const ADD_USES_MAX := 6
+const ADD_USES_MIN := 2
+const ADD_USES_MAX := 5
 ## Subtracts take balls as they pass until their counter reaches 0, then
 ## switch off. The counter starts at 5 in ring 1's first Sieve and grows
 ## with each Sieve and ring, to at most 35 (the owner's range).
@@ -524,11 +530,18 @@ static func sub_range(area: int, sieve_index: int) -> Vector2i:
 	return Vector2i(low, mini(low + SUB_SPREAD, SUB_MAX))
 
 
-## Gates per visit, out of the board's slots: multipliers fill what the
-## others leave.
-const GATE_ADDS := Vector2i(1, 2)
-const GATE_SUBS := Vector2i(1, 2)
-const GATE_MULTS_MIN := 3
+## Gates per visit, by level (revision 4b, so a good route takes reading):
+## each level of lanes gets one multiplier (on a board of three levels, two
+## of them do; a level of two lanes, half the time, as its multiplier is
+## too easy to find); its other lanes get a subtract, then an add, in turn.
+## A moving gate is a multiplier to chase or a subtract to dodge. A "?"
+## takes the place of one lane's subtract or add.
+const LEVEL_MULTS := 1
+const MULT_LEVELS_MAX := 2
+const TWO_LANE_MULT_CHANCE := 0.5
+const MOVING_MULT_CHANCE := 0.4
+## At most this many gates on a board; lanes past it stay empty (Fable).
+const GATE_MAX := 8
 ## The "?" gate: rolled once per board, hidden until a ball hits it.
 const MYSTERY_CHANCE := 0.55
 const MYSTERY_WEIGHTS := [["mult", 50], ["add", 30], ["sub", 20]]

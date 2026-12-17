@@ -3,11 +3,15 @@ extends Node
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/payouts.tscn \
 ##         -- [--runs=N] [--throw=N] [--sieve=N] [--area=N] [--boards=A-B]
+##            [--aim=random] [--lucky=N] [--hacker]
 ##
 ## Prints one line per board and a summary: the median, 1 in 10 and 1 in 50
 ## payouts, how often a Sieve loses balls or pays nothing, the jackpot rate
 ## and the most balls on screen. Fails if a Sieve does not settle, pays past
-## the jackpot cap or loses track of a ball.
+## the jackpot cap or loses track of a ball; flags (BOARD_OUTLIER) a board
+## whose median is outside x1.5-x4.5 (Fable). --aim=random aims anywhere,
+## like a careless player; the default is the bot's best aim. Also reports
+## the physics time per frame: the worst, and the mean above 400 balls.
 const Run := preload("res://src/run_state.gd")
 const BoardGen := preload("res://src/dropper/board_gen.gd")
 const Dropper := preload("res://src/dropper/dropper.gd")
@@ -40,6 +44,11 @@ func _ready() -> void:
 	var jackpots := 0
 	var most_on_screen := 0
 	var slowest := 0.0
+	## Physics time per frame on this machine: the worst frame, and the mean
+	## over frames with more than 400 balls on screen (Fable: frame budget).
+	var worst_ms := 0.0
+	var busy_ms := 0.0
+	var busy_frames := 0
 	for bi in range(first, last + 1):
 		var def: Dictionary = catalogue[bi]
 		var mults: Array = []
@@ -49,14 +58,33 @@ func _ready() -> void:
 			d.run = Run.build("ranger", {}, {})
 			d.run.balls = throw
 			d.run.area = area
+			d.run.bot_aim = str(args.get("aim", "best"))
 			d.rng.seed = 45000 + bi * 101 + i
-			d.board = BoardGen.setup(d.rng, {"board": def["id"], "sieve": sieve, "area": area})
+			d.board = (
+				BoardGen
+				. setup(
+					d.rng,
+					{
+						"board": def["id"],
+						"sieve": sieve,
+						"area": area,
+						"lucky": int(args.get("lucky", "0")),
+						"hacker": args.has("hacker"),
+					}
+				)
+			)
 			add_child(d)
 			d.set_aim(d.auto_aim_x())
 			d.begin_drop()
 			var t := 0.0
 			for tick in 3600:
+				var t0 := Time.get_ticks_usec()
 				d.step(1.0 / 60.0)
+				var ms := (Time.get_ticks_usec() - t0) / 1000.0
+				worst_ms = maxf(worst_ms, ms)
+				if d.balls.size() > 400:
+					busy_ms += ms
+					busy_frames += 1
 				t += 1.0 / 60.0
 				most_on_screen = maxi(most_on_screen, d.balls.size())
 				if d.phase == "settled":
@@ -83,7 +111,15 @@ func _ready() -> void:
 		var shown := []
 		for m: float in mults:
 			shown.append("%.1f" % m)
-		print("PAYOUT %s (%s): %s" % [def["id"], def.get("family", ""), " ".join(shown)])
+		var med: float = mults[mults.size() / 2]
+		print(
+			(
+				"PAYOUT %s (%s) median x%.2f max x%.1f: %s"
+				% [def["id"], def.get("family", ""), med, mults[-1], " ".join(shown)]
+			)
+		)
+		if med < 1.5 or med > 4.5:
+			print("BOARD_OUTLIER %s median x%.2f" % [def["id"], med])
 	all.sort()
 	var n := all.size()
 	if n > 0:
@@ -92,6 +128,7 @@ func _ready() -> void:
 				(
 					"PAYOUT_SUMMARY runs=%d median=x%.2f p90=x%.2f p98=x%.2f below1=%.0f%% zero=%.1f%%"
 					+ " jackpot=%.1f%% max_on_screen=%d slowest=%.1fs"
+					+ " frame_ms worst=%.1f busy_mean=%.2f"
 				)
 				% [
 					n,
@@ -103,6 +140,8 @@ func _ready() -> void:
 					100.0 * jackpots / n,
 					most_on_screen,
 					slowest,
+					worst_ms,
+					busy_ms / maxf(1.0, busy_frames),
 				]
 			)
 		)

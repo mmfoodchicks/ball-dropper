@@ -122,6 +122,8 @@ var boss_flawless := true
 var autoplay := false
 ## Autoplay only: seconds between bot movement decisions (0 = every frame).
 var bot_reaction := 0.0
+## Autoplay only: how the bot aims in the Sieve ("best" or "random").
+var bot_aim := "best"
 
 
 static func build(

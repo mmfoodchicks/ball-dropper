@@ -54,6 +54,16 @@ var _timeout := 0.0
 var _settle_t := 0.0
 var _auto_t := 0.0
 var _bot_aim := -1.0
+## Hold to pour (Fable): a finger on the board pours, lifting it pauses,
+## until the pauses of this Sieve use up POUR_PAUSE_MAX. The pour starts
+## running, so tapping DROP and watching still works.
+var _pouring := true
+var _pause_left := 0.0
+var _drop_rate := 38.0
+## Where a ball dropped at the aim goes first (shown while aiming).
+var _preview := PackedVector2Array()
+var _preview_x := -1.0
+var _preview_age := 0.0
 var _finished_emitted := false
 ## Per-frame sound aggregation so hundreds of balls make one blip.
 var _evt := {}
@@ -121,6 +131,12 @@ func begin_drop() -> void:
 	unit = started_bank / float(maxi(1, drops_total))
 	potential = started_bank
 	cap = started_bank * BalanceS.JACKPOT_MULT
+	# Every pour lasts about DROP_TIME, so a small throw can still be steered.
+	_drop_rate = clampf(
+		drops_total / BalanceS.DROP_TIME, BalanceS.DROP_RATE_MIN, BalanceS.DROP_RATE
+	)
+	_pause_left = BalanceS.POUR_PAUSE_MAX
+	_pouring = true
 	_timeout = BalanceS.BOARD_TIMEOUT
 	Sfx.play("drop_start")
 
@@ -135,6 +151,11 @@ func set_aim(x: float) -> void:
 func step(dt: float) -> void:
 	fx.step(dt)
 	_evt = {}
+	# Moving gates and obstacles run from the moment the board appears, so
+	# the player can read their timing before dropping. While balls fall,
+	# the physics advances them every substep instead.
+	if phase != "dropping":
+		BoardGenS.advance(board, dt)
 	for gate: Dictionary in board["gates"]:
 		gate["flash"] = maxf(0.0, gate["flash"] - dt * 4.0)
 		if not gate["active"]:
@@ -201,7 +222,11 @@ func status() -> Dictionary:
 func _spawn_tick(dt: float) -> void:
 	if drops_left <= 0:
 		return
-	_spawn_acc += BalanceS.DROP_RATE * dt
+	if not _pouring and _pause_left > 0.0 and not run.autoplay:
+		_pause_left -= dt
+		return
+	# A full screen holds the drop back; it resumes at the normal rate.
+	_spawn_acc = minf(_spawn_acc + _drop_rate * dt, 3.0)
 	while _spawn_acc >= 1.0 and drops_left > 0:
 		_spawn_acc -= 1.0
 		if balls.size() >= BalanceS.MAX_SIM_BALLS:
@@ -221,13 +246,19 @@ func _spawn_tick(dt: float) -> void:
 
 func _physics_tick(dt: float) -> void:
 	var keep: Array = []
-	var sub_dt := dt / 3.0
+	# Two substeps on a crowded board keep the frame time down (Fable).
+	var substeps := 3 if balls.size() <= 300 else 2
+	var sub_dt := dt / substeps
 	var exit_y := BalanceS.BOARD_EXIT_Y
-	for ball: BoardGenS.Ball in balls:
-		if run.magnet_strength > 0.0:
+	if run.magnet_strength > 0.0:
+		for ball: BoardGenS.Ball in balls:
 			_apply_magnet(ball, dt)
-		for s in 3:
+	# Movers advance every substep, then every ball steps (Fable).
+	for s in substeps:
+		BoardGenS.advance(board, sub_dt)
+		for ball: BoardGenS.Ball in balls:
 			BoardGenS.step_ball(ball, board, sub_dt)
+	for ball: BoardGenS.Ball in balls:
 		BoardGenS.anti_stuck(ball, dt)
 		_sensors(ball)
 		if ball.dead:
@@ -264,6 +295,12 @@ func _apply_magnet(ball: BoardGenS.Ball, dt: float) -> void:
 
 
 func _sensors(ball: BoardGenS.Ball) -> void:
+	for gate: Dictionary in board["moving_gates"]:
+		if gate["active"] and absf(ball.pos.y - float(gate["y"])) < 16.0:
+			if BoardGenS.gate_rect(gate).grow(4.0).has_point(ball.pos):
+				hit_gate(ball, gate)
+				if ball.dead:
+					return
 	var cell = board["cells"].get(BoardGenS.cell_key(ball.pos))
 	if cell == null:
 		return
@@ -275,7 +312,7 @@ func _sensors(ball: BoardGenS.Ball) -> void:
 					hit_gate(ball, gate)
 			BoardGenS.S_JUMP:
 				var j := int(s[1])
-				if BoardGenS.jump_rect(board["jumps"][j]).grow(2.0).has_point(ball.pos):
+				if BoardGenS.jump_sense(board["jumps"][j]).has_point(ball.pos):
 					hit_jump(ball, j)
 			BoardGenS.S_PORTAL:
 				var pair: Dictionary = board["portals"][int(s[1])]
@@ -446,7 +483,11 @@ func _hit_jackpot(pos: Vector2) -> void:
 func auto_aim_x() -> float:
 	## The bot's aim: the drop point with the best expected multiplier from
 	## a few phantom balls against this visit's gates, worked out once.
+	## With --aim=random it aims anywhere, like a careless player (Fable).
 	if _bot_aim >= 0.0:
+		return _bot_aim
+	if run.bot_aim == "random":
+		_bot_aim = rng.randf_range(40.0, 440.0)
 		return _bot_aim
 	var probe := RandomNumberGenerator.new()
 	probe.seed = rng.randi()
@@ -493,6 +534,8 @@ func _unhandled_input(raw: InputEvent) -> void:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and touch.position.y > 92.0:
 			set_aim(touch.position.x)
+		if phase == "dropping":
+			_pouring = touch.pressed
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.position.y > 92.0:
@@ -543,10 +586,20 @@ func _draw() -> void:
 		_draw_portals(font, board["portals"][i], i)
 	for jump: Dictionary in board["jumps"]:
 		_draw_jump(jump)
+	_draw_movers()
+	for gate: Dictionary in board["moving_gates"]:
+		# The track a moving gate slides along.
+		var y: float = gate["y"]
+		var span: float = gate["amp"] + BoardGenS.GATE_W * 0.5
+		var x0: float = gate["x0"]
+		var track := Color(1, 1, 1, 0.12 * gate["fade"])
+		draw_line(Vector2(x0 - span, y), Vector2(x0 + span, y), track, 2.0)
 	for gate: Dictionary in board["gates"]:
 		if gate["fade"] > 0.0:
-			_draw_gate(font, gate)
+			_draw_gate(gate)
 
+	if phase == "aim":
+		_draw_preview()
 	if phase == "aim" or phase == "dropping":
 		var ax := aim_x
 		var tri := PackedVector2Array(
@@ -558,6 +611,23 @@ func _draw() -> void:
 		while y < top + 70.0:
 			draw_line(Vector2(ax, y), Vector2(ax, y + 6.0), Color(1.0, 0.82, 0.24, 0.35), 2.0)
 			y += 12.0
+
+	# On a big throw each ball stands for several (Fable): say how many.
+	var each := unit
+	if phase == "aim":
+		var throw: int = run.sieve_throw()
+		each = throw / float(maxi(1, mini(throw, BalanceS.DROP_MAX_VISIBLE)))
+	if each > 1.05:
+		var note := "1 ball = %s" % (("%.1f" % each) if each < 10.0 else str(int(round(each))))
+		draw_string(
+			font,
+			Vector2(BalanceS.BOARD_LEFT + 8.0, top + 16.0),
+			note,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			13,
+			Color(1.0, 0.84, 0.3, 0.8)
+		)
 
 	var big := maxf(1.5, unit * 1.5)
 	for ball: BoardGenS.Ball in balls:
@@ -573,6 +643,9 @@ func _draw() -> void:
 			)
 		else:
 			draw_circle(ball.pos, r, Color(1.0, 0.84, 0.3))
+	for gate: Dictionary in board["gates"]:
+		if gate["fade"] > 0.0:
+			_draw_gate_label(font, gate)
 
 
 func _gate_label(gate: Dictionary) -> String:
@@ -598,13 +671,13 @@ func _gate_color(gate: Dictionary) -> Color:
 	return SUB_COLOR
 
 
-func _draw_gate(font: Font, gate: Dictionary) -> void:
+func _draw_gate(gate: Dictionary) -> void:
+	## The gate's frame and pips; its number is drawn over the balls.
 	var rect := BoardGenS.gate_rect(gate)
 	var flash: float = gate["flash"]
 	var col := _gate_color(gate)
 	col.a *= gate["fade"]
-	var label := "?" if gate["hidden"] else _gate_label(gate)
-	if _gate_tex != null:
+	if _gate_tex != null and rect.size.x <= BoardGenS.GATE_W + 1.0:
 		draw_texture_rect(_gate_tex, rect.grow(5.0), false, col)
 	else:
 		draw_rect(rect, Color(col.r, col.g, col.b, 0.14 * col.a))
@@ -620,12 +693,62 @@ func _draw_gate(font: Font, gate: Dictionary) -> void:
 			var on := i < int(gate["uses"])
 			var pip := Rect2(x0 + i * (w + 2.0), rect.end.y + 5.0, w, 4.0)
 			draw_rect(pip, col if on else Color(0.2, 0.22, 0.3, col.a))
-	var size := 15
-	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var pos := rect.get_center() + Vector2(-tw * 0.5, size * 0.36)
-	draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lightened(0.3))
 	if flash > 0.0:
 		draw_rect(rect.grow(3.0), Color(1, 1, 1, 0.5 * flash * col.a), false, 2.0)
+
+
+func _draw_gate_label(font: Font, gate: Dictionary) -> void:
+	## Above the balls on a dark plate, so a full lane never hides its own
+	## number (Fable). The sign says what it does, not only the colour.
+	var rect := BoardGenS.gate_rect(gate)
+	var col := _gate_color(gate)
+	col.a *= gate["fade"]
+	var label := "?" if gate["hidden"] else _gate_label(gate)
+	var size := 18
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var c := rect.get_center()
+	var plate := Rect2(c.x - tw * 0.5 - 5.0, c.y - 11.0, tw + 10.0, 22.0)
+	draw_rect(plate, Color(0.05, 0.06, 0.1, 0.78 * gate["fade"]))
+	var pos := c + Vector2(-tw * 0.5, size * 0.36)
+	draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lightened(0.35))
+
+
+func _draw_preview() -> void:
+	## The first stretch of a ball's path from the aim, so the player sees
+	## which lane the pour goes into (Fable).
+	_preview_age += get_process_delta_time()
+	if absf(_preview_x - aim_x) > 1.5 or _preview_age > 0.2:
+		_preview = BoardGenS.preview(board, aim_x, BalanceS.BOARD_TOP + 330.0)
+		_preview_x = aim_x
+		_preview_age = 0.0
+	for i in range(0, _preview.size(), 2):
+		var a := 0.55 * (1.0 - float(i) / maxf(1.0, _preview.size()))
+		draw_circle(_preview[i], 2.2, Color(1.0, 0.84, 0.3, a + 0.15))
+
+
+func _draw_movers() -> void:
+	## Moving bars, spinners and bumpers, where they are now.
+	for m: Dictionary in board["mover_now"]:
+		if m.has("a"):
+			draw_line(m["a"], m["b"], Color(1.0, 0.6, 0.3, 0.25), 11.0)
+			draw_line(m["a"], m["b"], Color(1.0, 0.72, 0.4), 6.0)
+			draw_circle(m["a"], 3.0, Color(1.0, 0.85, 0.6))
+			draw_circle(m["b"], 3.0, Color(1.0, 0.85, 0.6))
+			if m.has("w"):
+				draw_circle(m["c"], 5.0, Color(1.0, 0.85, 0.6))
+				draw_circle(m["c"], 2.5, Color(0.4, 0.25, 0.1))
+		else:
+			var r: float = m["r"]
+			draw_circle(m["c"], r + 2.0, Color(1.0, 0.6, 0.3, 0.2))
+			draw_circle(m["c"], r, Color(0.95, 0.55, 0.25))
+			draw_circle(m["c"], r * 0.5, Color(1.0, 0.85, 0.55))
+	for m: Dictionary in board["movers"]:
+		# Faint guide of a sliding part's travel.
+		if m["kind"] == "spin" or float(m["amp"]) <= 0.0:
+			continue
+		var c: Vector2 = m["c"] if m.has("c") else (m["a"] + m["b"]) * 0.5
+		var amp: float = m["amp"]
+		draw_line(c - Vector2(amp, 0), c + Vector2(amp, 0), Color(1.0, 0.7, 0.4, 0.12), 2.0)
 
 
 func _draw_jump(jump: Dictionary) -> void:

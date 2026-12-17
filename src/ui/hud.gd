@@ -180,7 +180,7 @@ func _process(_delta: float) -> void:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
-				_drop_info.text = "Jump pads reset multipliers   /   Aim & drop"
+				_drop_info.text = "Aim, DROP, then hold to pour & drag to steer"
 			"dropping":
 				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
