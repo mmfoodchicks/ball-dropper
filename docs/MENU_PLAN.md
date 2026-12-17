@@ -1,12 +1,13 @@
 # Main menu redesign — plan
 
-Status: phase 1 agreed and in progress. Revision 1 was reviewed by Fable
-("agree with changes"); revision 2 applied those five changes and added the
-owner's follow-up requests (a scrolling linear map and a building area).
-Fable agreed with revision 2 subject to four changes, which are applied
-below. Revision 3 turns the Camp into a Town builder, at the owner's request.
-Fable agreed with it subject to five changes, which are applied. Whether
-the Town survives ring clears is put to the owner as a yes or no.
+Status: phase 1 built (commit f245e34), in Fable review. Revision 1 was
+reviewed by Fable ("agree with changes"); revision 2 applied those five
+changes and added the owner's follow-up requests (a scrolling linear map and
+a building area). Fable agreed with revision 2 subject to four changes,
+which are applied below. Revision 3 turns the Camp into a Town builder, at
+the owner's request. Fable agreed with it subject to five changes, which are
+applied. The owner decided that the Town survives ring clears and everything
+else wipes.
 
 ## What the owner asked for
 
@@ -176,12 +177,10 @@ to be placable, unlockable, and movable, maybe we can add decorations and
 places [for] roads. Like a townhall type building with requirements to
 level up and maybe materials they need to grind for."
 
-The camp becomes a small town builder around the Lantern. **Proposal,
-waiting on the owner's yes or no: the Town is never wiped by a ring
-clear** (see Campaign wipe). It would be the long-term spine of the game,
-and wiping a town the player laid out by hand would undo the point of
-laying it out. The owner's standing rule is still "your permanents wipe
-and everything", so this is a recommendation, not their decision.
+The camp becomes a small town builder around the Lantern. **The Town is
+never wiped by a ring clear.** The owner decided this: "Keep the Town, wipe
+everything else" (see Campaign wipe). It is the long-term spine of the
+game.
 
 **The grid**
 
@@ -355,8 +354,8 @@ fresh bot already wins ring 1 13 times out of 14.
 ## Campaign wipe
 
 A ring clear (mega win) already wipes gold, materials, permanent upgrades
-and feature unlocks. The owner first said "your permanents wipe and
-everything", then that buildings can stay. So:
+and feature unlocks. The owner's decision: **"Keep the Town, wipe
+everything else."** So:
 
 - **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels,
   equipment, and feature unlocks. Players will spend everything on the
@@ -370,6 +369,11 @@ everything", then that buildings can stay. So:
 - **Softening:** the first Store visit after a wipe is a cheap starter
   stock, and the Lantern's +25% gold per ring still applies.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
+- **When this changes in code:** until phase 2b-i ships, a ring clear still
+  wipes `upgrade_levels` as it does today. Phase 2b-i stops wiping
+  `upgrade_levels` and `town` (building levels live in `upgrade_levels`),
+  updates the toll text, and re-runs the ring 1–3 bot sweep, because power
+  then carries across rings for the first time.
 - Before phase 4 ships, the owner sees the exact wipe list once more.
 
 ## Save data
