@@ -79,6 +79,8 @@ var rerolls_this_phase := 0
 var picked_upgrades: Array = []
 var boss_flawless := true
 var autoplay := false
+## Autoplay only: seconds between bot movement decisions (0 = every frame).
+var bot_reaction := 0.0
 
 
 static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary) -> RunState:

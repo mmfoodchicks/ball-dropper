@@ -54,6 +54,8 @@ var _wave_t := 0.0
 var _stall_report_at := 45.0
 var _biome_banner := ""
 var _synergy_notes: Array = []
+var _bot_think_t := 0.0
+var _bot_last_move := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -352,7 +354,13 @@ func _step_entities(dt: float) -> void:
 		var move := _move_input()
 		var aim := Vector2.ZERO
 		if run.autoplay:
-			move = _bot_move()
+			# Optional human-like reaction time: keep the last decision until
+			# it elapses (frame-perfect dodging says little about people).
+			_bot_think_t -= dt
+			if _bot_think_t <= 0.0:
+				_bot_think_t = run.bot_reaction
+				_bot_last_move = _bot_move()
+			move = _bot_last_move
 		elif joy_aim != null and joy_aim.active:
 			aim = joy_aim.vec
 		hero.step(dt, move, aim)

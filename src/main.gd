@@ -13,6 +13,7 @@ extends Node
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
+##   --reaction=S    bot re-decides movement every S seconds (human-like)
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -42,6 +43,8 @@ var quit_on_end := false
 var current_offer: Array = []
 ## Autoplay shop behavior: "greedy" buys while affordable, "none" never buys.
 var shop_policy := "greedy"
+## Autoplay bot reaction time in seconds; 0 = frame-perfect.
+var bot_reaction := 0.0
 
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
@@ -67,6 +70,8 @@ func _ready() -> void:
 					push_error("Unknown --shop=%s (use greedy or none)" % shop_policy)
 					get_tree().quit(2)
 					return
+			if arg.begins_with("--reaction="):
+				bot_reaction = maxf(0.0, float(arg.trim_prefix("--reaction=")))
 			if arg.begins_with("--meta="):
 				# Simulate a profile that has played a few runs already.
 				var level := int(arg.trim_prefix("--meta="))
@@ -143,6 +148,7 @@ func _set_joysticks(shown: bool) -> void:
 func start_run(character_id: String) -> void:
 	run = RunStateS.build(character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks())
 	run.autoplay = autoplay
+	run.bot_reaction = bot_reaction
 	_elapsed = 0.0
 	_enter_combat(1)
 
