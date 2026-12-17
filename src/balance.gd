@@ -449,6 +449,9 @@ const BOSS_HP := 18000.0
 ## Boss summons spawn with this wave's enemy stats (see arena.spawn_summons).
 const SUMMON_STATS_WAVE := 8
 const BOSS_RADIUS := 34.0
+## The boss steers around cover until this thin line of fire to the hero
+## is clear (also gates its aimed shots).
+const BOSS_LINE_OF_FIRE := 5.0
 const BOSS_SPEED := 55.0
 const BOSS_CONTACT_DMG := 18.0
 const BOSS_BULLET_DMG := 10.0

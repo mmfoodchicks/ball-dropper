@@ -99,7 +99,13 @@ func _move(dt: float, hero) -> void:
 				_orbit_dir = -_orbit_dir
 			var to_hero: Vector2 = hero.position - position
 			var dist := to_hero.length()
-			if dist > 360 or arena.terrain.blocked(position, hero.position, radius):
+			# Line of fire, not the whole body: a hero hugging a crate is
+			# still shootable, and testing the body width there parked the
+			# boss at the crate corner forever.
+			if (
+				dist > 360
+				or arena.terrain.blocked(position, hero.position, BalanceS.BOSS_LINE_OF_FIRE)
+			):
 				var route: Vector2 = arena.terrain.heading(position, hero.position, radius)
 				position += route * dt * (150.0 if dist > 360 else 85.0)
 				return
@@ -132,7 +138,10 @@ func _attacks(dt: float, hero) -> void:
 			var ang: float = base + TAU * i / count
 			_shoot(Vector2.from_angle(ang))
 	_aimed_t -= dt
-	if _aimed_t <= 0.0 and not arena.terrain.blocked(position, hero.position, 5.0):
+	if (
+		_aimed_t <= 0.0
+		and not arena.terrain.blocked(position, hero.position, BalanceS.BOSS_LINE_OF_FIRE)
+	):
 		_aimed_t = 1.5 * _pace
 		_strike_t = 0.5
 		var aim: Vector2 = (hero.position - position).normalized()

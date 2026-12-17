@@ -7,6 +7,12 @@ const STEP := 24
 const SECTOR := 240
 var boxes: Dictionary = {}
 var grid := AStarGrid2D.new()
+## Box footprints in grid cells, kept to build wider-clearance grids.
+var _solid_cells: Array[Rect2i] = []
+## clearance in cells -> AStarGrid2D whose solids are grown by that much.
+## `grid` (1 cell = 24 px) suits the hero and regular enemies; bosses are
+## wider and need paths that keep their whole body clear of crates.
+var _grids := {}
 
 
 func build(seed_value: int) -> void:
@@ -19,6 +25,8 @@ func build(seed_value: int) -> void:
 	grid.update()
 	grid.fill_solid_region(grid.region, false)
 	boxes.clear()
+	_solid_cells.clear()
+	_grids = {1: grid}
 	for x in int(WORLD.size.x / SECTOR):
 		for y in int(WORLD.size.y / SECTOR):
 			if rng.randf() < 0.18 and not (x in [4, 5] and y in [6, 7]):
@@ -33,6 +41,7 @@ func build(seed_value: int) -> void:
 			if dims.y == 2:
 				cell.y += rng.randi_range(-1, 1)
 			boxes[sector] = Rect2(Vector2(cell * STEP), Vector2(dims * STEP))
+			_solid_cells.append(Rect2i(cell, dims))
 			grid.fill_solid_region(Rect2i(cell, dims).grow(1))
 
 
@@ -105,8 +114,32 @@ func blocked(a: Vector2, b: Vector2, radius: float) -> bool:
 	return false
 
 
-func _walk_cell(p: Vector2) -> Vector2i:
-	var cell := Vector2i(free_point(p, 36.0) / STEP)
+static func clearance_cells(radius: float) -> int:
+	return maxi(1, ceili(radius / STEP))
+
+
+func grid_for(radius: float) -> AStarGrid2D:
+	## Lazily build a grid whose crates are padded by the body's radius, so
+	## every path node keeps the whole body clear. Boxes sit at least 3
+	## cells inside their 10-cell sector, so lanes stay open for 2 cells.
+	var k := clearance_cells(radius)
+	if _grids.has(k):
+		return _grids[k]
+	var g := AStarGrid2D.new()
+	g.region = grid.region
+	g.cell_size = grid.cell_size
+	g.offset = grid.offset
+	g.diagonal_mode = grid.diagonal_mode
+	g.update()
+	for rect: Rect2i in _solid_cells:
+		g.fill_solid_region(rect.grow(k))
+	_grids[k] = g
+	return g
+
+
+func _walk_cell(p: Vector2, k := 1) -> Vector2i:
+	# Snap outside the padded crate (+ half a cell) so the cell is walkable.
+	var cell := Vector2i(free_point(p, k * STEP + STEP * 0.5) / STEP)
 	return cell.clamp(Vector2i.ONE, grid.region.end - Vector2i(2, 2))
 
 
@@ -114,8 +147,13 @@ func heading(origin: Vector2, goal: Vector2, radius: float) -> Vector2:
 	var dest := free_point(goal, radius + 0.5)
 	if not blocked(origin, dest, radius):
 		return origin.direction_to(dest)
-	var path := grid.get_point_path(_walk_cell(origin), _walk_cell(dest))
+	var k := clearance_cells(radius)
+	var path := grid_for(radius).get_point_path(_walk_cell(origin, k), _walk_cell(dest, k))
 	for i in range(mini(path.size() - 1, 8), -1, -1):
 		if not blocked(origin, path[i], radius):
 			return origin.direction_to(path[i])
-	return origin.direction_to(free_point(origin, 36.0))
+	# Nothing in a straight line: head for the next node and let slide()
+	# carry the body along the crate edge, rather than stopping dead.
+	if path.size() > 1:
+		return origin.direction_to(path[1])
+	return origin.direction_to(free_point(origin, k * STEP + STEP * 0.5))

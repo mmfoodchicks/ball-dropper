@@ -32,6 +32,7 @@ func _init() -> void:
 	_test_synergies()
 	_test_meta()
 	_test_campaign()
+	_test_boss_pathing()
 	print("SMOKE: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -430,6 +431,39 @@ func _test_synergies() -> void:
 
 
 # ---------------------------------------------------------------- meta save
+
+
+func _test_boss_pathing() -> void:
+	## Mirrors the boss's drift rule (boss.gd _move): while it has no line of
+	## fire to the hero, it follows terrain.heading with terrain.slide. CI
+	## caught the mega boss parked behind a crate forever; this checks the
+	## normal and mega body sizes always reach a line of fire.
+	var terrain_s := preload("res://src/combat/terrain.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	for radius in [BalanceS.BOSS_RADIUS, BalanceS.BOSS_RADIUS * 1.3]:
+		var stuck := 0
+		for map in 12:
+			var t = terrain_s.new()
+			t.build(rng.randi())
+			for k in 12:
+				var hero: Vector2 = t.free_point(
+					Vector2(rng.randf_range(100, 2300), rng.randf_range(100, 3260)), 12.0
+				)
+				var pos: Vector2 = t.free_point(
+					Vector2(rng.randf_range(100, 2300), rng.randf_range(100, 3260)), radius + 2.0
+				)
+				var reached := false
+				for frame in 1800:
+					var dist := pos.distance_to(hero)
+					if dist <= 360.0 and not t.blocked(pos, hero, BalanceS.BOSS_LINE_OF_FIRE):
+						reached = true
+						break
+					var dir: Vector2 = t.heading(pos, hero, radius)
+					pos = t.slide(pos, dir * (150.0 if dist > 360.0 else 85.0) / 60.0, radius)
+				if not reached:
+					stuck += 1
+		_check(stuck <= 1, "boss r%.0f reaches a line of fire (%d/144 stuck)" % [radius, stuck])
 
 
 func _test_campaign() -> void:
