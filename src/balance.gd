@@ -571,10 +571,17 @@ const MEGA_BOSS_HP_MULT := 5.0
 ## because clearing ring 1 is the player's biggest jump in kept power (the
 ## Town fills out); a single compounding scale made ring 2 too easy and
 ## ring 4 too hard (docs/MENU_PLAN.md, 3d).
-const AREA_HP_FIRST := 2.1
-const AREA_HP_SCALE := 1.6
-const AREA_DMG_FIRST := 1.7
-const AREA_DMG_SCALE := 1.28
+const AREA_HP_FIRST := 2.2
+const AREA_HP_SCALE := 1.53
+const AREA_DMG_FIRST := 1.8
+const AREA_DMG_SCALE := 1.21
+## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
+## at 5), so from AREA_LATE_RING on each ring climbs only by the gentler
+## AREA_HP_LATE and AREA_DMG_LATE: later rings stay a slow, endless climb
+## rather than a wall with nothing left to buy (Fable).
+const AREA_LATE_RING := 6
+const AREA_HP_LATE := 1.15
+const AREA_DMG_LATE := 1.07
 ## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
 
@@ -585,19 +592,21 @@ static func dropper_waves(wave_count: int) -> Array:
 	return range(DROPPER_EVERY, wave_count, DROPPER_EVERY)
 
 
-static func area_curve(area: int, first: float, scale: float) -> float:
-	## 1 in ring 1, `first` in ring 2, then times `scale` per ring.
+static func area_curve(area: int, first: float, scale: float, late: float) -> float:
+	## 1 in ring 1, `first` in ring 2, times `scale` per ring up to the ring
+	## before AREA_LATE_RING, then times `late` per ring.
 	if area <= 1:
 		return 1.0
-	return first * pow(scale, area - 2)
+	var steady := mini(area, AREA_LATE_RING - 1)
+	return first * pow(scale, steady - 2) * pow(late, area - steady)
 
 
 static func area_hp_mult(area: int) -> float:
-	return area_curve(area, AREA_HP_FIRST, AREA_HP_SCALE)
+	return area_curve(area, AREA_HP_FIRST, AREA_HP_SCALE, AREA_HP_LATE)
 
 
 static func area_dmg_mult(area: int) -> float:
-	return area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE)
+	return area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE, AREA_DMG_LATE)
 
 
 static func boss_hp(area: int, mega: bool) -> float:

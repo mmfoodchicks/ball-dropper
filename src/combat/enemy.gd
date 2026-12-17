@@ -303,7 +303,7 @@ func _try_contact(hero) -> void:
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		_strike_t = 0.4
 		if arena.run.thorns > 0.0:
-			take_hit(arena.run.thorns, false)
+			take_hit(arena.run.thorns_damage(), false)
 
 
 func take_hit(amount: float, crit: bool) -> void:

@@ -567,11 +567,45 @@ func _test_campaign() -> void:
 		),
 		"the first step is the biggest"
 	)
+	var late := BalanceS.AREA_LATE_RING
+	_check(
+		(
+			is_equal_approx(
+				BalanceS.area_hp_mult(late) / BalanceS.area_hp_mult(late - 1), BalanceS.AREA_HP_LATE
+			)
+			and is_equal_approx(
+				BalanceS.area_dmg_mult(late + 3) / BalanceS.area_dmg_mult(late + 2),
+				BalanceS.AREA_DMG_LATE
+			)
+			and is_equal_approx(
+				BalanceS.area_hp_mult(late - 1) / BalanceS.area_hp_mult(late - 2),
+				BalanceS.AREA_HP_SCALE
+			)
+		),
+		"from the late ring on, rings climb by the gentler late scale"
+	)
+	_check(
+		(
+			BalanceS.AREA_HP_LATE < BalanceS.AREA_HP_SCALE
+			and BalanceS.AREA_DMG_LATE < BalanceS.AREA_DMG_SCALE
+			and BalanceS.AREA_HP_LATE > 1.0
+			and BalanceS.AREA_DMG_LATE > 1.0
+		),
+		"the late climb is gentler but still a climb"
+	)
 	var ring3 = RunStateS.build("ranger", {}, {})
 	ring3.set_campaign(3, false)
 	_check(
-		is_equal_approx(ring3.area_dmg_mult, BalanceS.area_dmg_mult(3)),
+		(
+			is_equal_approx(ring3.area_dmg_mult, BalanceS.area_dmg_mult(3))
+			and is_equal_approx(ring3.area_hp_mult, BalanceS.area_hp_mult(3))
+		),
 		"a run takes its ring's scale"
+	)
+	ring3.thorns = 10.0
+	_check(
+		is_equal_approx(ring3.thorns_damage(), 10.0 * BalanceS.area_hp_mult(3)),
+		"thorns scale with the ring's enemy health"
 	)
 	_check(BalanceS.area_gold_mult(1) == 1.0, "no Lantern bonus in ring 1")
 	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "Lantern bonus grows")

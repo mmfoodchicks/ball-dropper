@@ -207,7 +207,7 @@ func _contact(hero) -> void:
 		hero.take_damage(BalanceS.BOSS_CONTACT_DMG)
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		if arena.run.thorns > 0.0:
-			take_hit(arena.run.thorns, false)
+			take_hit(arena.run.thorns_damage(), false)
 
 
 func take_hit(amount: float, crit: bool) -> void:
