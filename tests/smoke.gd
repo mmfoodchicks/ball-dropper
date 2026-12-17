@@ -538,10 +538,34 @@ func _test_campaign() -> void:
 		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
 		"later areas have tougher enemies"
 	)
-	_check(BalanceS.area_dmg_mult(1) == 1.0, "ring 1 enemies hit at base damage")
 	_check(
-		is_equal_approx(BalanceS.area_dmg_mult(3), pow(BalanceS.AREA_DMG_SCALE, 2)),
-		"each ring past the first multiplies enemy damage"
+		BalanceS.area_dmg_mult(1) == 1.0 and BalanceS.area_hp_mult(1) == 1.0,
+		"ring 1 enemies are the base"
+	)
+	_check(
+		(
+			is_equal_approx(BalanceS.area_hp_mult(2), BalanceS.AREA_HP_FIRST)
+			and is_equal_approx(BalanceS.area_dmg_mult(2), BalanceS.AREA_DMG_FIRST)
+		),
+		"ring 2 takes the first, biggest step"
+	)
+	_check(
+		(
+			is_equal_approx(
+				BalanceS.area_dmg_mult(4), BalanceS.AREA_DMG_FIRST * pow(BalanceS.AREA_DMG_SCALE, 2)
+			)
+			and is_equal_approx(
+				BalanceS.area_hp_mult(4), BalanceS.AREA_HP_FIRST * pow(BalanceS.AREA_HP_SCALE, 2)
+			)
+		),
+		"then each ring multiplies by its scale"
+	)
+	_check(
+		(
+			BalanceS.AREA_HP_FIRST > BalanceS.AREA_HP_SCALE
+			and BalanceS.AREA_DMG_FIRST > BalanceS.AREA_DMG_SCALE
+		),
+		"the first step is the biggest"
 	)
 	var ring3 = RunStateS.build("ranger", {}, {})
 	ring3.set_campaign(3, false)

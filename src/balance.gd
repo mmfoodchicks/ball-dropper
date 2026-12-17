@@ -565,12 +565,16 @@ static func victory_materials(flawless_boss: bool) -> int:
 const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20
 const MEGA_BOSS_HP_MULT := 5.0
-## Enemy and boss HP multiplier per area beyond the first.
-const AREA_HP_SCALE := 1.7
-## Damage the hero takes, multiplied per area beyond the first. Without it
-## a ring's danger fell as the hero's kept health grew (buildings, statues,
-## gear), and every loss came at the Warden (docs/MENU_PLAN.md, 3d).
-const AREA_DMG_SCALE := 1.0
+## Ring difficulty: ring 2's enemies have AREA_HP_FIRST times ring 1's
+## health and hit AREA_DMG_FIRST times as hard; each ring after multiplies
+## those by AREA_HP_SCALE and AREA_DMG_SCALE. The first step is the biggest
+## because clearing ring 1 is the player's biggest jump in kept power (the
+## Town fills out); a single compounding scale made ring 2 too easy and
+## ring 4 too hard (docs/MENU_PLAN.md, 3d).
+const AREA_HP_FIRST := 2.1
+const AREA_HP_SCALE := 1.6
+const AREA_DMG_FIRST := 1.7
+const AREA_DMG_SCALE := 1.28
 ## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
 
@@ -581,12 +585,19 @@ static func dropper_waves(wave_count: int) -> Array:
 	return range(DROPPER_EVERY, wave_count, DROPPER_EVERY)
 
 
+static func area_curve(area: int, first: float, scale: float) -> float:
+	## 1 in ring 1, `first` in ring 2, then times `scale` per ring.
+	if area <= 1:
+		return 1.0
+	return first * pow(scale, area - 2)
+
+
 static func area_hp_mult(area: int) -> float:
-	return pow(AREA_HP_SCALE, maxi(0, area - 1))
+	return area_curve(area, AREA_HP_FIRST, AREA_HP_SCALE)
 
 
 static func area_dmg_mult(area: int) -> float:
-	return pow(AREA_DMG_SCALE, maxi(0, area - 1))
+	return area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE)
 
 
 static func boss_hp(area: int, mega: bool) -> float:
