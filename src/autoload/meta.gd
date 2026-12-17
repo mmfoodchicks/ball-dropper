@@ -5,13 +5,18 @@ extends Node
 
 const BalanceS := preload("res://src/balance.gd")
 const TownS := preload("res://src/town.gd")
+const DecorS := preload("res://src/town_decor.gd")
 
 ## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
 ## so this script still compiles in the headless smoke suite, which has no
 ## autoloads.)
 signal settings_changed
 
-const SAVE_VERSION := 1
+## 2: the Town gained decorations and Meta its lifetime deeds.
+const SAVE_VERSION := 2
+## Lifetime counts that grow the monuments (src/town_decor.gd). Never wiped
+## by a ring clear.
+const DEED_KEYS := ["waves", "crits", "elites", "wardens"]
 ## Menu settings. Music defaults low; "muted" stays a separate master mute
 ## (the pause menu's SOUND toggle), so old saves keep their choice.
 const DEFAULT_SETTINGS := {"music": 0.35, "sfx": 0.8, "haptics": true}
@@ -35,6 +40,8 @@ var runs_won := 0
 ## by an area clear; only by a full save reset.
 var area := 1
 var area_wins := 0
+## Lifetime deeds: {waves, crits, elites, wardens}. Kept through ring clears.
+var deeds := {}
 
 
 func _ready() -> void:
@@ -79,6 +86,7 @@ func load_save() -> void:
 	runs_won = int(data.get("runs_won", 0))
 	area = maxi(1, int(data.get("area", 1)))
 	area_wins = maxi(0, int(data.get("area_wins", 0)))
+	deeds = _clean_deeds(data.get("deeds"))
 	# Older saves have no town: their upgrades are stood up as buildings.
 	town = TownS.validate(data.get("town"), upgrade_levels)
 
@@ -99,6 +107,7 @@ func save() -> void:
 		"area": area,
 		"area_wins": area_wins,
 		"town": town,
+		"deeds": deeds,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -124,7 +133,18 @@ func wipe() -> void:
 	runs_won = 0
 	area = 1
 	area_wins = 0
+	deeds = {}
 	save()
+
+
+static func _clean_deeds(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for key: String in DEED_KEYS:
+			var v: Variant = (raw as Dictionary).get(key)
+			if (v is int or v is float) and int(v) > 0:
+				out[key] = int(v)
+	return out
 
 
 # ---------------------------------------------------------------- queries
@@ -171,6 +191,29 @@ func record_run(wave_reached: int, won: bool) -> void:
 		runs_won += 1
 	best_wave = maxi(best_wave, wave_reached)
 	save()
+
+
+func record_deeds(waves_cleared: int, crits: int, elites: int, wardens: int) -> void:
+	## Add a run's deeds. Only waves past the third count, so quitting early
+	## cannot farm them (docs/MENU_PLAN.md, Decorations).
+	var add := {
+		"waves": maxi(0, waves_cleared - 3),
+		"crits": maxi(0, crits),
+		"elites": maxi(0, elites),
+		"wardens": maxi(0, wardens),
+	}
+	for key: String in add:
+		if int(add[key]) > 0:
+			deeds[key] = int(deeds.get(key, 0)) + int(add[key])
+	save()
+
+
+func snapshot_monuments() -> Dictionary:
+	return town.get("monuments", {}).duplicate()
+
+
+func glow_bonus() -> float:
+	return DecorS.glow_bonus(town)
 
 
 func record_boss_win(mega: bool) -> bool:
@@ -237,10 +280,19 @@ func raise_lantern() -> bool:
 
 
 func place_building(id: String, cell: Vector2i, turn := -1) -> bool:
-	## Place or move a building (free), facing `turn` quarter turns (or as it
-	## was, when -1). It must be unlocked by the Lantern.
-	if not TownS.unlocked(id, lantern_level()) or not TownS.place(town, id, cell):
+	## Place or move a building or monument (free), facing `turn` quarter
+	## turns (or as it was, when -1). It must be unlocked by the Lantern; a
+	## monument must also be earned, and stands at level 1 when new.
+	if not TownS.unlocked(id, lantern_level()):
 		return false
+	var monument := DecorS.is_monument(id)
+	if monument and not TownS.is_placed(town, id):
+		if not TownS.can_place_monument(town, id, deeds):
+			return false
+	if not TownS.place(town, id, cell):
+		return false
+	if monument and DecorS.monument_level(town, id) <= 0:
+		town["monuments"][id] = 1
 	if turn >= 0:
 		TownS.set_turn(town, id, turn)
 	save()
@@ -248,8 +300,72 @@ func place_building(id: String, cell: Vector2i, turn := -1) -> bool:
 
 
 func turn_building(id: String) -> bool:
-	## Face a standing building the next way round (free).
-	if not TownS.set_turn(town, id, TownS.turn_of(town, id) + 1):
+	## Face a standing building or monument the next way round (free).
+	if not TownS.set_turn(town, id, DecorS.next_turn(id, TownS.turn_of(town, id))):
+		return false
+	save()
+	return true
+
+
+func raise_monument(id: String) -> bool:
+	if DecorS.raise_blocker(town, id, deeds, gold) != "":
+		return false
+	var lvl := DecorS.monument_level(town, id)
+	gold -= DecorS.raise_cost(lvl)
+	town["monuments"][id] = lvl + 1
+	save()
+	return true
+
+
+func ornament_blocker(kind: String, variant := "") -> String:
+	## Why a new ornament of `kind` cannot be placed now, or "". A stored
+	## copy is free; otherwise it costs the next copy's price.
+	if not TownS.unlocked(kind, lantern_level()):
+		return "Raise the Lantern to level %d" % int(DecorS.ornament(kind).get("lantern", 1))
+	if int(town.get("stock", {}).get(DecorS.stock_key(kind, variant), 0)) > 0:
+		return ""
+	if DecorS.ornament_count(town) >= DecorS.ORNAMENT_MAX:
+		return "The town holds %d ornaments at most" % DecorS.ORNAMENT_MAX
+	if gold < DecorS.ornament_price(town, kind):
+		return "Not enough gold"
+	return ""
+
+
+func place_ornament(kind: String, variant: String, cell: Vector2i, turn: int) -> int:
+	## Stand a new ornament: a stored copy if there is one, else a bought
+	## one. Returns its uid, or -1 (and changes nothing) when it cannot.
+	if kind == "flag" and not DecorS.flag_known(variant):
+		return -1
+	if ornament_blocker(kind, variant) != "":
+		return -1
+	if not TownS.fits_rect(town, Rect2i(cell, TownS.size_of(kind))):
+		return -1
+	if not TownS.take_stock(town, kind, variant):
+		gold -= DecorS.ornament_price(town, kind)
+		town["bought"][kind] = int(town["bought"].get(kind, 0)) + 1
+	var uid := TownS.add_decor(town, kind, variant, cell, turn)
+	save()
+	return uid
+
+
+func move_ornament(uid: int, cell: Vector2i, turn := -1) -> bool:
+	if not TownS.move_decor(town, uid, cell, turn):
+		return false
+	save()
+	return true
+
+
+func turn_ornament(uid: int) -> bool:
+	var d := TownS.decor_entry(town, uid)
+	if d.is_empty() or DecorS.turns_of(str(d["id"])).size() < 2:
+		return false
+	d["turn"] = DecorS.next_turn(str(d["id"]), int(d["turn"]))
+	save()
+	return true
+
+
+func store_ornament(uid: int) -> bool:
+	if not TownS.store_decor(town, uid):
 		return false
 	save()
 	return true

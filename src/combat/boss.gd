@@ -14,6 +14,8 @@ var hp := BalanceS.BOSS_HP
 var max_hp := BalanceS.BOSS_HP
 var radius := BalanceS.BOSS_RADIUS
 var is_elite := true
+## The Huntress Statue's bonus is for elites, not bosses.
+var is_boss := true
 var alive := true
 var phase := 1
 

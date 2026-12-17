@@ -13,6 +13,7 @@ signal start_requested(character_id: String, mega: bool)
 const BalanceS := preload("res://src/balance.gd")
 const StoryS := preload("res://src/story.gd")
 const RunStateS := preload("res://src/run_state.gd")
+const DecorS := preload("res://src/town_decor.gd")
 const HeroDisplayS := preload("res://src/ui/menu/hero_display.gd")
 const TabButtonS := preload("res://src/ui/menu/tab_button.gd")
 const TextsS := preload("res://src/ui/menu/menu_texts.gd")
@@ -458,7 +459,9 @@ func _round_arrow(left: bool) -> Button:
 
 func _stats_row(hero: String) -> Control:
 	## The hero's real starting stats, Lantern upgrades included.
-	var run = RunStateS.build(hero, Meta.snapshot_levels(), Meta.snapshot_unlocks())
+	var run = RunStateS.build(
+		hero, Meta.snapshot_levels(), Meta.snapshot_unlocks(), Meta.snapshot_monuments()
+	)
 	var row := UiTheme.hbox(4)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var stats := [
@@ -477,7 +480,17 @@ func _stats_row(hero: String) -> Control:
 		cell.add_child(top)
 		cell.add_child(UiTheme.center_label(s[2], 10, UiTheme.MUTED))
 		row.add_child(cell)
-	return row
+	# The Town's statues, so their reward shows where the hero is chosen.
+	var statues := DecorS.statues_text(Meta.snapshot_monuments())
+	if statues == "":
+		return row
+	var box := UiTheme.vbox(2)
+	box.add_child(row)
+	var line := UiTheme.center_label("Statues: " + statues, 10, UiTheme.SOFT)
+	line.name = "StatueBonuses"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(line)
+	return box
 
 
 func _cycle_hero(step: int) -> void:

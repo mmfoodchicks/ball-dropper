@@ -21,6 +21,8 @@ const StoryS := preload("res://src/story.gd")
 const TownS := preload("res://src/town.gd")
 const TownIsoS := preload("res://src/ui/menu/town_iso.gd")
 const TownArtS := preload("res://src/ui/menu/town_art.gd")
+const DecorS := preload("res://src/town_decor.gd")
+const SmokeDecorS := preload("res://tests/smoke_decor.gd")
 
 var checks := 0
 var fails := 0
@@ -35,6 +37,7 @@ func _init() -> void:
 	_test_synergies()
 	_test_meta()
 	_test_town()
+	SmokeDecorS.new().run(_check)
 	_test_town_art()
 	_test_campaign()
 	_test_boss_pathing()
@@ -650,6 +653,28 @@ func _test_town_art() -> void:
 				keys.append("%s_%d_%d" % [b["id"], tier + 1, turn])
 	for look in 5:
 		keys.append("lantern_%d" % (look + 1))
+	# Decorations: every statue look and turn, every ornament and flag in
+	# each way it may face, and the flag names match the flag sprites.
+	for m: Dictionary in DecorS.MONUMENTS:
+		_check(TownArtS.FACES.has(m["id"]), "%s has a facing" % m["id"])
+		for lvl in range(1, DecorS.MONUMENT_MAX + 1):
+			for turn in TownS.TURNS:
+				var k := "%s_%d_%d" % [m["id"], DecorS.monument_look(lvl), turn]
+				if not keys.has(k):
+					keys.append(k)
+	for o: Dictionary in DecorS.ORNAMENTS:
+		for turn: int in o["turns"]:
+			if o["id"] == "flag":
+				for code: String in TownArtS.FLAG_NAMES:
+					keys.append(DecorS.ornament_key("flag", code, turn))
+			else:
+				keys.append(DecorS.ornament_key(o["id"], "", turn))
+	var flag_sprites := {}
+	for key: String in TownArtS.PIECES:
+		if key.begins_with("flag_"):
+			flag_sprites[key.trim_prefix("flag_").rsplit("_", true, 1)[0]] = true
+	_check(flag_sprites.size() == TownArtS.FLAG_NAMES.size(), "a sprite for every named flag")
+	_check(TownArtS.FLAG_NAMES.has(DecorS.TOWN_FLAG), "the Town banner is a flag")
 	var atlas_rect := Rect2i(Vector2i.ZERO, atlas.get_size())
 	var bloom_rect := Rect2i(Vector2i.ZERO, bloom.get_size())
 	for key: String in keys:

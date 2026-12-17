@@ -2,7 +2,8 @@
 
 Status: phase 1 done (Fable agreed); phase 2a (the trail map) done (Fable
 agreed); phase 2b-i (the Town core) built; phase 2b-ii (the Town's 3D pixel
-art, approved by the owner) built.
+art, approved by the owner) built; phase 2c-i (decorations: ornaments,
+flags, Glow and the earned statues) built.
 Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
 those five changes and added the owner's follow-up requests (a scrolling
 linear map and a building area). Fable agreed with revision 2 subject to
@@ -238,7 +239,7 @@ game.
   for each ring cleared. Ring 1 cannot be farmed into a full town. A full
   town is about the old "every upgrade at 8–10" profile (roughly 2.7×
   damage output and +120 HP), which would cancel about two rings of 1.6×
-  enemy health.
+  enemy health (1.7× since 2c-i).
 - **Requirements to level it up:** gold, Shards, and named conditions such
   as "Forge level 3" or "Clear the Ashfall Warden once".
 - A smoke test checks that every Lantern level's requirements can be met
@@ -274,7 +275,7 @@ game.
   and so on, unlocked by Lantern level and bought with gold.
 - Each decoration adds **Glow**. Total Glow gives a small gold bonus at
   run end, capped at +10%, so decorating is worth something without being
-  required.
+  required. (Revision 4 below sets the details and adds monuments.)
 - Roads are cosmetic and cheap.
 
 **Materials to grind**
@@ -408,7 +409,8 @@ game.
 - **Gold sink:** in ring 1 the Lantern and buildings reach the ring cap
   for roughly one win's gold (Fable's estimate), after which gold has
   nothing to buy and is burned at the clear. Decorations (2c) are that
-  sink: gold only, Glow capped at +10%, never combat power.
+  sink: ornaments cost gold only, with Glow capped at +10%. (Revision 4
+  adds earned monuments that do give combat power; see Decorations.)
 - **Bot sweep** (reaction-0.25 bot, 8 runs per cell). Two runs:
   - `--meta=N`: all six buildings at level N. This is an upper bound,
     because it includes buildings that a Lantern-N town has not unlocked.
@@ -442,6 +444,206 @@ game.
   Both sweeps are 15-wave Warden runs and do not cover the Eclipse. The
   only Eclipse data is Fable's small `--meta` sample at each cap: ring 1
   at level 3 won 4/4 and ring 2 at level 5 won 2/2.
+
+### Decorations (revision 4, phase 2c)
+
+The owner, after 2b-ii: "go for decorations, like country flags, statues,
+some of them will be rewards they have to grind out to level up, like a
+mage statue to increase magic power or a bulwark statue to increase
+character defense or reduce damage taken."
+
+This replaces the old rule that decorations are never combat power. There
+are two families: **ornaments** (bought with gold, for looks and Glow) and
+**monuments** (earned statues whose levels give combat power). Fable
+agreed with ten changes, all applied below.
+
+**Ornaments**
+
+- Bought with gold and unlocked by the Lantern. 1×1 unless noted.
+  "Turns" is how many ways each one can face; symmetrical pieces have no
+  TURN button.
+
+  | Ornament | Lantern | Gold | Glow | Turns |
+  | --- | --- | --- | --- | --- |
+  | Flag (the player picks the country) | 1 | 120 | 1 | 2 |
+  | Shrub | 1 | 80 | 1 | 1 |
+  | Lamp post (lit) | 1 | 150 | 2 | 1 |
+  | Bench | 2 | 120 | 1 | 4 |
+  | Flower bed | 2 | 100 | 1 | 1 |
+  | Brazier (fire) | 3 | 250 | 2 | 1 |
+  | Banner pole | 3 | 200 | 1 | 2 |
+  | Orb fountain (2×2, lit) | 5 | 1500 | 6 | 1 |
+
+- **Each copy costs 15% more** than the last of the same kind (stored
+  ones count), so ornaments stay a gold sink. At most 120 ornaments in
+  all.
+- **Glow:** only the first three placed copies of each kind give Glow.
+  Each Glow point adds 0.5% run gold. The cap is 2 points per Lantern
+  level (so +1% per Lantern level, +10% at Lantern 10). Stored ornaments
+  give none. The drawer's header shows "Glow 12 / 20 · +6% gold", and so
+  does the Lantern's card.
+- **Flags:**
+  - The rule for countries is **UN member states**, minus flags whose
+    script or fine religious emblem cannot be drawn at 14×10 pixels
+    (Saudi Arabia, Iran, Iraq, Afghanistan and the like). This gives a
+    standing answer for disputed places.
+  - The first set is about 60, from widely played countries. Each is a
+    small pattern in `tools/town_flags.py`, so more can be added by name.
+  - The Town's own banner (the Lantern on amber) is also on the list. It
+    is the default and the fallback.
+  - The owner approves the flag lineup (`docs/mockups/town_flags.png`)
+    and the country list.
+  - A flag is never shown from behind: a mirrored Irish flag would be
+    Côte d'Ivoire. So flags face only the two front-facing ways, bottom
+    left and bottom right.
+  - The drawer's Flag row opens a grid of flags. The card names the
+    country ("Flag of Japan").
+- An ornament's card has MOVE, TURN (when it turns) and STORE. STORE puts
+  it back in the drawer, and placing a stored one again is free. No
+  selling.
+- **Place another:** after ✓ the ghost stays for another copy of the same
+  ornament, priced afresh, until ✗ (or until gold runs out).
+- Gold is wiped at a ring clear, so ornaments are the late-ring gold sink.
+
+**Monuments (earned statues)**
+
+- 2×2, one of each, moved and turned like buildings, never stored or sold.
+- Each grows from a **deed**: a lifetime count kept forever (never wiped
+  by a ring clear). Deeds count from the first run, before the Lantern
+  unlocks the statue, so several levels can be waiting. When the deed
+  passes a mark, the next level opens:
+  - Level 1 is free: the statue appears in the drawer, ready to place.
+  - Later levels need RAISE, which costs gold (300 / 700 / 1,400 / 2,400).
+  - Like buildings, no monument can pass the Lantern's level, so ring 1
+    tops out at level 3.
+
+  | Monument | Per level (max 5) | Deed | Marks | Lantern |
+  | --- | --- | --- | --- | --- |
+  | Bulwark Statue | 2% less damage taken | waves cleared, from wave 4 on | 12, 36, 72, 120, 180 | 2 |
+  | Mage Statue | +1% crit chance and +6% crit damage | critical hits landed | 250, 900, 2,000, 3,800, 6,000 | 3 |
+  | Huntress Statue | +6% damage to elites | elites slain | 40, 120, 250, 450, 700 | 4 |
+  | Sun Shrine | +0.12 HP per second | Wardens felled | 1, 3, 6, 10, 15 | 5 |
+
+  A bot run of 15 waves kills about 40 elites, so each statue reaches
+  level 5 in roughly 15 to 20 runs.
+- **Mage marks, from bot data:** 14 ring-1 runs (two per hero, reaction
+  0.25 s) landed 77 to 3,116 crits; the median was about 350. The spread
+  comes from the crit upgrades a run picks up (one Blitz run landed 3,116).
+  At 350 a run, the marks open levels after about 1, 3, 6, 11 and 17 runs,
+  in step with the other statues. Builds that stack crits get there
+  sooner, which suits a statue about crits.
+- **"Magic power":** the game has no magic stat yet. The Mage Statue gives
+  "arcane strikes" (critical chance and damage) for now. If Equipment
+  (phase 3) adds spells or staves, it can move to that stat. The owner
+  confirms this reading.
+- **Deeds are counted at every run's end** (a win, a loss or quitting):
+  - waves cleared, counting only waves 4 and later, so quitting early
+    cannot farm them;
+  - crits landed (a new run counter);
+  - elites slain;
+  - each Warden or Eclipse kill.
+  Old saves start at zero.
+- **Effects are snapshot at run start**, like buildings: `RunState.build`
+  takes the monument levels. The Huntress bonus applies to elite enemies
+  only, not to the Warden or the Eclipse. The Play page's hero stats
+  include the monuments, so the reward is visible.
+- The monument's card shows its level, its effect now and next, the deed
+  as a bar ("Critical hits 340 / 900") and RAISE. The drawer and the BUILD
+  button get a dot when a monument can be placed or raised.
+- **Balance gate:** the `--town=N` bot flag also sets each unlocked
+  monument to its cap. Before 2c-i ships, re-run the ring 1–3 sweep with
+  16 runs per cell. If entering a ring (ring 2 at town 3, ring 3 at town 5)
+  rises to 16/16, retune the effect sizes or `AREA_HP_SCALE` first.
+- **Gate result (it tripped, then passed):** ranger, reaction 0.25, wins out
+  of runs; "statues" means every statue the Lantern opens, at its cap.
+
+  | Build | Ring 2 at town 3 | Ring 3 at town 5 | Ring 2 at 5 | Ring 3 at 7 |
+  | --- | --- | --- | --- | --- |
+  | First effects (3% / 1%+10% / 8% / 0.2), scale 1.6, statues | 14/16 | **16/16** | 8/8 | 8/8 |
+  | Same, no statues | — | 12/16 | — | — |
+  | Trimmed effects (2% / 1%+6% / 6% / 0.12), scale 1.6, statues | 14/16 | **32/32** | — | — |
+  | Trimmed effects, **scale 1.7**, statues | 14/16 | 15/16 | 8/8 | 8/8 |
+  | Same, no statues | 14/16 | 14/16 | — | — |
+
+  - At level 5 each statue is worth about two thirds of one in-run pick
+    (the in-run Regeneration pick is +1.5 HP/s; the in-run Bulwark pick is
+    ×0.85 damage taken). Four of them from the first wave was too much, so all
+    four were trimmed by about a third.
+  - Trimming alone still won 32/32. The statues are not a rare extra: at
+    these marks a player who reaches ring 3 normally (about 12 runs) has
+    them near level 4. So the rings now assume them, and `AREA_HP_SCALE`
+    went from 1.6 to 1.7 (ring 2 enemies +6% health, ring 3 +13%). Ring 1
+    is unchanged.
+  - Sixteen runs are noisy: without statues, ring 3 entry won 12/16 at 1.6
+    and 14/16 at the tougher 1.7. Read each cell as give or take two.
+  - Every loss was at the Warden (wave 15).
+
+**Art**
+
+- The same voxel pipeline.
+- A flag is a 7×5-voxel cloth on a pole. Its pattern is painted at two
+  pixels per voxel face, so the flag reads as 14×10 pixels.
+- Each statue is a figure on a plinth in three materials: stone (levels
+  1–2), bronze (3–4) and gold (5, with lit details). Designs:
+  - Bulwark: a knight behind a tower shield.
+  - Mage: a robed figure with a staff and a glowing orb.
+  - Huntress: an archer with a drawn bow.
+  - Sun Shrine: a small shrine holding a shard of the old sun.
+
+**Saved shape**
+
+- `town` gains:
+  - `decor: [{uid, id, v, x, y, turn}]`, where `uid` names the copy in
+    taps and moves and `v` is the variant (a country code for flags, ""
+    otherwise), and `next_uid`;
+  - `stock: {"id" or "flag:code": count}` for stored ornaments;
+  - `bought: {id: count}`, the copies ever bought, which sets the next
+    price;
+  - `monuments: {id: level}`.
+  Monuments stand in `placed` with the buildings, since each is unique.
+- `Meta` gains `deeds: {waves, crits, elites, wardens}`, kept through ring
+  clears and reset only by a full wipe. The save's `version` becomes 2.
+- `Town.validate` heals all of it, but **never deletes a paid ornament**:
+  - one that overlaps or is out of bounds goes to `stock`;
+  - a flag with an unknown country becomes a stocked Town banner;
+  - a monument with a level is placed if it is missing.
+- `fits`, `free_spot` and every automatic placement treat decor as
+  occupied.
+
+**Phases**
+
+- 2c-i: ornaments, flags, Glow, the four monuments, deeds, the Decor tab
+  and the cards.
+- 2c-ii: roads (paint mode).
+
+**As built in 2c-i** (where it differs from or adds to the above)
+
+- Code: `src/town_decor.gd` holds the tables and pure helpers (prices,
+  Glow, deeds, raise rules, effect text, sprite keys). `src/town.gd` keeps
+  the grid: decor takes cells, and `fits`, `free_spot` and `validate` count
+  it. `Meta` does the buying, placing, moving, storing and raising, and
+  records deeds at every run's end. `RunState.build` applies the statues;
+  the arena counts crits and applies the Huntress bonus to elites only.
+  Like Executioner, the Huntress bonus is on bullet hits (not splash or
+  thorns).
+- The drawer has three tabs: BUILDINGS, DECOR and ROADS (greyed, "coming in
+  the next update"). The Decor tab lists the statues not yet standing (with
+  their deed progress, or "Lantern N"), then every ornament with its price,
+  a stored count, or CHOOSE for flags. When all four statues stand it says
+  so. The Glow line clamps to the cap and says how many points wait on the
+  Lantern ("Glow 10 / 10 · +5% run gold · 14 more wait on the Lantern").
+- The flag picker is a 4-column grid of every flag as it stands in the
+  Town, each named, with a stored count. A flag's card names the country.
+- The BUILD button counts statues ready to place; a statue ready to raise
+  gets a green dot beside its level badge.
+- Starting any placement closes an open card, so the ghost is never hidden.
+- Mage marks are set from bot data (see the table above).
+- Tests: `tests/smoke_decor.gd` (rules, healing saves, statues, effects,
+  Meta and the save) runs inside the smoke suite; the playtest's
+  `test_decor` drives the Decor tab, place-another, flags, the ornament card,
+  MOVE, a statue's placing and RAISE, the Play page's statue line and a
+  reload. `tests/menu_shots.gd` renders a dressed ring-3 plaza, the Decor
+  tab, the flag picker, the cards and a flag ghost.
 
 ### Equipment (left of centre)
 
@@ -523,7 +725,7 @@ everything else."** So:
   Town before a mega run; the confirmation screen says so.
 - **Kept:** the Town (layout, buildings, Lantern level, decorations),
   unlocked heroes, campaign progress, the map trail, settings.
-- **Why the Town stays:** each ring's enemies have 1.6× the health, so the
+- **Why the Town stays:** each ring's enemies have 1.7× the health, so the
   player needs some power that carries over. The Town is that power, and
   it is paced by the Lantern's requirements. The per-ring climb (gold, gear
   and hero levels) still starts fresh, so each ring stays a new challenge.

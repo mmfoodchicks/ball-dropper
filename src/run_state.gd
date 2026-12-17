@@ -4,6 +4,7 @@ extends RefCounted
 ## in-run upgrades), the ball bank, and flags set by upgrades.
 
 const BalanceS := preload("res://src/balance.gd")
+const DecorS := preload("res://src/town_decor.gd")
 
 var character_id := "ranger"
 
@@ -24,6 +25,10 @@ var bullet_speed := BalanceS.BULLET_SPEED
 var bullet_radius := BalanceS.BULLET_RADIUS
 var dmg_taken_mult := 1.0
 var regen := 0.0
+## Damage against elites (not bosses): the Huntress Statue.
+var elite_dmg_mult := 1.0
+## The Town's Glow: extra run gold (0.1 is +10%). Set when the run starts.
+var glow_bonus := 0.0
 
 # One-shot / synergy flags.
 var second_wind_ready := false
@@ -80,6 +85,8 @@ var clean_bonus_total := 0
 var bonus_gold := 0
 var kills := 0
 var elite_kills := 0
+## Critical hits landed: a deed for the Mage Statue.
+var crits := 0
 var rerolls_this_phase := 0
 var picked_upgrades: Array = []
 var boss_flawless := true
@@ -88,8 +95,11 @@ var autoplay := false
 var bot_reaction := 0.0
 
 
-static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary) -> RunState:
-	## meta_levels: {upgrade_id: level}, unlocks: {unlock_id: true}.
+static func build(
+	char_id: String, meta_levels: Dictionary, unlocks: Dictionary, monuments := {}
+) -> RunState:
+	## meta_levels: {upgrade_id: level}, unlocks: {unlock_id: true},
+	## monuments: {statue_id: level} (the Town's earned statues).
 	var run := RunState.new()
 	run.character_id = char_id
 	var cfg: Dictionary = BalanceS.CHARACTERS.get(char_id, BalanceS.CHARACTERS["ranger"])
@@ -117,6 +127,23 @@ static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary)
 				run.balls += int(bonus)
 			"bounty":
 				run.elite_ball_mult += bonus
+
+	# The Town's statues (src/town_decor.gd).
+	for m: Dictionary in DecorS.MONUMENTS:
+		var lvl: int = clampi(int(monuments.get(m["id"], 0)), 0, DecorS.MONUMENT_MAX)
+		if lvl <= 0:
+			continue
+		var per: float = float(m["per"]) * lvl
+		match m["id"]:
+			"bulwark":
+				run.dmg_taken_mult *= 1.0 - per
+			"mage":
+				run.crit_chance += per
+				run.crit_mult += DecorS.MAGE_CRIT_DMG * lvl
+			"huntress":
+				run.elite_dmg_mult += per
+			"sun":
+				run.regen += per
 
 	# Character innate perks.
 	var innate: Dictionary = cfg.get("innate", {})

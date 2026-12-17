@@ -7,6 +7,7 @@ extends Node
 
 const Game := preload("res://main.tscn")
 const TownS := preload("res://src/town.gd")
+const DecorS := preload("res://src/town_decor.gd")
 const SIZES := [Vector2i(480, 854), Vector2i(480, 1040), Vector2i(600, 854)]
 const PAGES := ["play", "store", "gear", "alliance", "settings", "map", "camp", "credits"]
 
@@ -105,6 +106,46 @@ func _ready() -> void:
 	await _frames(3)
 	_save(out, Vector2i(480, 1040), "town_move_turned")
 	town.cancel_placing()
+	# Decorations: a dressed ring-3 town, the Decor tab, flags and cards.
+	Meta.area = 3
+	Meta.gold = 9800
+	Meta.deeds = {"waves": 130, "crits": 2400, "elites": 260, "wardens": 6}
+	Meta.upgrade_levels = {
+		"vital": 5, "power": 5, "headstart": 3, "rapid": 4, "bounty": 3, "swift": 2
+	}
+	Meta.town = _dress(Meta.upgrade_levels)
+	game.menu.open("play")
+	game.menu.open("camp")
+	await _frames(2)
+	town = game.menu._pages.get_child(0)
+	town.view.center_on(Vector2i(12, 16), TownS.LANTERN_SIZE)
+	await _frames(6)
+	_save(out, Vector2i(480, 1040), "town_decor")
+	town.open_drawer("decor")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_decor_drawer")
+	town.open_flags()
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_flags")
+	town.view.tapped.emit("lantern")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_decor_lantern")
+	town.view.tapped.emit("mage")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_statue_card")
+	for d: Dictionary in Meta.town["decor"]:
+		if d["id"] == "flag" and d["v"] == "jp":
+			town.view.tapped.emit(DecorS.decor_key(int(d["uid"])))
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_flag_card")
+	town.start_place_ornament("flag", "br")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_flag_ghost")
+	town.cancel_placing()
+	game.menu.open("play")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "play_statues")
+	Meta.deeds = {}
 	Meta.upgrade_levels = {}
 	Meta.town = TownS.empty()
 	game.menu.open("camp")
@@ -116,6 +157,53 @@ func _ready() -> void:
 	await _frames(90)
 	_save(out, Vector2i(480, 1040), "combat")
 	get_tree().quit()
+
+
+func _dress(levels: Dictionary) -> Dictionary:
+	## A ring-3 plaza for the decor shots: statues around the Lantern,
+	## buildings beyond them, then ornaments. Cells are top-left corners.
+	var placed := [
+		["huntress", 10, 11],
+		["mage", 7, 14],
+		["bulwark", 10, 18],
+		["sun", 14, 14],
+		["vital", 4, 12],
+		["power", 8, 8],
+		["bounty", 3, 7],
+		["headstart", 17, 25],
+		["rapid", 21, 21],
+		["swift", 21, 25],
+	]
+	var raw := {
+		"lantern": 5,
+		"monuments": {"bulwark": 5, "mage": 3, "huntress": 2, "sun": 1},
+		"placed": [],
+	}
+	for p: Array in placed:
+		raw["placed"].append({"id": p[0], "x": p[1], "y": p[2], "turn": 0})
+	var town := TownS.validate(raw, levels)
+	for p: Array in [
+		["lamp", "", Vector2i(9, 13), 0],
+		["lamp", "", Vector2i(13, 17), 0],
+		["brazier", "", Vector2i(9, 17), 0],
+		["brazier", "", Vector2i(13, 13), 0],
+		["fountain", "", Vector2i(13, 18), 0],
+		["bench", "", Vector2i(12, 20), 0],
+		["bench", "", Vector2i(15, 18), 1],
+		["flag", "town", Vector2i(14, 22), 0],
+		["flag", "jp", Vector2i(15, 21), 0],
+		["flag", "br", Vector2i(16, 20), 0],
+		["flag", "ca", Vector2i(17, 19), 3],
+		["flag", "gb", Vector2i(18, 18), 3],
+		["banner", "", Vector2i(7, 12), 0],
+		["flower", "", Vector2i(16, 16), 0],
+		["flower", "", Vector2i(11, 21), 0],
+		["shrub", "", Vector2i(8, 17), 0],
+		["shrub", "", Vector2i(14, 12), 0],
+	]:
+		if TownS.add_decor(town, p[0], p[1], p[2], p[3]) < 0:
+			push_warning("decor shot: %s does not fit at %s" % [p[0], p[2]])
+	return town
 
 
 func _frames(n: int) -> void:

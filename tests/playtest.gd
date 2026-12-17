@@ -3,6 +3,9 @@ extends "res://tests/playtest_core.gd"
 ## the gameplay frame, the trail map and the Town. The harness and the
 ## in-run cases are in tests/playtest_core.gd.
 
+const DecorS := preload("res://src/town_decor.gd")
+const TownArtS := preload("res://src/ui/menu/town_art.gd")
+
 
 func fits(label: String) -> void:
 	## Every visible control of the current page and both bars lies on
@@ -577,3 +580,197 @@ func test_town() -> void:
 func tap_node_at(point: Vector2) -> void:
 	press_at(point, true)
 	press_at(point, false)
+
+
+func tap_listed(node_name: String) -> void:
+	## Tap a button in a scrolling list, scrolled into view first.
+	var node := menu_node(node_name)
+	check(node != null, node_name + " is listed")
+	if node == null:
+		return
+	var p := node.get_parent()
+	while p != null and not p is ScrollContainer:
+		p = p.get_parent()
+	if p != null:
+		(p as ScrollContainer).ensure_control_visible(node)
+		await settle()
+	tap_node(node)
+	await settle()
+
+
+func decor_of(kind: String) -> Array:
+	var out := []
+	for d: Dictionary in Meta.town["decor"]:
+		if d["id"] == kind:
+			out.append(d)
+	return out
+
+
+func drag_ghost(view: Control) -> Vector2i:
+	## Drag the ghost a couple of cells to a free spot; returns where it went.
+	var size: Vector2i = view.ghost_size()
+	var from: Vector2i = view.ghost_cell
+	var to := from
+	for step: Vector2i in [Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(0, -2)]:
+		if TownS.fits_rect(Meta.town, Rect2i(from + step, size), view.ghost_skip):
+			to = from + step
+			break
+	var half := Vector2(size) * 0.5
+	var grab: Vector2 = town_point(view, Vector2(from) + half)
+	var drop: Vector2 = town_point(view, Vector2(to) + half)
+	press_at(grab, true)
+	move_to(grab.lerp(drop, 0.3), grab)
+	move_to(drop, grab.lerp(drop, 0.3))
+	press_at(drop, false)
+	await settle()
+	return to
+
+
+func test_decor() -> void:
+	## Decorations (docs/MENU_PLAN.md, revision 4): the Decor tab, ornaments
+	## bought and placed (and another), flags, the ornament card, statues.
+	Meta.wipe()
+	Meta.gold = 5000
+	Meta.town["lantern"] = 2
+	Meta.deeds = {"waves": 40}
+	game._go_title()
+	game.menu.open("camp")
+	await settle()
+	var page: Control = game.menu._pages.get_child(0)
+	var view: Control = page.view
+	var hint: Label = menu_node("TownHint")
+	var ready: int = page._unbuilt().size() + 1
+	check(page.build_btn.text == "BUILD  ·  %d" % ready, "an earned statue counts on BUILD")
+	tap_node(page.build_btn)
+	await settle()
+	tap_node(menu_node("Tab_decor"))
+	await settle()
+	check((menu_node("GlowLine") as Label).text.begins_with("Glow 0 / 4"), "the drawer shows Glow")
+	check(menu_node("Place_bulwark") != null, "the earned Bulwark Statue can be placed")
+	check(menu_node("Place_mage") == null, "the Mage Statue waits for Lantern 3")
+	check(menu_node("Place_fountain") == null, "the fountain waits for Lantern 5")
+	check((menu_node("Tab_roads") as Button).disabled, "roads come later")
+
+	# Buy a shrub; the ghost stays for another, priced afresh, until the cross.
+	await tap_listed("Place_shrub")
+	check(view.ghost_id == "shrub" and view.ghost_ok, "a shrub ghost on a free cell")
+	check(not menu_node("PlaceTurn").visible, "a shrub has no turn button")
+	check(hint.text.contains("80 gold"), "the hint names the price: " + hint.text)
+	var first: Vector2i = view.ghost_cell
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	check(Meta.gold == 4920 and decor_of("shrub").size() == 1, "check buys and places it")
+	check(view.ghost_id == "shrub" and view.ghost_cell != first, "place another: the ghost stays")
+	check(view.ghost_ok and hint.text.contains("92 gold"), "on a free cell, priced afresh")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	check(Meta.gold == 4828 and decor_of("shrub").size() == 2, "a second shrub")
+	tap_node(menu_node("PlaceCancel"))
+	await settle()
+	check(view.ghost_id == "" and Meta.gold == 4828, "the cross ends it, nothing charged")
+
+	# Flags: the picker lists every country; a flag turns only between its
+	# two front-facing ways.
+	tap_node(page.build_btn)
+	await settle()
+	check(menu_node("GlowLine") != null, "the drawer reopens on the Decor tab")
+	await tap_listed("Place_flag")
+	var grid: Control = menu_node("FlagGrid")
+	check(
+		grid != null and grid.get_child_count() == TownArtS.FLAG_NAMES.size(), "every flag listed"
+	)
+	await tap_listed("Flag_ca")
+	check(view.ghost_id == "flag" and view.ghost_variant == "ca", "a Canadian flag ghost")
+	check(menu_node("PlaceTurn").visible, "a flag turns")
+	tap_node(menu_node("PlaceTurn"))
+	await settle()
+	check(view.ghost_turn == 3, "to its other front-facing way")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	tap_node(menu_node("PlaceCancel"))
+	await settle()
+	var flags := decor_of("flag")
+	check(flags.size() == 1 and flags[0]["v"] == "ca", "the flag stands")
+	check(flags.size() == 1 and int(flags[0]["turn"]) == 3, "facing as set")
+	check(Meta.gold == 4828 - 120, "a flag costs 120")
+
+	# The ornament card: TURN, then STORE; a stored flag is placed for free.
+	var flag_uid: int = int(flags[0]["uid"]) if flags.size() == 1 else -1
+	view.tapped.emit(DecorS.decor_key(flag_uid))
+	await settle()
+	var sub: Label = menu_node("CardLevel")
+	check(page.card.visible and sub.text.begins_with("Flag  ·  +1 Glow"), "the flag's card")
+	check((menu_node("CardTitle") as Label).text == "CANADA", "the card names the country")
+	tap_node(menu_node("TurnButton"))
+	await settle()
+	check(int(TownS.decor_entry(Meta.town, flag_uid)["turn"]) == 0, "TURN turns the flag")
+	tap_node(menu_node("StoreButton"))
+	await settle()
+	check(decor_of("flag").is_empty() and not page.card.visible, "STORE takes it off the grid")
+	check(int(Meta.town["stock"].get("flag:ca", 0)) == 1, "and keeps it")
+	page.open_drawer("decor")
+	await settle()
+	await tap_listed("Place_flag")
+	await tap_listed("Flag_ca")
+	check(hint.text.contains("stored"), "the hint says a stored one is free")
+	var gold_before: int = Meta.gold
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	check(Meta.gold == gold_before and Meta.town["stock"].is_empty(), "a stored flag is free")
+	tap_node(menu_node("PlaceCancel"))
+	await settle()
+
+	# MOVE carries an ornament to a new cell; a shrub's card has no TURN.
+	var shrub: Dictionary = decor_of("shrub")[0]
+	var skey := DecorS.decor_key(int(shrub["uid"]))
+	view.tapped.emit(skey)
+	await settle()
+	check(menu_node("TurnButton") == null, "a shrub's card has no TURN")
+	tap_node(menu_node("MoveButton"))
+	await settle()
+	check(view.ghost_id == "shrub" and view.ghost_ok, "MOVE lifts the shrub where it stands")
+	var to: Vector2i = await drag_ghost(view)
+	check(view.ghost_cell == to and view.ghost_ok, "the ghost follows the drag")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	var moved := TownS.decor_entry(Meta.town, int(shrub["uid"]))
+	check(Vector2i(int(moved["x"]), int(moved["y"])) == to, "the shrub moved")
+	check(decor_of("shrub").size() == 2 and Meta.gold == gold_before, "a move is free")
+
+	# Statues: the earned Bulwark stands at level 1, then RAISE spends gold.
+	page.open_drawer("decor")
+	await settle()
+	await tap_listed("Place_bulwark")
+	check(view.ghost_id == "bulwark" and view.ghost_ok, "an earned statue's ghost")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	check(DecorS.monument_level(Meta.town, "bulwark") == 1, "the statue stands at level 1")
+	check(page.card.visible and view.selected == "bulwark", "and shows its card")
+	check((menu_node("DeedText") as Label).text == "Waves cleared  40  /  72", "the deed and mark")
+	check(view.ready_ids.has("bulwark"), "a ready dot: deeds and gold are there")
+	gold_before = Meta.gold
+	tap_node(menu_node("RaiseStatue"))
+	await settle()
+	check(DecorS.monument_level(Meta.town, "bulwark") == 2, "RAISE lifts it to level 2")
+	check(Meta.gold == gold_before - 300, "for 300 gold")
+	check((menu_node("CardEffect") as Label).text == "Now: 4% less damage taken", "its effect")
+	check((menu_node("RaiseStatue") as Button).disabled, "level 3 waits for more waves")
+	check((menu_node("CardNote") as Label).text.begins_with("Next level at 72"), "and says so")
+	check(not view.ready_ids.has("bulwark"), "no dot while it waits")
+	check(page.build_btn.text == "BUILD  ·  %d" % (ready - 1), "the statue left the count")
+
+	# The Play page shows the statue in the hero's stats; it all survives a
+	# reload.
+	page._close_sheets()
+	game._back()
+	await settle()
+	var statues: Label = menu_node("StatueBonuses")
+	check(statues != null and statues.text == "Statues: 4% less damage taken", "Play shows statues")
+	Meta.save()
+	Meta.load_save()
+	check(decor_of("shrub").size() == 2 and decor_of("flag").size() == 1, "decor saved")
+	check(DecorS.monument_level(Meta.town, "bulwark") == 2, "statue level saved")
+	check(int(Meta.deeds.get("waves", 0)) == 40, "deeds saved")
+	check(int(Meta.town["bought"].get("shrub", 0)) == 2, "copies bought saved")
+	Meta.wipe()
+	_finished = true

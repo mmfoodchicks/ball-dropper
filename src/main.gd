@@ -13,7 +13,8 @@ extends Node
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
-##   --town=N        a Town with the Lantern at N, every building at its cap
+##   --town=N        a Town with the Lantern at N, every building and statue
+##                   it opens at its cap (--no-statues leaves the statues out)
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
@@ -28,6 +29,7 @@ const RunStateS := preload("res://src/run_state.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
 const TownS := preload("res://src/town.gd")
+const DecorS := preload("res://src/town_decor.gd")
 const ArenaS := preload("res://src/combat/arena.gd")
 const DropperS := preload("res://src/dropper/dropper.gd")
 const HudS := preload("res://src/ui/hud.gd")
@@ -114,6 +116,11 @@ func _ready() -> void:
 				for b: Dictionary in TownS.BUILDINGS:
 					if TownS.unlocked(b["id"], lantern):
 						Meta.upgrade_levels[b["id"]] = TownS.building_cap(b["id"], lantern)
+				# And every statue it opens, at the Lantern's level (its cap).
+				if "--no-statues" not in args:
+					for m: Dictionary in DecorS.MONUMENTS:
+						if TownS.unlocked(m["id"], lantern):
+							Meta.town["monuments"][m["id"]] = mini(DecorS.MONUMENT_MAX, lantern)
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:
@@ -253,7 +260,10 @@ func _set_joysticks(shown: bool) -> void:
 
 
 func start_run(character_id: String, mega := false) -> void:
-	run = RunStateS.build(character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks())
+	run = RunStateS.build(
+		character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks(), Meta.snapshot_monuments()
+	)
+	run.glow_bonus = Meta.glow_bonus()
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
@@ -433,6 +443,7 @@ func _on_shop_continue() -> void:
 
 func _on_boss_defeated() -> void:
 	Meta.record_run(run.wave_count, true)
+	Meta.record_deeds(run.wave_count, run.crits, run.elite_kills, 1)
 	_free_arena()
 	state = "victory"
 	hud.set_mode("hidden")
@@ -454,7 +465,7 @@ func _on_boss_defeated() -> void:
 		screens.show_victory(cleared)
 		return
 	var earned: int = run.balls_earned()
-	var mult := BalanceS.area_gold_mult(run.area)
+	var mult: float = BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)
 	var conversion := BalanceS.ball_conversion(
 		earned, BalanceS.VICTORY_GOLD_PER_BALL, run.golden_touch
 	)
@@ -472,8 +483,10 @@ func _on_boss_defeated() -> void:
 	]
 	if run.bonus_gold > 0:
 		lines.append(["??? gates", "+%d" % run.bonus_gold])
-	if mult > 1.0:
-		lines.append(["Lantern bonus", "x%.2f" % mult])
+	if BalanceS.area_gold_mult(run.area) > 1.0:
+		lines.append(["Lantern bonus", "x%.2f" % BalanceS.area_gold_mult(run.area)])
+	if run.glow_bonus > 0.0:
+		lines.append(["Town Glow", "+%d%%" % roundi(run.glow_bonus * 100.0)])
 	if run.boss_flawless:
 		lines.append(["kept at least 50% HP", "+1 shard"])
 	var rewards := {
@@ -490,6 +503,7 @@ func _on_hero_down() -> void:
 	var gold := _defeat_gold()
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
+	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
 	_free_arena()
 	state = "gameover"
 	hud.set_mode("hidden")
@@ -507,7 +521,7 @@ func _defeat_gold() -> int:
 	var gold: int = (
 		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
 	)
-	return int(round(gold * BalanceS.area_gold_mult(run.area)))
+	return int(round(gold * BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)))
 
 
 # ---------------------------------------------------------------- pause
@@ -581,6 +595,7 @@ func _on_abandon() -> void:
 		run.bonus_gold += dropper.gold_bonus
 	Meta.add_rewards(_defeat_gold(), 0)
 	Meta.record_run(run.wave, false)
+	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
 	_free_arena()
 	_free_dropper()
 	_go_title()
@@ -669,6 +684,7 @@ func _finish_autoplay(won: bool) -> void:
 			"materials": Meta.materials,
 			"kills": run.kills,
 			"elite_kills": run.elite_kills,
+			"crits": run.crits,
 			"upgrades": run.picked_upgrades,
 		}
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))

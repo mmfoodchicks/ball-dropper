@@ -447,8 +447,12 @@ func _bullet_hit_pass(b) -> void:
 			b.mark_hit(id)
 			var crit: bool = rng.randf() < run.crit_chance
 			var dmg: float = b.dmg * (run.crit_mult if crit else 1.0)
+			if crit:
+				run.crits += 1
 			if run.executioner and e.is_elite:
 				dmg *= run.executioner_mult
+			if e.is_elite and not e.is_boss:
+				dmg *= run.elite_dmg_mult
 			if run.hollow_points and e.hp >= e.max_hp:
 				dmg *= 1.3
 			e.take_hit(dmg, crit)

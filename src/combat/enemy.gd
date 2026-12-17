@@ -13,6 +13,7 @@ var kind := "scrapper"
 var stat_wave := 1
 var def := {}
 var is_elite := false
+var is_boss := false
 var hp := 10.0
 var max_hp := 10.0
 var speed := 60.0

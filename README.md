@@ -63,7 +63,7 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
   Eclipse. Beating it opens the gate to the next ring, which costs the
   Lantern everything: gold, materials, permanent upgrades and feature
   unlocks (heroes stay; the game asks first). Each ring has tougher
-  enemies (x1.6 HP) and adds +25% gold forever. Every boss shard reveals a
+  enemies (x1.7 HP) and adds +25% gold forever. Every boss shard reveals a
   memory of how the sun broke. Tap the ring line on the title for the story.
 - **7 playable characters**. Ranger, Ember and Fern are available immediately.
   Every fourth Ember volley deals area damage. Fern heals 4 HP on an elite
@@ -120,8 +120,9 @@ godot --headless --path . -- --autoplay --god --turbo --quit-on-end
 # Same for the 20-wave mega run, which must clear the area.
 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
 # Balance checks: --reaction=0.25 (human-like bot), --meta=N (every Town
-# building at level N), --town=N (Lantern at N, every building it allows at
-# its cap), --shop=none (never buy), --area=N, --hero=ID.
+# building at level N), --town=N (Lantern at N, every building and statue it
+# allows at its cap; add --no-statues to leave the statues out),
+# --shop=none (never buy), --area=N, --hero=ID.
 
 # --old-title starts on the legacy title screen instead of the main menu.
 
@@ -171,8 +172,9 @@ src/
   balance.gd           # EVERY tuning knob and scaling formula
   run_state.gd         # one run's stats, bank, flags
   upgrades.gd          # in-run upgrade pool (5 GDD categories) + offers
-  autoload/meta.gd     # gold, Shards, Town and building levels, unlocks (JSON save)
+  autoload/meta.gd     # gold, Shards, Town, building levels, deeds, unlocks (JSON save)
   town.gd              # Town rules: grid, placement, Lantern steps and caps
+  town_decor.gd        # decorations: ornaments, Glow, statues and their deeds
   autoload/sfx.gd      # procedural sound effects, music loop, buses, haptics
   combat/              # arena controller, hero, enemies, boss, bullets, hazards
   dropper/             # board generation + validation, ball physics, gates
@@ -182,12 +184,14 @@ src/
                        # town_art: generated)
   ui/ui_theme.gd       # the menu Theme: generated frames, Cinzel + DM Sans
   fx/                  # floating numbers, particles, screen shake
-tests/smoke.gd         # headless logic test suite
+tests/smoke.gd         # headless logic test suite (smoke_decor.gd: decorations)
 tests/playtest*.gd     # touch-driven playtest: core harness + run cases, menu cases
 tests/menu_shots.tscn  # renders every menu page at 3 screen sizes (needs a display)
 tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
 tools/make_town.py     # voxel Town art: --export writes assets/town and
-                       # src/ui/menu/town_art.gd; --tiers / --mockup draw sheets
+                       # src/ui/menu/town_art.gd; --tiers / --mockup / --decor
+                       # draw sheets
+tools/town_flags.py    # the flags as 14x10 pixel patterns, by country code
 tools/make_music.py    # generates the menu music loop
 docs/                  # design doc, implementation notes, MENU_PLAN.md
 ```

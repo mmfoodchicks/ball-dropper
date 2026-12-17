@@ -13,6 +13,7 @@ building stands on 16 x 16.
 
     python3 tools/make_town.py --export        # assets/town + town_art.gd
     python3 tools/make_town.py --tiers DIR     # every building in its looks
+    python3 tools/make_town.py --decor DIR     # ornaments, statues, flags
     python3 tools/make_town.py --mockup DIR [--shot SHOT]   # night scene
 """
 
@@ -60,6 +61,7 @@ STEEL = ("778599", "6f7c90")
 IRON = ("343144", "2b2838")
 RED = ("cc3f47", "b8363f")
 ROPE = ("c2a57a", "b49870")
+WHITE_CLOTH = ("f2efe6",)
 # Light sources (emissive: never shaded, and they feed the glow layer).
 WINDOW = ("ffd575", "ffc95e")
 FIRE = ("ff7853", "ffb04a", "ffd575", "ff9a4a")
@@ -85,6 +87,11 @@ def vhash(x: int, y: int, z: int) -> int:
 class Model:
     def __init__(self) -> None:
         self.v: dict[tuple[int, int, int], tuple[tuple[int, int, int], bool]] = {}
+        # Painted cloth: voxel -> (pattern, u0, v0, axis). The pattern is an
+        # (h, w, 3) array drawn at two pixels per voxel face; (u0, v0) is the
+        # voxel's top-left pattern pixel and axis the (dx, dy) direction in
+        # which the pattern's u grows (see render).
+        self.decal: dict[tuple[int, int, int], tuple] = {}
 
     def put(self, x, y, z, mat, glow=False):
         if isinstance(mat, str):
@@ -191,6 +198,19 @@ class Model:
     def merge(self, other: "Model", dx=0, dy=0, dz=0):
         for (x, y, z), val in other.v.items():
             self.v[(x + dx, y + dy, z + dz)] = val
+        for (x, y, z), val in other.decal.items():
+            self.decal[(x + dx, y + dy, z + dz)] = val
+
+    def cloth(self, x0, y, z0, pat, mat=WHITE_CLOTH):
+        """A one-voxel-thick cloth along +x from (x0, y), bottom row at z0,
+        painted with `pat` ((rows * 2, cols * 2, 3)) at two pixels per voxel
+        face, its hoist (u = 0) at x0."""
+        rows, cols = pat.shape[0] // 2, pat.shape[1] // 2
+        for i in range(cols):
+            for j in range(rows):
+                p = (x0 + i, y, z0 + j)
+                self.put(*p, mat)
+                self.decal[p] = (pat, 2 * i, 2 * (rows - 1 - j), (1, 0))
 
 
 # ------------------------------------------------------------------ render
@@ -235,6 +255,28 @@ def _shade(m: Model, p, face: str, flat=False):
     return out
 
 
+def _decal_colour(dec, face: str, dx: int, dy: int):
+    """The painted colour of one face pixel of a cloth voxel. Each visible
+    face is two pixels wide and two tall in pattern space: su picks the
+    column along the cloth, sv the row."""
+    pat, u0, v0, (ax, ay) = dec
+    if face == "L":  # the +y face spans x
+        su = dx if ax == 1 else 1 - dx if ax == -1 else (1 if ay == 1 else 0)
+        sv = dy - 1 - dx
+    elif face == "R":  # the +x face spans y
+        su = 3 - dx if ay == 1 else dx - 2 if ay == -1 else (1 if ax == 1 else 0)
+        sv = dy + dx - 4
+    else:
+        su, sv = 0, 0
+    h, w = pat.shape[0], pat.shape[1]
+    c = tuple(int(k) for k in pat[min(h - 1, v0 + max(0, min(1, sv))), min(w - 1, u0 + su)])
+    if face == "T":
+        return mix(c, LIGHT, 0.16)
+    if face == "R":
+        return mix(c, INK, 0.3)
+    return c
+
+
 def render(m: Model, outline=True, lines=True, pad=1, flat=False):
     """Returns (rgba image, glow image, anchor). The anchor is the pixel
     where world point (0, 0, 0) lands, for placing the sprite."""
@@ -263,7 +305,10 @@ def render(m: Model, outline=True, lines=True, pad=1, flat=False):
             if nb in v:
                 continue
             c = _shade(m, p, face, flat)
+            dec = m.decal.get(p)
             for dx, dy in pix:
+                if dec is not None:
+                    c = _decal_colour(dec, face, dx, dy)
                 col[oy + dy, ox + dx] = c
                 alpha[oy + dy, ox + dx] = True
                 glow[oy + dy, ox + dx] = is_glow
@@ -880,6 +925,302 @@ def lamp_post() -> Model:
     return m
 
 
+# ------------------------------------------------------------- decorations
+# Ornaments stand on one 8 x 8 cell (the fountain on 16 x 16); statues on a
+# 2x2 plot like buildings. Each faces +y (bottom left) as built.
+
+BUSH = ("3e6b48", "4a7a4f", "355e40", "56885a")
+WATER = ("3a6ea5", "4479b2", "3466a0")
+ARCANE = ("b48cff", "9d6bff", "c7a6ff")
+FIG_STONE = ("9aa3b5", "8f98ab", "a4adbf")
+FIG_STONE_D = ("6f7c90", "6a768a")
+BRONZE = ("b0723a", "a3672f", "bb7d44")
+BRONZE_D = ("7a4a2a", "6e4226")
+FIG_GOLD = ("ffd575", "f2c75e", "ffe08a")
+FIG_GOLD_D = ("e59a4e", "d98e47")
+PURPLE = ("6b3fa0", "7a4ab0", "5f3790")
+
+
+def flag_pole(code: str) -> Model:
+    """A flag on a pole: a 7 x 5 voxel cloth painted with the country's
+    14 x 10 pattern (tools/town_flags.py), its hoist at the pole."""
+    from town_flags import pattern
+
+    m = Model()
+    m.box(0, 3, 0, 1, 5, 0, STONE)
+    m.box(0, 4, 1, 1, 4, 1, STONE_L)
+    m.box(0, 4, 1, 0, 4, 17, IRON)
+    m.put(0, 4, 18, GOLD)
+    m.cloth(1, 4, 12, pattern(code))
+    return m
+
+
+def banner_pole() -> Model:
+    """A tall purple banner hanging from a crossbar, a gold sun on it."""
+    pat = np.zeros((18, 10, 3), np.uint8)
+    pat[:, :] = rgb(PURPLE[0])
+    pat[:, 0] = pat[:, 9] = rgb(PURPLE[2])
+    for y, x0, x1 in ((4, 4, 5), (5, 3, 6), (6, 3, 6), (7, 4, 5)):
+        pat[y, x0 : x1 + 1] = rgb(GOLD[0])
+    for x, y in ((4, 2), (5, 2), (2, 5), (7, 5), (4, 9), (5, 9)):
+        pat[y, x] = rgb(GOLD[0])
+    for x in range(10):
+        pat[16 + (x % 2), x] = rgb(GOLD[0])
+        pat[17, x] = rgb(GOLD[0]) if x % 2 == 0 else pat[17, x]
+    m = Model()
+    m.box(0, 3, 0, 1, 5, 0, STONE)
+    m.box(0, 4, 1, 0, 4, 17, WOOD_D)
+    m.box(0, 4, 16, 6, 4, 16, WOOD_D)
+    m.put(6, 4, 17, BRASS)
+    m.cloth(1, 4, 7, pat)
+    return m
+
+
+def shrub() -> Model:
+    m = Model()
+    m.box(1, 1, 0, 6, 6, 0, DIRT)
+    m.ball(3.4, 3.6, 2.4, 2.8, BUSH)
+    m.ball(5.4, 5.2, 1.6, 1.6, BUSH)
+    m.ball(2.2, 5.6, 1.4, 1.3, BUSH)
+    for p in [p for p in m.v if p[2] < 1 and m.v[p][0] != rgb(DIRT[vhash(*p) % len(DIRT)])]:
+        m.v.pop(p)
+    m.box(1, 1, 0, 6, 6, 0, DIRT)
+    return m
+
+
+def bench() -> Model:
+    m = Model()
+    m.box(1, 3, 1, 1, 5, 1, WOOD_D)
+    m.box(6, 3, 1, 6, 5, 1, WOOD_D)
+    m.box(1, 3, 2, 6, 5, 2, PLANK)
+    m.box(1, 2, 2, 1, 2, 5, WOOD_D)
+    m.box(6, 2, 2, 6, 2, 5, WOOD_D)
+    m.box(2, 2, 4, 5, 2, 5, PLANK)
+    m.box(1, 3, 3, 1, 5, 3, WOOD_D)
+    m.box(6, 3, 3, 6, 5, 3, WOOD_D)
+    return m
+
+
+def flower_bed() -> Model:
+    m = Model()
+    m.box(1, 1, 0, 6, 6, 1, WOOD_D)
+    m.box(2, 2, 1, 5, 5, 1, DIRT)
+    blooms = (RED, GOLD, ARCANE, IVORY, RED, GOLD)
+    k = 0
+    for x in range(2, 6):
+        for y in range(2, 6):
+            if (x + y) % 2 == 0:
+                m.put(x, y, 2, MOSS)
+                m.put(x, y, 3, blooms[k % len(blooms)])
+                k += 1
+            else:
+                m.put(x, y, 2, BUSH)
+    return m
+
+
+def brazier() -> Model:
+    m = Model()
+    for a, b in (((1, 1, 0), (3, 3, 3)), ((6, 1, 0), (4, 3, 3)), ((1, 6, 0), (3, 4, 3)), ((6, 6, 0), (4, 4, 3))):
+        m.line(a, b, IRON)
+    m.cyl(3.5, 3.5, 2.4, 4, 5, IRON)
+    m.cyl(3.5, 3.5, 1.7, 5, 5, EMBER, True)
+    m.cyl(3.5, 3.5, 1.5, 6, 6, FIRE, True)
+    m.put(3, 4, 7, FIRE, True)
+    m.put(4, 3, 7, WINDOW, True)
+    m.put(4, 4, 8, CORE, True)
+    return m
+
+
+def lamp() -> Model:
+    return lamp_post()
+
+
+def orb_fountain() -> Model:
+    """A round basin of dark water with lit orbs drifting in it and a big
+    orb held over the middle (2x2)."""
+    m = Model()
+    m.cyl(7.5, 7.5, 7.0, 0, 0, COBBLE)
+    m.cyl(7.5, 7.5, 6.4, 1, 3, STONE_L)
+    m.cyl(7.5, 7.5, 5.4, 2, 3, WATER)
+    m.carve(0, 0, 3, 15, 15, 3)
+    m.cyl(7.5, 7.5, 6.4, 3, 3, STONE_L)
+    m.cyl(7.5, 7.5, 5.4, 3, 3, STONE_L)
+    m.carve(3, 3, 3, 12, 12, 3)
+    m.cyl(7.5, 7.5, 6.4, 3, 3, STONE)
+    for p in [p for p in m.v if p[2] == 3 and (p[0] + 0.5 - 7.5) ** 2 + (p[1] + 0.5 - 7.5) ** 2 < 5.4**2]:
+        m.v.pop(p)
+    m.cyl(7.5, 7.5, 1.3, 2, 8, STONE)
+    m.cyl(7.5, 7.5, 2.6, 9, 9, STONE_L)
+    m.cyl(7.5, 7.5, 1.8, 9, 9, WATER)
+    m.ball(7.5, 7.5, 12.0, 2.0, ORB, True)
+    m.put(7, 8, 12, CORE, True)
+    for x, y in ((4, 10), (11, 5), (10, 11), (5, 5)):
+        m.put(x, y, 3, ORB, True)
+    return m
+
+
+def _plinth(m: Model, look: int) -> int:
+    """The statue's paved plot and low plinth with a plaque on the front;
+    returns the z the figure stands on."""
+    m.box(1, 1, 0, 14, 14, 0, COBBLE)
+    m.box(4, 4, 1, 11, 11, 2, STONE_L)
+    m.box(3, 3, 3, 12, 12, 3, STONE)
+    trim = (STONE_D, BRASS, GOLD)[look - 1]
+    for x in range(6, 10):
+        for z in (1, 2):
+            m.face_y(x, z, trim)
+    if look >= 2:
+        for i in range(3, 13):
+            m.put(i, 12, 3, trim)
+            m.put(12, i, 3, trim)
+    return 4
+
+
+def _fig(look: int):
+    """Body, shade and accent materials for a statue's three looks:
+    stone, bronze, gold."""
+    return (
+        (FIG_STONE, FIG_STONE_D, FIG_STONE_D),
+        (BRONZE, BRONZE_D, ("4f8f80", "5a9a8a")),
+        (FIG_GOLD, FIG_GOLD_D, CORE),
+    )[look - 1]
+
+
+def _person(m: Model, z: int, body, dark, cape=None) -> int:
+    """Legs, torso, arms and head of a standing figure facing +y; returns
+    the z just above the head."""
+    m.box(6, 7, z, 7, 8, z + 4, body)
+    m.box(8, 7, z, 9, 8, z + 4, body)
+    m.box(5, 6, z + 5, 10, 9, z + 10, body)
+    m.box(5, 6, z + 5, 10, 9, z + 5, dark)
+    m.box(4, 7, z + 6, 4, 8, z + 10, body)
+    m.box(11, 7, z + 6, 11, 8, z + 10, body)
+    if cape:
+        m.box(5, 5, z + 2, 10, 5, z + 10, cape)
+    m.box(6, 6, z + 11, 9, 9, z + 14, body)
+    return z + 15
+
+
+def bulwark(look: int = 1) -> Model:
+    """A knight with a plumed helm, a tower shield on the left arm and a
+    spear upright on the right."""
+    m = Model()
+    z = _plinth(m, look)
+    body, dark, accent = _fig(look)
+    top = _person(m, z, body, dark)
+    m.box(4, 6, z + 9, 11, 9, z + 10, dark)
+    for x in range(6, 10):
+        m.face_y(x, z + 12, dark)
+    m.box(7, 7, top, 8, 8, top + 1, RED if look > 1 else dark)
+    m.put(7, 6, top + 1, RED if look > 1 else dark)
+    # The tower shield on the left arm, rimmed, a sun on its face.
+    m.box(3, 10, z + 1, 7, 10, z + 11, body)
+    for x in range(3, 8):
+        m.put(x, 10, z + 11, dark)
+        m.put(x, 10, z + 1, dark)
+    for zz in range(z + 1, z + 12):
+        m.put(3, 10, zz, dark)
+        m.put(7, 10, zz, dark)
+    gl = look == 3
+    for x, zz in ((5, z + 5), (5, z + 6), (5, z + 7), (4, z + 6), (6, z + 6)):
+        m.put(x, 10, zz, accent, gl)
+    # The spear in the right hand.
+    m.box(12, 8, z, 12, 8, z + 17, WOOD_D if look == 1 else dark)
+    m.box(12, 8, z + 18, 12, 8, z + 19, STEEL if look < 3 else accent, gl)
+    return m
+
+
+def mage(look: int = 1) -> Model:
+    """A robed figure under a wide pointed hat, staff topped by an arcane
+    orb that glows in every look."""
+    m = Model()
+    z = _plinth(m, look)
+    body, dark, accent = _fig(look)
+    m.cyl(7.5, 7.5, 3.2, z, z + 2, body)
+    m.cyl(7.5, 7.5, 2.8, z + 3, z + 6, body)
+    m.cyl(7.5, 7.5, 2.3, z + 7, z + 9, body)
+    m.box(4, 7, z + 7, 4, 8, z + 9, body)
+    m.box(5, 6, z + 9, 10, 9, z + 9, dark)
+    for zz in range(z, z + 9):
+        m.face_y(7, zz, dark)
+        m.face_y(8, zz, dark)
+    m.box(6, 6, z + 10, 9, 9, z + 12, body)
+    m.box(5, 9, z + 10, 10, 9, z + 10, body)
+    m.cyl(7.5, 7.5, 3.4, z + 13, z + 13, dark)
+    m.cone(7.5, 7.5, 2.3, z + 14, body, shrink=0.42)
+    # The staff in the right hand and its orb.
+    m.line((10, 8, z + 8), (12, 9, z + 8), body)
+    m.box(12, 9, z, 12, 9, z + 15, WOOD_D if look == 1 else dark)
+    m.ball(12.5, 9.5, z + 17.0, 1.7, ARCANE, True)
+    m.put(12, 10, z + 17, CORE, True)
+    return m
+
+
+def huntress(look: int = 1) -> Model:
+    """An archer in a hooded cape, bow drawn on the right, an arrow nocked
+    and aimed to the front."""
+    m = Model()
+    z = _plinth(m, look)
+    body, dark, accent = _fig(look)
+    top = _person(m, z, body, dark, cape=dark)
+    # The hood.
+    m.box(6, 6, top, 9, 8, top, dark)
+    m.box(5, 6, z + 11, 5, 8, z + 14, dark)
+    m.box(10, 6, z + 11, 10, 8, z + 14, dark)
+    m.box(6, 5, z + 11, 9, 5, top, dark)
+    for x in (6, 9):
+        m.face_y(x, z + 13, dark)
+    # The bow, upright, bowed to the front; the string pulled back.
+    wood = WOOD_D if look == 1 else dark
+    for zz in range(z + 2, z + 16):
+        t = (zz - z - 2) / 13
+        m.put(12, 9 + round(2.6 * math.sin(math.pi * t)), zz, wood)
+    for zz in range(z + 2, z + 16):
+        pull = 1 if abs(zz - (z + 9)) <= 3 else 0
+        m.put(12, 8 - pull, zz, IVORY if look < 3 else accent)
+    m.box(11, 8, z + 9, 11, 10, z + 9, body)
+    m.box(12, 6, z + 9, 12, 13, z + 9, WOOD_L if look == 1 else body)
+    m.put(12, 14, z + 9, STEEL if look < 3 else accent, look == 3)
+    return m
+
+
+def sun_shrine(look: int = 1) -> Model:
+    """A small open shrine on four slim pillars, a shard of the old sun
+    floating inside."""
+    m = Model()
+    z = _plinth(m, look)
+    body, dark, accent = _fig(look)
+    for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
+        m.box(x, y, z, x, y, z + 9, body)
+    m.box(3, 3, z + 10, 12, 12, z + 10, dark)
+    roof = (ROOF_SLATE, BRONZE, FIG_GOLD)[look - 1]
+    top = m.pyramid(3, 3, 12, 12, z + 11, roof)
+    m.box(7, 7, top, 8, 8, top + 1, GOLD, look == 3)
+    m.box(6, 6, z, 9, 9, z, STONE_L)
+    m.box(7, 7, z + 1, 8, 8, z + 1, STONE)
+    for zz, r in ((z + 3, 1.0), (z + 4, 1.7), (z + 5, 1.7), (z + 6, 1.7), (z + 7, 1.0)):
+        m.cyl(7.5, 7.5, r, zz, zz, GOLD, True)
+    m.box(7, 7, z + 8, 8, 8, z + 8, WINDOW, True)
+    m.put(7, 8, z + 5, CORE, True)
+    m.put(8, 8, z + 4, CORE, True)
+    m.put(8, 7, z + 6, CORE, True)
+    return m
+
+
+ORNAMENTS = {
+    "shrub": (shrub, 8, (0,)),
+    "lamp": (lamp, 8, (0,)),
+    "bench": (bench, 8, (0, 1, 2, 3)),
+    "flower": (flower_bed, 8, (0,)),
+    "brazier": (brazier, 8, (0,)),
+    "banner": (banner_pole, 8, (0, 3)),
+    "fountain": (orb_fountain, 16, (0,)),
+}
+MONUMENTS = {"bulwark": bulwark, "mage": mage, "huntress": huntress, "sun": sun_shrine}
+# Flags turn only between their two front-facing ways (never mirrored).
+FLAG_TURNS = (0, 3)
+
+
 BUILDINGS = {
     "vital": hearth,
     "power": forge,
@@ -1126,7 +1467,7 @@ def mockup(out: Path, shot: Path | None) -> None:
     print("wrote", out)
 
 
-def _upgrades_sheet(out: Path, font, rows=None, name="town_upgrades.png") -> None:
+def _upgrades_sheet(out: Path, font, rows=None, name="town_upgrades.png", min_w=0) -> None:
     """How a building and the Lantern change as they level up."""
     from PIL import ImageDraw
 
@@ -1136,7 +1477,7 @@ def _upgrades_sheet(out: Path, font, rows=None, name="town_upgrades.png") -> Non
             [("Lantern %s" % t, lantern(i + 1)) for i, t in enumerate(("1-2", "3-4", "5-6", "7-8", "9-10"))],
         ]
     rendered = [[(lbl, render(mm)) for lbl, mm in row] for row in rows]
-    cell_w = max(r[1][0].width for row in rendered for r in row) + 10
+    cell_w = max(min_w, max(r[1][0].width for row in rendered for r in row) + 10)
     heights = [max(r[1][0].height for r in row) + 22 for row in rendered]
     cols = max(len(row) for row in rendered)
     sheet = Image.new("RGBA", (cell_w * cols, sum(heights)), BG + (255,))
@@ -1188,6 +1529,30 @@ def tiers_sheet(out: Path) -> None:
     print("wrote", out / "town_tiers.png", out / "town_facings.png")
 
 
+def decor_sheets(out: Path) -> None:
+    """town_decor.png: the ornaments, then each statue in its three looks.
+    town_flags.png: every flag as it stands in the Town, named."""
+    from PIL import ImageFont
+
+    from town_flags import FLAGS
+
+    out.mkdir(parents=True, exist_ok=True)
+    font_path = Path(__file__).resolve().parent.parent / "assets/font/DMSans_700Bold.ttf"
+    font = ImageFont.truetype(str(font_path), 22)
+    small = ImageFont.truetype(str(font_path), 15)
+    labels = {"shrub": "Shrub", "lamp": "Lamp post", "bench": "Bench", "flower": "Flower bed",
+              "brazier": "Brazier", "banner": "Banner pole", "fountain": "Orb fountain"}
+    rows = [[(labels[k], fn()) for k, (fn, _, _) in ORNAMENTS.items()]]
+    titles = {"bulwark": "Bulwark", "mage": "Mage", "huntress": "Huntress", "sun": "Sun Shrine"}
+    for mid, fn in MONUMENTS.items():
+        rows.append([("%s %s" % (titles[mid], t), fn(i + 1)) for i, t in enumerate(("stone", "bronze", "gold"))])
+    _upgrades_sheet(out, font, rows, "town_decor.png")
+    flags = [(FLAGS[c][0], flag_pole(c)) for c in FLAGS]
+    per = 10
+    _upgrades_sheet(out, small, [flags[i : i + per] for i in range(0, len(flags), per)], "town_flags.png", 52)
+    print("wrote", out / "town_decor.png", out / "town_flags.png")
+
+
 # ---------------------------------------------------------------- export
 # The game draws the Town from three textures in assets/town:
 #   town_atlas.png   every piece's sprite and, beside it, its light pixels
@@ -1205,6 +1570,7 @@ LANTERN_HALO = 56
 # (+y), 2 top left (-x), 3 top right (-y). One quarter turn (turn_model)
 # moves the facing one step clockwise on screen.
 FACES = {"vital": 1, "power": 0, "headstart": 1, "rapid": 0, "bounty": 0, "swift": 1}
+FACES.update({k: 1 for k in ("bulwark", "mage", "huntress", "sun", "flag", "banner", "bench")})
 
 
 def turn_model(m: Model, n: int, turns: int) -> Model:
@@ -1215,6 +1581,11 @@ def turn_model(m: Model, n: int, turns: int) -> Model:
         for _ in range(turns % 4):
             x, y = n - 1 - y, x
         out.v[(x, y, z)] = val
+    for (x, y, z), (pat, u0, v0, (ax, ay)) in m.decal.items():
+        for _ in range(turns % 4):
+            x, y = n - 1 - y, x
+            ax, ay = -ay, ax
+        out.decal[(x, y, z)] = (pat, u0, v0, (ax, ay))
     return out
 
 
@@ -1228,6 +1599,21 @@ def export_pieces() -> dict:
     for look in range(1, 6):
         pieces["lantern_%d" % look] = lantern(look)
     pieces["foundation"] = foundation()
+    for mid, fn in MONUMENTS.items():
+        for look in (1, 2, 3):
+            model = fn(look)
+            for turn in range(4):
+                pieces["%s_%d_%d" % (mid, look, turn)] = turn_model(model, TILE * 2, turn)
+    for oid, (fn, n, turns) in ORNAMENTS.items():
+        model = fn()
+        for turn in turns:
+            pieces["%s_%d" % (oid, turn)] = turn_model(model, n, turn)
+    from town_flags import FLAGS
+
+    for code in FLAGS:
+        model = flag_pole(code)
+        for turn in FLAG_TURNS:
+            pieces["flag_%s_%d" % (code, turn)] = turn_model(model, TILE, turn)
     return pieces
 
 
@@ -1303,6 +1689,12 @@ def _body_top(img: Image.Image) -> int:
     return int(rows[0]) if len(rows) else 0
 
 
+def _flags():
+    from town_flags import FLAGS
+
+    return FLAGS
+
+
 def _r(x, y, w, h) -> str:
     return "Rect2i(%d, %d, %d, %d)" % (x, y, w, h)
 
@@ -1348,6 +1740,7 @@ def export(assets: Path, gd: Path) -> None:
 
     faces = ", ".join('"%s": %d' % (k, v) for k, v in FACES.items())
     lines = [
+        "# gdlint: disable=max-file-lines",
         "extends RefCounted",
         "## Where the Town's pieces sit in assets/town. Generated by",
         "## tools/make_town.py --export; do not edit by hand.",
@@ -1365,6 +1758,9 @@ def export(assets: Path, gd: Path) -> None:
         "## right, 1 bottom left, 2 top left, 3 top right. Sprite keys are",
         "## id_look_turn; each quarter turn moves the facing one step clockwise.",
         "const FACES := {%s}" % faces,
+        "",
+        "## The flags, in picker order: code -> name (tools/town_flags.py).",
+        "const FLAG_NAMES := {%s}" % ", ".join('"%s": "%s"' % (k, v[0]) for k, v in _flags().items()),
         "",
         "## The ground pixel where cell (0, 0)'s back corner stands.",
         "const GROUND_ANCHOR := Vector2i(%d, %d)" % ganchor,
@@ -1398,6 +1794,9 @@ def main(argv: list[str]) -> None:
         return
     if "--tiers" in argv:
         tiers_sheet(Path(argv[argv.index("--tiers") + 1]))
+        return
+    if "--decor" in argv:
+        decor_sheets(Path(argv[argv.index("--decor") + 1]))
         return
     if "--mockup" in argv:
         shot = Path(argv[argv.index("--shot") + 1]) if "--shot" in argv else None

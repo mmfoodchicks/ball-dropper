@@ -270,7 +270,7 @@ func _ready() -> void:
 	await test_campaign()
 	# A script error aborts a test silently, so each one must reach its end.
 	# The menu cases live in tests/playtest.gd, which extends this file.
-	for t_name: String in ["test_menu", "test_frame", "test_map", "test_town"]:
+	for t_name: String in ["test_menu", "test_frame", "test_map", "test_town", "test_decor"]:
 		var t := Callable(self, t_name)
 		_finished = false
 		await t.call()

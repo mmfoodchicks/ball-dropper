@@ -20,6 +20,7 @@ signal ghost_confirmed(id: String, cell: Vector2i)
 signal ghost_cancelled
 
 const TownS := preload("res://src/town.gd")
+const DecorS := preload("res://src/town_decor.gd")
 const IsoS := preload("res://src/ui/menu/town_iso.gd")
 const ArtS := preload("res://src/ui/menu/town_art.gd")
 const ATLAS := preload("res://assets/town/town_atlas.png")
@@ -68,6 +69,9 @@ const FLASH_TIME := 0.7
 var town: Dictionary = {}
 var levels: Dictionary = {}
 var selected := ""
+## Standing pieces with something ready (a statue that can rise): a green
+## dot beside their level badge.
+var ready_ids := {}
 ## Room taken at the bottom by a card or drawer: the view centres and
 ## clamps on the part above it.
 var bottom_room := 0.0:
@@ -82,11 +86,17 @@ var cam := Vector2.ZERO
 ## Logical pixels per art pixel (ART_SCALE rounded to whole screen pixels).
 var art_scale := ART_SCALE
 
+## What the ghost is: a building or monument id, or an ornament kind.
 var ghost_id := ""
 var ghost_cell := Vector2i.ZERO
 var ghost_ok := false
 ## The ghost's quarter turns (src/town.gd, "turn").
 var ghost_turn := 0
+## A flag's country code ("" for anything else).
+var ghost_variant := ""
+## The standing piece being moved ("" for a new ornament): a building or
+## monument id, or "decor:<uid>". It does not block the ghost.
+var ghost_skip := ""
 
 var _ground: Sprite2D
 var _halo: Node2D
@@ -275,9 +285,9 @@ func reveal(cell: Vector2i, cells: Vector2i, room: float) -> void:
 	_clamp_cam()
 
 
-func view_center_cell() -> Vector2i:
-	## The top-left cell of a building standing in the middle of the view.
-	var c := screen_to_cell(_view_middle()) - Vector2(TownS.BUILDING_SIZE) * 0.5
+func view_center_cell(cells := TownS.BUILDING_SIZE) -> Vector2i:
+	## The top-left cell of a piece this big standing in the middle of the view.
+	var c := screen_to_cell(_view_middle()) - Vector2(cells) * 0.5
 	return Vector2i(roundi(c.x), roundi(c.y))
 
 
@@ -383,17 +393,13 @@ func pick_at(at: Vector2) -> String:
 		_dirty = false
 	for i in range(_drawn.size() - 1, -1, -1):
 		var p: Dictionary = _drawn[i]
-		if p["id"] != ghost_id and _hits(p["key"], p["cell"], p["size"], p["rect"], art):
+		if p["id"] != ghost_skip and _hits(p["key"], p["cell"], p["size"], p["rect"], art):
 			return p["id"]
 	var c := screen_to_cell(at)
 	var cell := Vector2i(floori(c.x), floori(c.y))
-	if TownS.lantern_rect().has_point(cell):
-		return "lantern"
-	for p: Dictionary in town.get("placed", []):
-		if p["id"] == ghost_id:
-			continue
-		if TownS.footprint(Vector2i(int(p["x"]), int(p["y"]))).has_point(cell):
-			return str(p["id"])
+	for p: Dictionary in _drawn:
+		if Rect2i(p["cell"], p["size"]).has_point(cell):
+			return p["id"]
 	return ""
 
 
@@ -411,34 +417,53 @@ func _hits(key: String, cell: Vector2i, cells: Vector2i, rect: Rect2, art: Vecto
 
 
 func _hits_ghost(at: Vector2) -> bool:
-	var key := _key_for(ghost_id, ghost_turn)
+	var key := _ghost_key()
 	var art := (at - world.position) / art_scale
 	var rect := _sprite_rect(key, ghost_cell).grow(4.0)
-	return _hits(key, ghost_cell, TownS.BUILDING_SIZE, rect, art)
+	return _hits(key, ghost_cell, ghost_size(), rect, art)
+
+
+func ghost_size() -> Vector2i:
+	return TownS.size_of(ghost_id)
+
+
+func ghost_turns() -> int:
+	## How many ways the ghost can face (1: no turn button, no arrow).
+	return DecorS.turns_of(ghost_id).size()
 
 
 # ---------------------------------------------------------------- ghost
 
 
-func start_ghost(id: String, cell: Vector2i, turn := 0) -> void:
+func start_ghost(id: String, cell: Vector2i, turn := 0, variant := "", skip := "-") -> void:
+	## `skip` names the standing piece being moved; by default a building or
+	## monument skips itself and a new ornament skips nothing.
 	ghost_id = id
-	ghost_turn = posmod(turn, TownS.TURNS)
-	ghost_cell = cell.clamp(Vector2i.ZERO, TownS.GRID - TownS.BUILDING_SIZE)
-	ghost_ok = TownS.fits(town, id, ghost_cell)
+	ghost_variant = variant
+	ghost_skip = (id if DecorS.ornament(id).is_empty() else "") if skip == "-" else skip
+	ghost_turn = DecorS.snap_turn(id, turn)
+	ghost_cell = cell.clamp(Vector2i.ZERO, TownS.GRID - ghost_size())
+	_check_ghost()
 	selected = ""
 	redraw()
 	_place_marks()
 
 
+func _check_ghost() -> void:
+	ghost_ok = TownS.fits_rect(town, Rect2i(ghost_cell, ghost_size()), ghost_skip)
+
+
 func turn_ghost() -> void:
-	## Face the ghost the next way round (clockwise on screen).
-	ghost_turn = (ghost_turn + 1) % TownS.TURNS
+	## Face the ghost the next allowed way round (clockwise on screen).
+	ghost_turn = DecorS.next_turn(ghost_id, ghost_turn)
 	redraw()
 	_place_marks()
 
 
 func end_ghost() -> void:
 	ghost_id = ""
+	ghost_skip = ""
+	ghost_variant = ""
 	_mode = ""
 	redraw()
 	_place_marks()
@@ -446,13 +471,11 @@ func end_ghost() -> void:
 
 func _move_ghost_to(pointer: Vector2) -> void:
 	var at := screen_to_cell(pointer) - _grab
-	var cell := Vector2i(roundi(at.x), roundi(at.y)).clamp(
-		Vector2i.ZERO, TownS.GRID - TownS.BUILDING_SIZE
-	)
+	var cell := Vector2i(roundi(at.x), roundi(at.y)).clamp(Vector2i.ZERO, TownS.GRID - ghost_size())
 	if cell == ghost_cell:
 		return
 	ghost_cell = cell
-	ghost_ok = TownS.fits(town, ghost_id, cell)
+	_check_ghost()
 	redraw()
 	_place_marks()
 
@@ -465,9 +488,11 @@ func _place_marks() -> void:
 		btn.visible = on
 	if not on:
 		return
+	var turns := ghost_turns() > 1
+	_turn_btn.visible = turns
 	# ✗ by the footprint's left corner, ✓ by its right, turn under its front
 	# corner: big targets with clear gaps, so a mis-tap on ✓ does not cancel.
-	var cells := Vector2(TownS.BUILDING_SIZE)
+	var cells := Vector2(ghost_size())
 	var left := cell_to_screen(Vector2(ghost_cell) + Vector2(0, cells.y))
 	var right := cell_to_screen(Vector2(ghost_cell) + Vector2(cells.x, 0))
 	var front := cell_to_screen(Vector2(ghost_cell) + cells)
@@ -475,21 +500,26 @@ func _place_marks() -> void:
 	var no_at := Vector2(left.x - MARK_OUT - b.x, left.y - b.y - 4.0)
 	var ok_at := Vector2(right.x + MARK_OUT, right.y - b.y - 4.0)
 	var turn_at := Vector2(front.x - b.x * 0.5, front.y + 6.0)
+	if cells.x < 2.0:
+		# A small piece: keep ✗ and ✓ a button's width apart all the same.
+		var mid := (left.x + right.x) * 0.5
+		no_at.x = minf(no_at.x, mid - b.x - MARK_GAP * 0.5 - b.x * 0.5)
+		ok_at.x = maxf(ok_at.x, mid + MARK_GAP * 0.5 + b.x * 0.5)
 	var room := Rect2(Vector2.ZERO, size).grow(-MARK_INSET)
 	var fits := true
-	for at: Vector2 in [no_at, ok_at, turn_at]:
+	for at: Vector2 in [no_at, ok_at, turn_at] if turns else [no_at, ok_at]:
 		fits = fits and room.encloses(Rect2(at, b))
 	if not fits:
 		# Too near an edge: one row above the ghost, ✗ turn ✓, kept inside
 		# the view as a whole so the buttons never overlap.
-		var key := _key_for(ghost_id, ghost_turn)
-		var top := world.position.y + _sprite_rect(key, ghost_cell).position.y * art_scale
-		var row := Vector2(b.x * 3.0 + MARK_GAP * 2.0, b.y)
+		var n := 3.0 if turns else 2.0
+		var top := world.position.y + _sprite_rect(_ghost_key(), ghost_cell).position.y * art_scale
+		var row := Vector2(b.x * n + MARK_GAP * (n - 1.0), b.y)
 		var at := Vector2((left.x + right.x - row.x) * 0.5, top - b.y - 4.0)
 		at = _inside(at, row)
 		no_at = at
 		turn_at = at + Vector2(b.x + MARK_GAP, 0)
-		ok_at = at + Vector2((b.x + MARK_GAP) * 2.0, 0)
+		ok_at = at + Vector2((b.x + MARK_GAP) * (n - 1.0), 0)
 	_no_btn.position = _inside(no_at, b)
 	_ok_btn.position = _inside(ok_at, b)
 	_turn_btn.position = _inside(turn_at, b)
@@ -526,15 +556,38 @@ func _on_mark(kind: String) -> void:
 func _key_for(id: String, turn := -1) -> String:
 	## Which sprite a piece shows at its level and facing: buildings have
 	## three looks (levels 1-2, 3-5, 6+), each turned four ways, and a
-	## foundation at 0; the Lantern has five looks. `turn` -1 means as saved.
+	## foundation at 0; the Lantern has five looks; a statue three (stone,
+	## bronze, gold); an ornament ("decor:<uid>") its kind, country and
+	## facing. `turn` -1 means as saved.
 	if id == "lantern":
 		return "lantern_%d" % lantern_look(int(town.get("lantern", 1)))
+	if id.begins_with("decor:"):
+		var d := TownS.decor_entry(town, DecorS.decor_uid(id))
+		return DecorS.ornament_key(
+			str(d.get("id", "shrub")), str(d.get("v", "")), int(d.get("turn", 0))
+		)
+	if DecorS.is_monument(id):
+		if turn < 0:
+			turn = TownS.turn_of(town, id)
+		var look := DecorS.monument_look(maxi(1, DecorS.monument_level(town, id)))
+		return "%s_%d_%d" % [id, look, turn]
 	var tier := building_look(int(levels.get(id, 0)))
 	if tier == 0:
 		return "foundation"
 	if turn < 0:
 		turn = TownS.turn_of(town, id)
 	return "%s_%d_%d" % [id, tier, turn]
+
+
+func key_for(id: String) -> String:
+	## The sprite a standing piece shows now (for cards and icons).
+	return _key_for(id)
+
+
+func _ghost_key() -> String:
+	if not DecorS.ornament(ghost_id).is_empty():
+		return DecorS.ornament_key(ghost_id, ghost_variant, ghost_turn)
+	return _key_for(ghost_id, ghost_turn)
 
 
 static func facing_name(id: String, turn: int) -> String:
@@ -576,9 +629,19 @@ func _layout() -> Array:
 	]
 	for p: Dictionary in town.get("placed", []):
 		var id := str(p["id"])
-		if id != ghost_id:
+		if id != ghost_skip:
 			list.append(
-				{"id": id, "cell": Vector2i(int(p["x"]), int(p["y"])), "size": TownS.BUILDING_SIZE}
+				{"id": id, "cell": Vector2i(int(p["x"]), int(p["y"])), "size": TownS.size_of(id)}
+			)
+	for d: Dictionary in town.get("decor", []):
+		var id := DecorS.decor_key(int(d["uid"]))
+		if id != ghost_skip:
+			list.append(
+				{
+					"id": id,
+					"cell": Vector2i(int(d["x"]), int(d["y"])),
+					"size": TownS.size_of(str(d["id"]))
+				}
 			)
 	var feet := []
 	var boxes := []
@@ -642,30 +705,34 @@ func _draw_pieces() -> void:
 			)
 	if ghost_id != "":
 		var good := UiTheme.GOOD if ghost_ok else UiTheme.BAD
-		_foot(w, ghost_cell, TownS.BUILDING_SIZE, good, 0.35)
+		_foot(w, ghost_cell, ghost_size(), good, 0.35)
 		# Which way the ghost will face, as an arrow on the ground at its
 		# front edge (a foundation looks the same every way round). An arrow
 		# pointing up the screen sits behind the building, so it goes first.
+		# Pieces that face only one way get no arrow.
 		var face := posmod(int(ArtS.FACES.get(ghost_id, 0)) + ghost_turn, TownS.TURNS)
-		if face >= 2:
+		var arrow := ghost_turns() > 1
+		if arrow and face >= 2:
 			_facing_arrow(w, face)
-		var key := _key_for(ghost_id, ghost_turn)
+		var key := _ghost_key()
 		_sprite(w, key, _sprite_rect(key, ghost_cell), Color(1, 1, 1), 0.72)
-		if face < 2:
+		if arrow and face < 2:
 			_facing_arrow(w, face)
 
 
 func _facing_arrow(w: CanvasItem, face: int) -> void:
 	var dir: Vector2 = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][face]
 	var side := Vector2(-dir.y, dir.x)
-	var mid := Vector2(ghost_cell) + Vector2(TownS.BUILDING_SIZE) * 0.5
+	var mid := Vector2(ghost_cell) + Vector2(ghost_size()) * 0.5
 	var o := _origin()
 	var pts := PackedVector2Array()
 	# A long arrow with a shaft, so the isometric squash cannot make it read
 	# sideways. A back arrow stands further out so it shows past the building.
-	var base := 0.6 if face < 2 else 1.1
+	# Smaller for a one-cell piece.
+	var k := clampf(float(ghost_size().x) * 0.5, 0.6, 1.0)
+	var base := (0.6 if face < 2 else 1.1) * k
 	for at: Vector2 in ARROW_SHAPE:
-		pts.append(o + IsoS.cell_to_surface(mid + dir * (base + at.x) + side * at.y))
+		pts.append(o + IsoS.cell_to_surface(mid + (dir * (base + at.x * k) + side * at.y * k)))
 	w.draw_colored_polygon(pts, Color(UiTheme.AMBER, 0.95))
 	var ring := pts.duplicate()
 	ring.append(pts[0])
@@ -694,7 +761,7 @@ func _sprite(w: CanvasItem, key: String, rect: Rect2, tint: Color, alpha: float)
 func _draw_bloom() -> void:
 	var list := _drawn.duplicate()
 	if ghost_id != "":
-		var key := _key_for(ghost_id, ghost_turn)
+		var key := _ghost_key()
 		list.append({"id": ghost_id, "key": key, "rect": _sprite_rect(key, ghost_cell), "ghost": 1})
 	for p: Dictionary in list:
 		var piece: Array = ArtS.PIECES[p["key"]]
@@ -740,16 +807,22 @@ func _draw_overlay() -> void:
 	var half := Vector2(TownS.BUILDING_SIZE) * 0.5
 	for p: Dictionary in town.get("placed", []):
 		var id := str(p["id"])
-		if id == ghost_id:
+		if id == ghost_skip:
 			continue
 		var cell := Vector2(int(p["x"]), int(p["y"]))
-		var lvl := int(levels.get(id, 0))
+		var monument := DecorS.is_monument(id)
+		var lvl := DecorS.monument_level(town, id) if monument else int(levels.get(id, 0))
 		if lvl <= 0:
 			_sign(cell_to_screen(cell + half), id, 1.0)
 		else:
-			_badge(cell_to_screen(cell + Vector2(TownS.BUILDING_SIZE)) + Vector2(0, 4), str(lvl))
-	if ghost_id != "" and int(levels.get(ghost_id, 0)) <= 0:
-		_sign(cell_to_screen(Vector2(ghost_cell) + half), ghost_id, 0.85)
+			var at := cell_to_screen(cell + Vector2(TownS.BUILDING_SIZE)) + Vector2(0, 4)
+			_badge(at, str(lvl))
+			if ready_ids.has(id):
+				_overlay.draw_circle(at + Vector2(10, -9), 6.0, UiTheme.INK)
+				_overlay.draw_circle(at + Vector2(10, -9), 4.5, UiTheme.GOOD)
+	if ghost_id != "" and not TownS.building(ghost_id).is_empty():
+		if int(levels.get(ghost_id, 0)) <= 0:
+			_sign(cell_to_screen(Vector2(ghost_cell) + half), ghost_id, 0.85)
 
 
 func _sign(at: Vector2, id: String, alpha: float) -> void:
