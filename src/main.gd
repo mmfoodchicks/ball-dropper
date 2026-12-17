@@ -394,7 +394,6 @@ func _on_drop_pressed() -> void:
 
 func _on_dropper_finished(result: Dictionary) -> void:
 	run.bank_sieve(int(result["start"]), int(result["final"]))
-	run.bonus_gold += int(result["gold"])
 	if autoplay:
 		print(
 			(
@@ -548,8 +547,6 @@ func _on_boss_defeated() -> void:
 		["balls earned (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
-	if run.bonus_gold > run.crit_gold_earned:
-		lines.append(["??? gates", "+%d" % (run.bonus_gold - run.crit_gold_earned)])
 	if run.crit_gold_earned > 0:
 		lines.append(["lucky crits", "+%d" % run.crit_gold_earned])
 	if BalanceS.area_gold_mult(run.area) > 1.0:
@@ -664,7 +661,6 @@ func _on_abandon() -> void:
 	if dropper != null and dropper.phase != "aim" and not dropper._finished_emitted:
 		var s: Dictionary = dropper.status()
 		run.bank_sieve(dropper.started_bank, int(s["collected"]) + int(s["in_flight"]))
-		run.bonus_gold += dropper.gold_bonus
 	Meta.add_rewards(_defeat_gold(), 0)
 	Meta.record_run(run.wave, false)
 	# Quitting from the dropper, its result or the shop: that wave was cleared.

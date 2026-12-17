@@ -31,10 +31,12 @@ const BLOCKS := {
 		[
 			"THE SIEVE",
 			(
-				"Every 5 waves, pour your balls through the Sieve to multiply"
-				+ " them. Aim, then tap DROP. Steer before the green charge bars"
-				+ " run out. Only the best multiplier counts for each ball. Red"
-				+ " takes balls, arrows bounce, and ? is random."
+				"Every 5 waves, and before the last boss, pour the balls you"
+				+ " earned since the last Sieve through it. Aim, then tap DROP."
+				+ " Green multipliers never run out, and a jump pad lets a ball"
+				+ " use them again. Blue adds balls until it runs dry; red takes"
+				+ " balls until its counter hits zero. Rings of one color"
+				+ " teleport. ? hides a random gate until a ball hits it."
 			)
 		],
 		[

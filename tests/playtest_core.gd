@@ -170,7 +170,7 @@ func _ready() -> void:
 	tap("Leave 70")
 	await settle()
 	check(game.run.balls == 5000 and game.state == "dropper", "skip forfeits loose balls")
-	test_gates(game.dropper)
+	test_gates()
 	await settle()
 	touch(0, Vector2(100, 320), true)
 	drag(0, Vector2(155, 350))
@@ -546,17 +546,92 @@ func test_world(arena) -> void:
 	arena._follow()
 
 
-func test_gates(dropper) -> void:
+func test_gates() -> void:
+	## The owner's gate rules, on a standalone Sieve (docs/SIEVE_PLAN.md).
 	var gen := preload("res://src/dropper/board_gen.gd")
-	var ball := gen.make_ball(Vector2.ZERO, Vector2.ZERO, 10)
-	var gate := {"value": 3, "active": true, "charges": 2}
-	dropper._apply_mult(ball, gate)
-	dropper._apply_bounce(ball)
-	dropper._apply_mult(ball, gate)
-	check(ball.val == 30 and gate.charges == 1, "bounces cannot farm the same gate")
-	gate.value = 4
-	dropper._apply_mult(ball, gate)
-	check(ball.val == 40 and not gate.active, "best gate only and depleted")
+	var d = preload("res://src/dropper/dropper.gd").new()
+	d.external_stepping = true
+	d.run = preload("res://src/run_state.gd").build("ranger", {}, {})
+	d.run.balls = 100
+	d.board = gen.build({"id": "test", "jumps": [[240, 600]]})
+	add_child(d)
+	d.begin_drop()
+	check(d.started_bank == 100 and d.cap == 100 * Bank.JACKPOT_MULT, "the throw and its cap")
+
+	# Multipliers never run out; each ball passes each one once, and a jump
+	# pad lets it use them again. Copies keep the used marks.
+	var mult := gen.make_gate(0, "mult", Vector2(240, 300))
+	mult["value"] = 3
+	var ball = gen.make_ball(Vector2(240, 300), Vector2.ZERO, 1)
+	d.hit_gate(ball, mult)
+	check(d._pending.size() == 2 and d.potential == 102, "x3 makes three balls")
+	d.hit_gate(ball, mult)
+	check(d._pending.size() == 2, "a ball passes a multiplier once")
+	d.hit_gate(d._pending[0], mult)
+	check(d._pending.size() == 2, "copies cannot reuse their multiplier")
+	d.hit_jump(ball, 0)
+	d.hit_gate(ball, mult)
+	check(d._pending.size() == 4 and mult["active"], "a jump pad resets the multiplier")
+	d.hit_jump(ball, 0)
+	d.hit_gate(ball, mult)
+	check(d._pending.size() == 4, "each jump pad throws a ball once")
+
+	# Adds give balls and run out.
+	var add := gen.make_gate(1, "add", Vector2(240, 400))
+	add["value"] = 3
+	add["uses"] = 2
+	add["max_uses"] = 2
+	var before: int = d.potential
+	for i in 3:
+		d.hit_gate(gen.make_ball(Vector2(240, 400), Vector2.ZERO, 1), add)
+	check(d.potential == before + 6 and not add["active"], "an add gives +3 twice, then stops")
+
+	# Subtracts take balls until their counter is empty, then switch off.
+	var sub := gen.make_gate(2, "sub", Vector2(240, 500))
+	sub["counter"] = 5
+	before = d.potential
+	var killed := 0
+	for i in 7:
+		var victim = gen.make_ball(Vector2(240, 500), Vector2.ZERO, 1)
+		d.hit_gate(victim, sub)
+		d.hit_gate(victim, sub)
+		killed += int(victim.dead)
+	check(killed == 5 and d.potential == before - 5, "a subtract takes five balls, once each")
+	check(not sub["active"] and int(sub["counter"]) == 0, "an empty subtract switches off")
+
+	# A "?" keeps the gate it rolled; the first hit only reveals it.
+	var myst := gen.make_gate(3, "mult", Vector2(240, 650))
+	myst["value"] = 2
+	myst["hidden"] = true
+	d.hit_gate(gen.make_ball(Vector2(240, 650), Vector2.ZERO, 1), myst)
+	d.hit_gate(gen.make_ball(Vector2(240, 650), Vector2.ZERO, 1), myst)
+	check(not myst["hidden"] and myst["type"] == "mult" and myst["value"] == 2, "? stays rolled")
+
+	# Past the on-screen cap, the extra balls ride inside the ball.
+	var room: int = Bank.MAX_SIM_BALLS - d.balls.size() - d._pending.size()
+	for i in room:
+		d.balls.append(gen.make_ball(Vector2(240, 700), Vector2.ZERO, 1))
+	var big = gen.make_ball(Vector2(240, 300), Vector2.ZERO, 2)
+	before = d.potential
+	d.hit_gate(big, mult)
+	check(big.val == 6 and d.potential == before + 4, "a full board grows the ball instead")
+
+	# The jackpot: a Sieve pays at most 12 times its throw.
+	var huge = gen.make_ball(Vector2(240, 300), Vector2.ZERO, 900)
+	var top := gen.make_gate(4, "mult", Vector2(240, 300))
+	top["value"] = 5
+	d.hit_gate(huge, top)
+	check(d.potential <= d.cap and d.jackpot, "the jackpot caps the payout")
+
+	# A teleport moves a ball out below its partner, once per ball.
+	d.board["portals"] = [{"a": Vector2(100, 300), "b": Vector2(380, 500), "flash": 0.0}]
+	var hop = gen.make_ball(Vector2(100, 300), Vector2(0, 200), 1)
+	d.hit_portal(hop, 0, 0)
+	check(hop.pos.y > 500.0 and absf(hop.pos.x - 380.0) < 1.0, "a teleport moves the ball")
+	hop.pos = Vector2(380, 500)
+	d.hit_portal(hop, 0, 1)
+	check(hop.pos == Vector2(380, 500), "each teleport works once per ball")
+	d.queue_free()
 
 
 # ---------------------------------------------------------------- new menu

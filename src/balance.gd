@@ -468,7 +468,9 @@ const HAZARD_WARN_TIME := 1.0
 const HAZARD_ACTIVE_TIME := 2.5
 const HAZARD_DPS := 14.0
 
-# ---------------------------------------------------------------- dropper board
+# ---------------------------------------------------------------- the Sieve
+# The dropper board (docs/SIEVE_PLAN.md): fixed layouts in
+# src/dropper/boards.gd, random gates placed in their slots each visit.
 
 const BOARD_LEFT := 16.0
 const BOARD_RIGHT := 464.0
@@ -479,34 +481,57 @@ const BALL_RADIUS := 5.0
 const GRAVITY := 1500.0
 const WALL_RESTITUTION := 0.6
 const LINE_RESTITUTION := 0.55
+const PEG_RESTITUTION := 0.45
+const BUMPER_RESTITUTION := 0.8
 const MAX_BALL_SPEED := 900.0
-const MAX_SIM_BALLS := 420
+## Balls on screen at once. Past this a multiplier or an add puts the extra
+## balls inside the passing ball, which is drawn larger.
+const MAX_SIM_BALLS := 600
+## At most this many balls are dropped; each carries an equal share of the
+## throw, so a big throw still has room to double on screen (Fable).
+const DROP_MAX_VISIBLE := 150
 const DROP_RATE := 38.0
 const BOARD_TIMEOUT := 40.0
-const GATE_W := 74.0
-const GATE_H := 26.0
+## A Sieve pays at most this many times its throw: the jackpot (Fable).
+const JACKPOT_MULT := 12
 
-## Green gates are charged per stream. The first board tops out at x4,
-## the second at x6. Each ball only gains the best multiplier it visits.
-const MULT_WEIGHTS := [[2, 64], [3, 26], [4, 7], [5, 2], [6, 1]]
-
-
-static func gate_limit(wave: int) -> int:
-	return 4 if wave <= 5 else 6
+## Multipliers never run out. x2 is common and x5 rare; the first Sieve of
+## a run tops out at x4.
+const MULT_WEIGHTS := [[2, 60], [3, 28], [4, 9], [5, 3]]
 
 
-## Subtractor counters -1 .. -15, biased to the middle of the range.
-const SUB_WEIGHTS := [3, 4, 6, 8, 9, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1]
+static func gate_limit(sieve_index: int) -> int:
+	return 4 if sieve_index <= 0 else 5
 
-## ??? gate effect weights.
-const MYSTERY_WEIGHTS := {
-	"mult": 30, "sub": 15, "split": 20, "teleport": 15, "gold": 10, "buff": 10
-}
+
+## Adds give +2 to +5 balls (of the drop's size) per pass and run out.
+const ADD_WEIGHTS := [[2, 35], [3, 30], [4, 22], [5, 13]]
+const ADD_USES_MIN := 3
+const ADD_USES_MAX := 6
+## Subtracts take balls as they pass until their counter reaches 0, then
+## switch off. The counter starts at 5 in ring 1's first Sieve and grows
+## with each Sieve and ring, to at most 35 (the owner's range).
+const SUB_START := 5
+const SUB_PER_SIEVE := 4
+const SUB_PER_RING := 3
+const SUB_SPREAD := 4
+const SUB_MAX := 35
+
+
+static func sub_range(area: int, sieve_index: int) -> Vector2i:
+	var low := SUB_START + SUB_PER_SIEVE * maxi(0, sieve_index) + SUB_PER_RING * maxi(0, area - 1)
+	low = mini(low, SUB_MAX)
+	return Vector2i(low, mini(low + SUB_SPREAD, SUB_MAX))
+
+
+## Gates per visit, out of the board's slots: multipliers fill what the
+## others leave.
+const GATE_ADDS := Vector2i(1, 2)
+const GATE_SUBS := Vector2i(1, 2)
+const GATE_MULTS_MIN := 3
+## The "?" gate: rolled once per board, hidden until a ball hits it.
 const MYSTERY_CHANCE := 0.55
-## ??? "gold" effect: gold per real ball removed. Stays well above the
-## end-of-run conversion rate so the trade is worth it.
-const MYSTERY_GOLD_PER_BALL := 4.0
-const MYSTERY_BUFF_TIME := 4.0
+const MYSTERY_WEIGHTS := [["mult", 50], ["add", 30], ["sub", 20]]
 
 # ---------------------------------------------------------------- economy
 
@@ -689,7 +714,7 @@ const META_UNLOCKS := [
 	{
 		"id": "mystery",
 		"name": "Mystery Magnet",
-		"desc": "A ??? gate spawns on every dropper board",
+		"desc": "A ? gate spawns on every Sieve board",
 		"cost": 3,
 	},
 	{

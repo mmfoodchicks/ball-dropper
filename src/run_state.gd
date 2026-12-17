@@ -103,6 +103,8 @@ var banked := 0
 ## Net balls the Sieves added this run (what came back minus what was
 ## thrown). They count for gold at Balance.SIEVE_GOLD_SHARE.
 var sieve_gain := 0
+## Sieve boards seen this run (base ids), so a run does not repeat one.
+var sieve_boards: Array = []
 ## Damage taken in the current wave; the clean-clear bonus shrinks with it.
 var wave_damage := 0.0
 ## Clean-clear bonus balls earned this run (the skill reward).

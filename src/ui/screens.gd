@@ -375,11 +375,11 @@ func show_guide() -> void:
 		[
 			"03   /   THE SIEVE",
 			(
-				"Every 5 waves, pour your orbs through the\n"
-				+ "Sieve to multiply them. Aim, tap DROP.\n"
-				+ "Steer before green charge bars run out.\n"
-				+ "Only the best multiplier counts per ball.\n"
-				+ "Red takes balls. Arrows bounce. ? is random."
+				"Every 5 waves and before the boss, pour\n"
+				+ "new balls through the Sieve. Aim, DROP.\n"
+				+ "Green xN multiplies; jump pads reset it.\n"
+				+ "Blue adds, red takes balls till it's empty.\n"
+				+ "Rings teleport. ? hides a random gate."
 			)
 		],
 		[
@@ -491,14 +491,14 @@ func show_result(result: Dictionary) -> void:
 	_clear(box)
 	box.add_child(_label("BOARD COMPLETE", 24, Color(1.0, 0.84, 0.3)))
 	_spacer(box, 4)
-	box.add_child(_label("dropped  %s" % BalanceS.fmt(result["start"]), 16))
+	box.add_child(_label("thrown  %s" % BalanceS.fmt(result["start"]), 16))
 	box.add_child(_label("returned  %s" % BalanceS.fmt(result["final"]), 26, Color(1.0, 0.84, 0.3)))
 	var mult: float = result["mult"]
 	var mult_color := Color(0.45, 0.95, 0.55) if mult >= 1.0 else Color(1.0, 0.5, 0.4)
 	box.add_child(_label("overall  x%.2f" % mult, 18, mult_color))
-	if int(result["gold"]) > 0:
+	if bool(result.get("jackpot", false)):
 		box.add_child(
-			_label("+%d bonus gold (??? gate)" % int(result["gold"]), 14, Color(1.0, 0.9, 0.5))
+			_label("JACKPOT  (x%d cap)" % BalanceS.JACKPOT_MULT, 14, Color(1.0, 0.9, 0.5))
 		)
 	_spacer(box, 6)
 	var cont := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))

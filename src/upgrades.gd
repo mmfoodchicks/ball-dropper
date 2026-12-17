@@ -231,7 +231,7 @@ const POOL := [
 	{
 		"id": "mystery_plus",
 		"name": "Mystery Magnet",
-		"desc": "A ??? gate spawns on every board",
+		"desc": "A ? gate spawns on every Sieve board",
 		"cat": "dropper",
 		"weight": 4,
 		"max_stacks": 1,

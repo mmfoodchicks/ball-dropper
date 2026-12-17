@@ -3,9 +3,9 @@ extends SceneTree
 ##
 ##     godot --headless --path . --script res://tests/smoke.gd
 ##
-## Covers the pure-logic layer: balance formulas, board generation +
-## fairness validation, ball physics termination, the upgrade pool and the
-## meta save. The full game loop (combat -> dropper -> upgrades -> boss ->
+## Covers the pure-logic layer: balance formulas, the Sieve's boards and
+## gate rolls, ball physics termination, the upgrade pool and the meta
+## save. The full game loop (combat -> dropper -> upgrades -> boss ->
 ## victory) is verified end-to-end with the autoplay bot:
 ##
 ##     godot --headless --path . -- --autoplay --god --turbo --quit-on-end
@@ -13,7 +13,6 @@ extends SceneTree
 ## which prints AUTOPLAY_RESULT json and exits 0 on a completed run.
 
 const BalanceS := preload("res://src/balance.gd")
-const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
@@ -24,6 +23,7 @@ const TownArtS := preload("res://src/ui/menu/town_art.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const SmokeDecorS := preload("res://tests/smoke_decor.gd")
 const SmokeGearS := preload("res://tests/smoke_gear.gd")
+const SmokeSieveS := preload("res://tests/smoke_sieve.gd")
 
 var checks := 0
 var fails := 0
@@ -32,8 +32,7 @@ var fails := 0
 func _init() -> void:
 	_test_balance()
 	_test_content()
-	_test_boards()
-	_test_physics()
+	SmokeSieveS.new().run(_check)
 	_test_upgrades()
 	_test_synergies()
 	_test_meta()
@@ -191,149 +190,6 @@ func _test_content() -> void:
 	_check(any_run.biomes.size() == BalanceS.BIOMES.size(), "run gets a full biome order")
 	for b in any_run.biomes:
 		_check(BalanceS.BIOMES.has(b), "run biome exists: %s" % b)
-
-
-# ---------------------------------------------------------------- boards
-
-
-func _test_boards() -> void:
-	var option_sets := [
-		{},
-		{"lucky": 2},
-		{"hacker": true},
-		{"mystery": true},
-		{"lucky": 1, "hacker": true, "mystery": true},
-	]
-	for seed_i in 40:
-		var opts: Dictionary = option_sets[seed_i % option_sets.size()]
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 1000 + seed_i
-		opts.wave = 5 if seed_i % 2 == 0 else 10
-		var board := BoardGenS.generate_validated(rng, opts)
-		_board_invariants(board, opts, seed_i)
-
-	# Determinism: same seed + opts -> identical board.
-	var rng_a := RandomNumberGenerator.new()
-	rng_a.seed = 42
-	var rng_b := RandomNumberGenerator.new()
-	rng_b.seed = 42
-	var a := BoardGenS.generate_validated(rng_a, {})
-	var b := BoardGenS.generate_validated(rng_b, {})
-	_check(JSON.stringify(a) == JSON.stringify(b), "board generation is seed-deterministic")
-
-
-func _board_invariants(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
-	var tag := "seed %d" % seed_i
-	var gates: Array = board["gates"]
-	var lines: Array = board["lines"]
-	_check(gates.size() >= 8, "%s: at least 8 gates" % tag)
-
-	var jackpot_n := 0
-	var mult_n := 0
-	var bounce_n := 0
-	var myst_n := 0
-	for gate: Dictionary in gates:
-		match gate["type"]:
-			"mult":
-				mult_n += 1
-				var v := int(gate["value"])
-				_check(v >= 2 and v <= BalanceS.gate_limit(opts.wave), "%s: gate tier" % tag)
-				if gate.limit > 3:
-					jackpot_n += 1
-			"sub":
-				var c := int(gate["counter"])
-				var cap := 8 if bool(opts.get("hacker", false)) else 15
-				_check(c >= 1 and c <= cap, "%s: sub counter 1..%d (got %d)" % [tag, cap, c])
-			"bounce":
-				bounce_n += 1
-				_check(gate["y"] > 350.0, "%s: bounceback sits on a lower row" % tag)
-			"myst":
-				myst_n += 1
-	_check(jackpot_n == 1, "%s: one top-tier slot" % tag)
-	_check(mult_n >= 3, "%s: at least 3 multiplier gates" % tag)
-	_check(bounce_n >= 1 and bounce_n <= 2, "%s: 1-2 bounceback gates" % tag)
-	if bool(opts.get("mystery", false)):
-		_check(myst_n == 1, "%s: mystery guaranteed spawns" % tag)
-
-	# Gates never overlap each other.
-	for i in gates.size():
-		for j in range(i + 1, gates.size()):
-			var ri := BoardGenS.gate_rect(gates[i])
-			var rj := BoardGenS.gate_rect(gates[j])
-			_check(not ri.intersects(rj), "%s: gates %d/%d overlap" % [tag, i, j])
-
-	# Lines stay inside walls and clear of gates.
-	for seg: Dictionary in lines:
-		for p_name in ["a", "b"]:
-			var p: Vector2 = seg[p_name]
-			_check(
-				p.x >= BalanceS.BOARD_LEFT + 18.0 and p.x <= BalanceS.BOARD_RIGHT - 18.0,
-				"%s: line endpoint inside walls" % tag
-			)
-		for gate: Dictionary in gates:
-			var rect := BoardGenS.gate_rect(gate).grow(18.0)
-			for k in 6:
-				var p: Vector2 = seg["a"].lerp(seg["b"], k / 5.0)
-				_check(not rect.has_point(p), "%s: line clears gates" % tag)
-
-	# GDD fairness: the played board always validates.
-	_check(BoardGenS.validate(board), "%s: board passes solvability validation" % tag)
-
-
-# ---------------------------------------------------------------- physics
-
-
-func _test_physics() -> void:
-	# Free fall reaches the exit fast on an open board.
-	var open_board := {"gates": [], "lines": []}
-	var ball := BoardGenS.make_ball(Vector2(240.0, BalanceS.DROP_Y), Vector2.ZERO, 1)
-	var t := 0.0
-	while t < 2.5 and ball["pos"].y <= BalanceS.BOARD_EXIT_Y:
-		t += 1.0 / 60.0
-		for s in 3:
-			BoardGenS.step_ball(ball, open_board, 1.0 / 180.0)
-	_check(ball["pos"].y > BalanceS.BOARD_EXIT_Y, "free-fall ball exits in <2.5s")
-
-	# Walls contain a fast sideways ball.
-	var wild := BoardGenS.make_ball(Vector2(240.0, 300.0), Vector2(800.0, -200.0), 1)
-	var contained := true
-	for i in 300:
-		BoardGenS.step_ball(wild, open_board, 1.0 / 60.0)
-		var x: float = wild["pos"].x
-		if x < BalanceS.BOARD_LEFT or x > BalanceS.BOARD_RIGHT:
-			contained = false
-			break
-	_check(contained, "walls contain fast balls")
-
-	# closest_point_on_segment basics.
-	var a := Vector2(0, 0)
-	var b := Vector2(10, 0)
-	_check(
-		BoardGenS.closest_point_on_segment(Vector2(5, 5), a, b) == Vector2(5, 0),
-		"segment closest point (middle)"
-	)
-	_check(
-		BoardGenS.closest_point_on_segment(Vector2(-4, 2), a, b) == Vector2(0, 0),
-		"segment closest point (clamped)"
-	)
-
-	# A V-shaped trap cannot hold a ball forever (anti-stuck fairness).
-	var trap := {
-		"gates": [],
-		"lines":
-		[
-			{"a": Vector2(160.0, 500.0), "b": Vector2(240.0, 560.0)},
-			{"a": Vector2(320.0, 500.0), "b": Vector2(240.0, 560.0)},
-		],
-	}
-	var trapped := BoardGenS.make_ball(Vector2(240.0, 400.0), Vector2.ZERO, 1)
-	var escape_t := 0.0
-	while escape_t < 15.0 and trapped["pos"].y <= BalanceS.BOARD_EXIT_Y:
-		escape_t += 1.0 / 60.0
-		for s in 3:
-			BoardGenS.step_ball(trapped, trap, 1.0 / 180.0)
-		BoardGenS.anti_stuck(trapped, 1.0 / 60.0)
-	_check(trapped["pos"].y > BalanceS.BOARD_EXIT_Y, "V-trap ball escapes via anti-stuck")
 
 
 # ---------------------------------------------------------------- upgrades
