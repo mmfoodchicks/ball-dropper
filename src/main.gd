@@ -19,6 +19,10 @@ extends Node
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
+##   --gear=N        the hero's signature set, all four pieces at N stars,
+##                   not capped by the Forge (--set=<id> picks another of
+##                   its sets; --gear=0 none).
+##                   Without it the hero has its two starter pieces.
 ##   --old-title     show the pre-redesign title screen instead of the menu
 ##
 ## Screen fit (docs/MENU_PLAN.md): the window uses the EXPAND aspect. The
@@ -37,6 +41,7 @@ const HudS := preload("res://src/ui/hud.gd")
 const ScreensS := preload("res://src/ui/screens.gd")
 const JoystickS := preload("res://src/ui/joystick.gd")
 const MainMenuS := preload("res://src/ui/menu/main_menu.gd")
+const GearS := preload("res://src/gear.gd")
 
 const TURBO_STEPS := 8
 
@@ -71,6 +76,11 @@ var shop_policy := "greedy"
 var bot_reaction := 0.0
 ## Autoplay plays the mega run instead of a normal run.
 var autoplay_mega := false
+
+## Gear found at the end of the last run (for the result screen and bot).
+var new_gear: Array = []
+## --gear=N: the bot's stars go into runs uncapped by the Forge.
+var bot_gear_uncapped := false
 
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
@@ -133,6 +143,8 @@ func _ready() -> void:
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:
 					Meta.selected_character = id
+		if not _bot_gear(args):
+			return
 	Meta.town = TownS.validate(Meta.town, Meta.upgrade_levels)
 	god_mode = "--god" in args
 	turbo = "--turbo" in args
@@ -221,6 +233,40 @@ func _ready() -> void:
 	_go_title()
 
 
+func _bot_gear(args: Array) -> bool:
+	## The bot hero's gear. By default its two starter pieces (signature
+	## weapon and armor at the ring's star), as a player has. --gear=N gives
+	## a full set at N stars, uncapped by the Forge; --set=<id> picks the
+	## set. Returns false (and quits) on a bad flag.
+	var hero := Meta.selected_character
+	var stars := -1
+	var set_id := GearS.signature(hero)
+	for arg: String in args:
+		if arg.begins_with("--gear="):
+			stars = clampi(int(arg.trim_prefix("--gear=")), 0, GearS.STAR_MAX)
+		if arg.begins_with("--set="):
+			set_id = arg.trim_prefix("--set=")
+			stars = maxi(stars, 1)
+	if GearS.set_def(set_id).get("hero", "") != hero:
+		push_error("Unknown --set=%s for %s" % [set_id, hero])
+		get_tree().quit(2)
+		return false
+	Meta.gear = []
+	Meta.loadouts = {hero: {}}
+	var pieces := 2
+	if stars < 0:
+		stars = mini(Meta.area, GearS.STAR_MAX)
+	else:
+		pieces = 4 if stars > 0 else 0
+		# The stars go into the run as they are: raising the Forge to allow
+		# them would add its damage too (Fable).
+		bot_gear_uncapped = true
+	for i in pieces:
+		var uid: int = Meta.add_gear("%s_%d" % [set_id, i + 1], stars, false)
+		Meta.loadouts[hero][GearS.SLOTS[i]] = uid
+	return true
+
+
 func _layout() -> void:
 	## Place the gameplay frame and the menu for the current screen shape.
 	var view := ScreenFit.view_size(get_viewport())
@@ -269,7 +315,11 @@ func _set_joysticks(shown: bool) -> void:
 
 func start_run(character_id: String, mega := false) -> void:
 	run = RunStateS.build(
-		character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks(), Meta.snapshot_monuments()
+		character_id,
+		Meta.snapshot_levels(),
+		Meta.snapshot_unlocks(),
+		Meta.snapshot_monuments(),
+		Meta.equipped(character_id) if bot_gear_uncapped else Meta.snapshot_gear(character_id)
 	)
 	run.glow_bonus = Meta.glow_bonus()
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
@@ -462,6 +512,7 @@ func _on_boss_defeated() -> void:
 		# gate (see Story), so this run's gold would be wiped at once; the
 		# reward is the next ring and the Lantern's permanent gold bonus.
 		Meta.record_boss_win(true)
+		new_gear = []
 		var cleared := {
 			"title": "RING CLEARED",
 			"subtitle": "%s driven down a ring" % StoryS.MEGA_BOSS,
@@ -483,14 +534,18 @@ func _on_boss_defeated() -> void:
 	var mats := BalanceS.victory_materials(run.boss_flawless)
 	Meta.add_rewards(gold, mats)
 	Meta.record_boss_win(false)
+	var warden: bool = Meta.area_wins <= BalanceS.MEGA_UNLOCK_WINS
+	new_gear = Meta.grant_run_gear(run.character_id, true, run.wave, warden)
 	var lines := [
 		["waves cleared", "+%d" % (run.wave_count * 12)],
 		["boss bonus", "+300"],
 		["balls earned (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
-	if run.bonus_gold > 0:
-		lines.append(["??? gates", "+%d" % run.bonus_gold])
+	if run.bonus_gold > run.crit_gold_earned:
+		lines.append(["??? gates", "+%d" % (run.bonus_gold - run.crit_gold_earned)])
+	if run.crit_gold_earned > 0:
+		lines.append(["lucky crits", "+%d" % run.crit_gold_earned])
 	if BalanceS.area_gold_mult(run.area) > 1.0:
 		lines.append(["Lantern bonus", "x%.2f" % BalanceS.area_gold_mult(run.area)])
 	if run.glow_bonus > 0.0:
@@ -502,6 +557,7 @@ func _on_boss_defeated() -> void:
 		"mats": mats,
 		"lines": lines,
 		"story": StoryS.win_line(run.area, Meta.area_wins),
+		"gear": new_gear,
 	}
 	screens.show_victory(rewards)
 
@@ -512,13 +568,14 @@ func _on_hero_down() -> void:
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
+	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	_free_arena()
 	state = "gameover"
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	Sfx.jingle_lose()
 	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega, prior_best)
-	screens.show_gameover(run.wave, gold, story)
+	screens.show_gameover(run.wave, gold, story, new_gear)
 
 
 func _on_gameover_retry() -> void:
@@ -606,6 +663,7 @@ func _on_abandon() -> void:
 	# Quitting from the dropper, its result or the shop: that wave was cleared.
 	var cleared: int = run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
 	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
+	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	_free_arena()
 	_free_dropper()
 	_go_title()
@@ -696,6 +754,8 @@ func _finish_autoplay(won: bool) -> void:
 			"elite_kills": run.elite_kills,
 			"crits": run.crits,
 			"upgrades": run.picked_upgrades,
+			"granted": run.granted_upgrades,
+			"gear_found": new_gear.size(),
 		}
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
 		get_tree().quit(0 if won else 1)

@@ -99,10 +99,13 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 func _fire_volley() -> void:
 	var n: int = run.projectiles
+	if run.overcharge and run.hp_frac() > 0.5:
+		n += 1
 	if _attack_t <= 0.07:
 		_attack_t = 0.2
 	run.volleys += 1
 	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
+	var sure: bool = run.sure_crit_every > 0 and run.volleys % run.sure_crit_every == 0
 	var spread := 0.14
 	var dmg: float = run.dmg * (1.2 if run.momentum and moving else 1.0)
 	for i in n:
@@ -114,7 +117,8 @@ func _fire_volley() -> void:
 			dmg,
 			run.bullet_radius,
 			run.pierce,
-			charged
+			charged,
+			sure
 		)
 	Sfx.play("shoot", 0.08, -6.0)
 
@@ -130,7 +134,7 @@ func take_damage(amount: float, from_hazard := false) -> void:
 		Sfx.play("bounce", 0.1)
 		return
 	_no_dmg_t = 0.0
-	var taken: float = amount * run.dmg_taken_mult
+	var taken: float = amount * maxf(run.dmg_taken_mult, BalanceS.DMG_TAKEN_FLOOR)
 	run.hp -= taken
 	run.wave_damage += taken
 	if arena.boss != null and run.hp < run.max_hp * 0.5:

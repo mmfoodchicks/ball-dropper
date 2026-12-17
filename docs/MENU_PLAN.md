@@ -48,7 +48,7 @@ There are three permanent power sources, each with a clear home:
 | --- | --- | --- | --- |
 | Buildings (the Camp) | Play tab → CAMP | all heroes | gold |
 | Hero level | Equipment tab, scrolled down | one hero | gold |
-| Equipment | Equipment tab, top | all heroes (one loadout) | Store gold |
+| Equipment | Equipment tab, top | one hero (its own sets and loadout) | drops, merged at the Forge with gold |
 
 - **The six current permanent upgrades become six buildings**, with the
   same effects, level caps and costs, so balance does not move. The old
@@ -56,8 +56,9 @@ There are three permanent power sources, each with a clear home:
 - **The hero level track is new.** It is what "scroll down to upgrade your
   character" controls, and it is why the Equipment tab has its own hero
   swap.
-- **Equipment uses one global loadout.** The hero swap on the Equipment tab
-  only changes which hero the stats preview is shown on.
+- **Each hero has its own gear and loadout** (revision 7: four sets per
+  hero, worn only by that hero). The hero swap on the Equipment tab shows
+  that hero's doll, sets and items.
 
 ## Layout and screen fit
 
@@ -785,44 +786,104 @@ etc. So you get a bonus for the number of gear you have in a set." This
 replaces the old rarity tiers. Not built yet; it is phase 3. Fable agreed
 with six changes, which are applied below.
 
-- **Every item belongs to a set.** A set is four pieces: a weapon, an
-  armor and two different accessories, so one full set fills the doll.
-  Six sets at launch, 24 items.
-- **Different gear does different things.** Each item has its own effect.
-  Effects come from what the game already runs (the in-run upgrades and
-  building stats), so gear needs no new combat code. An example set:
+- **Revision 7, class sets (the owner, starting phase 3): "give them like
+  4 distinct sets that are unique to the specific class that give them
+  certain buffs based on their class."** Every hero has four sets of its
+  own, 28 in all, and only that hero can wear them. Each hero's four sets
+  are four ways to play that hero, and its first set (the signature)
+  bends the hero's own trait at 4 pieces.
+- **A set is four pieces:** a weapon, an armor and two different
+  accessories, so one full set fills the doll. Each item has its own
+  effect ("different gear does different things"), from one small stat
+  vocabulary (damage, fire rate, move speed, max HP, crit chance, crit
+  damage, damage to elites, damage taken, regeneration, balls from elites,
+  ball gold, starting balls, thorns, shot speed and size, and the class
+  stats: Ember's burst damage and area, Fern's heal per elite). Item names
+  and 1★ values live in one table, `src/gear.gd`.
+- **Set bonuses** (every piece past the first counts):
+  - 2 pieces: start each run with an in-run upgrade;
+  - 3 pieces: a small stat;
+  - 4 pieces: a second upgrade, or the signature's class twist;
+  - set stars: the set's stat once more per set star.
 
-  | Hunter set (elites and crits) | Effect at 1★ (×stars) |
-  | --- | --- |
-  | Longshot (weapon) | +2% crit chance |
-  | Stalker Leathers (armor) | +2% move speed |
-  | Eagle Eye (accessory) | +8% crit damage |
-  | Trophy Fang (accessory) | +4% damage to elites |
-  | 2 pieces | start each run with Frenzy |
-  | 3 pieces | +3% crit chance |
-  | 4 pieces | start each run with Executioner |
-  | Set stars | +4% crit damage per set star |
+  | Hero | Set | Style | 2 pieces | 3 pieces | 4 pieces | Per set star |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Ranger | Wayfinder ◆ | all-round | Swift Boots | +3% damage | Adrenaline, and every fifth volley always crits | +3% damage |
+  | Ranger | Longwatch | precision | Sharpshooter | +5% crit damage | Deadly Precision | +1.5% crit chance |
+  | Ranger | Lampkeeper | survival | Vitality | +10 max HP | Regeneration | 2% less damage taken |
+  | Ranger | Trailblazer | the board | Ball Hoarder | +2 starting balls | Magnet Gates | +4% ball gold |
+  | Ember | Wildfire ◆ | bursts | Hair Trigger | +10% burst damage | bursts every third volley, not fourth | +8% burst damage |
+  | Ember | Cinder | crits | Sharpshooter | +5% crit damage | Frenzy | +8% crit damage |
+  | Ember | Hearthguard | defence | Vitality | +10 max HP | Kinetic Shield | +8 max HP |
+  | Ember | Ashfall | elites | Hollow Points | +6% vs elites | Executioner | +4% vs elites |
+  | Fern | Bloom ◆ | heal per elite | Regeneration | +1 HP per elite | heal per elite doubled | +1 HP per elite |
+  | Fern | Thornroot | thorns | Thorns | +5 thorns | Bulwark | +4 thorns |
+  | Fern | Canopy | control | Static Field | 2% less damage taken | Kinetic Shield | 2% less damage taken |
+  | Fern | Harvest | the board | Ball Hoarder | +5% balls from elites | Lucky Gates | +5% balls from elites |
+  | Blitz | Overcharge ◆ | fire rate | Hair Trigger | +4% fire rate | Multishot, and +1 projectile while above half health | +3% fire rate |
+  | Blitz | Slipstream | speed | Swift Boots | +3% move speed | Momentum | +2% move speed |
+  | Blitz | Spray | projectiles | Multishot | +3% damage | Flak Loader | +3% damage |
+  | Blitz | Daredevil | crits | Sharpshooter | +2% crit chance | Deadly Precision | +1.5% crit chance |
+  | Bastion | Rampart ◆ | armor | Bulwark | +10 max HP | his armor trait counts twice (12% → about 23% less damage taken) | 2% less damage taken |
+  | Bastion | Siegebreaker | heavy hits | Heavy Caliber | +5% crit damage | Cannonball | +3% damage |
+  | Bastion | Juggernaut | push through | Vitality | +3% move speed | Momentum | +8 max HP |
+  | Bastion | Warden's Oath | elites | Hollow Points | +6% vs elites | Executioner | +4% vs elites |
+  | Jinx | High Roller ◆ | crits and gates | Sharpshooter | +5% crit damage | +1 lucky gate, and crits pay 1 gold each (at most 200 a run) | +8% crit damage |
+  | Jinx | Jackpot | gold | Golden Touch | +4% ball gold | Lucky Gates | +4% ball gold |
+  | Jinx | Wildcard | the board | Mystery Magnet | +2 starting balls | Gate Hacker | +2 starting balls |
+  | Jinx | Black Cat | luck and speed | Swift Boots | +2% crit chance | Frenzy | +1.5% crit chance |
+  | Volt | Arc ◆ | pierce | Ricochet | +5% shot speed | Piercing Rounds, doubling his pierce (with Ricochet: Pinball) | +3% damage |
+  | Volt | Conduit | static | Static Field | 2% less damage taken | Kinetic Shield | 2% less damage taken |
+  | Volt | Railgun | big hits | Heavy Caliber | +5% crit damage | Hollow Points | +8% crit damage |
+  | Volt | Overload | fire rate | Hair Trigger | +4% fire rate | Multishot | +3% fire rate |
 
-  The other five themes, with their 2- and 4-piece upgrades: Lanternguard
-  (defence: Kinetic Shield, then Second Wind), Storm (shots: Ricochet,
-  then Piercing Rounds, which together make the good "Pinball" synergy),
-  Thornwall (Thorns, then Static Field), Gambler (the board: Mystery
-  Magnet, then Gate Hacker) and Gilded (gold: Golden Touch, then Lucky
-  Gates, which together make "Jackpot"). Names and numbers are drafts for
-  the bot sweep.
-  - Not Splitshot for Storm: Ricochet with Splitshot is the bad synergy
-    "Shrapnel Chaos". Not Jackpot for Gilded: it is a synergy, not an
-    upgrade, so Gilded grants its two halves.
-  - Lanternguard's Second Wind (a free revive every run) is probably the
-    strongest bonus here. It is swept on its own in 3d.
+  ◆ marks the signature set. Pairs chosen so the 2- and 4-piece upgrades
+  never make a bad synergy together; several make good ones on purpose
+  (Hollow Points with Executioner is "Cull", Thorns with Bulwark "Iron
+  Maiden", Ricochet with Pierce "Pinball", Golden Touch with Lucky Gates
+  "Jackpot", Heavy Caliber with Cannonball "Siege", Multishot with Flak
+  "Bullet Storm"). Numbers are drafts for the bot sweep.
+- **Fable's review of revision 7** (agreed with changes, all applied):
+  - Full sets that complete a good synergy get it free: Ashfall and
+    Warden's Oath get Cull, Siegebreaker Siege, Spray Bullet Storm. Spray
+    is the one to watch: a Blitz in it starts with four extra projectiles
+    at −30% damage. The 3d gate sweeps it, Rampart, Ashfall and a crit set
+    on their own (`--set=<id>`).
+  - **Damage taken has a floor:** never below 35% of the hit, however
+    reductions stack (a 5★ Rampart with two Bulwarks and a level 5
+    Bulwark Statue is about 42%).
+  - **Jinx's crit gold is capped** at 200 a run; it is run bonus gold, so
+    the Lantern and Glow multipliers apply to it like the ??? gates.
+  - **Ranger's signature twist is visible:** every fifth volley always
+    crits (it was +2% to base stats, which read as filler).
+  - **Every hero starts with two signature pieces:** when a hero is first
+    available (a starting hero, or one unlocked in the Store), it gets
+    its signature weapon and armor at the current ring's star (1★ in ring
+    1). A hero unlocked late is not empty-handed against ring 3's health.
+    Given once per hero, even if sold.
+  - **The set being built:** the set with the most pieces equipped; ties
+    and an empty doll go to the signature set.
+  - The card says "Drops are for the hero you play": a player who plays
+    several heroes splits drops between them.
+  - Granted upgrades use up stack caps (Multishot 1 of 3); a smoke check
+    covers `eligible` reading picked plus granted.
+  - The owner is told the count: 28 sets, 112 items, since they said
+    "like 4". Trimming is a data edit in `src/gear.gd`.
+- **A hero's gear drops for that hero:** a run's drops come from the
+  hero played, so a player who sticks with one hero builds sets fastest.
+  Each hero has 16 items, fewer than the 24 Fable simulated for shared
+  sets, so sets fill at least as fast as that simulation shows.
+- **Each hero has its own loadout,** since gear is locked to its hero.
+  Locked heroes show their sets greyed out.
 - **Stars and merging (refining).** Most items drop at 1★. Two copies of
   the same item at the same star merge at the Forge into one copy a star
   higher, for gold. An item's effect is its 1★ value times its stars, so a
-  5★ Longshot gives +10% crit chance. A 5★ item takes 16 copies, so each
-  copy is worth less as stars rise, which is the safe direction. The total
-  still adds up: a full 5★ Hunter set with a level 5 Mage Statue is
-  roughly +40% damage before Frenzy and Executioner (Fable's arithmetic,
-  not a run), which is why gear goes through the phase 3 gate.
+  5★ Longwatch Bow (+1.5% crit chance at 1★) gives +7.5%. A 5★ item takes
+  16 copies, so each copy is worth less as stars rise, which is the safe
+  direction. The total still adds up: Fable estimated a full 5★ crit set
+  with a level 5 Mage Statue at roughly +40% damage before its upgrades
+  (arithmetic, not a run), which is why gear goes through the phase 3
+  gate.
 - **The Forge caps the stars:** 2★ at Forge level 2, 3★ at 4, 4★ at 6 and
   5★ at 8. The Lantern already caps the Forge per ring, so ring 1 tops out
   at 2★, ring 2 at 3★, ring 3 at 4★ and ring 4 at 5★. A found item above
@@ -834,8 +895,8 @@ with six changes, which are applied below.
     stars. Two half sets or one full set is a real choice.
   - **Granted upgrades** count as picked for stack caps (one that cannot
     stack leaves the run's pick pool) and for synergies, good and bad,
-    on purpose: a Hunter player starts one pick from Overdrive, and also
-    one from Power Drain. The "◆ SYNERGY?" hint works for them. They are
+    on purpose: an Ember in Cinder (Frenzy) starts one pick from
+    Overdrive, and also one from Power Drain. The "◆ SYNERGY?" hint works for them. They are
     tracked apart from bought upgrades, so they do not raise the shop's
     prices (`upgrade_cost` counts purchases only) or the "upgrades
     bought" stat.
@@ -844,8 +905,9 @@ with six changes, which are applied below.
     at 2★ or more gives set star 2, and so on to 5. Each set star adds the
     set's mastery bonus once more. Raising the weakest piece is what moves
     a set up.
-- **Where items come from:** a win gives an item; a loss gives one if it
-  reached wave 10.
+- **Where items come from** (for the hero played): a win gives a 1★
+  item; a loss gives one if it reached wave 10, and so does quitting at
+  that point.
   - **Drops build sets, not just stars.** Half the time a drop comes from
     the set being built (the set with the most pieces equipped), favouring
     its pieces the player does not own yet; otherwise it is any item. With
@@ -856,6 +918,13 @@ with six changes, which are applied below.
   - **A Warden drops at the current cap:** a (ring + 1)★ item, so 2★ in
     ring 1 and 5★ in ring 4. Supply then rises with the ring, as the
     copies needed per star do.
+  - **Only the ring's first three Warden wins give it** (the trail's
+    three Warden nodes, `MEGA_UNLOCK_WINS`). Later wins in the same ring
+    give the plain 1★ drop. Fable's point: without a limit, replaying
+    ring 4's Warden farms 5★ copies.
+  - **The player can aim drops** (Fable): AIM on a set in the sets panel
+    sends the set-directed half of drops to that set instead of the set
+    being built. Tapping it again clears the aim. It is saved per hero.
   - Even so, set star 5 is a **long-tail goal**. With this Warden rule
     the simulation averaged set star about 2.9 by ring 4 and 4.1 by
     ring 6 at six runs a ring (3.5 and 4.4 at ten), with pieces near
@@ -864,7 +933,7 @@ with six changes, which are applied below.
   - The Store's daily items (phase 4) lean towards the set being built. A
     spare copy can be sold for gold. Drop rates are set from bot data, like
     the statue marks.
-- **The card shows the plan for the set:** "Hunter set 3/4 · set ★★",
+- **The card shows the plan for the set:** "Longwatch 3/4 · set ★★",
   each bonus with a tick when it is active, and what the next set star
   needs ("all pieces at ★★★").
 - **Gear stays at a ring clear** (the owner: "gear stays"), like the
@@ -875,13 +944,57 @@ with six changes, which are applied below.
   - **Spare copies must not become a gold bank across the wipe.** Gold
     wipes and gear does not, so a player could hoard spares and sell them
     right after a ring clear. Sell prices stay small against a ring's gold
-    income; 3b checks this when selling is built.
+    income. Checked in 3b: a copy sells for 20 gold at 1★ up to 320 at 5★,
+    while a ring of six runs (three wins) brings about 15,000 gold, so even
+    a hoard of 20 spares at 3★ sells for 1,600.
   - The mega-run toll text gains "Gear is kept" in 3a.
 - Effects apply in `RunState.build`, after buildings and hero level, and are
   smoke-tested. Gear power goes through the phase 3 balance gate (the
   60–80% target band).
 - No item is equipped twice: the same item cannot fill both accessory
   slots.
+- **As built (3a/3b):**
+  - Code: `src/gear.gd` (the table, stars, set bonuses, twists, drops,
+    healing), Meta's gear actions (equip, merge, sell, drops, starter
+    pieces), `src/ui/menu/gear_page.gd` (the page) and
+    `src/ui/menu/gear_art.gd` (icons). Tests: `tests/smoke_gear.gd` and
+    the playtest's `test_gear`.
+  - **Icons are 32x32, twice the game's sprite detail** (the owner: they
+    are never drawn on the hero, so they need not match its pixel size).
+    `tools/make_gear_icons.py` builds them from shaded shapes into
+    `gear_icons.gd`; the set colour is applied at runtime.
+  - **Gear gets more gilded as it is merged up** (the owner's idea):
+    2★ edges it in gold, 3★ turns its steel to gold, 4★ adds sparkles and
+    5★ a glow in the set's colour. Armor also gains pieces at 3★, 4★ and
+    5★ (epaulettes, jewels and medals, then a cape, a diadem, a bandolier
+    or shoulder spikes).
+  - **Worn gear shows on the doll only** (the owner); taken off, it goes
+    back into the list. Tapping a doll slot opens its card and filters the
+    list to what fits.
+  - **An up arrow marks a copy that has its merge pair** (the owner):
+    green when it can merge now, grey while the Forge cap or gold holds it
+    back. Worn copies show it on the doll.
+  - The game fonts have no star glyph, so stars are drawn pips, and text
+    says "2-star".
+  - The ring-clear toll now reads "Your Wicks, Town and gear come with
+    you."
+  - **The doll shows the hero** between its slots: weapon and an
+    accessory on the left, armor and the other accessory on the right
+    (Fable).
+  - **The card says what a merge gives** ("Merged to 3-star: +8% damage
+    to elites"), and why a merge waits.
+  - **SELL asks twice** for a copy at 2★ or more, or the last copy of its
+    item: the button turns to "SURE? +N" (Fable).
+  - **Crit gold has its own result line,** "lucky crits", instead of
+    being counted with the ??? gates.
+  - **Damaged saves heal:** null, text or fractional numbers, a copy in
+    two slots and unknown items are all repaired on load (smoke-tested).
+  - Bot flags: `--gear=N` puts the hero's signature set on at N stars,
+    past the Forge cap, without changing the Forge (so building sweeps
+    stay clean); `--set=<id>` picks another of its sets, and an unknown
+    one stops the bot. Without them the bot has its two starter pieces,
+    as a new player does. AUTOPLAY_RESULT gains `granted` and
+    `gear_found`.
 
 ### Store (leftmost)
 
@@ -941,7 +1054,8 @@ everything else."** So:
   and feature unlocks. Players will spend everything on the Town and
   their gear before a mega run; the confirmation screen says so.
 - **Kept:** the Town (layout, buildings, Lantern level, decorations),
-  **gear** (every copy, its stars and the loadout; the owner, revision 6),
+  **gear** (every copy, its stars and each hero's loadout; the owner,
+  revision 6),
   unlocked heroes, campaign progress, the map trail, settings.
 - **Why the Town and gear stay:** each ring's enemies have 1.7× the
   health, so the player needs some power that carries over. The Town is
@@ -966,8 +1080,9 @@ everything else."** So:
     buildings); `Town.validate` heals it on every load.
   - `materials` is shown as Shards.
   - `hero_levels` (`{hero: level}`).
-  - `gear` (`[{uid, id, star}]`, one entry per copy) and `loadout`
-    (`{weapon, armor, acc1, acc2: uid}`), revision 6. Gear lasts the whole
+  - `gear` (`[{uid, id, star}]`, one entry per copy) and `loadouts`
+    (`{hero: {weapon, armor, acc1, acc2: uid}}`, one per hero since gear
+    is locked to its hero; revision 7). Gear lasts the whole
     campaign, so it is healed on load like the Town (built in 3a): loadout
     uids that no longer exist are emptied, stars are clamped to 1–5, an
     unknown item id is dropped from the loadout, and a copy is never

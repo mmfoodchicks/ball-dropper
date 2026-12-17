@@ -21,6 +21,7 @@ const TabButtonS := preload("res://src/ui/menu/tab_button.gd")
 const TextsS := preload("res://src/ui/menu/menu_texts.gd")
 const MapPageS := preload("res://src/ui/menu/map_page.gd")
 const TownPageS := preload("res://src/ui/menu/town_page.gd")
+const GearPageS := preload("res://src/ui/menu/gear_page.gd")
 const TownS := preload("res://src/town.gd")
 
 const TABS := [
@@ -460,9 +461,13 @@ func _round_arrow(left: bool) -> Button:
 
 
 func _stats_row(hero: String) -> Control:
-	## The hero's real starting stats, Lantern upgrades included.
+	## The hero's real starting stats, Lantern upgrades and gear included.
 	var run = RunStateS.build(
-		hero, Meta.snapshot_levels(), Meta.snapshot_unlocks(), Meta.snapshot_monuments()
+		hero,
+		Meta.snapshot_levels(),
+		Meta.snapshot_unlocks(),
+		Meta.snapshot_monuments(),
+		Meta.snapshot_gear(hero)
 	)
 	var row := UiTheme.hbox(4)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -662,7 +667,7 @@ func _store_page() -> Control:
 		else:
 			features.add_child(_row("info", str(def["name"]), str(def["desc"]), buy))
 	var gear := _section(list, "GEAR")
-	gear.add_child(_note("The gear shop opens with the Equipment update."))
+	gear.add_child(_note("Daily gear arrives in a later update. Gear drops from runs now."))
 	list.add_child(
 		_note("Shards come from Warden kills. No real-money purchases.", 11, UiTheme.MUTED)
 	)
@@ -716,48 +721,15 @@ func _map_page() -> Control:
 	return map
 
 
-# Equipment (stub) --------------------------------------------------------
+# Equipment: the doll, sets and gear (src/ui/menu/gear_page.gd) ----------
 
 
 func _gear_page() -> Control:
-	var parts := _page("EQUIPMENT")
-	var list: VBoxContainer = parts[1]
-	var hero: String = Meta.selected_character
-	var swap := UiTheme.hbox(10)
-	swap.alignment = BoxContainer.ALIGNMENT_CENTER
-	var prev := _round_arrow(true)
-	prev.custom_minimum_size = Vector2(44, 44)
-	prev.pressed.connect(_cycle_hero.bind(-1))
-	var next := _round_arrow(false)
-	next.custom_minimum_size = Vector2(44, 44)
-	next.pressed.connect(_cycle_hero.bind(1))
-	var name_label := UiTheme.center_label(
-		BalanceS.CHARACTERS[hero]["name"], 22, BalanceS.HERO_COLORS[hero], true
-	)
-	name_label.custom_minimum_size.x = 200
-	swap.add_child(prev)
-	swap.add_child(name_label)
-	swap.add_child(next)
-	list.add_child(swap)
-	var doll := GridContainer.new()
-	doll.columns = 2
-	doll.add_theme_constant_override("h_separation", 12)
-	doll.add_theme_constant_override("v_separation", 12)
-	for slot in ["WEAPON", "ARMOR", "ACCESSORY", "ACCESSORY"]:
-		var p := UiTheme.panel("InsetPanel")
-		p.custom_minimum_size = Vector2(0, 74)
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var l := UiTheme.center_label(slot + "\nempty", 13, UiTheme.MUTED, true)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		p.add_child(l)
-		doll.add_child(p)
-	list.add_child(doll)
-	list.add_child(
-		_note(
-			"Weapons, armor and accessories arrive in a later update, with hero levels below them."
-		)
-	)
-	return parts[0]
+	var gear: Control = GearPageS.new()
+	gear.make_arrow = _round_arrow
+	gear.cycle_requested.connect(_cycle_hero)
+	gear.changed.connect(_refresh_bars)
+	return gear
 
 
 # Alliance (locked) -------------------------------------------------------

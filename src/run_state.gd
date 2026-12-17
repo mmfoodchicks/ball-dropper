@@ -5,6 +5,7 @@ extends RefCounted
 
 const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
+const GearS := preload("res://src/gear.gd")
 
 var character_id := "ranger"
 
@@ -29,6 +30,15 @@ var regen := 0.0
 var elite_dmg_mult := 1.0
 ## The Town's Glow: extra run gold (0.1 is +10%). Set when the run starts.
 var glow_bonus := 0.0
+## Ember's burst: damage (a share of the shot) and radius (gear raises both).
+var burst_mult := 0.8
+var burst_radius := 72.0
+## Gear twists (src/gear.gd): Wayfinder's sure crit every Nth volley,
+## Overcharge's extra projectile above half health, High Roller's crit gold.
+var sure_crit_every := 0
+var overcharge := false
+var crit_gold := false
+var crit_gold_earned := 0
 
 # One-shot / synergy flags.
 var second_wind_ready := false
@@ -89,6 +99,8 @@ var elite_kills := 0
 var crits := 0
 var rerolls_this_phase := 0
 var picked_upgrades: Array = []
+## Upgrades a gear set started the run with (not bought: no price rise).
+var granted_upgrades: Array = []
 var boss_flawless := true
 var autoplay := false
 ## Autoplay only: seconds between bot movement decisions (0 = every frame).
@@ -96,10 +108,12 @@ var bot_reaction := 0.0
 
 
 static func build(
-	char_id: String, meta_levels: Dictionary, unlocks: Dictionary, monuments := {}
+	char_id: String, meta_levels: Dictionary, unlocks: Dictionary, monuments := {}, gear := []
 ) -> RunState:
 	## meta_levels: {upgrade_id: level}, unlocks: {unlock_id: true},
-	## monuments: {statue_id: level} (the Town's earned statues).
+	## monuments: {statue_id: level} (the Town's earned statues),
+	## gear: the hero's equipped items, [{id, star}] with stars already
+	## capped by the Forge (Meta.snapshot_gear).
 	var run := RunState.new()
 	run.character_id = char_id
 	var cfg: Dictionary = BalanceS.CHARACTERS.get(char_id, BalanceS.CHARACTERS["ranger"])
@@ -164,6 +178,8 @@ static func build(
 
 	if unlocks.get("mystery", false):
 		run.mystery_guaranteed = true
+	# Gear last: its twists bend the innate traits above.
+	GearS.apply(run, gear)
 	run.biomes = BalanceS.BIOMES.keys()
 	run.biomes.shuffle()
 	run.hp = run.max_hp

@@ -352,6 +352,11 @@ const ENEMY_KINDS := {
 }
 
 const CRIT_MULT := 2.0
+## However damage reductions stack (armor, Bulwark, statues, gear), a hit
+## always does at least this share (docs/MENU_PLAN.md, Equipment).
+const DMG_TAKEN_FLOOR := 0.35
+## High Roller's crit gold: at most this much a run (before multipliers).
+const CRIT_GOLD_MAX := 200
 const BULLET_SPEED := 545.0
 const BULLET_RADIUS := 4.0
 # No automatic per-wave power growth: in-run upgrades (bought with balls)

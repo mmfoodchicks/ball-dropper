@@ -23,6 +23,7 @@ const TownIsoS := preload("res://src/ui/menu/town_iso.gd")
 const TownArtS := preload("res://src/ui/menu/town_art.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const SmokeDecorS := preload("res://tests/smoke_decor.gd")
+const SmokeGearS := preload("res://tests/smoke_gear.gd")
 
 var checks := 0
 var fails := 0
@@ -38,6 +39,7 @@ func _init() -> void:
 	_test_meta()
 	_test_town()
 	SmokeDecorS.new().run(_check)
+	SmokeGearS.new().run(_check)
 	_test_town_art()
 	_test_campaign()
 	_test_boss_pathing()

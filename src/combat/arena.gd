@@ -445,10 +445,13 @@ func _bullet_hit_pass(b) -> void:
 		var near := Geometry2D.get_closest_point_to_segment(e.position, b.prev_position, b.position)
 		if near.distance_to(e.position) < b.radius + e.radius:
 			b.mark_hit(id)
-			var crit: bool = rng.randf() < run.crit_chance
+			var crit: bool = b.sure_crit or rng.randf() < run.crit_chance
 			var dmg: float = b.dmg * (run.crit_mult if crit else 1.0)
 			if crit:
 				run.crits += 1
+				if run.crit_gold and run.crit_gold_earned < BalanceS.CRIT_GOLD_MAX:
+					run.crit_gold_earned += 1
+					run.bonus_gold += 1
 			if run.executioner and e.is_elite:
 				dmg *= run.executioner_mult
 			if e.is_elite and not e.is_boss:
@@ -460,8 +463,8 @@ func _bullet_hit_pass(b) -> void:
 				b.charged = false
 				fx.burst(e.position, Color("ff8138"), 12, 170.0)
 				for other in targets:
-					if other.alive and other.position.distance_to(e.position) < 72.0:
-						other.take_hit(b.dmg * 0.8, false)
+					if other.alive and other.position.distance_to(e.position) < run.burst_radius:
+						other.take_hit(b.dmg * run.burst_mult, false)
 			Sfx.play("hit", 0.15, -10.0)
 			if b.can_split and not b.is_shard:
 				_spawn_shards(b, e)
@@ -564,7 +567,13 @@ func random_arena_point() -> Vector2:
 
 
 func spawn_bullet(
-	pos: Vector2, vel: Vector2, dmg: float, radius: float, pierce: int, charged := false
+	pos: Vector2,
+	vel: Vector2,
+	dmg: float,
+	radius: float,
+	pierce: int,
+	charged := false,
+	sure_crit := false
 ) -> Node2D:
 	var b := BulletS.new()
 	b.position = pos
@@ -576,6 +585,7 @@ func spawn_bullet(
 	b.can_ricochet = run.ricochet
 	b.can_split = run.splitshot
 	b.charged = charged
+	b.sure_crit = sure_crit
 	b.z_index = 4
 	add_child(b)
 	bullets.append(b)

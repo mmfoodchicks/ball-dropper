@@ -448,11 +448,19 @@ static func find(id: String) -> Dictionary:
 
 
 static func stacks_of(run, id: String) -> int:
+	## Bought and granted (by gear sets) both count toward a stack cap.
 	var n := 0
 	for picked: String in run.picked_upgrades:
 		if picked == id:
 			n += 1
+	for granted: String in run.granted_upgrades:
+		if granted == id:
+			n += 1
 	return n
+
+
+static func has_upgrade(run, id: String) -> bool:
+	return id in run.picked_upgrades or id in run.granted_upgrades
 
 
 static func eligible(run, def: Dictionary) -> bool:
@@ -499,9 +507,7 @@ static func would_synergize(run, id: String) -> bool:
 	for rule: Dictionary in SYNERGIES:
 		var a := str(rule["a"])
 		var b := str(rule["b"])
-		var completes: bool = (
-			(id == a and b in run.picked_upgrades) or (id == b and a in run.picked_upgrades)
-		)
+		var completes: bool = (id == a and has_upgrade(run, b)) or (id == b and has_upgrade(run, a))
 		if completes and not _synergy_tag(rule) in run.synergies:
 			return true
 	return false
@@ -512,17 +518,29 @@ static func _synergy_tag(rule: Dictionary) -> String:
 
 
 static func apply(run, id: String) -> Array:
-	## Applies the upgrade, then resolves any synergy pairs it completes.
-	## Returns the triggered synergy rules (empty most of the time).
+	## Applies a bought upgrade, then resolves any synergy pairs it
+	## completes. Returns the triggered synergy rules (empty most of the
+	## time).
 	run.picked_upgrades.append(id)
+	return _take(run, id)
+
+
+static func grant(run, id: String) -> Array:
+	## An upgrade a gear set starts the run with. It counts for stack caps
+	## and synergies like a bought one, but not for the shop's price.
+	if find(id).is_empty():
+		return []
+	run.granted_upgrades.append(id)
+	return _take(run, id)
+
+
+static func _take(run, id: String) -> Array:
 	_apply_effect(run, id)
 	var triggered: Array = []
 	for rule: Dictionary in SYNERGIES:
 		var a := str(rule["a"])
 		var b := str(rule["b"])
-		var completes: bool = (
-			(id == a and b in run.picked_upgrades) or (id == b and a in run.picked_upgrades)
-		)
+		var completes: bool = (id == a and has_upgrade(run, b)) or (id == b and has_upgrade(run, a))
 		if not completes:
 			continue
 		var tag := _synergy_tag(rule)

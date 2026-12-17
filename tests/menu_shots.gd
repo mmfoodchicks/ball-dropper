@@ -151,12 +151,120 @@ func _ready() -> void:
 	game.menu.open("camp")
 	await _frames(4)
 	_save(out, Vector2i(480, 1040), "town_fresh")
+	await _gear_shots(game, out)
 	game.menu.open("play")
 	await _frames(3)
 	game.start_run("ranger")
 	await _frames(90)
 	_save(out, Vector2i(480, 1040), "combat")
 	get_tree().quit()
+
+
+func _gear_shots(game: Node, out: String) -> void:
+	## The Equipment page: Ranger part-way into Longwatch, with spares to
+	## merge, the card, a slot filter, the sets, and a result screen.
+	var sz := Vector2i(480, 1040)
+	Meta.area = 2
+	Meta.gold = 4250
+	Meta.upgrade_levels = {"power": 4}
+	Meta.selected_character = "ranger"
+	var on := {}
+	for p: Array in [
+		["longwatch_1", 2], ["wayfinder_2", 2], ["longwatch_3", 3], ["longwatch_4", 1]
+	]:
+		on[p[0]] = Meta.add_gear(p[0], p[1], false)
+	Meta.loadouts["ranger"] = {
+		"weapon": on["longwatch_1"],
+		"armor": on["wayfinder_2"],
+		"acc1": on["longwatch_3"],
+		"acc2": on["longwatch_4"],
+	}
+	for p: Array in [
+		["longwatch_4", 1], ["longwatch_2", 1], ["trailblazer_3", 1], ["lampkeeper_1", 2]
+	]:
+		Meta.add_gear(p[0], p[1], false)
+	game.menu.open("gear")
+	await _frames(4)
+	_save(out, sz, "gear")
+	var page: Node = game.menu._pages.get_child(0)
+	page.open_card(on["longwatch_4"])
+	await _frames(3)
+	_save(out, sz, "gear_card")
+	page.close_card()
+	page.slot = "acc1"
+	page.kind = "acc"
+	page.rebuild()
+	await _frames(3)
+	page.scroll.scroll_vertical = int(page.scroll.get_v_scroll_bar().max_value)
+	await _frames(3)
+	_save(out, sz, "gear_filtered_bottom")
+	page.slot = ""
+	page.kind = ""
+	Meta.gear_aim["ranger"] = "lampkeeper"
+	page.rebuild()
+	await _frames(2)
+	page.scroll.scroll_vertical = 400
+	await _frames(3)
+	_save(out, sz, "gear_sets")
+	await _gilded_shots(game, page, out)
+	game.menu.visible = false
+	game.screens.show_gameover(
+		12, 1480, "", [{"id": "longwatch_2", "star": 1}, {"id": "trailblazer_4", "star": 3}]
+	)
+	await _frames(3)
+	_save(out, sz, "result_gear")
+	game.screens.hide_all()
+	game.menu.visible = true
+
+
+func _gilded_shots(game: Node, page: Node, out: String) -> void:
+	## Gilding by stars at Forge 8: a 5-star doll, a pair that can merge now
+	## (green), a 4-star pair the gold cannot cover yet (grey), the card's
+	## merge line, and SELL asking twice.
+	var sz := Vector2i(480, 1040)
+	Meta.gear = []
+	Meta.loadouts = {}
+	Meta.gear_aim = {}
+	Meta.upgrade_levels = {"power": 8}
+	Meta.gold = 4250
+	var on := {}
+	for p: Array in [
+		["longwatch_1", 5], ["longwatch_2", 4], ["longwatch_3", 3], ["longwatch_4", 5]
+	]:
+		on[p[0]] = Meta.add_gear(p[0], p[1], false)
+	Meta.loadouts["ranger"] = {
+		"weapon": on["longwatch_1"],
+		"armor": on["longwatch_2"],
+		"acc1": on["longwatch_3"],
+		"acc2": on["longwatch_4"],
+	}
+	var spare := 0
+	for p: Array in [
+		["longwatch_2", 4],
+		["wayfinder_2", 3],
+		["wayfinder_2", 3],
+		["lampkeeper_2", 5],
+		["trailblazer_2", 2],
+		["wayfinder_1", 4],
+		["lampkeeper_1", 1],
+	]:
+		var u: int = Meta.add_gear(p[0], p[1], false)
+		if p[0] == "longwatch_2":
+			spare = u
+	game.menu.open("play")
+	await _frames(2)
+	game.menu.open("gear")
+	await _frames(4)
+	page = game.menu._pages.get_child(0)
+	_save(out, sz, "gear_gilded")
+	page.open_card(spare)
+	await _frames(3)
+	_save(out, sz, "gear_card_gilded")
+	page._on_sell()
+	await _frames(3)
+	_save(out, sz, "gear_sell_confirm")
+	page.close_card()
+	await _frames(2)
 
 
 func _dress(levels: Dictionary) -> Dictionary:

@@ -16,6 +16,8 @@ var ricocheted := false
 var can_split := false
 var is_shard := false
 var charged := false
+## Wayfinder's twist: this shot always crits.
+var sure_crit := false
 
 ## Start of the segment travelled this step; collision is swept along
 ## prev_position -> position so fast bullets can't tunnel through small

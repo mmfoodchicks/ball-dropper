@@ -19,6 +19,8 @@ signal quit_pressed
 const BalanceS := preload("res://src/balance.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
+const GearS := preload("res://src/gear.gd")
+const GearArtS := preload("res://src/ui/menu/gear_art.gd")
 
 const Stage := preload("res://src/ui/hero_stage.gd")
 
@@ -508,7 +510,7 @@ func show_result(result: Dictionary) -> void:
 # ---------------------------------------------------------------- run end
 
 
-func show_gameover(wave: int, gold_earned: int, story_line := "") -> void:
+func show_gameover(wave: int, gold_earned: int, story_line := "", new_gear := []) -> void:
 	var box: VBoxContainer = _boxes["gameover"]
 	_clear(box)
 	box.add_child(_label("RUN OVER", 30, Color(1.0, 0.45, 0.4)))
@@ -516,6 +518,7 @@ func show_gameover(wave: int, gold_earned: int, story_line := "") -> void:
 	if story_line != "":
 		box.add_child(_label(story_line, 12, Color(0.6, 0.7, 0.9)))
 	box.add_child(_label("+%d gold" % gold_earned, 17, Color(1.0, 0.84, 0.3)))
+	_gear_lines(box, new_gear)
 	_spacer(box, 6)
 	var retry := _button("TRY AGAIN", 20, Color(1.0, 0.84, 0.3))
 	retry.pressed.connect(func() -> void: gameover_retry.emit())
@@ -542,11 +545,39 @@ func show_victory(rewards: Dictionary) -> void:
 		_spacer(box, 2)
 		box.add_child(_label("TOTAL  +%d GOLD" % int(rewards["gold"]), 20, Color(1.0, 0.84, 0.3)))
 		box.add_child(_label("+%d SHARDS" % int(rewards["mats"]), 16, Color(0.8, 0.55, 1.0)))
+	_gear_lines(box, rewards.get("gear", []))
 	_spacer(box, 6)
 	var menu := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))
 	menu.pressed.connect(func() -> void: victory_menu.emit())
 	box.add_child(menu)
 	show_only("victory")
+
+
+func _gear_lines(box: VBoxContainer, new_gear: Array) -> void:
+	## "NEW GEAR" and one line per copy found: its icon (gilded by its
+	## stars), its name in its set's colour, and its stars.
+	if new_gear.is_empty():
+		return
+	_spacer(box, 2)
+	box.add_child(_label("NEW GEAR", 15, Color(1.0, 0.84, 0.3)))
+	for g: Dictionary in new_gear:
+		var it := GearS.item(str(g.get("id", "")))
+		if it.is_empty():
+			continue
+		var star := int(g.get("star", 1))
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 8)
+		var icon := TextureRect.new()
+		icon.texture = GearArtS.item_icon(it["id"], star)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.custom_minimum_size = Vector2(40, 40)
+		row.add_child(icon)
+		var color := GearArtS.set_color(it["set"]).lerp(Color.WHITE, 0.25)
+		row.add_child(_label(it["name"], 15, color))
+		row.add_child(GearArtS.Pips.new(star, 0, 12.0))
+		box.add_child(row)
 
 
 # ---------------------------------------------------------------- shop

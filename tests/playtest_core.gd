@@ -143,7 +143,11 @@ func _ready() -> void:
 	await screen("gameover")
 	tap("TRY AGAIN")
 	await settle()
-	check(game.run.character_id == "ember" and game.run.hp == 88, "retry resets hero")
+	# Ember's 88 HP, plus what her starter pieces give.
+	check(
+		game.run.character_id == "ember" and game.run.hp == game.run.max_hp and game.run.hp >= 88,
+		"retry resets hero"
+	)
 	game.run.wave = 5
 	game.arena.wave = 5
 	game.run.balls = 5000
@@ -270,7 +274,9 @@ func _ready() -> void:
 	await test_campaign()
 	# A script error aborts a test silently, so each one must reach its end.
 	# The menu cases live in tests/playtest.gd, which extends this file.
-	for t_name: String in ["test_menu", "test_frame", "test_map", "test_town", "test_decor"]:
+	for t_name: String in [
+		"test_menu", "test_frame", "test_map", "test_town", "test_decor", "test_gear"
+	]:
 		var t := Callable(self, t_name)
 		_finished = false
 		await t.call()
@@ -313,7 +319,11 @@ func test_heroes() -> void:
 		if id == "fern":
 			game.run.hp = 50
 			target.take_hit(500, false)
-			check(game.run.hp == 54, "heal on elite")
+			# Fern's 4 HP per elite, plus her starter Bloom pieces.
+			check(
+				game.run.hp == 50 + game.run.elite_heal and game.run.elite_heal >= 4.0,
+				"heal on elite"
+			)
 		game.run.wave = 10
 		for item in Pool.POOL:
 			if (

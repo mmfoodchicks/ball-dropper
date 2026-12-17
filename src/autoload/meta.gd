@@ -1,3 +1,6 @@
+# gdlint: disable=max-public-methods
+# Meta is the save's one owner: every read and change of saved state goes
+# through it, so its public surface is wide on purpose.
 extends Node
 ## Autoload "Meta": persistent currencies (gold, materials), permanent upgrade
 ## levels, high-tier unlocks, settings, and lifetime stats. Saved as JSON in
@@ -6,6 +9,7 @@ extends Node
 const BalanceS := preload("res://src/balance.gd")
 const TownS := preload("res://src/town.gd")
 const DecorS := preload("res://src/town_decor.gd")
+const GearS := preload("res://src/gear.gd")
 
 ## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
 ## so this script still compiles in the headless smoke suite, which has no
@@ -13,7 +17,8 @@ const DecorS := preload("res://src/town_decor.gd")
 signal settings_changed
 
 ## 2: the Town gained decorations and Meta its lifetime deeds.
-const SAVE_VERSION := 2
+## 3: gear (every copy, each hero's loadout, the starter pieces given).
+const SAVE_VERSION := 3
 ## Lifetime counts that grow the monuments (src/town_decor.gd). Never wiped
 ## by a ring clear.
 const DEED_KEYS := ["waves", "crits", "elites", "wardens"]
@@ -42,10 +47,21 @@ var area := 1
 var area_wins := 0
 ## Lifetime deeds: {waves, crits, elites, wardens}. Kept through ring clears.
 var deeds := {}
+## Gear (src/gear.gd): every copy [{uid, id, star}], each hero's loadout
+## {hero: {slot: uid}}, and the heroes already given their starter pieces.
+## Kept through ring clears (the owner: "gear stays").
+var gear: Array = []
+var loadouts := {}
+var gear_next_uid := 1
+var gear_seeded: Array = []
+## The set each hero's drops are aimed at ({hero: set_id}); unset, drops
+## lean towards the set being built.
+var gear_aim := {}
 
 
 func _ready() -> void:
 	load_save()
+	seed_starter_gear()
 
 
 # ---------------------------------------------------------------- persistence
@@ -89,6 +105,23 @@ func load_save() -> void:
 	deeds = _clean_deeds(data.get("deeds"))
 	# Older saves have no town: their upgrades are stood up as buildings.
 	town = TownS.validate(data.get("town"), upgrade_levels)
+	var healed := GearS.heal(data.get("gear"), data.get("loadouts"))
+	gear = healed[0]
+	loadouts = healed[1]
+	gear_next_uid = maxi(GearS.num(data.get("gear_next_uid"), 1), int(healed[2]))
+	gear_aim = {}
+	var aim: Variant = data.get("gear_aim", {})
+	if aim is Dictionary:
+		for hero: Variant in aim:
+			var sid: Variant = aim[hero]
+			if sid is String and GearS.set_def(sid).get("hero", "") == str(hero):
+				gear_aim[str(hero)] = sid
+	gear_seeded = []
+	var seeded: Variant = data.get("gear_seeded", [])
+	if seeded is Array:
+		for hero: Variant in seeded:
+			if BalanceS.CHARACTERS.has(str(hero)) and not str(hero) in gear_seeded:
+				gear_seeded.append(str(hero))
 
 
 func save() -> void:
@@ -108,6 +141,11 @@ func save() -> void:
 		"area_wins": area_wins,
 		"town": town,
 		"deeds": deeds,
+		"gear": gear,
+		"loadouts": loadouts,
+		"gear_next_uid": gear_next_uid,
+		"gear_seeded": gear_seeded,
+		"gear_aim": gear_aim,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -134,6 +172,12 @@ func wipe() -> void:
 	area = 1
 	area_wins = 0
 	deeds = {}
+	gear = []
+	loadouts = {}
+	gear_next_uid = 1
+	gear_seeded = []
+	gear_aim = {}
+	seed_starter_gear()
 	save()
 
 
@@ -383,6 +427,7 @@ func buy_unlock(id: String) -> bool:
 			return false
 		materials -= cost
 		unlocks[id] = true
+		seed_starter_gear()
 		save()
 		return true
 	return false
@@ -406,4 +451,258 @@ func set_setting(key: String, value: Variant, persist := true) -> void:
 func set_character(id: String) -> void:
 	if character_available(id):
 		selected_character = id
+		save()
+
+
+# ---------------------------------------------------------------- gear
+
+
+func forge_level() -> int:
+	return upgrade_level("power")
+
+
+func gear_cap() -> int:
+	## The highest star the Forge allows; a copy above it works at it.
+	return GearS.star_cap(forge_level())
+
+
+func gear_entry(uid: int) -> Dictionary:
+	for g: Dictionary in gear:
+		if int(g["uid"]) == uid:
+			return g
+	return {}
+
+
+func gear_of(hero: String) -> Array:
+	## The hero's copies: by set (signature first), then piece, then stars.
+	var order := GearS.items_of(hero)
+	var out: Array = []
+	for g: Dictionary in gear:
+		if order.has(g["id"]):
+			out.append(g)
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ia := order.find(a["id"])
+			var ib := order.find(b["id"])
+			if ia != ib:
+				return ia < ib
+			return int(a["star"]) > int(b["star"])
+	)
+	return out
+
+
+func loadout(hero: String) -> Dictionary:
+	return loadouts.get(hero, {})
+
+
+func equipped(hero: String) -> Array:
+	## [{id, star}] on the hero's doll, stars as owned.
+	var out: Array = []
+	var lo := loadout(hero)
+	for slot: String in GearS.SLOTS:
+		var g := gear_entry(int(lo.get(slot, 0)))
+		if not g.is_empty():
+			out.append({"id": g["id"], "star": int(g["star"])})
+	return out
+
+
+func snapshot_gear(hero: String) -> Array:
+	## What a run gets: the equipped items with stars capped by the Forge.
+	var cap := gear_cap()
+	var out: Array = []
+	for e: Dictionary in equipped(hero):
+		out.append({"id": e["id"], "star": mini(int(e["star"]), cap)})
+	return out
+
+
+func gear_slot(uid: int) -> String:
+	## The slot holding this copy on its hero's doll, or "".
+	var g := gear_entry(uid)
+	var it := GearS.item(str(g.get("id", "")))
+	if it.is_empty():
+		return ""
+	var lo := loadout(it["hero"])
+	for slot: String in GearS.SLOTS:
+		if int(lo.get(slot, 0)) == uid:
+			return slot
+	return ""
+
+
+func add_gear(id: String, star: int, persist := true) -> int:
+	if GearS.item(id).is_empty():
+		return -1
+	var uid := gear_next_uid
+	gear_next_uid += 1
+	gear.append({"uid": uid, "id": id, "star": clampi(star, 1, GearS.STAR_MAX)})
+	if persist:
+		save()
+	return uid
+
+
+func equip_gear(uid: int, slot := "") -> bool:
+	## Put a copy on its hero's doll. No slot: its own kind's slot, or the
+	## first free accessory slot (else the first). The same item is never
+	## on twice: equipping it moves it.
+	var g := gear_entry(uid)
+	var it := GearS.item(str(g.get("id", "")))
+	if it.is_empty():
+		return false
+	var hero: String = it["hero"]
+	var lo: Dictionary = loadout(hero).duplicate()
+	if slot == "" and gear_slot(uid) != "":
+		return true
+	if slot == "":
+		slot = it["kind"]
+		if slot == "acc":
+			slot = "acc2" if lo.has("acc1") and not lo.has("acc2") else "acc1"
+	if not GearS.fits(it["id"], slot):
+		return false
+	for other: String in GearS.SLOTS:
+		if other == slot or not lo.has(other):
+			continue
+		var o := gear_entry(int(lo[other]))
+		if o.is_empty() or int(o["uid"]) == uid or o["id"] == it["id"]:
+			lo.erase(other)
+	lo[slot] = uid
+	loadouts[hero] = lo
+	save()
+	return true
+
+
+func unequip_gear(uid: int) -> bool:
+	var slot := gear_slot(uid)
+	if slot == "":
+		return false
+	var hero: String = GearS.item(str(gear_entry(uid)["id"]))["hero"]
+	loadouts[hero].erase(slot)
+	save()
+	return true
+
+
+func merge_partner(uid: int) -> int:
+	## Another copy of the same item at the same star (not on the doll if
+	## there is a choice), or -1.
+	var g := gear_entry(uid)
+	var best := -1
+	for o: Dictionary in gear:
+		if int(o["uid"]) == uid or o["id"] != g.get("id") or o["star"] != g.get("star"):
+			continue
+		if best < 0 or gear_slot(best) != "":
+			best = int(o["uid"])
+	return best
+
+
+func merge_blocker(uid: int) -> String:
+	## Why this copy cannot merge now, or "".
+	var g := gear_entry(uid)
+	if g.is_empty():
+		return "Unknown item"
+	var star := int(g["star"])
+	if star >= GearS.STAR_MAX:
+		return "At the most stars"
+	if star >= gear_cap():
+		var need := GearS.forge_for_star(star + 1)
+		return "Forge level %d allows %s gear" % [need, GearS.stars_text(star + 1)]
+	if merge_partner(uid) < 0:
+		return "Needs a second %s copy" % GearS.stars_text(star)
+	if gold < GearS.merge_cost(star):
+		return "Not enough gold"
+	return ""
+
+
+func merge_gear(uid: int) -> int:
+	## Two copies at the same star become one a star higher, for gold. The
+	## one on the doll is kept. Returns the kept copy's uid, or -1.
+	if merge_blocker(uid) != "":
+		return -1
+	var partner := merge_partner(uid)
+	var keep := uid
+	var spent := partner
+	if gear_slot(partner) != "" and gear_slot(uid) == "":
+		keep = partner
+		spent = uid
+	var kept := gear_entry(keep)
+	gold -= GearS.merge_cost(int(kept["star"]))
+	kept["star"] = int(kept["star"]) + 1
+	gear.erase(gear_entry(spent))
+	save()
+	return keep
+
+
+func sell_blocker(uid: int) -> String:
+	if gear_entry(uid).is_empty():
+		return "Unknown item"
+	if gear_slot(uid) != "":
+		return "Take it off first"
+	return ""
+
+
+func sell_gear(uid: int) -> bool:
+	if sell_blocker(uid) != "":
+		return false
+	var g := gear_entry(uid)
+	gold += GearS.sell_price(int(g["star"]))
+	gear.erase(g)
+	save()
+	return true
+
+
+func grant_run_gear(hero: String, won: bool, wave_reached: int, warden := false) -> Array:
+	## Run-end drops for the hero played: a 1-star item for a win, or for a
+	## loss (or quitting) from wave 10 on. `warden`: the win was one of the
+	## ring's first three (those that open the mega run), which adds a copy
+	## at the ring's cap, ring + 1 stars. Later wins do not, so the top stars
+	## still come from merging (Fable, 3a/3b review). Returns the new copies.
+	var out: Array = []
+	if GearS.items_of(hero).is_empty():
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	if won or wave_reached >= GearS.DROP_MIN_WAVE:
+		out.append(_drop(hero, 1, rng))
+	if won and warden:
+		out.append(_drop(hero, mini(area + 1, GearS.STAR_MAX), rng))
+	if not out.is_empty():
+		save()
+	return out
+
+
+func _drop(hero: String, star: int, rng: RandomNumberGenerator) -> Dictionary:
+	var owned := {}
+	for g: Dictionary in gear:
+		owned[g["id"]] = true
+	var id := GearS.pick_drop(
+		hero, equipped(hero), owned, rng.randf(), rng.randi(), str(gear_aim.get(hero, ""))
+	)
+	return gear_entry(add_gear(id, star, false)).duplicate()
+
+
+func aim_gear(hero: String, set_id: String) -> void:
+	## Aim the hero's drops at one of its sets; "" (or its own set again)
+	## goes back to the set being built.
+	if set_id == "" or gear_aim.get(hero, "") == set_id:
+		gear_aim.erase(hero)
+	elif GearS.set_def(set_id).get("hero", "") == hero:
+		gear_aim[hero] = set_id
+	save()
+
+
+func seed_starter_gear() -> void:
+	## Every hero, when first available, gets its signature weapon and armor
+	## at the ring's star, on its doll: a hero unlocked late is not
+	## empty-handed. Once per hero, even if they are sold later.
+	var changed := false
+	for hero: String in BalanceS.CHARACTERS:
+		if hero in gear_seeded or not character_available(hero):
+			continue
+		gear_seeded.append(hero)
+		var sig := GearS.signature(hero)
+		var lo: Dictionary = loadout(hero).duplicate()
+		for i in 2:
+			var uid := add_gear("%s_%d" % [sig, i + 1], mini(area, GearS.STAR_MAX), false)
+			if not lo.has(GearS.SLOTS[i]):
+				lo[GearS.SLOTS[i]] = uid
+		loadouts[hero] = lo
+		changed = true
+	if changed:
 		save()
