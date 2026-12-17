@@ -5,6 +5,8 @@ extends Node2D
 ##
 ## Signals tell main.gd when the phase changes hands:
 ##   shop_ready(wave)     -> any other wave cleared; idle until next_wave()
+##                           (main.gd goes straight on: the shop only
+##                           opens after the Sieve)
 ##   dropper_ready(wave)  -> waves 5/10 cleared, hand over to the dropper
 ##   boss_defeated        -> wave 15 boss killed, hand over to victory flow
 ##   hero_down            -> run ended in defeat
@@ -182,9 +184,8 @@ func step(dt: float) -> void:
 				if wave in run.dropper_waves():
 					state = "loot"
 				else:
-					# Bank what is still on the ground so the shop shows (and
-					# can spend) everything this wave earned, then freeze until
-					# main.gd closes the upgrade shop.
+					# Bank what is still on the ground so it rides into the
+					# next Sieve, then idle until main.gd calls next_wave().
 					var swept: int = pickups.collect_all()
 					if swept > 0:
 						run.balls += swept

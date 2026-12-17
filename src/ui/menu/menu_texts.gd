@@ -40,7 +40,7 @@ const BLOCKS := {
 		[
 			"POWER UP",
 			(
-				"After every wave, buy upgrades with balls. There is no limit,"
+				"After each Sieve, buy upgrades with balls. There is no limit,"
 				+ " but each buy raises the next price. Beat the wave 15 Warden"
 				+ " for gold and shards, and spend them at the Camp and the Store."
 			)

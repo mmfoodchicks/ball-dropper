@@ -214,15 +214,21 @@ func _ready() -> void:
 	tap("NEXT")
 	await settle()
 	check(game.state == "combat" and game.run.wave == 6, "shop continues to wave 6")
-	# A regular wave clear opens the shop in place, then resumes the arena.
+	# A regular wave clear banks the loose balls and goes straight on: the
+	# shop only opens after the Sieve.
 	var arena = game.arena
 	arena.state = "cleared"
 	arena._inter_t = 0.01
 	game.run.balls = 500
+	var picks_before: int = game.run.picked_upgrades.size()
 	arena.pickups.scatter(arena.hero.position + Vector2(0, 400), 33)
 	await settle()
-	check(game.state == "upgrade" and arena.state == "idle", "regular wave opens shop")
+	check(
+		game.state == "combat" and arena.state == "banner" and game.run.wave == 7,
+		"regular wave goes straight on, no shop"
+	)
 	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
+	check(game.run.picked_upgrades.size() == picks_before, "no upgrade bought between waves")
 	# Four cards that all hint a synergy must still fit the phone screen.
 	var saved_picks: Array = game.run.picked_upgrades.duplicate()
 	var saved_synergies: Array = game.run.synergies.duplicate()
@@ -242,12 +248,10 @@ func _ready() -> void:
 	check(hints == 4, "four synergy hints shown (%d)" % hints)
 	game.run.picked_upgrades = saved_picks
 	game.run.synergies = saved_synergies
-	game._show_shop()
-	await settle()
-	tap("NEXT")
+	game.screens.hide_all()
 	await settle()
 	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
-	check(game.state == "combat" and arena.state == "banner", "arena resumes after shop")
+	check(game.state == "combat" and arena.state in ["banner", "fight"], "arena carries on")
 	# A clean clear pays more than a messy one.
 	game.run.balls = 0
 	game.run.wave_damage = 0.0

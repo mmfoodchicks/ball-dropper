@@ -2,9 +2,9 @@
 
 **Orbfall Arena** is a portrait-mode,
 top-down roguelite where you fight 15 escalating waves, earn balls from elite
-kills and clean wave clears, spend them on upgrades after every wave, and
-multiply what you save on physics-based dropper boards — boss on wave 15,
-persistent gold/material meta between runs.
+kills and clean wave clears, multiply them on physics-based dropper boards
+(the Sieve, every five waves) and spend them on upgrades after each Sieve —
+boss on wave 15, persistent gold/material meta between runs.
 
 - Design document: [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md)
 - Design → code mapping and tuning notes: [`docs/IMPLEMENTATION_NOTES.md`](docs/IMPLEMENTATION_NOTES.md)

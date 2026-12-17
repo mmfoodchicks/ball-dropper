@@ -2,7 +2,7 @@ class_name UpgradePool
 extends RefCounted
 ## In-run upgrade pool. GDD categories: weapon modifications, passive stat
 ## boosts, utility abilities, dropper modifiers, synergy-based upgrades.
-## The shop after every wave offers 3 (4 with the "Wider Choice" unlock);
+## The shop after each Sieve offers 3 (4 with the "Wider Choice" unlock);
 ## the player buys any number with balls (Balance.upgrade_cost) and can
 ## reroll for an escalating ball cost.
 const BalanceS := preload("res://src/balance.gd")

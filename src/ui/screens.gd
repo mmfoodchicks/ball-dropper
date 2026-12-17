@@ -385,7 +385,7 @@ func show_guide() -> void:
 		[
 			"04   /   POWER UP",
 			(
-				"After every wave, buy upgrades with balls.\n"
+				"After each Sieve, buy upgrades with balls.\n"
 				+ "No limit, but each buy raises the next price.\n"
 				+ "Beat the wave 15 boss to earn shards."
 			)

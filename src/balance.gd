@@ -510,8 +510,8 @@ const MYSTERY_BUFF_TIME := 4.0
 
 # ---------------------------------------------------------------- economy
 
-## Upgrades cost balls. A shop opens after every cleared wave (after the
-## dropper every 5 waves). There is no purchase limit; every upgrade
+## Upgrades cost balls. The shop opens only after the Sieve (the dropper,
+## every DROPPER_EVERY waves), not after regular waves. There is no purchase limit; every upgrade
 ## bought this run adds UPGRADE_COST_STEP to the next price. The total cost
 ## of n upgrades is quadratic, so upgrades bought grow with the square root
 ## of balls earned: slower than proportional, but far less compressed than

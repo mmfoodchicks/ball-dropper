@@ -413,8 +413,10 @@ func _on_result_continue() -> void:
 
 
 func _on_shop_ready(_wave: int) -> void:
-	## A regular wave was cleared; the arena idles until the shop closes.
-	_open_shop()
+	## A regular wave was cleared. The shop only opens after the Sieve (the
+	## owner: a shop every wave "interrupts play too much"), so the same
+	## arena goes straight on to the next wave.
+	_on_shop_continue()
 
 
 func _offer_size() -> int:

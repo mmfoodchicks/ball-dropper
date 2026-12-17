@@ -44,7 +44,8 @@ tuning surface.
   value by 3/2. A split retains the best gate on both resulting balls.
   Only an improvement spends a charge. A stronger gate has fewer uses.
 - **A ball-priced upgrade shop opens after every wave** (after the dropper
-  on waves 5 and 10). Upgrades used to be two free picks per run while balls
+  on waves 5 and 10). *Since the Sieve overhaul (docs/SIEVE_PLAN.md) it
+  opens only after the dropper.* Upgrades used to be two free picks per run while balls
   piled up into the tens of thousands; now balls are scarce and spending
   them on upgrades competes with saving them to multiply on the dropper.
   There is no purchase cap: linear price growth means extra balls from good
