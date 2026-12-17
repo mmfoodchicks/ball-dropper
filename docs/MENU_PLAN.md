@@ -290,6 +290,9 @@ game.
 - **No Scrap for now.** A common material from elites would track gold
   almost exactly and add a fourth number on screen with no new decision.
   It comes back only if Lantern pacing needs a second lever.
+- **Refining is merging gear** (revision 6, the owner's choice): two copies
+  of an item make one a star higher. There is no separate ore. See
+  Equipment.
 
 **Art and time**
 
@@ -486,16 +489,43 @@ agreed with ten changes, all applied below.
   give none. The drawer's header shows "Glow 12 / 20 · +6% gold", and so
   does the Lantern's card.
 - **Flags:**
-  - The rule for countries is **UN member states**, minus flags whose
-    script or fine religious emblem cannot be drawn at 14×10 pixels
-    (Saudi Arabia, Iran, Iraq, Afghanistan and the like). This gives a
-    standing answer for disputed places.
-  - The first set is about 60, from widely played countries. Each is a
+  - The rule for countries is **UN member and observer states**, minus
+    flags whose script or fine religious emblem cannot be drawn at 14×10
+    pixels (Saudi Arabia, Iran, Iraq, Afghanistan, the Holy See and the
+    like). This gives a standing answer for disputed places: Taiwan,
+    Kosovo and Western Sahara are outside it.
+  - **No country is left out for its politics** (the owner left the call
+    on "problematic" flags such as Russia, China, Israel and North Korea to
+    us). A flag is a player's home, not a stance, and dropping one country
+    would itself be the stance. Russia, China and Israel stay in. Palestine
+    (a UN observer state) is in beside Israel, so the one conflict most
+    likely to be read into the list is drawn even-handedly.
+  - **The set is chosen by where players are,** not by politics. North
+    Korea is eligible but not in the set, because almost nobody there can
+    reach an app store. Any eligible flag can be added by name.
+  - **Towns are private,** so nobody sees another player's flag; the risk
+    is only the picker list. If the Alliance ever lets players visit
+    Towns, revisit this (for example, a setting to show visitors' flags as
+    the Town banner).
+  - **Banners for players who would rather not fly a country** (the
+    owner: "add animals and some silly ones"):
+    - eight animals: Wolf, Fox, Bear, Cat, Owl, Frog, Rabbit and Fish;
+    - eight silly ones: Smiley, Pizza, Rubber Duck, Pirate, Checkered,
+      Surrender (a white flag), Donut and Mustache.
+    They cost and behave like any flag. A country has its two-letter ISO
+    code and every banner a longer one (`flag_is_country`). The picker
+    lists BANNERS first (the Town's, then animals, then silly ones), then
+    COUNTRIES.
+  - Never on the list: historical, separatist, extremist or protest flags,
+    or symbols widely read as one. Only country flags, the Town banner and
+    the animal and silly banners.
+  - The first set is 59 countries, from widely played ones. It is a
+    selection, not a judgement: any eligible country is just more art. Each is a
     small pattern in `tools/town_flags.py`, so more can be added by name.
   - The Town's own banner (the Lantern on amber) is also on the list. It
     is the default and the fallback.
-  - The owner approves the flag lineup (`docs/mockups/town_flags.png`)
-    and the country list.
+  - The lineup (`docs/mockups/town_flags.png`) is settled by the rule
+    above; the owner left the call to us.
   - A flag is never shown from behind: a mirrored Irish flag would be
     Côte d'Ivoire. So flags face only the two front-facing ways, bottom
     left and bottom right.
@@ -694,7 +724,8 @@ agreed with ten changes, all applied below.
   so. The Glow line clamps to the cap and says how many points wait on the
   Lantern ("Glow 10 / 10 · +5% run gold · 14 more wait on the Lantern").
 - The flag picker is a 4-column grid of every flag as it stands in the
-  Town, each named, with a stored count. A flag's card names the country.
+  Town, each named, with a stored count, in two sections: BANNERS, then
+  COUNTRIES. A flag's card names the country or banner.
 - The BUILD button counts statues ready to place; a statue ready to raise
   gets a green dot beside its level badge.
 - The Play page shows each standing statue as a chip under the hero's
@@ -727,7 +758,7 @@ A paper doll, top to bottom:
 2. **The doll:** the hero in the middle with four slots around it: WEAPON,
    ARMOR, ACCESSORY ×2. Tapping a slot filters the inventory to that slot.
    Tapping an item shows its stats with EQUIP or UNEQUIP.
-3. **Inventory grid:** owned items, sorted by slot then rarity.
+3. **Inventory grid:** owned items, sorted by slot, then set, then stars.
 4. **Hero level** (scrolled down): one LEVEL UP button for the shown hero.
    - Each level gives +2% max HP and +2% damage to that hero. The cap is
      level 15, so the full track is +30% of each.
@@ -736,16 +767,105 @@ A paper doll, top to bottom:
      gives +80% damage for about 21,800. Tuned after the bot sweep.
    - Locked heroes show the track greyed out.
 
-Item stats are small by design. Equipment is a third power layer, and a
-fresh bot already wins ring 1 13 times out of 14.
+**Gear, revision 6: stars, merging and sets.** The owner, on refining:
+"standard is duplicate gear. Then different gear does different things and
+the more of a set you collect it makes it stronger." And: "each * you raise
+the gear if all the gear is 1 star get a bonus, all gear in that set is 2*
+etc. So you get a bonus for the number of gear you have in a set." This
+replaces the old rarity tiers. Not built yet; it is phase 3. Fable agreed
+with six changes, which are applied below.
 
-- Weapon: +damage %, +fire rate %, +pierce, +projectiles.
-- Armor: +max HP, −damage taken %.
-- Accessory: +crit, +move speed, +elite balls %, +clean-clear bonus %,
-  +gold %.
-- Rarity (common, rare, epic, legendary) scales the values.
+- **Every item belongs to a set.** A set is four pieces: a weapon, an
+  armor and two different accessories, so one full set fills the doll.
+  Six sets at launch, 24 items.
+- **Different gear does different things.** Each item has its own effect.
+  Effects come from what the game already runs (the in-run upgrades and
+  building stats), so gear needs no new combat code. An example set:
+
+  | Hunter set (elites and crits) | Effect at 1★ (×stars) |
+  | --- | --- |
+  | Longshot (weapon) | +2% crit chance |
+  | Stalker Leathers (armor) | +2% move speed |
+  | Eagle Eye (accessory) | +8% crit damage |
+  | Trophy Fang (accessory) | +4% damage to elites |
+  | 2 pieces | start each run with Frenzy |
+  | 3 pieces | +3% crit chance |
+  | 4 pieces | start each run with Executioner |
+  | Set stars | +4% crit damage per set star |
+
+  The other five themes, with their 2- and 4-piece upgrades: Lanternguard
+  (defence: Kinetic Shield, then Second Wind), Storm (shots: Ricochet,
+  then Piercing Rounds, which together make the good "Pinball" synergy),
+  Thornwall (Thorns, then Static Field), Gambler (the board: Mystery
+  Magnet, then Gate Hacker) and Gilded (gold: Golden Touch, then Lucky
+  Gates, which together make "Jackpot"). Names and numbers are drafts for
+  the bot sweep.
+  - Not Splitshot for Storm: Ricochet with Splitshot is the bad synergy
+    "Shrapnel Chaos". Not Jackpot for Gilded: it is a synergy, not an
+    upgrade, so Gilded grants its two halves.
+  - Lanternguard's Second Wind (a free revive every run) is probably the
+    strongest bonus here. It is swept on its own in 3d.
+- **Stars and merging (refining).** Most items drop at 1★. Two copies of
+  the same item at the same star merge at the Forge into one copy a star
+  higher, for gold. An item's effect is its 1★ value times its stars, so a
+  5★ Longshot gives +10% crit chance. A 5★ item takes 16 copies, so each
+  copy is worth less as stars rise, which is the safe direction. The total
+  still adds up: a full 5★ Hunter set with a level 5 Mage Statue is
+  roughly +40% damage before Frenzy and Executioner (Fable's arithmetic,
+  not a run), which is why gear goes through the phase 3 gate.
+- **The Forge caps the stars:** 2★ at Forge level 2, 3★ at 4, 4★ at 6 and
+  5★ at 8. The Lantern already caps the Forge per ring, so ring 1 tops out
+  at 2★, ring 2 at 3★, ring 3 at 4★ and ring 4 at 5★. A found item above
+  the cap works at the cap until the Forge catches up.
+- **Set bonuses grow two ways:**
+  - **Pieces:** every piece past the first counts. 2 pieces of a set
+    equipped give its 2-piece bonus (an in-run upgrade from the start), 3
+    pieces add a small stat, and all 4 add the 4-piece upgrade and set
+    stars. Two half sets or one full set is a real choice.
+  - **Granted upgrades** count as picked for stack caps (one that cannot
+    stack leaves the run's pick pool) and for synergies, good and bad,
+    on purpose: a Hunter player starts one pick from Overdrive, and also
+    one from Power Drain. The "◆ SYNERGY?" hint works for them. They are
+    tracked apart from bought upgrades, so they do not raise the shop's
+    prices (`upgrade_cost` counts purchases only) or the "upgrades
+    bought" stat.
+  - **Set stars (the owner's rule):** with the full set equipped, the set's
+    star is its lowest piece's star. All four at 1★ gives set star 1, all
+    at 2★ or more gives set star 2, and so on to 5. Each set star adds the
+    set's mastery bonus once more. Raising the weakest piece is what moves
+    a set up.
+- **Where items come from:** a win gives an item; a loss gives one if it
+  reached wave 10.
+  - **Drops build sets, not just stars.** Half the time a drop comes from
+    the set being built (the set with the most pieces equipped), favouring
+    its pieces the player does not own yet; otherwise it is any item. With
+    nothing equipped, every drop is any item. Fable simulated 2,000
+    campaigns (gear kept, one drop per run): a plain "copy of an equipped
+    item" rule finished a set by ring 4 only 40% of the time, while this
+    rule finished one by ring 1 71% of the time and by ring 2 99%.
+  - **A Warden drops at the current cap:** a (ring + 1)★ item, so 2★ in
+    ring 1 and 5★ in ring 4. Supply then rises with the ring, as the
+    copies needed per star do.
+  - Even so, set star 5 is a **long-tail goal**: the same simulation
+    averaged set star about 3.4 by ring 6.
+  - The Store's daily items (phase 4) lean towards the set being built. A
+    spare copy can be sold for gold. Drop rates are set from bot data, like
+    the statue marks.
+- **The card shows the plan for the set:** "Hunter set 3/4 · set ★★",
+  each bonus with a tick when it is active, and what the next set star
+  needs ("all pieces at ★★★").
+- **Does gear wipe at a ring clear? The owner decides.** Our
+  recommendation is to keep gear, like the Town. A full 5★ set is 64
+  copies, far more than one ring of about six runs gives, so wiping gear
+  would make merging and set stars mostly unreachable. The Forge cap still
+  makes each ring a step up, and gold and hero levels still wipe. Fable's
+  simulation agrees: wiped, no set would get past about 2★. "Campaign
+  wipe" below changes once the owner answers.
 - Effects apply in `RunState.build`, after buildings and hero level, and are
-  smoke-tested.
+  smoke-tested. Gear power goes through the phase 3 balance gate (the
+  60–80% target band).
+- No item is equipped twice: the same item cannot fill both accessory
+  slots.
 
 ### Store (leftmost)
 
@@ -793,7 +913,8 @@ and feature unlocks. The owner's decision: **"Keep the Town, wipe
 everything else."** So:
 
 - **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels,
-  equipment, and feature unlocks. Players will spend everything on the
+  and feature unlocks. Equipment waits on the owner: revision 6
+  recommends keeping it (see Equipment). Players will spend everything on the
   Town before a mega run; the confirmation screen says so.
 - **Kept:** the Town (layout, buildings, Lantern level, decorations),
   unlocked heroes, campaign progress, the map trail, settings.
@@ -818,7 +939,8 @@ everything else."** So:
     buildings); `Town.validate` heals it on every load.
   - `materials` is shown as Shards.
   - `hero_levels` (`{hero: level}`).
-  - `owned_items` (item ids) and `loadout` (`{slot: item_id}`).
+  - `gear` (`[{uid, id, star}]`, one entry per copy) and `loadout`
+    (`{weapon, armor, acc1, acc2: uid}`), revision 6.
   - `settings` (`{music, sfx, haptics}`). Built in phase 1. `muted` stays as
     a master mute on top of the sliders, so the in-run mute button still
     works.
@@ -861,6 +983,10 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      no second migration.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.
+   - Revision 6 (gear sets, stars and merging) sets the scope. Built in
+     parts: 3a items, sets, stars, merging and the doll; 3b drops and
+     selling; 3c hero levels; 3d the gate and the retune. Art: an icon
+     per item, star pips and a set-coloured frame.
    - Before it ships: re-run the balance gate with statues and gear at
      their expected levels and retune the rings into the 60–80% target band
      (see "Balance gate" under Decorations). This is a hard rule.

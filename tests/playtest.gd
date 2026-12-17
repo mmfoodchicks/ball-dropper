@@ -669,16 +669,31 @@ func test_decor() -> void:
 	await settle()
 	check(view.ghost_id == "" and Meta.gold == 4828, "the cross ends it, nothing charged")
 
-	# Flags: the picker lists every country; a flag turns only between its
-	# two front-facing ways.
+	# Flags: the picker lists every banner, then every country; a flag turns
+	# only between its two front-facing ways.
 	tap_node(page.build_btn)
 	await settle()
 	check(menu_node("GlowLine") != null, "the drawer reopens on the Decor tab")
 	await tap_listed("Place_flag")
 	var grid: Control = menu_node("FlagGrid")
+	var banners: Control = menu_node("BannerGrid")
 	check(
-		grid != null and grid.get_child_count() == TownArtS.FLAG_NAMES.size(), "every flag listed"
+		(
+			grid != null
+			and banners != null
+			and grid.get_child_count() + banners.get_child_count() == TownArtS.FLAG_NAMES.size()
+		),
+		"every flag listed"
 	)
+	check(
+		(
+			banners != null
+			and banners.get_child(0).name == "Flag_town"
+			and banners.has_node("Flag_wolf")
+		),
+		"banners first: the Town's, then animals"
+	)
+	check(grid != null and not grid.has_node("Flag_pizza"), "no silly banner among the countries")
 	await tap_listed("Flag_ca")
 	check(view.ghost_id == "flag" and view.ghost_variant == "ca", "a Canadian flag ghost")
 	check(menu_node("PlaceTurn").visible, "a flag turns")

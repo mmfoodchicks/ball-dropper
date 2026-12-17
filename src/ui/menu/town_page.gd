@@ -794,7 +794,7 @@ func _stored(kind: String) -> int:
 
 
 func open_flags() -> void:
-	## The flag picker: every country's flag as it stands in the Town.
+	## The flag picker: every banner and country flag as it stands in the Town.
 	var box := UiTheme.vbox(6)
 	var top := UiTheme.hbox(8)
 	box.add_child(top)
@@ -813,15 +813,22 @@ func open_flags() -> void:
 		)
 	)
 	var list := _scroll_list(box)
-	var grid := GridContainer.new()
-	grid.name = "FlagGrid"
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(grid)
-	for code: String in ArtS.FLAG_NAMES:
-		grid.add_child(_flag_button(code))
+	# Banners (the Town's, animals, silly ones) first, for players who would
+	# rather not fly a country; then the countries.
+	for country: bool in [false, true]:
+		list.add_child(
+			UiTheme.label("COUNTRIES" if country else "BANNERS", 13, UiTheme.AMBER, true)
+		)
+		var grid := GridContainer.new()
+		grid.name = "FlagGrid" if country else "BannerGrid"
+		grid.columns = 4
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(grid)
+		for code: String in ArtS.FLAG_NAMES:
+			if DecorS.flag_is_country(code) == country:
+				grid.add_child(_flag_button(code))
 	_fill(drawer, box)
 	view.bottom_room = 300.0
 	_refresh()

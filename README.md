@@ -192,7 +192,7 @@ tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
 tools/make_town.py     # voxel Town art: --export writes assets/town and
                        # src/ui/menu/town_art.gd; --tiers / --mockup / --decor
                        # draw sheets
-tools/town_flags.py    # the flags as 14x10 pixel patterns, by country code
+tools/town_flags.py    # flags and banners as 14x10 pixel patterns, by code
 tools/make_music.py    # generates the menu music loop
 docs/                  # design doc, implementation notes, MENU_PLAN.md
 ```

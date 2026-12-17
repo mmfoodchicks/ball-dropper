@@ -34,6 +34,22 @@ const FACES := {
 ## The flags, in picker order: code -> name (tools/town_flags.py).
 const FLAG_NAMES := {
 	"town": "The Town",
+	"wolf": "Wolf",
+	"fox": "Fox",
+	"bear": "Bear",
+	"cat": "Cat",
+	"owl": "Owl",
+	"frog": "Frog",
+	"rabbit": "Rabbit",
+	"fish": "Fish",
+	"smiley": "Smiley",
+	"pizza": "Pizza",
+	"duck": "Rubber Duck",
+	"pirate": "Pirate",
+	"checkered": "Checkered",
+	"surrender": "Surrender",
+	"donut": "Donut",
+	"mustache": "Mustache",
 	"us": "United States",
 	"gb": "United Kingdom",
 	"ca": "Canada",
@@ -65,6 +81,7 @@ const FLAG_NAMES := {
 	"ru": "Russia",
 	"tr": "Turkey",
 	"il": "Israel",
+	"ps": "Palestine",
 	"eg": "Egypt",
 	"ma": "Morocco",
 	"ng": "Nigeria",
@@ -226,8 +243,8 @@ const PIECES := {
 	],
 	"power_1_2":
 	[
-		Rect2i(667, 1027, 60, 43),
-		Rect2i(728, 1027, 60, 43),
+		Rect2i(437, 1072, 60, 43),
+		Rect2i(498, 1072, 60, 43),
 		Rect2i(419, 619, 48, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 12),
@@ -316,8 +333,8 @@ const PIECES := {
 	],
 	"headstart_1_0":
 	[
-		Rect2i(210, 980, 58, 44),
-		Rect2i(269, 980, 58, 44),
+		Rect2i(601, 980, 58, 44),
+		Rect2i(660, 980, 58, 44),
 		Rect2i(0, 665, 47, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 13),
@@ -325,8 +342,8 @@ const PIECES := {
 	],
 	"headstart_1_1":
 	[
-		Rect2i(789, 1027, 58, 43),
-		Rect2i(848, 1027, 58, 43),
+		Rect2i(559, 1072, 58, 43),
+		Rect2i(618, 1072, 58, 43),
 		Rect2i(48, 665, 47, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 12),
@@ -334,8 +351,8 @@ const PIECES := {
 	],
 	"headstart_1_2":
 	[
-		Rect2i(118, 1072, 58, 42),
-		Rect2i(177, 1072, 58, 42),
+		Rect2i(913, 1072, 58, 42),
+		Rect2i(0, 1117, 58, 42),
 		Rect2i(192, 665, 47, 39),
 		Vector2i(-18, -18),
 		Vector2i(29, 11),
@@ -343,8 +360,8 @@ const PIECES := {
 	],
 	"headstart_1_3":
 	[
-		Rect2i(907, 1027, 58, 43),
-		Rect2i(966, 1027, 58, 43),
+		Rect2i(677, 1072, 58, 43),
+		Rect2i(736, 1072, 58, 43),
 		Rect2i(96, 665, 47, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 12),
@@ -532,8 +549,8 @@ const PIECES := {
 	],
 	"bounty_1_0":
 	[
-		Rect2i(92, 980, 58, 45),
-		Rect2i(151, 980, 58, 45),
+		Rect2i(483, 980, 58, 45),
+		Rect2i(542, 980, 58, 45),
 		Rect2i(371, 619, 47, 41),
 		Vector2i(-18, -18),
 		Vector2i(29, 14),
@@ -541,8 +558,8 @@ const PIECES := {
 	],
 	"bounty_1_1":
 	[
-		Rect2i(0, 1072, 58, 43),
-		Rect2i(59, 1072, 58, 43),
+		Rect2i(795, 1072, 58, 43),
+		Rect2i(854, 1072, 58, 43),
 		Rect2i(144, 665, 47, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 12),
@@ -793,7 +810,7 @@ const PIECES := {
 	],
 	"foundation":
 	[
-		Rect2i(343, 1072, 58, 36),
+		Rect2i(166, 1117, 58, 36),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1234,7 +1251,7 @@ const PIECES := {
 	],
 	"shrub_0":
 	[
-		Rect2i(486, 1072, 26, 22),
+		Rect2i(309, 1117, 26, 22),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1243,8 +1260,8 @@ const PIECES := {
 	],
 	"lamp_0":
 	[
-		Rect2i(402, 1072, 14, 36),
-		Rect2i(417, 1072, 14, 36),
+		Rect2i(225, 1117, 14, 36),
+		Rect2i(240, 1117, 14, 36),
 		Rect2i(280, 665, 25, 36),
 		Vector2i(-18, -18),
 		Vector2i(7, 25),
@@ -1252,7 +1269,7 @@ const PIECES := {
 	],
 	"bench_0":
 	[
-		Rect2i(513, 1072, 22, 22),
+		Rect2i(336, 1117, 22, 22),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1261,7 +1278,7 @@ const PIECES := {
 	],
 	"bench_1":
 	[
-		Rect2i(586, 1072, 22, 18),
+		Rect2i(409, 1117, 22, 18),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1270,7 +1287,7 @@ const PIECES := {
 	],
 	"bench_2":
 	[
-		Rect2i(609, 1072, 22, 18),
+		Rect2i(432, 1117, 22, 18),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1279,7 +1296,7 @@ const PIECES := {
 	],
 	"bench_3":
 	[
-		Rect2i(536, 1072, 22, 22),
+		Rect2i(359, 1117, 22, 22),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1288,7 +1305,7 @@ const PIECES := {
 	],
 	"flower_0":
 	[
-		Rect2i(559, 1072, 26, 20),
+		Rect2i(382, 1117, 26, 20),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1297,8 +1314,8 @@ const PIECES := {
 	],
 	"brazier_0":
 	[
-		Rect2i(432, 1072, 26, 26),
-		Rect2i(459, 1072, 26, 26),
+		Rect2i(255, 1117, 26, 26),
+		Rect2i(282, 1117, 26, 26),
 		Rect2i(306, 665, 31, 31),
 		Vector2i(-18, -18),
 		Vector2i(13, 11),
@@ -1306,7 +1323,7 @@ const PIECES := {
 	],
 	"banner_0":
 	[
-		Rect2i(236, 1072, 20, 42),
+		Rect2i(59, 1117, 20, 42),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1324,8 +1341,8 @@ const PIECES := {
 	],
 	"fountain_0":
 	[
-		Rect2i(257, 1072, 42, 42),
-		Rect2i(300, 1072, 42, 42),
+		Rect2i(80, 1117, 42, 42),
+		Rect2i(123, 1117, 42, 42),
 		Rect2i(240, 665, 39, 39),
 		Vector2i(-18, -18),
 		Vector2i(21, 16),
@@ -1333,7 +1350,7 @@ const PIECES := {
 	],
 	"flag_town_0":
 	[
-		Rect2i(328, 980, 22, 44),
+		Rect2i(719, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
@@ -1349,313 +1366,7 @@ const PIECES := {
 		Vector2i(11, 31),
 		2
 	],
-	"flag_us_0":
-	[
-		Rect2i(351, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_us_3":
-	[
-		Rect2i(789, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_gb_0":
-	[
-		Rect2i(374, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_gb_3":
-	[
-		Rect2i(812, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_ca_0":
-	[
-		Rect2i(397, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_ca_3":
-	[
-		Rect2i(835, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_au_0":
-	[
-		Rect2i(420, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_au_3":
-	[
-		Rect2i(858, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_nz_0":
-	[
-		Rect2i(443, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_nz_3":
-	[
-		Rect2i(881, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_ie_0":
-	[
-		Rect2i(466, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_ie_3":
-	[
-		Rect2i(904, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_fr_0":
-	[
-		Rect2i(489, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_fr_3":
-	[
-		Rect2i(927, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_de_0":
-	[
-		Rect2i(512, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_de_3":
-	[
-		Rect2i(950, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_it_0":
-	[
-		Rect2i(535, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_it_3":
-	[
-		Rect2i(973, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_es_0":
-	[
-		Rect2i(558, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_es_3":
-	[
-		Rect2i(996, 880, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_pt_0":
-	[
-		Rect2i(581, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_pt_3":
-	[
-		Rect2i(0, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_nl_0":
-	[
-		Rect2i(604, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_nl_3":
-	[
-		Rect2i(23, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_be_0":
-	[
-		Rect2i(627, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_be_3":
-	[
-		Rect2i(46, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_ch_0":
-	[
-		Rect2i(650, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_ch_3":
-	[
-		Rect2i(69, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_at_0":
-	[
-		Rect2i(673, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_at_3":
-	[
-		Rect2i(92, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_pl_0":
-	[
-		Rect2i(696, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_pl_3":
-	[
-		Rect2i(115, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_cz_0":
-	[
-		Rect2i(719, 980, 22, 44),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(13, 35),
-		6
-	],
-	"flag_cz_3":
-	[
-		Rect2i(138, 933, 22, 46),
-		Rect2i(0, 0, 0, 0),
-		Rect2i(0, 0, 0, 0),
-		Vector2i(0, 0),
-		Vector2i(11, 31),
-		2
-	],
-	"flag_hu_0":
+	"flag_wolf_0":
 	[
 		Rect2i(742, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1664,16 +1375,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_hu_3":
+	"flag_wolf_3":
 	[
-		Rect2i(161, 933, 22, 46),
+		Rect2i(789, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ro_0":
+	"flag_fox_0":
 	[
 		Rect2i(765, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1682,16 +1393,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ro_3":
+	"flag_fox_3":
 	[
-		Rect2i(184, 933, 22, 46),
+		Rect2i(812, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_gr_0":
+	"flag_bear_0":
 	[
 		Rect2i(788, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1700,16 +1411,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_gr_3":
+	"flag_bear_3":
 	[
-		Rect2i(207, 933, 22, 46),
+		Rect2i(835, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_se_0":
+	"flag_cat_0":
 	[
 		Rect2i(811, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1718,16 +1429,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_se_3":
+	"flag_cat_3":
 	[
-		Rect2i(230, 933, 22, 46),
+		Rect2i(858, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_no_0":
+	"flag_owl_0":
 	[
 		Rect2i(834, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1736,16 +1447,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_no_3":
+	"flag_owl_3":
 	[
-		Rect2i(253, 933, 22, 46),
+		Rect2i(881, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_dk_0":
+	"flag_frog_0":
 	[
 		Rect2i(857, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1754,16 +1465,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_dk_3":
+	"flag_frog_3":
 	[
-		Rect2i(276, 933, 22, 46),
+		Rect2i(904, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_fi_0":
+	"flag_rabbit_0":
 	[
 		Rect2i(880, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1772,16 +1483,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_fi_3":
+	"flag_rabbit_3":
 	[
-		Rect2i(299, 933, 22, 46),
+		Rect2i(927, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_is_0":
+	"flag_fish_0":
 	[
 		Rect2i(903, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1790,16 +1501,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_is_3":
+	"flag_fish_3":
 	[
-		Rect2i(322, 933, 22, 46),
+		Rect2i(950, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ee_0":
+	"flag_smiley_0":
 	[
 		Rect2i(926, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1808,16 +1519,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ee_3":
+	"flag_smiley_3":
 	[
-		Rect2i(345, 933, 22, 46),
+		Rect2i(973, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_lt_0":
+	"flag_pizza_0":
 	[
 		Rect2i(949, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1826,16 +1537,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_lt_3":
+	"flag_pizza_3":
 	[
-		Rect2i(368, 933, 22, 46),
+		Rect2i(996, 880, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ua_0":
+	"flag_duck_0":
 	[
 		Rect2i(972, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1844,16 +1555,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ua_3":
+	"flag_duck_3":
 	[
-		Rect2i(391, 933, 22, 46),
+		Rect2i(0, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ru_0":
+	"flag_pirate_0":
 	[
 		Rect2i(995, 980, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1862,16 +1573,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ru_3":
+	"flag_pirate_3":
 	[
-		Rect2i(414, 933, 22, 46),
+		Rect2i(23, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_tr_0":
+	"flag_checkered_0":
 	[
 		Rect2i(0, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1880,16 +1591,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_tr_3":
+	"flag_checkered_3":
 	[
-		Rect2i(437, 933, 22, 46),
+		Rect2i(46, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_il_0":
+	"flag_surrender_0":
 	[
 		Rect2i(23, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1898,16 +1609,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_il_3":
+	"flag_surrender_3":
 	[
-		Rect2i(460, 933, 22, 46),
+		Rect2i(69, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_eg_0":
+	"flag_donut_0":
 	[
 		Rect2i(46, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1916,16 +1627,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_eg_3":
+	"flag_donut_3":
 	[
-		Rect2i(483, 933, 22, 46),
+		Rect2i(92, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ma_0":
+	"flag_mustache_0":
 	[
 		Rect2i(69, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1934,16 +1645,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ma_3":
+	"flag_mustache_3":
 	[
-		Rect2i(506, 933, 22, 46),
+		Rect2i(115, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ng_0":
+	"flag_us_0":
 	[
 		Rect2i(92, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1952,16 +1663,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ng_3":
+	"flag_us_3":
 	[
-		Rect2i(529, 933, 22, 46),
+		Rect2i(138, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_gh_0":
+	"flag_gb_0":
 	[
 		Rect2i(115, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1970,16 +1681,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_gh_3":
+	"flag_gb_3":
 	[
-		Rect2i(552, 933, 22, 46),
+		Rect2i(161, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ke_0":
+	"flag_ca_0":
 	[
 		Rect2i(138, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -1988,16 +1699,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ke_3":
+	"flag_ca_3":
 	[
-		Rect2i(575, 933, 22, 46),
+		Rect2i(184, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_za_0":
+	"flag_au_0":
 	[
 		Rect2i(161, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2006,16 +1717,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_za_3":
+	"flag_au_3":
 	[
-		Rect2i(598, 933, 22, 46),
+		Rect2i(207, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ae_0":
+	"flag_nz_0":
 	[
 		Rect2i(184, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2024,16 +1735,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ae_3":
+	"flag_nz_3":
 	[
-		Rect2i(621, 933, 22, 46),
+		Rect2i(230, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_in_0":
+	"flag_ie_0":
 	[
 		Rect2i(207, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2042,16 +1753,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_in_3":
+	"flag_ie_3":
 	[
-		Rect2i(644, 933, 22, 46),
+		Rect2i(253, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_pk_0":
+	"flag_fr_0":
 	[
 		Rect2i(230, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2060,16 +1771,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_pk_3":
+	"flag_fr_3":
 	[
-		Rect2i(667, 933, 22, 46),
+		Rect2i(276, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_bd_0":
+	"flag_de_0":
 	[
 		Rect2i(253, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2078,16 +1789,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_bd_3":
+	"flag_de_3":
 	[
-		Rect2i(690, 933, 22, 46),
+		Rect2i(299, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_cn_0":
+	"flag_it_0":
 	[
 		Rect2i(276, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2096,16 +1807,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_cn_3":
+	"flag_it_3":
 	[
-		Rect2i(713, 933, 22, 46),
+		Rect2i(322, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_jp_0":
+	"flag_es_0":
 	[
 		Rect2i(299, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2114,16 +1825,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_jp_3":
+	"flag_es_3":
 	[
-		Rect2i(736, 933, 22, 46),
+		Rect2i(345, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_kr_0":
+	"flag_pt_0":
 	[
 		Rect2i(322, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2132,16 +1843,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_kr_3":
+	"flag_pt_3":
 	[
-		Rect2i(759, 933, 22, 46),
+		Rect2i(368, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_vn_0":
+	"flag_nl_0":
 	[
 		Rect2i(345, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2150,16 +1861,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_vn_3":
+	"flag_nl_3":
 	[
-		Rect2i(782, 933, 22, 46),
+		Rect2i(391, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_th_0":
+	"flag_be_0":
 	[
 		Rect2i(368, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2168,16 +1879,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_th_3":
+	"flag_be_3":
 	[
-		Rect2i(805, 933, 22, 46),
+		Rect2i(414, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_my_0":
+	"flag_ch_0":
 	[
 		Rect2i(391, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2186,16 +1897,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_my_3":
+	"flag_ch_3":
 	[
-		Rect2i(828, 933, 22, 46),
+		Rect2i(437, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_sg_0":
+	"flag_at_0":
 	[
 		Rect2i(414, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2204,16 +1915,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_sg_3":
+	"flag_at_3":
 	[
-		Rect2i(851, 933, 22, 46),
+		Rect2i(460, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_id_0":
+	"flag_pl_0":
 	[
 		Rect2i(437, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2222,16 +1933,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_id_3":
+	"flag_pl_3":
 	[
-		Rect2i(874, 933, 22, 46),
+		Rect2i(483, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ph_0":
+	"flag_cz_0":
 	[
 		Rect2i(460, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2240,16 +1951,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ph_3":
+	"flag_cz_3":
 	[
-		Rect2i(897, 933, 22, 46),
+		Rect2i(506, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_mx_0":
+	"flag_hu_0":
 	[
 		Rect2i(483, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2258,16 +1969,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_mx_3":
+	"flag_hu_3":
 	[
-		Rect2i(920, 933, 22, 46),
+		Rect2i(529, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_jm_0":
+	"flag_ro_0":
 	[
 		Rect2i(506, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2276,16 +1987,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_jm_3":
+	"flag_ro_3":
 	[
-		Rect2i(943, 933, 22, 46),
+		Rect2i(552, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_co_0":
+	"flag_gr_0":
 	[
 		Rect2i(529, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2294,16 +2005,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_co_3":
+	"flag_gr_3":
 	[
-		Rect2i(966, 933, 22, 46),
+		Rect2i(575, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ve_0":
+	"flag_se_0":
 	[
 		Rect2i(552, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2312,16 +2023,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ve_3":
+	"flag_se_3":
 	[
-		Rect2i(989, 933, 22, 46),
+		Rect2i(598, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_pe_0":
+	"flag_no_0":
 	[
 		Rect2i(575, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2330,16 +2041,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_pe_3":
+	"flag_no_3":
 	[
-		Rect2i(0, 980, 22, 46),
+		Rect2i(621, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_br_0":
+	"flag_dk_0":
 	[
 		Rect2i(598, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2348,16 +2059,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_br_3":
+	"flag_dk_3":
 	[
-		Rect2i(23, 980, 22, 46),
+		Rect2i(644, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_ar_0":
+	"flag_fi_0":
 	[
 		Rect2i(621, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2366,16 +2077,16 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_ar_3":
+	"flag_fi_3":
 	[
-		Rect2i(46, 980, 22, 46),
+		Rect2i(667, 933, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(11, 31),
 		2
 	],
-	"flag_cl_0":
+	"flag_is_0":
 	[
 		Rect2i(644, 1027, 22, 44),
 		Rect2i(0, 0, 0, 0),
@@ -2384,9 +2095,621 @@ const PIECES := {
 		Vector2i(13, 35),
 		6
 	],
-	"flag_cl_3":
+	"flag_is_3":
+	[
+		Rect2i(690, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ee_0":
+	[
+		Rect2i(667, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ee_3":
+	[
+		Rect2i(713, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_lt_0":
+	[
+		Rect2i(690, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_lt_3":
+	[
+		Rect2i(736, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ua_0":
+	[
+		Rect2i(713, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ua_3":
+	[
+		Rect2i(759, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ru_0":
+	[
+		Rect2i(736, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ru_3":
+	[
+		Rect2i(782, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_tr_0":
+	[
+		Rect2i(759, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_tr_3":
+	[
+		Rect2i(805, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_il_0":
+	[
+		Rect2i(782, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_il_3":
+	[
+		Rect2i(828, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ps_0":
+	[
+		Rect2i(805, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ps_3":
+	[
+		Rect2i(851, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_eg_0":
+	[
+		Rect2i(828, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_eg_3":
+	[
+		Rect2i(874, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ma_0":
+	[
+		Rect2i(851, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ma_3":
+	[
+		Rect2i(897, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ng_0":
+	[
+		Rect2i(874, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ng_3":
+	[
+		Rect2i(920, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_gh_0":
+	[
+		Rect2i(897, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_gh_3":
+	[
+		Rect2i(943, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ke_0":
+	[
+		Rect2i(920, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ke_3":
+	[
+		Rect2i(966, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_za_0":
+	[
+		Rect2i(943, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_za_3":
+	[
+		Rect2i(989, 933, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ae_0":
+	[
+		Rect2i(966, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ae_3":
+	[
+		Rect2i(0, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_in_0":
+	[
+		Rect2i(989, 1027, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_in_3":
+	[
+		Rect2i(23, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_pk_0":
+	[
+		Rect2i(0, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_pk_3":
+	[
+		Rect2i(46, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_bd_0":
+	[
+		Rect2i(23, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_bd_3":
 	[
 		Rect2i(69, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_cn_0":
+	[
+		Rect2i(46, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_cn_3":
+	[
+		Rect2i(92, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_jp_0":
+	[
+		Rect2i(69, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_jp_3":
+	[
+		Rect2i(115, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_kr_0":
+	[
+		Rect2i(92, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_kr_3":
+	[
+		Rect2i(138, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_vn_0":
+	[
+		Rect2i(115, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_vn_3":
+	[
+		Rect2i(161, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_th_0":
+	[
+		Rect2i(138, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_th_3":
+	[
+		Rect2i(184, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_my_0":
+	[
+		Rect2i(161, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_my_3":
+	[
+		Rect2i(207, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_sg_0":
+	[
+		Rect2i(184, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_sg_3":
+	[
+		Rect2i(230, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_id_0":
+	[
+		Rect2i(207, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_id_3":
+	[
+		Rect2i(253, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ph_0":
+	[
+		Rect2i(230, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ph_3":
+	[
+		Rect2i(276, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_mx_0":
+	[
+		Rect2i(253, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_mx_3":
+	[
+		Rect2i(299, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_jm_0":
+	[
+		Rect2i(276, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_jm_3":
+	[
+		Rect2i(322, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_co_0":
+	[
+		Rect2i(299, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_co_3":
+	[
+		Rect2i(345, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ve_0":
+	[
+		Rect2i(322, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ve_3":
+	[
+		Rect2i(368, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_pe_0":
+	[
+		Rect2i(345, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_pe_3":
+	[
+		Rect2i(391, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_br_0":
+	[
+		Rect2i(368, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_br_3":
+	[
+		Rect2i(414, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_ar_0":
+	[
+		Rect2i(391, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_ar_3":
+	[
+		Rect2i(437, 980, 22, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(11, 31),
+		2
+	],
+	"flag_cl_0":
+	[
+		Rect2i(414, 1072, 22, 44),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(13, 35),
+		6
+	],
+	"flag_cl_3":
+	[
+		Rect2i(460, 980, 22, 46),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),

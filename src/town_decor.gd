@@ -153,6 +153,12 @@ static func flag_known(code: String) -> bool:
 	return ArtS.FLAG_NAMES.has(code)
 
 
+static func flag_is_country(code: String) -> bool:
+	## Countries use their two-letter ISO code; the Town's banner, animals
+	## and silly banners have longer codes (tools/town_flags.py).
+	return code.length() == 2
+
+
 static func ornament_key(kind: String, variant: String, turn: int) -> String:
 	## An ornament's sprite in the art table (src/ui/menu/town_art.gd).
 	if kind == "flag":

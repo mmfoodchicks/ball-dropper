@@ -488,6 +488,11 @@ def il():
 
 
 
+def ps():
+    a = hstripes([BLACK, WHITE, DGREEN])
+    return tri_hoist(a, RED, 6)
+
+
 def gh():
     a = hstripes([RED, YELLOW, DGREEN])
     return plus(a, BLACK, 7, 5)
@@ -508,6 +513,272 @@ def ve():
     return a
 
 
+# ---------------------------------------------------------------- banners
+# Animals and silly banners, for players who would rather not fly a
+# country. Drawn from 14 x 10 templates: "." is the field, every other
+# letter a colour from the palette passed in.
+
+
+def sprite(bg, rows, pal) -> np.ndarray:
+    assert len(rows) == H, rows
+    a = field(bg)
+    for y, row in enumerate(rows):
+        assert len(row) == W, row
+        for x, ch in enumerate(row):
+            if ch != ".":
+                a[y, x] = pal[ch]
+    return a
+
+
+GREY = c("9a9eab")
+PALE = c("e4e0d4")
+TAN = c("d8a96b")
+PINK = c("f08fb0")
+PURPLE = c("6b4c9a")
+INK = c("2a2633")
+
+
+def wolf():
+    rows = [
+        "..............",
+        "..g........g..",
+        "..gg......gg..",
+        "..gggggggggg..",
+        ".gggyggggyggg.",
+        ".gggwwwwwwggg.",
+        "..ggwwkkwwgg..",
+        "...gwwwwwwg...",
+        "....gwwwwg....",
+        ".....gggg.....",
+    ]
+    return sprite(NAVY, rows, {"g": GREY, "w": PALE, "k": INK, "y": YELLOW})
+
+
+def fox():
+    rows = [
+        "..k........k..",
+        "..oo......oo..",
+        "..ooo....ooo..",
+        "..oooooooooo..",
+        ".oookooookooo.",
+        ".wwooooooooww.",
+        "..wwwwkkwwww..",
+        "...wwwwwwww...",
+        ".....wwww.....",
+        "..............",
+    ]
+    return sprite(DGREEN, rows, {"o": ORANGE, "w": WHITE, "k": INK})
+
+
+def bear():
+    rows = [
+        "..bb......bb..",
+        ".bbbb....bbbb.",
+        ".bbbbbbbbbbbb.",
+        "..bbbbbbbbbb..",
+        ".bbbkbbbbkbbb.",
+        ".bbbbttttbbbb.",
+        ".bbbttkkttbbb.",
+        "..bbttttttbb..",
+        "...bbbbbbbb...",
+        "..............",
+    ]
+    return sprite(SKY, rows, {"b": BROWN, "t": TAN, "k": INK})
+
+
+def cat():
+    rows = [
+        "..k........k..",
+        "..kk......kk..",
+        "..kkk....kkk..",
+        "..kkkkkkkkkk..",
+        ".kkkyykkyykkk.",
+        ".kkkkkppkkkkk.",
+        "ww.kkkkkkkk.ww",
+        "...kkkkkkkk...",
+        "....kkkkkk....",
+        "..............",
+    ]
+    return sprite(PURPLE, rows, {"k": INK, "y": YELLOW, "p": PINK, "w": PALE})
+
+
+def owl():
+    rows = [
+        "..b........b..",
+        "..bb......bb..",
+        "..bbbbbbbbbb..",
+        ".bwwwbbbbwwwb.",
+        ".bwkwbbbbwkwb.",
+        ".bwwwbyybwwwb.",
+        "..bbbbyybbbb..",
+        "..bttttttttb..",
+        "...bttttttb...",
+        "....yy..yy....",
+    ]
+    return sprite(NAVY, rows, {"b": BROWN, "w": WHITE, "k": INK, "y": ORANGE, "t": TAN})
+
+
+def frog():
+    rows = [
+        "..............",
+        "..ggg....ggg..",
+        ".gwkwg..gwkwg.",
+        ".gwwwggggwwwg.",
+        "gggggggggggggg",
+        "gggggggggggggg",
+        ".gkggggggggkg.",
+        ".ggkkkkkkkkgg.",
+        "..gggggggggg..",
+        "..............",
+    ]
+    return sprite(SKY, rows, {"g": GREEN, "w": WHITE, "k": INK})
+
+
+def rabbit():
+    rows = [
+        "...ww....ww...",
+        "...wp....pw...",
+        "...wp....pw...",
+        "...wwwwwwww...",
+        "..wwwwwwwwww..",
+        "..wwkwwwwkww..",
+        "..wwwwppwwww..",
+        "..wwwwwwwwww..",
+        "...wwwwwwww...",
+        "..............",
+    ]
+    return sprite(DGREEN, rows, {"w": WHITE, "p": PINK, "k": INK})
+
+
+def fish():
+    rows = [
+        "..............",
+        "..............",
+        "......oooo....",
+        "o...oooooooo..",
+        "oo.ooooooooko.",
+        "ooooooooooooo.",
+        "oo.oooooooooo.",
+        "o...oooooooo..",
+        "......oooo....",
+        "..............",
+    ]
+    return sprite(BLUE, rows, {"o": ORANGE, "k": INK})
+
+
+def smiley():
+    rows = [
+        "..............",
+        "..............",
+        "....k....k....",
+        "....k....k....",
+        "..............",
+        "..k........k..",
+        "...k......k...",
+        "....kkkkkk....",
+        "..............",
+        "..............",
+    ]
+    return sprite(YELLOW, rows, {"k": INK})
+
+
+def pizza():
+    rows = [
+        "..............",
+        "..cccccccccc..",
+        "..yyyyyyyyyy..",
+        "...yryyyyry...",
+        "...yyyyyyyy...",
+        "....yyryyy....",
+        ".....yyyy.....",
+        "......yy......",
+        "..............",
+        "..............",
+    ]
+    return sprite(SKY, rows, {"c": TAN, "y": YELLOW, "r": RED})
+
+
+def duck():
+    rows = [
+        "..............",
+        ".......yyy....",
+        "......yykyoo..",
+        ".......yyy....",
+        ".yy..yyyy.....",
+        ".yyyyyyyyyy...",
+        ".yyyyyyyyyy...",
+        "..yyyyyyyy....",
+        "llllllllllllll",
+        "..............",
+    ]
+    return sprite(BLUE, rows, {"y": YELLOW, "k": INK, "o": ORANGE, "l": SKY})
+
+
+def pirate():
+    rows = [
+        "..............",
+        ".....wwww.....",
+        "....wwwwww....",
+        "....wkwwkw....",
+        "....wwwwww....",
+        ".....wkkw.....",
+        ".....wwww.....",
+        "..ww......ww..",
+        "....wwwwww....",
+        "..ww......ww..",
+    ]
+    return sprite(INK, rows, {"w": WHITE, "k": INK})
+
+
+def checkered():
+    a = field(WHITE)
+    for y in range(H):
+        for x in range(W):
+            if (x // 2 + y // 2) % 2:
+                a[y, x] = INK
+    return a
+
+
+def surrender():
+    """A white flag, a little grubby at the fly."""
+    a = field(WHITE)
+    for x, y in ((13, 0), (13, 1), (12, 0), (13, 8), (13, 9), (12, 9), (11, 9)):
+        dot(a, PALE, x, y)
+    return a
+
+
+def donut():
+    rows = [
+        "..............",
+        "....pppppp....",
+        "...ppsppspp...",
+        "..pspp..ppsp..",
+        "..ppp....ppp..",
+        "..ppp....ppp..",
+        "..tppp..pppt..",
+        "...tttttttt...",
+        "....tttttt....",
+        "..............",
+    ]
+    return sprite(SKY, rows, {"p": PINK, "s": YELLOW, "t": TAN})
+
+
+def mustache():
+    rows = [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..k........k..",
+        ".k.kkk..kkk.k.",
+        ".kkkkkkkkkkkk.",
+        "..kkkk..kkkk..",
+        "..............",
+        "..............",
+    ]
+    return sprite(c("f2d2b0"), rows, {"k": INK})
+
+
 def town():
     """The Town's own banner: the Lantern on amber."""
     a = field(c("e59a4e"))
@@ -522,11 +793,33 @@ def town():
     return a
 
 
-# The country rule (docs/MENU_PLAN.md, Decorations): UN member states,
-# minus flags whose script or fine religious emblem cannot be drawn at
-# 14 x 10 pixels. "town" is the Town's own banner, the default.
+# The country rule (docs/MENU_PLAN.md, Decorations): UN member and
+# observer states, minus flags whose script or fine religious emblem
+# cannot be drawn at 14 x 10 pixels. No country is left out for its
+# politics; the set is chosen by where players are. "town" is the Town's
+# own banner, the default.
+#
+# Codes: a country is its two-letter ISO code; every banner that is not a
+# country (the Town's, animals, silly ones) has a longer code, and the game
+# tells them apart by that (town_decor.flag_is_country).
 FLAGS = {
     "town": ("The Town", town),
+    "wolf": ("Wolf", wolf),
+    "fox": ("Fox", fox),
+    "bear": ("Bear", bear),
+    "cat": ("Cat", cat),
+    "owl": ("Owl", owl),
+    "frog": ("Frog", frog),
+    "rabbit": ("Rabbit", rabbit),
+    "fish": ("Fish", fish),
+    "smiley": ("Smiley", smiley),
+    "pizza": ("Pizza", pizza),
+    "duck": ("Rubber Duck", duck),
+    "pirate": ("Pirate", pirate),
+    "checkered": ("Checkered", checkered),
+    "surrender": ("Surrender", surrender),
+    "donut": ("Donut", donut),
+    "mustache": ("Mustache", mustache),
     "us": ("United States", us),
     "gb": ("United Kingdom", gb),
     "ca": ("Canada", ca),
@@ -558,6 +851,7 @@ FLAGS = {
     "ru": ("Russia", ru),
     "tr": ("Turkey", tr),
     "il": ("Israel", il),
+    "ps": ("Palestine", ps),
     "eg": ("Egypt", eg),
     "ma": ("Morocco", ma),
     "ng": ("Nigeria", ng),
@@ -586,6 +880,17 @@ FLAGS = {
     "ar": ("Argentina", ar),
     "cl": ("Chile", cl),
 }
+
+# Every banner that is not a country. The game tells countries apart by
+# code length, so this guards the convention: banners never get a
+# two-letter code, countries always do.
+BANNERS = (
+    "town", "wolf", "fox", "bear", "cat", "owl", "frog", "rabbit", "fish",
+    "smiley", "pizza", "duck", "pirate", "checkered", "surrender", "donut",
+    "mustache",
+)  # fmt: skip
+for _code in FLAGS:
+    assert (_code in BANNERS) == (len(_code) != 2), _code
 
 
 def pattern(code: str) -> np.ndarray:

@@ -58,6 +58,18 @@ func _test_decor() -> void:
 	_check(DecorS.ornament_count(town) == 3, "stored ornaments still count")
 	_check(not TownS.take_stock(town, "flag", "fr"), "no French flag stored")
 	_check(TownS.take_stock(town, "flag", "jp") and town["stock"].is_empty(), "take it back out")
+	# Banners for players who would rather not fly a country.
+	var banners := 0
+	for code: String in DecorS.ArtS.FLAG_NAMES:
+		if not DecorS.flag_is_country(code):
+			banners += 1
+	_check(banners >= 17, "the Town's banner, eight animals and eight silly ones")
+	_check(DecorS.flag_is_country("jp") and DecorS.flag_is_country("ps"), "countries by ISO code")
+	_check(not DecorS.flag_is_country("town") and not DecorS.flag_is_country("fox"), "banners")
+	var w := TownS.add_decor(town, "flag", "wolf", Vector2i(8, 2), 3)
+	_check(w > 0 and str(TownS.decor_entry(town, w)["v"]) == "wolf", "a wolf banner stands")
+	_check(TownS.store_decor(town, w) and int(town["stock"].get("flag:wolf", 0)) == 1, "and stores")
+	_check(TownS.take_stock(town, "flag", "wolf") and town["stock"].is_empty(), "and comes back")
 	# A free spot near a point skips ornaments.
 	var spot := TownS.free_spot(town, "shrub", Vector2(4.5, 3.5), false)
 	_check(spot.x >= 0 and TownS.fits(town, "shrub", spot), "free spot for another shrub")
