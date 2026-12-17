@@ -112,7 +112,8 @@ func _test_decor() -> void:
 			town_flag = d["v"] == "town" and int(d["turn"]) == 3
 	_check(v["decor"].size() == 2 and uids.size() == 2, "two ornaments stand, uids unique")
 	_check(town_flag, "an unknown placed flag becomes the Town banner, facing kept")
-	_check(int(v["next_uid"]) > uids.keys().max(), "next uid is past every uid")
+	_check(int(v["next_uid"]) == uids.keys().max() + 1, "next uid follows the highest")
+	_check(TownS.validate(v, {"vital": 1}) == v, "healing a healed town changes nothing")
 	_check(int(v["bought"]["shrub"]) == 1 and int(v["bought"]["brazier"]) == 6, "bought kept")
 	_check(int(v["bought"].get("flag", 0)) == 3, "bought covers owned copies")
 	var clash := true
@@ -169,6 +170,9 @@ func _test_decor() -> void:
 	_check(is_equal_approx(over.dmg_taken_mult, plain.dmg_taken_mult * 0.9), "levels clamp")
 	_check(DecorS.statues_text({}) == "", "no statues, no line")
 	_check(DecorS.statues_text({"sun": 2}) == "+0.24 HP per second", "the statue line")
+	for m: Dictionary in DecorS.MONUMENTS:
+		_check(DecorS.short_text(m["id"], 5) != "", "%s has a short effect" % m["id"])
+	_check(DecorS.short_text("bulwark", 5) == "−10% damage taken", "short effect")
 
 
 func _test_decor_meta() -> void:

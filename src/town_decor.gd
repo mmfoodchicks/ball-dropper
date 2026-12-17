@@ -272,6 +272,24 @@ static func effect_text(id: String, lvl: int) -> String:
 	return ""
 
 
+static func short_text(id: String, lvl: int) -> String:
+	## A statue's effect in a few words, for the Play page's chips.
+	var per := float(monument(id).get("per", 0.0)) * lvl
+	match id:
+		"bulwark":
+			return "−%d%% damage taken" % roundi(per * 100.0)
+		"mage":
+			return (
+				"+%d%% crit, +%d%% crit dmg"
+				% [roundi(per * 100.0), roundi(MAGE_CRIT_DMG * lvl * 100.0)]
+			)
+		"huntress":
+			return "+%d%% vs elites" % roundi(per * 100.0)
+		"sun":
+			return "+%s HP/s" % str(snappedf(per, 0.01))
+	return ""
+
+
 static func statues_text(levels: Dictionary) -> String:
 	## Every standing statue's effect, for the hero's stats on Play.
 	var parts := []

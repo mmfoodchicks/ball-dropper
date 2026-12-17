@@ -572,11 +572,20 @@ agreed with ten changes, all applied below.
   - Trimming alone still won 32/32. The statues are not a rare extra: at
     these marks a player who reaches ring 3 normally (about 12 runs) has
     them near level 4. So the rings now assume them, and `AREA_HP_SCALE`
-    went from 1.6 to 1.7 (ring 2 enemies +6% health, ring 3 +13%). Ring 1
-    is unchanged.
-  - Sixteen runs are noisy: without statues, ring 3 entry won 12/16 at 1.6
-    and 14/16 at the tougher 1.7. Read each cell as give or take two.
+    went from 1.6 to 1.7 (ring 2 enemies +6% health, ring 3 +13%, ring 4
+    +20%). Ring 1 is unchanged.
+  - **1.7 is a judgement, not a measured result.** Sixteen runs are noisy:
+    without statues, ring 3 entry won 12/16 at 1.6 and 14/16 at the
+    tougher 1.7, so the rows differ by less than the noise. Read each cell
+    as give or take two. What the data does show is that statues at cap
+    took ring 3 entry from about three in four to every run at 1.6 (16/16
+    with the first effects, 32/32 trimmed), and that 1.7 brings it back
+    off 16/16. Re-check when equipment
+    and hero levels add power (phase 3).
   - Every loss was at the Warden (wave 15).
+  - **Ring 4 entry** (town 7, statues at cap), at Fable's request since
+    the scale compounds (ring 4 enemies +20% health): 16/16 at 1.6 and
+    15/16 at 1.7. The new scale does not wall ring 4.
 
 **Art**
 
@@ -636,6 +645,16 @@ agreed with ten changes, all applied below.
   Town, each named, with a stored count. A flag's card names the country.
 - The BUILD button counts statues ready to place; a statue ready to raise
   gets a green dot beside its level badge.
+- The Play page shows each standing statue as a chip under the hero's
+  stats: the statue's own sprite and its effect in short ("−10% damage
+  taken"), two to a row.
+- Quitting a run from the dropper, its result or the shop counts the wave
+  just cleared as a deed.
+- Loading is stable: `next_uid` follows the highest ornament uid. The one
+  case where `validate` drops ornaments is a corrupted save holding more
+  than 120.
+- Flags draw black as a charcoal so it reads against the night ground and
+  the dark pole.
 - Starting any placement closes an open card, so the ghost is never hidden.
 - Mage marks are set from bot data (see the table above).
 - Tests: `tests/smoke_decor.gd` (rules, healing saves, statues, effects,

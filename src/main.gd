@@ -595,7 +595,9 @@ func _on_abandon() -> void:
 		run.bonus_gold += dropper.gold_bonus
 	Meta.add_rewards(_defeat_gold(), 0)
 	Meta.record_run(run.wave, false)
-	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
+	# Quitting from the dropper, its result or the shop: that wave was cleared.
+	var cleared: int = run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
+	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
 	_free_arena()
 	_free_dropper()
 	_go_title()

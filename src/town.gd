@@ -341,7 +341,8 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 	## enough for the levels the save already has (old saves had no
 	## Lantern). A paid ornament is never deleted: one that cannot stand
 	## where it was goes to the stock, and a flag of a country the game no
-	## longer knows becomes the Town's banner.
+	## longer knows becomes the Town's banner. (The one exception: a corrupted
+	## save holding more than DecorS.ORNAMENT_MAX.)
 	var town := empty()
 	var src: Dictionary = raw if raw is Dictionary else {}
 	var lantern := clampi(_num(src.get("lantern"), 1), 1, LANTERN_MAX)
@@ -402,11 +403,18 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 				town["next_uid"] = maxi(int(town["next_uid"]), saved + 1)
 			else:
 				used[uid] = true
-	# Never more than DecorS.ORNAMENT_MAX: extra stored copies go first.
+	# Never more than DecorS.ORNAMENT_MAX: extra stored copies go first. Only
+	# a corrupted save gets here (the game never sells past the cap), and it
+	# is the one case where ornaments are dropped.
 	while DecorS.ornament_count(town) > DecorS.ORNAMENT_MAX and not town["stock"].is_empty():
 		_stock_add(town, str(town["stock"].keys()[0]), -1)
 	while DecorS.ornament_count(town) > DecorS.ORNAMENT_MAX:
 		town["decor"].pop_back()
+	# The next uid follows the highest one standing, so loading is stable.
+	var top := 0
+	for d: Dictionary in town["decor"]:
+		top = maxi(top, int(d["uid"]))
+	town["next_uid"] = top + 1
 	# Copies bought set the next price: never fewer than are owned.
 	var owned := {}
 	for d: Dictionary in town["decor"]:

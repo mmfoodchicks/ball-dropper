@@ -35,7 +35,9 @@ DGREEN = c("1d5e35")
 YELLOW = c("f4c430")
 ORANGE = c("f08a24")
 SAFFRON = c("f39a37")
-BLACK = c("1e1c24")
+# A charcoal, not true black: it must read against the night ground and
+# the dark pole (Belgium, Germany, Estonia, Kenya).
+BLACK = c("46414f")
 BROWN = c("7a4a2a")
 
 

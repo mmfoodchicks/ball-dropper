@@ -14,6 +14,8 @@ const BalanceS := preload("res://src/balance.gd")
 const StoryS := preload("res://src/story.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const DecorS := preload("res://src/town_decor.gd")
+const TownArtS := preload("res://src/ui/menu/town_art.gd")
+const TOWN_ATLAS := preload("res://assets/town/town_atlas.png")
 const HeroDisplayS := preload("res://src/ui/menu/hero_display.gd")
 const TabButtonS := preload("res://src/ui/menu/tab_button.gd")
 const TextsS := preload("res://src/ui/menu/menu_texts.gd")
@@ -480,17 +482,44 @@ func _stats_row(hero: String) -> Control:
 		cell.add_child(top)
 		cell.add_child(UiTheme.center_label(s[2], 10, UiTheme.MUTED))
 		row.add_child(cell)
-	# The Town's statues, so their reward shows where the hero is chosen.
-	var statues := DecorS.statues_text(Meta.snapshot_monuments())
-	if statues == "":
+	# The Town's statues, so their reward shows where the hero is chosen:
+	# a chip each, with the statue's own sprite and its effect in short.
+	var levels := Meta.snapshot_monuments()
+	if DecorS.statues_text(levels) == "":
 		return row
-	var box := UiTheme.vbox(2)
+	var box := UiTheme.vbox(4)
 	box.add_child(row)
-	var line := UiTheme.center_label("Statues: " + statues, 10, UiTheme.SOFT)
-	line.name = "StatueBonuses"
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(line)
+	var grid := GridContainer.new()
+	grid.name = "StatueBonuses"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 2)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(grid)
+	for m: Dictionary in DecorS.MONUMENTS:
+		var lvl := int(levels.get(m["id"], 0))
+		if lvl > 0:
+			grid.add_child(_statue_chip(m["id"], lvl))
 	return box
+
+
+func _statue_chip(id: String, lvl: int) -> Control:
+	var chip := UiTheme.hbox(4)
+	var tex := AtlasTexture.new()
+	tex.atlas = TOWN_ATLAS
+	tex.region = Rect2(TownArtS.PIECES["%s_%d_0" % [id, DecorS.monument_look(lvl)]][0])
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.custom_minimum_size = Vector2(18, 20)
+	chip.add_child(icon)
+	var label := UiTheme.label(DecorS.short_text(id, lvl), 11, UiTheme.CREAM)
+	label.name = "Statue_" + id
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chip.add_child(label)
+	return chip
 
 
 func _cycle_hero(step: int) -> void:
