@@ -96,7 +96,7 @@ const CHARACTERS := {
 		"fire_rate": 2.2,
 		"crit": 0.04,
 		"unlock": "char_bastion",
-		"innate": {"dmg_taken_mult": 0.88},
+		"innate": {"dmg_taken_mult": 0.92},
 	},
 	"jinx":
 	{
@@ -571,10 +571,10 @@ const MEGA_BOSS_HP_MULT := 5.0
 ## because clearing ring 1 is the player's biggest jump in kept power (the
 ## Town fills out); a single compounding scale made ring 2 too easy and
 ## ring 4 too hard (docs/MENU_PLAN.md, 3d).
-const AREA_HP_FIRST := 2.2
-const AREA_HP_SCALE := 1.53
-const AREA_DMG_FIRST := 1.8
-const AREA_DMG_SCALE := 1.21
+const AREA_HP_FIRST := 2.25
+const AREA_HP_SCALE := 1.51
+const AREA_DMG_FIRST := 1.85
+const AREA_DMG_SCALE := 1.19
 ## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
 ## at 5), so from AREA_LATE_RING on each ring climbs only by the gentler
 ## AREA_HP_LATE and AREA_DMG_LATE: later rings stay a slow, endless climb

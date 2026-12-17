@@ -4,7 +4,7 @@ Status: phase 1 done (Fable agreed); phase 2a (the trail map) done (Fable
 agreed); phase 2b-i (the Town core) built; phase 2b-ii (the Town's 3D pixel
 art, approved by the owner) built; phase 2c-i (decorations: ornaments,
 flags, Glow and the earned statues) built; phase 3a/3b (gear) and 3c
-(hero levels) built.
+(hero levels) built; phase 3d (the balance gate and the ring curve) done.
 Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
 those five changes and added the owner's follow-up requests (a scrolling
 linear map and a building area). Fable agreed with revision 2 subject to
@@ -244,7 +244,8 @@ game.
   for each ring cleared. Ring 1 cannot be farmed into a full town. A full
   town is about the old "every upgrade at 8–10" profile (roughly 2.7×
   damage output and +120 HP), which would cancel about two rings of 1.6×
-  enemy health (1.7× since 2c-i).
+  enemy health (since 3d the rings follow their own curve; see "Ring
+  difficulty").
 - **Requirements to level it up:** gold, Shards, and named conditions such
   as "Forge level 3" or "Clear the Ashfall Warden once".
 - A smoke test checks that every Lantern level's requirements can be met
@@ -1064,6 +1065,135 @@ with six changes, which are applied below.
     (the export has internet off), progress stored only on the device.
 - **Reset save:** moved here, behind a double confirmation.
 
+## Ring difficulty (phase 3d)
+
+The phase 3 hard rule: re-run the balance gate with statues, gear and hero
+levels at their expected values and retune the rings into the target band.
+Done in 3d; Fable reviewed the data and the curve.
+
+- **The gate.** Ranger, reaction 0.25, entering each ring at the power a
+  normal player holds then: the Town at the previous ring's Lantern cap,
+  statues at level 2, 3, 4 and 5 for rings 2 to 5, the signature set at
+  the Forge's star cap, and hero level 0 (levels wipe at a ring clear).
+  **Target: 60–80% wins over 32 runs for these Ranger entry cells.** Other
+  heroes and sets may land between 50% and 90% (Fable). Entry is the
+  ring's weakest moment: ring 3 goes from 69% to about 88% at hero
+  level 10, so a ring gets easier as it is played.
+- **The curve.** The first step is the biggest, then it compounds, then a
+  gentle climb once kept power stops growing:
+
+  | Ring | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Enemy health | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |
+  | Enemy damage | 1 | 1.85 | 2.20 | 2.62 | 3.12 | 3.34 | 3.57 | 3.82 |
+  | Old (health only) | 1 | 1.7 | 2.89 | 4.91 | 8.35 | 14.2 | 24.1 | 41.0 |
+
+  `AREA_HP_FIRST` 2.25 and `AREA_DMG_FIRST` 1.85 set ring 2; each ring up
+  to ring 5 multiplies by `AREA_HP_SCALE` 1.51 and `AREA_DMG_SCALE` 1.19;
+  from `AREA_LATE_RING` (6) on, by `AREA_HP_LATE` 1.15 and
+  `AREA_DMG_LATE` 1.07.
+- **Why the first step is the biggest.** Clearing ring 1 is the biggest
+  jump in kept power (the Town fills out from Lantern 3 to 5, and gear
+  goes from the starter pieces to a set). A single compounding scale
+  could not put rings 2 and 4 in the band together: at 1.8× per ring
+  health with 1.4× damage, ring 2 won 31/32 while ring 4 won 9/16.
+- **Why enemies now hit harder too.** With gear and levels, the old 1.7×
+  health scale made every ring entry near certain (32/32 on rings 2 and 3,
+  16/16 on ring 4), and winners kept over half their health. More health
+  alone only made fights longer. Ring damage applies after the hero's own
+  reductions and their 35% floor: the floor limits the hero's reductions,
+  and the ring's damage is enemy strength.
+- **Why the late climb.** Kept power stops growing around ring 5 (Lantern
+  10, 5-star gear, statues at 5). A full compounding scale would give
+  ring 6 about 13× health with nothing left to buy (Fable). Ring 6 at the
+  gentler climb wins 56%, a little below ring 5's 75%, so later rings
+  stay a slow climb rather than a wall.
+- **Thorns scale with the ring.** They dealt a flat amount while enemy
+  health grows, so Thornroot faded every ring (Fable). Thorns are now
+  multiplied by the ring's health scale (`RunState.thorns_damage`). Flat
+  regeneration and heal per elite fade only as fast as max health does,
+  and Bloom wins 62% at ring 3, so they stay flat.
+
+**Final results** (wins, then the 95% interval):
+
+| Cell | Wins | Notes |
+| --- | --- | --- |
+| Ring 1, new player (no Town, starter gear) | 27/32 (84%, 68–93%) | kept: see below |
+| Ring 2 entry (town 3, statues 2, gear 2★) | 23/32 (72%, 55–84%) | |
+| Ring 3 entry (town 5, statues 3, gear 3★) | 22/32 (69%, 51–82%) | |
+| Ring 4 entry (town 7, statues 4, gear 4★) | 20/32 (62%, 45–77%) | |
+| Ring 5 entry (town 9, statues 5, gear 5★) | 12/16 (75%, 51–90%) | |
+| Ring 6 entry (town 10, statues 5, gear 5★) | 9/16 (56%, 33–77%) | late climb |
+| Ring 3 entry at hero level 10 | 14/16 (88%, 64–97%) | levels help |
+| Ring 2 mega, when it unlocks (town 3, level 5) | 6/16 (38%, 18–61%) | |
+| Ring 2 mega, end of ring (town 5, statues 3, 3★, level 10) | 16/16 (100%, 81–100%) | |
+
+Ring 3 entry by set (other heroes at the same power):
+
+| Set | Wins | Median health left |
+| --- | --- | --- |
+| Spray (Blitz) | 14/16 (88%, 64–97%) | 68 |
+| Overcharge (Blitz, signature) | 12/16 (75%, 51–90%) | 142 |
+| Ashfall (Ember) | 9/16 (56%, 33–77%) | 91 |
+| Longwatch (Ranger) | 9/16 (56%, 33–77%) | 118 |
+| Bloom (Fern) | 10/16 (62%, 39–82%) | 152 |
+| Thornroot (Fern, thorns scaled) | 12/16 (75%, 51–90%) | 171 |
+| Juggernaut (Bastion) | 14/16 (88%, 64–97%) | 266 |
+| Rampart (Bastion, signature) | 31/32 (97%, 84–99%) | about 200–240 |
+| Juggernaut, Bastion's armor trimmed, final curve | 29/32 (91%, 76–97%) | 213 |
+| Rampart, Bastion's armor trimmed, final curve | 27/31 (87%, 71–95%) | 188 |
+
+- **Measured on a curve within 3% of the final one,** with two
+  exceptions. Ring 2 entry used the final step and the mega-at-unlock cell
+  one 2% softer; rings 3 to 6 and the sets used 2.2 × 1.53 health and
+  1.8 × 1.21 damage, which differ from the final curve by 1–3% in those
+  rings. The exceptions: the end-of-ring mega cell and the level 10 cell
+  came from gate B (2.1 × 1.6 and 1.7 × 1.28), about 7–9% softer in ring 2,
+  and Spray, Ashfall and Longwatch from gate B too. Ring 1 does not depend
+  on the curve.
+- **Ring 1 stays above the band, on purpose.** It is a new player's first
+  ring, with no Town and only the starter pieces, and the bot reacts in a
+  quarter second. Fable's fallback if play shows it too easy: give the
+  starter weapon plus an accessory from another set, so the first run does
+  not get the 2-piece bonus free. Base numbers stay, since they move every
+  ring.
+- **The mega boss is a choice, not a wall.** At the moment it unlocks it
+  wins 38%; with the rest of the ring built it wins every time. A player
+  can try it early or build up first, which is the reward for playing the
+  ring out. It needs no damage multiplier of its own.
+- **Spray stays.** Blitz's signature set wins 75%, so Spray's 88% is within
+  noise, and it wins with the least health left: strong but fragile.
+- **Bastion's armor trait is trimmed** from 12% to 8% less damage taken
+  (`dmg_taken_mult` 0.92). Rampart was the only set above 90% (31/32), but
+  Bastion without it won 88% too (Juggernaut), so the hero is strong, not
+  only the set (Fable's test). Since Rampart's twist counts his trait
+  twice, the trim hits it hardest: 97% to 87%. Juggernaut stayed about the
+  same (91%), and ring 1 from scratch is 15/16 with the trim. **Watch
+  Bastion:** he sits at the top of the 50–90% band, and his wins end with
+  the most health left. If play agrees, trim his health (145) next.
+- **Almost every loss is at the Warden** (wave 15; the mega's at wave 20).
+  The gate measures the boss more than the ring. If later rings' waves
+  1–14 feel dull in play, move some of the scale from the boss to the
+  waves (Fable).
+- **Gate history:**
+  - Gate A, the old 1.7× health-only scale with gear and levels: ring 1
+    14/16, ring 2 32/32, ring 3 32/32, ring 4 16/16, ring 3 at level 10
+    16/16, and every set 16/16.
+  - Probes: damage 1.3× or 1.5× per ring with 1.7× health gave ring 2
+    14/16 and ring 3 12/16; 1.8× health and 1.4× damage per ring gave ring
+    2 31/32, ring 3 25/32 and ring 4 9/16; a first step of 2.3 × 1.45
+    health and 1.9 × 1.15 damage gave ring 2 12/24, ring 3 19/24 and ring
+    4 12/16.
+  - Gate B, first step 2.1 × 1.6 health and 1.7 × 1.28 damage: ring 2
+    27/32, ring 3 21/32, ring 4 10/16, ring 3 at level 10 14/16, ring 2
+    mega 16/16.
+  - Gate C, 2.2 × 1.53 and 1.8 × 1.21: ring 2 29/32 (so ring 2 needed a
+    bigger step), ring 4 9/16. Gate D on the same curve gave rings 3 to 6
+    above. Final ring 2 step, 2.25 and 1.85: 23/32.
+- Tools: the bot's `--level=N`, `--gear=N`, `--set=<id>`, `--statues=N`,
+  `--town=N`, `--area=N` and `--mega`. A run is paced by the clock, not
+  the CPU, so many run side by side.
+
 ## Campaign wipe
 
 A ring clear (mega win) already wipes gold, materials, permanent upgrades
@@ -1077,8 +1207,9 @@ everything else."** So:
   **gear** (every copy, its stars and each hero's loadout; the owner,
   revision 6),
   unlocked heroes, campaign progress, the map trail, settings.
-- **Why the Town and gear stay:** each ring's enemies have 1.7× the
-  health, so the player needs some power that carries over. The Town is
+- **Why the Town and gear stay:** each ring's enemies are much tougher
+  (ring 2 has 2.25× ring 1's health and hits 1.85× as hard; see "Ring
+  difficulty"), so the player needs some power that carries over. The Town is
   that power, paced by the Lantern's requirements, and gear is the second,
   paced by the Forge's star cap (which the Lantern caps per ring). The
   per-ring climb (gold and hero levels) still starts fresh, so each ring
@@ -1156,7 +1287,8 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      per item, star pips and a set-coloured frame.
    - Before it ships: re-run the balance gate with statues and gear at
      their expected levels and retune the rings into the 60–80% target band
-     (see "Balance gate" under Decorations). This is a hard rule.
+     (see "Balance gate" under Decorations). This is a hard rule. Done in
+     3d: see "Ring difficulty".
 4. **Store**, the wipe changes and the starter stock. Then re-run the
    reaction-bot sweep and tune item values.
 5. **In-run screens** restyled with the theme.
