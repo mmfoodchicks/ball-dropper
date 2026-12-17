@@ -846,8 +846,11 @@ with six changes, which are applied below.
   - **A Warden drops at the current cap:** a (ring + 1)★ item, so 2★ in
     ring 1 and 5★ in ring 4. Supply then rises with the ring, as the
     copies needed per star do.
-  - Even so, set star 5 is a **long-tail goal**: the same simulation
-    averaged set star about 3.4 by ring 6.
+  - Even so, set star 5 is a **long-tail goal**. With this Warden rule
+    the simulation averaged set star about 2.9 by ring 4 and 4.1 by
+    ring 6 at six runs a ring (3.5 and 4.4 at ten), with pieces near
+    4.1★ and 4.7★. So gear power arrives quickly, and the 3d gate assumes
+    pieces near the Forge cap in each ring.
   - The Store's daily items (phase 4) lean towards the set being built. A
     spare copy can be sold for gold. Drop rates are set from bot data, like
     the statue marks.
