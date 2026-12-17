@@ -6,6 +6,7 @@ extends Node
 ## Writes <out>/<size>_<page>.png at 2x the viewport size.
 
 const Game := preload("res://main.tscn")
+const TownS := preload("res://src/town.gd")
 const SIZES := [Vector2i(480, 854), Vector2i(480, 1040), Vector2i(600, 854)]
 const PAGES := ["play", "store", "gear", "alliance", "settings", "map", "camp", "credits"]
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	Meta.area = 2
 	Meta.area_wins = 1
 	Meta.upgrade_levels = {"vital": 2, "power": 3}
+	Meta.town = TownS.validate(Meta.town, Meta.upgrade_levels)
 	var game = Game.instantiate()
 	add_child(game)
 	for sz: Vector2i in SIZES:
@@ -60,8 +62,38 @@ func _ready() -> void:
 	map.scroll.scroll_vertical = 0
 	await _frames(4)
 	_save(out, Vector2i(480, 1040), "map_top")
+	# The Town: a built-up ring-2 town, its cards, the drawer and a ghost.
 	Meta.area = 2
 	Meta.area_wins = 1
+	Meta.gold = 4250
+	Meta.materials = 12
+	Meta.upgrade_levels = {"vital": 3, "power": 3, "headstart": 2, "rapid": 1}
+	Meta.town = TownS.validate({"lantern": 3}, Meta.upgrade_levels)
+	game.menu.open("camp")
+	await _frames(6)
+	_save(out, Vector2i(480, 1040), "town")
+	var town: Node = game.menu._pages.get_child(0)
+	town.view.tapped.emit("vital")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_card")
+	town.view.tapped.emit("lantern")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_lantern")
+	town.open_drawer()
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_drawer")
+	town.start_place("bounty")
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_ghost")
+	town.view.start_ghost("bounty", TownS.cell_of(Meta.town, "vital"))
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_ghost_blocked")
+	town.cancel_placing()
+	Meta.upgrade_levels = {}
+	Meta.town = TownS.empty()
+	game.menu.open("camp")
+	await _frames(4)
+	_save(out, Vector2i(480, 1040), "town_fresh")
 	game.menu.open("play")
 	await _frames(3)
 	game.start_run("ranger")

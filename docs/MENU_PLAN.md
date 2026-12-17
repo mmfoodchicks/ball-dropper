@@ -1,6 +1,7 @@
 # Main menu redesign — plan
 
-Status: phase 1 done (Fable agreed); phase 2a (the trail map) built.
+Status: phase 1 done (Fable agreed); phase 2a (the trail map) done (Fable
+agreed); phase 2b-i (the Town core, placeholder art) built.
 Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
 those five changes and added the owner's follow-up requests (a scrolling
 linear map and a building area). Fable agreed with revision 2 subject to
@@ -292,6 +293,45 @@ game.
   auto-join pieces) and ground tiles.
 - No build timers. Upgrades are instant.
 
+**As built in 2b-i** (where it differs from or adds to the above)
+
+- Code: the rules are in `src/town.gd` (pure static functions, no nodes);
+  the screen is `src/ui/menu/town_page.gd` (header, cards, drawer) and
+  `src/ui/menu/town_view.gd` (the grid, pan, ghost, placeholder art).
+- The Lantern is 3×3 at the centre; every building is 2×2. 3×3 buildings
+  can come later.
+- **Building cap = the lower of the Lantern level and the old upgrade
+  maximum** (Hearth and Forge 10, Gunsmith 8, Scout Lodge 6 and so on), so
+  no building passes today's ceiling.
+- **Placing is free.** A newly placed building is a foundation (level 0)
+  until its first UPGRADE. Buying a level for a building that is not
+  placed yet places it automatically in the nearest free spot.
+- **Lantern steps 2 and 3 cost gold only** (250 and 600, needing Hearth and
+  Forge at 1, then at 2). Shards start at step 4, which also needs a Warden
+  kill in the current ring. Later steps need a number of buildings at a
+  level ("3 buildings at level 4") or a named building, plus one Warden kill
+  in every other step.
+- Decor and Roads tabs are shown in the drawer but disabled until 2c.
+- `--town=N` sets the Lantern to N (capped by the ring) and every unlocked
+  building to its cap, for bot runs.
+- **Bot sweep** (reaction-0.25 bot, 8 runs per cell, run with `--meta=N`:
+  all six buildings at level N, which is a little stronger than a real
+  Lantern-N town because it includes buildings Lantern N has not unlocked):
+
+  | Ring | Building level | Wins |
+  | --- | --- | --- |
+  | 1 | 0 | 5/8 |
+  | 1 | 2 | 8/8 |
+  | 1 | 3 (ring-1 cap) | 8/8 |
+  | 2 | 3 | 7/8 |
+  | 2 | 5 (ring-2 cap) | 8/8 |
+  | 3 | 5 | 6/8 |
+  | 3 | 7 (ring-3 cap) | 7/8 |
+
+  Every loss was at the Warden (wave 15). Even this upper bound on a town
+  at each ring's cap keeps that ring winnable but not free, so the caps
+  (3 / 5 / 7) stay.
+
 ### Equipment (left of centre)
 
 A paper doll, top to bottom:
@@ -379,18 +419,18 @@ everything else."** So:
 - **Softening:** the first Store visit after a wipe is a cheap starter
   stock, and the Lantern's +25% gold per ring still applies.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
-- **When this changes in code:** until phase 2b-i ships, a ring clear still
-  wipes `upgrade_levels` as it does today. Phase 2b-i stops wiping
-  `upgrade_levels` and `town` (building levels live in `upgrade_levels`),
-  updates the toll text, and re-runs the ring 1–3 bot sweep, because power
-  then carries across rings for the first time.
+- **In code since 2b-i:** a ring clear no longer wipes `upgrade_levels`
+  (the building levels) or `town`. The toll text says so, and the ring 1–3
+  bot sweep was re-run (see the Town's as-built notes). Hero levels and
+  equipment do not exist yet; they join the wipe in phases 3 and 4.
 - Before phase 4 ships, the owner sees the exact wipe list once more.
 
 ## Save data
 
 - `Meta` gains:
   - `town`: `{lantern: level, placed: [{id, kind, x, y}], roads: [[x, y]],
-    owned_decor: {id: count}}`.
+    owned_decor: {id: count}}`. Built in 2b-i (lantern and placed
+    buildings); `Town.validate` heals it on every load.
   - `materials` is shown as Shards.
   - `hero_levels` (`{hero: level}`).
   - `owned_items` (item ids) and `loadout` (`{slot: item_id}`).
@@ -426,6 +466,9 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      the Lantern and its ring-capped levels, the six buildings, the
      migration of old saves, and a `--town=N` bot flag. Bot sweep on rings
      1–3 before it ships. Buildings take over the old upgrade list.
+     Built. The playtest was split in two to stay under the lint line limit:
+     `tests/playtest_core.gd` holds the harness and the run cases,
+     `tests/playtest.gd` the menu, frame, map and Town cases.
    - 2b-ii: the Town art, after the owner approves one Town mockup screen.
    - 2c: decorations, Glow, and roads.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
@@ -442,7 +485,8 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
   building and Lantern sprites, 12 decorations and a road tile set.
 - **Town power across rings:** buildings now carry over, so their total
   power grows over the whole campaign. The Lantern's ring conditions cap
-  it; re-run the bot sweep on ring 2 and 3 with a full town. Items live in one data table.
+  it. The 2b-i sweep supports the caps; re-run it on rings 2 and 3 once
+  equipment and hero levels add power. Items live in one data table.
 - **Tests:** the playtest needs rewriting for the new menu (it taps title
   buttons today).
 - **Gameplay frame offset:** absolute coordinates in the HUD and joystick

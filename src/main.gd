@@ -13,6 +13,7 @@ extends Node
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
+##   --town=N        a Town with the Lantern at N, every building at its cap
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
@@ -26,6 +27,7 @@ const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
+const TownS := preload("res://src/town.gd")
 const ArenaS := preload("res://src/combat/arena.gd")
 const DropperS := preload("res://src/dropper/dropper.gd")
 const HudS := preload("res://src/ui/hud.gd")
@@ -103,10 +105,20 @@ func _ready() -> void:
 				var level := int(arg.trim_prefix("--meta="))
 				for def: Dictionary in BalanceS.META_UPGRADES:
 					Meta.upgrade_levels[def["id"]] = clampi(level, 0, int(def["max"]))
+			if arg.begins_with("--town="):
+				# A Town with the Lantern at N and every building it allows
+				# at its cap (what a player at that Lantern level can have).
+				var lantern := clampi(int(arg.trim_prefix("--town=")), 1, TownS.LANTERN_MAX)
+				Meta.town = TownS.empty()
+				Meta.town["lantern"] = lantern
+				for b: Dictionary in TownS.BUILDINGS:
+					if TownS.unlocked(b["id"], lantern):
+						Meta.upgrade_levels[b["id"]] = TownS.building_cap(b["id"], lantern)
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:
 					Meta.selected_character = id
+	Meta.town = TownS.validate(Meta.town, Meta.upgrade_levels)
 	god_mode = "--god" in args
 	turbo = "--turbo" in args
 	quit_on_end = "--quit-on-end" in args
@@ -527,8 +539,11 @@ func _back() -> void:
 				get_tree().quit()
 			else:
 				_go_title()
-		elif menu.modal_open() or menu.page != "play":
-			menu.open("play")
+		elif menu.modal_open():
+			menu.open(menu.page)
+		elif menu.page != "play":
+			if not menu.page_back():
+				menu.open("play")
 		else:
 			get_tree().quit()
 	else:

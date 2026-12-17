@@ -18,6 +18,7 @@ const UpgradePoolS := preload("res://src/upgrades.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
 const StoryS := preload("res://src/story.gd")
+const TownS := preload("res://src/town.gd")
 
 var checks := 0
 var fails := 0
@@ -31,6 +32,7 @@ func _init() -> void:
 	_test_upgrades()
 	_test_synergies()
 	_test_meta()
+	_test_town()
 	_test_campaign()
 	_test_boss_pathing()
 	print("SMOKE: %d checks, %d failures" % [checks, fails])
@@ -538,6 +540,7 @@ func _test_campaign() -> void:
 	m.gold = 700
 	m.materials = 5
 	m.upgrade_levels = {"power": 3}
+	m.town = TownS.validate(m.town, m.upgrade_levels)
 	m.unlocks = {"char_blitz": true, "fourth": true}
 	for i in BalanceS.MEGA_UNLOCK_WINS:
 		_check(not m.mega_unlocked(), "mega locked before %d wins" % BalanceS.MEGA_UNLOCK_WINS)
@@ -545,9 +548,10 @@ func _test_campaign() -> void:
 	_check(m.mega_unlocked(), "mega run unlocks after enough boss wins")
 	_check(m.record_boss_win(true), "mega win clears the area")
 	_check(m.area == 2 and m.area_wins == 0, "next area, progress reset")
+	_check(m.gold == 0 and m.materials == 0, "area clear wipes gold and materials")
 	_check(
-		m.gold == 0 and m.materials == 0 and m.upgrade_levels.is_empty(),
-		"area clear wipes gold, materials, permanent upgrades"
+		m.upgrade_level("power") == 3 and TownS.is_placed(m.town, "power"),
+		"area clear keeps the Town and its building levels"
 	)
 	_check(m.character_available("blitz"), "unlocked characters survive the wipe")
 	_check(not m.has_unlock("fourth"), "feature unlocks are wiped with the area")
@@ -604,6 +608,107 @@ func _test_campaign() -> void:
 			_check(line.length() <= 44, "story line fits the screen: '%s'" % line)
 
 
+func _test_town() -> void:
+	# Lantern caps: 3 in ring 1, +2 per ring cleared, never past 10.
+	_check(TownS.lantern_cap(1) == 3 and TownS.lantern_cap(2) == 5, "Lantern caps by ring")
+	_check(TownS.lantern_cap(9) == TownS.LANTERN_MAX, "Lantern cap tops out")
+	_check(TownS.LANTERN_STEPS.size() == TownS.LANTERN_MAX - 1, "a step for every level")
+	# Every building maps to a permanent upgrade, and every Lantern step can
+	# be met with what the level before it allows (buildings unlocked, levels
+	# within their caps). Ring 1 steps cost no Shards.
+	for b: Dictionary in TownS.BUILDINGS:
+		_check(not TownS.upgrade_def(b["id"]).is_empty(), "building %s has an upgrade" % b["id"])
+	for i in TownS.LANTERN_STEPS.size():
+		var from := i + 1
+		var step: Dictionary = TownS.LANTERN_STEPS[i]
+		var best := {}
+		for b: Dictionary in TownS.BUILDINGS:
+			if TownS.unlocked(b["id"], from):
+				best[b["id"]] = TownS.building_cap(b["id"], from)
+		for need: Array in step["needs"]:
+			_check(
+				TownS.need_met(need, best, 99), "Lantern %d->%d need %s" % [from, from + 1, need]
+			)
+			_check(TownS.need_text(need) != "?", "need text for %s" % [need])
+		if from + 1 <= TownS.lantern_cap(1):
+			_check(int(step["shards"]) == 0, "ring 1 Lantern steps cost no shards")
+		if i > 0:
+			_check(
+				int(step["gold"]) > int(TownS.LANTERN_STEPS[i - 1]["gold"]), "Lantern costs rise"
+			)
+
+	# Placement: in bounds, clear of the Lantern and of other buildings.
+	var town := TownS.empty()
+	_check(not TownS.place(town, "vital", TownS.LANTERN_AT), "cannot build on the Lantern")
+	_check(not TownS.place(town, "vital", Vector2i(23, 0)), "cannot build off the grid")
+	_check(TownS.place(town, "vital", Vector2i(2, 2)), "place the Hearth")
+	_check(not TownS.place(town, "power", Vector2i(3, 3)), "buildings cannot overlap")
+	_check(TownS.place(town, "power", Vector2i(4, 2)), "a neighbour fits")
+	_check(TownS.place(town, "vital", Vector2i(6, 8)), "moving a building")
+	_check(TownS.cell_of(town, "vital") == Vector2i(6, 8), "moved, not duplicated")
+	_check(town["placed"].size() == 2, "two buildings placed")
+	_check(not TownS.place(town, "nope", Vector2i(0, 0)), "unknown ids are refused")
+
+	# Old saves and broken layouts heal: upgrades stand up as buildings, the
+	# Lantern rises to cover their levels, overlaps and junk are re-placed.
+	var healed := TownS.validate(null, {"vital": 4, "bounty": 1})
+	_check(
+		TownS.is_placed(healed, "vital") and TownS.is_placed(healed, "bounty"), "old save placed"
+	)
+	_check(not TownS.is_placed(healed, "power"), "level 0 buildings are not placed")
+	_check(int(healed["lantern"]) == 4, "Lantern covers old levels (%d)" % healed["lantern"])
+	var broken := {
+		"lantern": 99,
+		"placed":
+		[
+			{"id": "vital", "x": 2, "y": 2},
+			{"id": "power", "x": 2, "y": 3},
+			{"id": "vital", "x": 8, "y": 8},
+			{"id": "junk", "x": 0, "y": 0},
+			"not a dict",
+			{"id": "rapid", "x": 30, "y": 40},
+		],
+	}
+	healed = TownS.validate(broken, {"power": 1, "rapid": 2})
+	_check(int(healed["lantern"]) == TownS.LANTERN_MAX, "Lantern clamped")
+	_check(TownS.cell_of(healed, "vital") == Vector2i(2, 2), "first good spot kept")
+	_check(TownS.cell_of(healed, "power") != Vector2i(2, 3), "overlap re-placed")
+	_check(TownS.is_placed(healed, "rapid"), "out-of-bounds re-placed")
+	var ids := {}
+	var clear := true
+	for p: Dictionary in healed["placed"]:
+		ids[p["id"]] = int(ids.get(p["id"], 0)) + 1
+		if not TownS.fits(healed, p["id"], Vector2i(p["x"], p["y"])):
+			clear = false
+	_check(ids.get("vital") == 1 and not ids.has("junk") and clear, "healed layout is clean")
+	var full := TownS.empty()
+	for b: Dictionary in TownS.BUILDINGS:
+		var spot := TownS.free_spot(full, b["id"])
+		_check(spot.x >= 0 and TownS.place(full, b["id"], spot), "free spot for %s" % b["id"])
+
+	# Meta: Lantern-capped upgrades, raising the Lantern, the ring clear.
+	var path := "user://smoke_town_save.json"
+	var m = MetaS.new()
+	m.save_path = path
+	m.gold = 100000
+	_check(not m.buy_upgrade("rapid"), "Gunsmith locked at Lantern 1")
+	_check(m.buy_upgrade("vital"), "Hearth level 1")
+	_check(TownS.is_placed(m.town, "vital"), "upgrading stands the building up")
+	_check(not m.buy_upgrade("vital"), "Lantern 1 caps buildings at level 1")
+	_check(m.lantern_blocker().begins_with("Needs: Forge"), "Lantern names what it needs")
+	_check(m.buy_upgrade("power") and m.raise_lantern(), "Lantern to 2")
+	_check(m.lantern_level() == 2 and m.gold == 100000 - 100 - 120 - 250, "Lantern paid in gold")
+	_check(m.buy_upgrade("vital") and m.buy_upgrade("power"), "level 2 allowed at Lantern 2")
+	_check(m.raise_lantern() and m.lantern_level() == 3, "Lantern to 3")
+	_check(m.lantern_blocker().begins_with("Clear this ring"), "ring 1 caps the Lantern at 3")
+	m.area = 2
+	_check(m.lantern_blocker().contains("Orb Cellar"), "next need named in ring 2")
+	_check(m.place_building("headstart", Vector2i(1, 1)), "place the Orb Cellar")
+	_check(not m.place_building("swift", Vector2i(5, 1)), "Scout Lodge locked until Lantern 4")
+	m.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func _test_meta() -> void:
 	var path := "user://smoke_test_save.json"
 	var m = MetaS.new()
@@ -630,8 +735,10 @@ func _test_meta() -> void:
 	_check(m2.has_unlock("mystery"), "save roundtrip: unlock")
 	_check(m2.best_wave == 9, "save roundtrip: best wave")
 
+	_check(TownS.is_placed(m2.town, "vital"), "save roundtrip: an upgraded building stands")
 	m2.wipe()
 	_check(m2.gold == 0 and m2.upgrade_levels.is_empty(), "wipe clears state")
+	_check(m2.town["placed"].is_empty() and m2.lantern_level() == 1, "wipe clears the Town")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	m.free()
 	m2.free()

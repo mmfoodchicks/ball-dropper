@@ -553,9 +553,9 @@ static func victory_materials(flawless_boss: bool) -> int:
 # ---------------------------------------------------------------- campaign
 # Areas: beat the boss MEGA_UNLOCK_WINS times in an area to unlock the mega
 # run (MEGA_WAVE_COUNT waves, mega boss). Beating the mega boss clears the
-# area: the next area wipes gold, materials and permanent upgrades (unlocked
-# characters stay), its enemies are tougher, and every cleared area adds a
-# permanent gold bonus that survives the wipes.
+# area: the next area wipes gold, materials and feature unlocks (the Town,
+# its building levels and unlocked characters stay), its enemies are
+# tougher, and every cleared area adds a permanent gold bonus.
 
 const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20

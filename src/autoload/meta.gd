@@ -4,6 +4,7 @@ extends Node
 ## user:// so it survives between sessions on device.
 
 const BalanceS := preload("res://src/balance.gd")
+const TownS := preload("res://src/town.gd")
 
 ## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
 ## so this script still compiles in the headless smoke suite, which has no
@@ -20,6 +21,9 @@ var save_path := "user://orbfall_save.json"
 var gold := 0
 var materials := 0
 var upgrade_levels := {}
+## The Town (src/town.gd): Lantern level and where each building stands.
+## Kept when a ring is cleared.
+var town: Dictionary = TownS.empty()
 var unlocks := {}
 var selected_character := "ranger"
 var muted := false
@@ -75,6 +79,8 @@ func load_save() -> void:
 	runs_won = int(data.get("runs_won", 0))
 	area = maxi(1, int(data.get("area", 1)))
 	area_wins = maxi(0, int(data.get("area_wins", 0)))
+	# Older saves have no town: their upgrades are stood up as buildings.
+	town = TownS.validate(data.get("town"), upgrade_levels)
 
 
 func save() -> void:
@@ -92,6 +98,7 @@ func save() -> void:
 		"runs_won": runs_won,
 		"area": area,
 		"area_wins": area_wins,
+		"town": town,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -109,6 +116,7 @@ func wipe() -> void:
 	gold = 0
 	materials = 0
 	upgrade_levels = {}
+	town = TownS.empty()
 	unlocks = {}
 	selected_character = "ranger"
 	best_wave = 0
@@ -176,14 +184,14 @@ func record_boss_win(mega: bool) -> bool:
 
 
 func advance_area() -> void:
-	## Ring cleared: the Lantern burns everything it holds to pass. Gold,
-	## materials, permanent upgrades and feature unlocks reset; unlocked
-	## characters stay.
+	## Ring cleared: the Lantern burns what it holds to pass. Gold,
+	## Shards and feature unlocks reset. The Town (its buildings and their
+	## levels) and unlocked characters stay: "Keep the Town, wipe
+	## everything else" (the owner, docs/MENU_PLAN.md).
 	area += 1
 	area_wins = 0
 	gold = 0
 	materials = 0
-	upgrade_levels = {}
 	var kept := {}
 	for id: String in unlocks:
 		if id.begins_with("char_"):
@@ -193,20 +201,47 @@ func advance_area() -> void:
 
 
 func buy_upgrade(id: String) -> bool:
-	for def: Dictionary in BalanceS.META_UPGRADES:
-		if def["id"] != id:
-			continue
-		var lvl := upgrade_level(id)
-		if lvl >= int(def["max"]):
+	## Upgrade a building. Capped by the Lantern; a building that is not
+	## standing yet is placed in the nearest free spot first.
+	var def := TownS.upgrade_def(id)
+	if def.is_empty() or TownS.upgrade_blocker(id, town, upgrade_levels, gold) != "":
+		return false
+	if not TownS.is_placed(town, id):
+		var spot := TownS.free_spot(town, id)
+		if spot.x < 0 or not TownS.place(town, id, spot):
 			return false
-		var cost := BalanceS.meta_cost(def, lvl)
-		if gold < cost:
-			return false
-		gold -= cost
-		upgrade_levels[id] = lvl + 1
-		save()
-		return true
-	return false
+	var lvl := upgrade_level(id)
+	gold -= BalanceS.meta_cost(def, lvl)
+	upgrade_levels[id] = lvl + 1
+	save()
+	return true
+
+
+func lantern_level() -> int:
+	return int(town.get("lantern", 1))
+
+
+func lantern_blocker() -> String:
+	return TownS.lantern_blocker(lantern_level(), area, upgrade_levels, area_wins, gold, materials)
+
+
+func raise_lantern() -> bool:
+	if lantern_blocker() != "":
+		return false
+	var step := TownS.next_step(lantern_level())
+	gold -= int(step["gold"])
+	materials -= int(step["shards"])
+	town["lantern"] = lantern_level() + 1
+	save()
+	return true
+
+
+func place_building(id: String, cell: Vector2i) -> bool:
+	## Place or move a building (free). It must be unlocked by the Lantern.
+	if not TownS.unlocked(id, lantern_level()) or not TownS.place(town, id, cell):
+		return false
+	save()
+	return true
 
 
 func buy_unlock(id: String) -> bool:

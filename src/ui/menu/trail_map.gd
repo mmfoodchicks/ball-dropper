@@ -304,6 +304,7 @@ func _draw_trail() -> void:
 		_c.draw_polyline(pts, Color("d99a48"), 6.0, true)
 		_c.draw_polyline(pts, Color(1.0, 0.95, 0.8, 0.55), 2.0, true)
 	# Ahead: dots to the next node, then dots that fade out one step on.
+	var next_at := node_pos(reached + 1)
 	for step in [reached, reached + 1]:
 		var pts := _bezier(step)
 		var carry := 0.0
@@ -314,10 +315,12 @@ func _draw_trail() -> void:
 			var d := carry
 			while d < seg:
 				var p := a.lerp(b, d / seg)
+				d += 17.0
+				if p.distance_to(next_at) < 26.0:
+					continue  # keep the "?" ring clear
 				var alpha := fade(p.y) * 0.9
 				_c.draw_circle(p, 3.4, Color(UiTheme.INK, alpha))
 				_c.draw_circle(p, 2.4, Color(UiTheme.SOFT, alpha))
-				d += 17.0
 			carry = d - seg
 
 

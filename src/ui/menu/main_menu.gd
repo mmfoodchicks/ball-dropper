@@ -17,6 +17,8 @@ const HeroDisplayS := preload("res://src/ui/menu/hero_display.gd")
 const TabButtonS := preload("res://src/ui/menu/tab_button.gd")
 const TextsS := preload("res://src/ui/menu/menu_texts.gd")
 const MapPageS := preload("res://src/ui/menu/map_page.gd")
+const TownPageS := preload("res://src/ui/menu/town_page.gd")
+const TownS := preload("res://src/town.gd")
 
 const TABS := [
 	["store", "STORE", "tab_store"],
@@ -29,14 +31,6 @@ const TAB_H := 80.0
 const BAR_H := 56.0
 ## How far the raised PLAY orb pokes above the tab bar; pages stop above it.
 const ORB_OVERHANG := 26.0
-const UPGRADE_ICONS := {
-	"vital": "stat_hp",
-	"power": "stat_dmg",
-	"rapid": "stat_rate",
-	"swift": "stat_speed",
-	"headstart": "gold",
-	"bounty": "trophy",
-}
 
 var page := "play"
 var _tab_for_page := {
@@ -197,9 +191,7 @@ func open(page_name: String) -> void:
 	_close_modal()
 	if page_name != "settings":
 		_reset_armed = false
-	_gold_label.text = BalanceS.fmt(Meta.gold)
-	_shard_label.text = str(Meta.materials)
-	_ring_label.text = "RING %d  ·  %s" % [Meta.area, StoryS.area_info(Meta.area)["name"]]
+	_refresh_bars()
 	var tab: String = _tab_for_page.get(page_name, page_name)
 	for key: String in _tabs:
 		_tabs[key].active = key == tab
@@ -231,6 +223,12 @@ func open(page_name: String) -> void:
 	_pages.add_child(body)
 
 
+func _refresh_bars() -> void:
+	_gold_label.text = BalanceS.fmt(Meta.gold)
+	_shard_label.text = str(Meta.materials)
+	_ring_label.text = "RING %d  ·  %s" % [Meta.area, StoryS.area_info(Meta.area)["name"]]
+
+
 func _store_affordable() -> bool:
 	for def: Dictionary in BalanceS.META_UNLOCKS:
 		if not Meta.has_unlock(str(def["id"])) and Meta.materials >= int(def["cost"]):
@@ -239,9 +237,16 @@ func _store_affordable() -> bool:
 
 
 func _camp_affordable() -> bool:
-	for def: Dictionary in BalanceS.META_UPGRADES:
-		var lvl := Meta.upgrade_level(str(def["id"]))
-		if lvl < int(def["max"]) and Meta.gold >= BalanceS.meta_cost(def, lvl):
+	## Something to do in the Town: raise the Lantern, upgrade, or build.
+	if Meta.lantern_blocker() == "":
+		return true
+	for b: Dictionary in TownS.BUILDINGS:
+		var id: String = b["id"]
+		if not TownS.unlocked(id, Meta.lantern_level()):
+			continue
+		if not TownS.is_placed(Meta.town, id):
+			return true
+		if TownS.upgrade_blocker(id, Meta.town, Meta.upgrade_levels, Meta.gold) == "":
 			return true
 	return false
 
@@ -643,41 +648,21 @@ func _buy_unlock(id: String) -> void:
 	refresh()
 
 
-# Camp (phase 1: the permanent upgrades) ---------------------------------
+# Camp: the Town (src/ui/menu/town_page.gd) ------------------------------
 
 
 func _camp_page() -> Control:
-	var parts := _page("THE CAMP", "play")
-	var list: VBoxContainer = parts[1]
-	var box := _section(list, "LANTERN UPGRADES")
-	box.add_child(
-		_note(
-			"Buildings arrive in the next update. Until then, these upgrades power up every Wick."
-		)
-	)
-	for def: Dictionary in BalanceS.META_UPGRADES:
-		var id := str(def["id"])
-		var lvl := Meta.upgrade_level(id)
-		var maxed := lvl >= int(def["max"])
-		var cost := BalanceS.meta_cost(def, lvl)
-		var buy: Button
-		if maxed:
-			buy = UiTheme.button("MAX", "", 14)
-			buy.disabled = true
-		else:
-			buy = UiTheme.button("%s GOLD" % BalanceS.fmt(cost), "PrimaryButton", 14)
-			buy.disabled = Meta.gold < cost
-			buy.pressed.connect(_buy_upgrade.bind(id))
-		buy.custom_minimum_size = Vector2(118, 46)
-		var title := "%s   Lv %d / %d" % [def["name"], lvl, int(def["max"])]
-		box.add_child(_row(UPGRADE_ICONS.get(id, "info"), title, str(def["desc"]), buy))
-	return parts[0]
+	var town: Control = TownPageS.new()
+	town.back_requested.connect(open.bind("play"))
+	town.changed.connect(_refresh_bars)
+	return town
 
 
-func _buy_upgrade(id: String) -> void:
-	if Meta.buy_upgrade(id):
-		Sfx.play("upgrade")
-	refresh()
+func page_back() -> bool:
+	## Lets the current page handle Android back first (the Town cancels a
+	## placement or closes its card before leaving).
+	var body: Node = _pages.get_child(0) if _pages.get_child_count() > 0 else null
+	return body != null and body.has_method("handle_back") and body.handle_back()
 
 
 # Map: the trail (src/ui/menu/map_page.gd) -------------------------------

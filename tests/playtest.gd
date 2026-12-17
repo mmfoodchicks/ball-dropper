@@ -1,565 +1,7 @@
-extends Node
-## Run with godot --headless --fixed-fps 60 tests/playtest.tscn
-const Game := preload("res://main.tscn")
-const Bank := preload("res://src/balance.gd")
-const Pool := preload("res://src/upgrades.gd")
-var game
-var failed := 0
-var checked := 0
-
-var _finished := false
-
-
-func check(ok: bool, label: String) -> void:
-	checked += 1
-	if not ok:
-		failed += 1
-		push_error(label)
-
-
-func settle() -> void:
-	for n in 5:
-		await get_tree().process_frame
-
-
-func screen(id: String) -> void:
-	await settle()
-	var box: Control = game.screens._boxes[id]
-	var panel: Control = box.get_parent()
-	print(id, " ", panel.get_global_rect())
-	check(
-		panel.get_global_rect().get_center().distance_to(Vector2(240, 427)) < 1.0, id + " centered"
-	)
-	check(panel.is_visible_in_tree(), id + " is open")
-	check(Rect2(0, 0, 480, 854).encloses(panel.get_global_rect()), id + " fits phone")
-
-
-func tap(text: String) -> void:
-	for b in game.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and b.text.begins_with(text) and not b.disabled:
-			var mouse := InputEventMouseButton.new()
-			mouse.button_index = MOUSE_BUTTON_LEFT
-			mouse.position = b.get_global_rect().get_center()
-			mouse.pressed = true
-			get_viewport().push_input(mouse, true)
-			mouse.pressed = false
-			get_viewport().push_input(mouse, true)
-			return
-	check(false, "Missing button " + text)
-
-
-func touch(index: int, point: Vector2, down: bool) -> void:
-	var event := InputEventScreenTouch.new()
-	event.index = index
-	event.position = point
-	event.pressed = down
-	get_viewport().push_input(event, true)
-
-
-func drag(index: int, point: Vector2) -> void:
-	var event := InputEventScreenDrag.new()
-	event.index = index
-	event.position = point
-	get_viewport().push_input(event, true)
-
-
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	Meta.save_path = "user://playtest_only.json"
-	Meta.wipe()
-	Meta.set_muted(true)
-	# Headless windows start at 64x64; under the EXPAND aspect that would be
-	# a square screen. The legacy cases below drive the old title screen.
-	get_window().size = Vector2i(480, 854)
-	game = Game.instantiate()
-	game.old_title = true
-	add_child(game)
-	await screen("title")
-	tap("HOW TO PLAY")
-	await screen("guide")
-	tap("BACK")
-	await screen("title")
-	tap("UPGRADE SHOP")
-	await screen("shop")
-	tap("BACK")
-	await screen("title")
-	game.screens._on_char_pressed("blitz")
-	check(Meta.selected_character == "ranger", "locked preview cannot equip")
-	await screen("title")
-	game.screens._on_char_pressed("ember")
-	await screen("title")
-	tap("START RUN")
-	await settle()
-	check(game.state == "combat", "title starts combat")
-	if game.arena == null:
-		get_tree().quit(1)
-		return
-	touch(0, Vector2(100, 580), true)
-	touch(1, Vector2(355, 580), true)
-	drag(0, Vector2(153, 580))
-	drag(1, Vector2(355, 520))
-	await settle()
-	check(game.joy_move.vec.x > 0.8 and game.joy_aim.vec.y < -0.8, "twin sticks")
-	check(game.arena.hero.moving and game.arena.hero._aim.y < -0.8, "hero moves and aims")
-	tap("II")
-	await screen("pause")
-	check(get_tree().paused and not game.joy_move.active, "pause clears input")
-	var frozen: Vector2 = game.arena.hero.position
-	await settle()
-	check(game.arena.hero.position == frozen, "pause freezes play")
-	touch(0, Vector2(153, 580), false)
-	touch(1, Vector2(355, 520), false)
-	tap("RESUME")
-	await settle()
-	check(not get_tree().paused and not game.joy_aim.active, "resume without stale input")
-	# One finger on the RIGHT half moves (one-handed play), it doesn't aim.
-	touch(2, Vector2(380, 600), true)
-	drag(2, Vector2(436, 600))
-	await settle()
-	check(
-		game.joy_move.active and game.joy_move.vec.x > 0.8 and not game.joy_aim.active,
-		"right-side finger moves"
-	)
-	for i in 3:
-		await get_tree().physics_frame
-	check(game.arena.hero.moving, "hero walks from a right-side drag")
-	# A second finger while moving aims, wherever it lands.
-	touch(3, Vector2(120, 650), true)
-	drag(3, Vector2(120, 594))
-	await settle()
-	check(game.joy_aim.active and game.joy_aim.vec.y < -0.8, "second finger aims")
-	check(game.joy_move.vec.x > 0.8, "moving finger keeps moving")
-	touch(3, Vector2(120, 594), false)
-	touch(2, Vector2(436, 600), false)
-	await settle()
-	check(not game.joy_move.active and not game.joy_aim.active, "both fingers released")
-	game.arena.hero.take_damage(1000)
-	for i in 90:
-		await get_tree().physics_frame
-	await screen("gameover")
-	tap("TRY AGAIN")
-	await settle()
-	check(game.run.character_id == "ember" and game.run.hp == 88, "retry resets hero")
-	game.run.wave = 5
-	game.arena.wave = 5
-	game.run.balls = 5000
-	game.arena.pickups.scatter(game.arena.hero.position + Vector2(0, 150), 70)
-	game.arena.state = "cleared"
-	game.arena._inter_t = 0.01
-	await settle()
-	check(game.arena.state == "loot", "wave five waits with unbanked drops")
-	tap("Leave 70")
-	await settle()
-	check(game.run.balls == 5000 and game.state == "dropper", "skip forfeits loose balls")
-	test_gates(game.dropper)
-	await settle()
-	touch(0, Vector2(100, 320), true)
-	drag(0, Vector2(155, 350))
-	touch(0, Vector2(155, 350), false)
-	check(game.dropper.aim_x == 155, "dropper drag")
-	tap("DROP")
-	await settle()
-	check(game.dropper.phase == "dropping" and game.dropper.aim_x == 155, "launch retains aim")
-	game._notification(NOTIFICATION_APPLICATION_PAUSED)
-	await screen("pause")
-	game._back()
-	for i in 2650:
-		if game.state == "result":
-			break
-		await get_tree().physics_frame
-	await screen("result")
-	Meta.unlocks["fourth"] = true
-	tap("CONTINUE")
-	await screen("upgrade")
-	var bank: int = game.run.balls
-	var reroll_cost := Bank.reroll_cost(5, 0)
-	tap("REROLL")
-	await settle()
-	check(
-		game.run.balls == bank - reroll_cost and game.current_offer.size() == 4,
-		"reroll and fourth card"
-	)
-	bank = game.run.balls
-	var price: int = game.run.upgrade_price()
-	tap(game.current_offer[0]["name"])
-	await settle()
-	check(
-		game.run.balls == bank - price and game.run.balls_spent == reroll_cost + price,
-		"upgrade costs balls"
-	)
-	check(game.state == "upgrade" and game.current_offer.size() == 3, "shop stays open")
-	check(game.run.upgrade_price() == price + Bank.UPGRADE_COST_STEP, "next upgrade costs more")
-	tap(game.current_offer[0]["name"])
-	await settle()
-	check(game.run.picked_upgrades.size() == 2, "no purchase limit")
-	tap("NEXT")
-	await settle()
-	check(game.state == "combat" and game.run.wave == 6, "shop continues to wave 6")
-	# A regular wave clear opens the shop in place, then resumes the arena.
-	var arena = game.arena
-	arena.state = "cleared"
-	arena._inter_t = 0.01
-	game.run.balls = 500
-	arena.pickups.scatter(arena.hero.position + Vector2(0, 400), 33)
-	await settle()
-	check(game.state == "upgrade" and arena.state == "idle", "regular wave opens shop")
-	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
-	# Four cards that all hint a synergy must still fit the phone screen.
-	var saved_picks: Array = game.run.picked_upgrades.duplicate()
-	var saved_synergies: Array = game.run.synergies.duplicate()
-	game.run.synergies = []
-	var hinted: Array = []
-	for rule: Dictionary in Pool.SYNERGIES:
-		var def: Dictionary = Pool.find(str(rule["b"]))
-		if hinted.size() < 4 and not def.is_empty() and not hinted.has(def):
-			game.run.picked_upgrades.append(str(rule["a"]))
-			hinted.append(def)
-	game.screens.show_upgrades(hinted, game.run, 99, 9)
-	await screen("upgrade")
-	var hints := 0
-	for b in game.screens._boxes["upgrade"].find_children("*", "Button", true, false):
-		if "SYNERGY?" in b.text:
-			hints += 1
-	check(hints == 4, "four synergy hints shown (%d)" % hints)
-	game.run.picked_upgrades = saved_picks
-	game.run.synergies = saved_synergies
-	game._show_shop()
-	await settle()
-	tap("NEXT")
-	await settle()
-	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
-	check(game.state == "combat" and arena.state == "banner", "arena resumes after shop")
-	# A clean clear pays more than a messy one.
-	game.run.balls = 0
-	game.run.wave_damage = 0.0
-	arena.enemies.clear()
-	arena._spawn_queue.clear()
-	arena.state = "fight"
-	arena._check_cleared()
-	var clean: int = game.run.balls
-	game.run.balls = 0
-	game.run.wave_damage = game.run.max_hp
-	arena.state = "fight"
-	arena._check_cleared()
-	check(
-		clean == Bank.clean_clear_bonus(7, 0.0, game.run.max_hp) and game.run.balls == 0,
-		"clean clear bonus"
-	)
-	# Spending everything before a dropper wave skips the empty board.
-	game.run.balls = 0
-	game._on_dropper_ready(7)
-	await settle()
-	check(
-		game.dropper == null and game.state == "combat" and game.run.wave == 8,
-		"empty bank skips dropper"
-	)
-	game._on_pause_pressed()
-	await settle()
-	tap("ABANDON RUN")
-	await screen("title")
-	Meta.add_rewards(250, 10)
-	check(Meta.buy_unlock("char_blitz"), "material purchase")
-	Meta.set_character("blitz")
-	Meta.load_save()
-	check(Meta.selected_character == "blitz", "unlocked selection persists")
-	await test_heroes()
-	await test_campaign()
-	# A script error aborts a test silently, so each one must reach its end.
-	for t: Callable in [test_menu, test_frame, test_map]:
-		_finished = false
-		await t.call()
-		check(_finished, "%s ran to the end" % t.get_method())
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
-	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
-	get_tree().quit(0 if failed == 0 else 1)
-
-
-func test_heroes() -> void:
-	for id: String in Bank.CHARACTERS:
-		game.start_run(id)
-		var arena = game.arena
-		var hero = arena.hero
-		check(hero._tex != null and hero._tex.get_size() == Vector2(320, 360), id + " atlas")
-		arena.external_stepping = true
-		arena.state = "fight"
-		if id == "ranger":
-			test_world(arena)
-			test_creatures(arena)
-		# No free per-wave growth: a wave-14 shot carries exactly run.dmg.
-		game.run.wave = 14
-		hero._fire_volley()
-		var shot = arena.bullets.back()
-		check(is_equal_approx(shot.dmg, game.run.dmg), id + " no per-wave damage growth")
-		shot.alive = false
-		arena._cleanup()
-		game.run.wave = 1
-		hero.moving = true
-		hero._stride = 6.75
-		hero._attack_t = 0.2
-		check(hero._pose() == Vector2i(6, 4), id + " firing preserves stride")
-		arena._spawn_enemy("crusher", hero.position + Vector2(10, 0))
-		var target = arena.enemies.back()
-		target.spawn_t = 0.0
-		if id == "ember":
-			game.run.volleys = 3
-			hero._fire_volley()
-			check(target.hp <= target.max_hp - 14, "charged impact")
-		if id == "fern":
-			game.run.hp = 50
-			target.take_hit(500, false)
-			check(game.run.hp == 54, "heal on elite")
-		game.run.wave = 10
-		for item in Pool.POOL:
-			if (
-				item.id
-				in [
-					"lucky", "hacker", "mystery_plus", "rubber_balls", "heavy_balls", "magnet_gates"
-				]
-			):
-				check(not Pool.eligible(game.run, item), "no wasted perk " + item.id)
-		game._free_arena()
-		await settle()
-	game._enter_combat(15)
-	game.arena.external_stepping = true
-	game.arena.step(2.5)
-	game.arena.spawn_hazard(game.arena.hero.position)
-	game.arena.hazards[0].warn_left = 0
-	game.run.hp = 0.01
-	var boss = game.arena.boss
-	check(boss._tex.get_size() == Vector2(512, 960), "boss atlas")
-	for phase in [1, 2, 3]:
-		boss.phase = phase
-		boss._move_state = "charge"
-		boss._charge_t = 0.4
-		check(boss._pose() == Vector2i(3, (phase - 1) * 5 + 2), "phase charge")
-	# Kill the boss out of pickup reach (the hero stays in the hazard), so
-	# the loot wait below doesn't depend on where the boss wandered.
-	boss.position = game.arena.hero.position + Vector2(0, 260)
-	var kill_pos: Vector2 = boss.position
-	boss.take_hit(boss.max_hp + 1.0, false)
-	check(game.arena.fx.falls.back().node.frame == 112, "final boss collapse")
-	for i in 100:
-		if game.arena == null:
-			break
-		game.arena.step(1.0 / 60.0)
-	check(game.arena != null and game.arena.state == "loot", "wait for final pickup")
-	if game.arena != null:
-		var bank_before: int = game.run.balls
-		check(game.arena.pickups.remaining == Bank.BOSS_BALL_DROP, "boss payout on floor")
-		game.arena.hero.position = kill_pos
-		game.arena.step(1.0 / 60)
-		check(game.run.balls == bank_before + Bank.BOSS_BALL_DROP, "boss pickup banked once")
-		game.arena.step(1.0 / 60)
-	check(game.state == "victory", "boss kill survives active hazard")
-	await screen("victory")
-	tap("CONTINUE")
-	await screen("title")
-
-
-func test_campaign() -> void:
-	# Three boss wins in an area unlock the 20-wave mega run.
-	check(Meta.area_wins >= 1, "normal boss win counts toward the area")
-	Meta.area = 1
-	Meta.area_wins = Bank.MEGA_UNLOCK_WINS
-	Meta.gold = 500
-	Meta.materials = 4
-	Meta.upgrade_levels["vital"] = 2
-	Meta.unlocks["fourth"] = true
-	game.screens.show_title()
-	await screen("title")
-	tap("RING 1")
-	await screen("story")
-	tap("BACK")
-	await screen("title")
-	tap("MEGA RUN")
-	await screen("mega")
-	check(game.state == "title", "mega run asks before starting")
-	tap("BACK")
-	await screen("title")
-	tap("MEGA RUN")
-	await screen("mega")
-	tap("START MEGA RUN")
-	await settle()
-	check(game.run.mega and game.run.wave_count == Bank.MEGA_WAVE_COUNT, "mega run starts")
-	check(game.run.dropper_waves() == [5, 10, 15], "mega run has three droppers")
-	check(game.hud._wave_label.text.begins_with("MEGA"), "HUD shows the mega run")
-	game._free_arena()
-	game._enter_combat(Bank.MEGA_WAVE_COUNT)
-	var arena = game.arena
-	arena.external_stepping = true
-	arena.step(2.5)
-	var boss = arena.boss
-	check(boss != null and boss.mega, "wave 20 is the mega boss")
-	if boss == null:
-		return
-	check(is_equal_approx(boss.max_hp, Bank.boss_hp(1, true)), "mega boss HP")
-	# Summons use early-wave stats, and so do the mites they split into.
-	var early: int = Bank.SUMMON_STATS_WAVE
-	arena._spawn_enemy("sporeling", arena.hero.position + Vector2(300, 0), early)
-	var summoned = arena.enemies.back()
-	summoned.spawn_t = 0.0
-	check(summoned.stat_wave == early, "summon uses early-wave stats")
-	var before: int = arena.enemies.size()
-	summoned.take_hit(summoned.max_hp + 1.0, false)
-	var mites: Array = arena.enemies.slice(before)
-	check(not mites.is_empty(), "summoned sporeling splits")
-	var all_early := true
-	for m in mites:
-		if m.stat_wave != early or m.max_hp > Bank.enemy_hp("mite", early, 1) + 0.01:
-			all_early = false
-	check(all_early, "split children keep the summon's early-wave stats")
-	boss.position = arena.hero.position + Vector2(0, 260)
-	var kill_pos: Vector2 = boss.position
-	boss.take_hit(boss.max_hp + 1.0, false)
-	for i in 100:
-		if game.arena == null:
-			break
-		game.arena.step(1.0 / 60)
-	if game.arena != null:
-		game.arena.hero.position = kill_pos
-		for i in 10:
-			if game.arena == null:
-				break
-			game.arena.step(1.0 / 60)
-	await screen("victory")
-	check(Meta.area == 2 and Meta.area_wins == 0, "mega win clears the area")
-	check(
-		Meta.gold == 0 and Meta.materials == 0 and Meta.upgrade_levels.is_empty(),
-		"area clear wipes gold, materials and permanent upgrades"
-	)
-	check(Meta.character_available("blitz"), "unlocked characters survive the wipe")
-	check(not Meta.has_unlock("fourth"), "feature unlocks are wiped")
-	tap("CONTINUE")
-	await screen("title")
-	var shows_area := false
-	for b in game.screens._boxes["title"].find_children("*", "Button", true, false):
-		if b.text.begins_with("RING 2"):
-			shows_area = true
-	check(shows_area, "title shows the new ring")
-	tap("RING 2")
-	await screen("story")
-	tap("BACK")
-	await screen("title")
-
-
-func test_creatures(arena) -> void:
-	for kind in Bank.ENEMY_KINDS:
-		arena._spawn_enemy(kind, arena.hero.position + Vector2(140, 0))
-		var e = arena.enemies.back()
-		check(e._tex != null and e._tex.get_size() == Vector2(320, 200), kind + " atlas")
-		e.spawn_t = 0
-		e.step(0.016)
-		check(e._flip, kind + " faces hero")
-		e._strike_t = 0.4
-		check(e._pose() == Vector2i(3, 2), kind + " attack")
-		e.shielded = false
-		e.take_hit(5000, false)
-		check(arena.nearest_enemy(arena.hero.position) == null, kind + " cannot target defeat pose")
-		arena._cleanup()
-		check(not arena.enemies.has(e), "remove defeated " + kind)
-		check(arena.fx.falls.back().node.frame == 32, kind + " defeat")
-	arena.fx.step(0.4)
-	check(arena.fx.falls.back().node.frame == 37, "collapse progresses")
-	arena.fx.step(0.3)
-	check(arena.fx.falls.is_empty(), "collapse expires")
-
-
-func test_world(arena) -> void:
-	var hero = arena.hero
-	var terrain = arena.terrain
-	var initial: Vector2 = hero.position
-	var camera: Vector2 = arena.camera_origin
-	for i in 180:
-		hero.step(1.0 / 60, Vector2.RIGHT, Vector2.ZERO)
-	arena._follow()
-	check(arena.camera_origin.x > camera.x + 480, "scroll beyond one viewport")
-	check((hero.position + arena.position).distance_to(arena.VIEW.get_center()) < 1, "track hero")
-	var box: Rect2 = terrain.boxes[Vector2i(4, 6)]
-	var a := Vector2(box.position.x - 44, box.get_center().y)
-	var b := Vector2(box.end.x + 44, a.y)
-	var stop: Vector2 = terrain.slide(a, b - a, hero.radius())
-	check(is_equal_approx(stop.x, box.position.x - hero.radius()), "cover blocks fast move")
-	check(terrain.slide(stop, Vector2(5, 5), hero.radius()).y > stop.y, "slide along wall")
-	check(terrain.blocked(a, b, 4), "cover blocks shots")
-	hero.position = a
-	arena._spawn_enemy("scrapper", b)
-	var enemy = arena.enemies.back()
-	enemy.spawn_t = 0
-	check(arena.nearest_enemy(a) == null, "auto-aim respects cover")
-	arena.spawn_bullet(a, Vector2.RIGHT * 545, 100, 4, 1)
-	arena.spawn_enemy_bullet(b, Vector2.LEFT * 210, 100)
-	for tick in 25:
-		arena._step_bullets(1.0 / 60)
-		arena._cleanup()
-	check(arena.bullets.is_empty() and arena.enemy_bullets.is_empty(), "cover stops both teams")
-	check(enemy.hp == enemy.max_hp, "no damage through cover")
-	for tick in 360:
-		enemy.step(1.0 / 60)
-		if enemy.position.distance_to(a) < 36:
-			break
-	check(enemy.position.distance_to(a) < 36, "enemy goes around box")
-	enemy.alive = false
-	arena._cleanup()
-	arena.pickups.scatter(b, 101)
-	check(arena.pickups.collect(0.1, hero) == 0, "no airborne pickup")
-	check(arena.pickups.collect(0.6, hero) == 0, "distant balls stay on ground")
-	hero.position = b
-	check(arena.pickups.collect(0.1, hero) == 101, "all scattered value preserved")
-	check(arena.pickups.collect(0.1, hero) == 0, "no duplicate pickup")
-	hero.position = initial
-	arena._follow()
-
-
-func test_gates(dropper) -> void:
-	var gen := preload("res://src/dropper/board_gen.gd")
-	var ball := gen.make_ball(Vector2.ZERO, Vector2.ZERO, 10)
-	var gate := {"value": 3, "active": true, "charges": 2}
-	dropper._apply_mult(ball, gate)
-	dropper._apply_bounce(ball)
-	dropper._apply_mult(ball, gate)
-	check(ball.val == 30 and gate.charges == 1, "bounces cannot farm the same gate")
-	gate.value = 4
-	dropper._apply_mult(ball, gate)
-	check(ball.val == 40 and not gate.active, "best gate only and depleted")
-
-
-# ---------------------------------------------------------------- new menu
-
-
-func press_at(point: Vector2, down: bool) -> void:
-	var mouse := InputEventMouseButton.new()
-	mouse.button_index = MOUSE_BUTTON_LEFT
-	mouse.position = point
-	mouse.global_position = point
-	mouse.pressed = down
-	mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-	get_viewport().push_input(mouse, true)
-
-
-func move_to(point: Vector2, from: Vector2) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.position = point
-	motion.global_position = point
-	motion.relative = point - from
-	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-	get_viewport().push_input(motion, true)
-
-
-func tap_node(node: Control) -> void:
-	var at := node.get_global_rect().get_center()
-	press_at(at, true)
-	press_at(at, false)
-
-
-func menu_node(node_name: String) -> Control:
-	return game.menu.find_child(node_name, true, false) as Control
-
-
-func visible_button(text: String) -> Button:
-	for b in game.menu.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and b.text == text:
-			return b
-	return null
+extends "res://tests/playtest_core.gd"
+## Main-menu playtest cases (docs/MENU_PLAN.md): the shell and its tabs,
+## the gameplay frame, the trail map and the Town. The harness and the
+## in-run cases are in tests/playtest_core.gd.
 
 
 func fits(label: String) -> void:
@@ -586,9 +28,11 @@ func fits(label: String) -> void:
 
 
 func _inside_scroll(c: Node) -> bool:
+	## Inside a clipping view (a scroll list, the Town grid): it may extend
+	## past the screen by design.
 	var p := c.get_parent()
 	while p != null and p != game.menu:
-		if p is ScrollContainer:
+		if p is Control and (p as Control).clip_contents:
 			return true
 		p = p.get_parent()
 	return false
@@ -666,21 +110,12 @@ func test_menu() -> void:
 	)
 	check(Meta.materials == 12, "Store charges shards")
 
-	# Camp keeps the permanent upgrades working.
+	# CAMP opens the Town; back returns to Play.
 	game.menu.open("play")
 	await settle()
 	tap_node(menu_node("CampButton"))
 	await settle()
-	check(game.menu.page == "camp", "CAMP opens the camp")
-	var gold_before: int = Meta.gold
-	var cost := meta_cost_of("vital", 0)
-	var up := visible_button("%s GOLD" % Bank.fmt(cost))
-	if up != null:
-		tap_node(up)
-		await settle()
-	check(
-		Meta.upgrade_level("vital") == 1 and Meta.gold == gold_before - cost, "Camp buys an upgrade"
-	)
+	check(game.menu.page == "camp", "CAMP opens the Town")
 	game._back()
 	await settle()
 	check(game.menu.page == "play", "back returns to Play")
@@ -945,3 +380,144 @@ func test_map() -> void:
 	check(game.menu.page == "play", "back returns to Play")
 	Meta.wipe()
 	_finished = true
+
+
+func town_point(view: Control, world_pos: Vector2) -> Vector2:
+	## Screen position of a point on the Town grid.
+	return view.get_global_rect().position + world_pos - view.cam
+
+
+func test_town() -> void:
+	## The Town (docs/MENU_PLAN.md phase 2b-i): build, place, move, upgrade,
+	## raise the Lantern; drags pan and never tap; back cancels placement.
+	Meta.wipe()
+	Meta.gold = 50000
+	Meta.materials = 10
+	game._go_title()
+	game.menu.open("camp")
+	await settle()
+	var page: Control = game.menu._pages.get_child(0)
+	var view: Control = page.view
+	var tile := float(TownS.TILE)
+	var heart: Vector2 = (Vector2(TownS.LANTERN_AT) + Vector2(TownS.LANTERN_SIZE) * 0.5) * tile
+	var on_screen: Vector2 = heart - view.cam
+	check(Rect2(Vector2.ZERO, view.size).has_point(on_screen), "the Town opens on the Lantern")
+	check(page.build_btn.visible and page.build_btn.text == "BUILD  ·  2", "two buildings to build")
+
+	# BUILD lists what can stand; locked ones show their Lantern level.
+	tap_node(page.build_btn)
+	await settle()
+	check(page.drawer.visible, "BUILD opens the drawer")
+	check(
+		menu_node("Place_vital") != null and menu_node("Place_rapid") == null,
+		"locked not placeable"
+	)
+	tap_node(menu_node("Place_vital"))
+	await settle()
+	check(view.ghost_id == "vital" and not page.drawer.visible, "PLACE starts a ghost")
+	check(
+		menu_node("PlaceOk").visible and menu_node("PlaceCancel").visible,
+		"check and cross ride along"
+	)
+
+	# Dragging the ghost moves it two tiles; dragging elsewhere pans.
+	var start_cell: Vector2i = view.ghost_cell
+	var grab: Vector2 = town_point(view, view._ghost_rect().get_center())
+	press_at(grab, true)
+	move_to(grab + Vector2(20, 0), grab)
+	move_to(grab + Vector2(64, 0), grab + Vector2(20, 0))
+	press_at(grab + Vector2(64, 0), false)
+	await settle()
+	check(view.ghost_cell == start_cell + Vector2i(2, 0), "ghost follows the finger, snapped")
+	var cam_before: Vector2 = view.cam
+	var empty_spot: Vector2 = view.get_global_rect().position + Vector2(40, 60)
+	press_at(empty_spot, true)
+	move_to(empty_spot + Vector2(0, 30), empty_spot)
+	move_to(empty_spot + Vector2(0, 90), empty_spot + Vector2(0, 30))
+	press_at(empty_spot + Vector2(0, 90), false)
+	await settle()
+	check(view.cam.y < cam_before.y, "a drag off the ghost pans the view")
+	check(view.ghost_id == "vital", "panning keeps the ghost")
+	var cell: Vector2i = view.ghost_cell
+	check(view.ghost_ok, "ghost fits where it stands")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	check(TownS.cell_of(Meta.town, "vital") == cell, "check builds it there")
+	check(page.card.visible and view.selected == "vital", "the new building is selected")
+
+	# Upgrades cost gold and stop at the Lantern's level.
+	var gold_before: int = Meta.gold
+	tap_node(menu_node("UpgradeButton"))
+	await settle()
+	check(Meta.upgrade_level("vital") == 1, "UPGRADE raises the level")
+	check(Meta.gold == gold_before - meta_cost_of("vital", 0), "upgrade charged")
+	check((menu_node("UpgradeButton") as Button).disabled, "Lantern 1 caps level 1")
+
+	# The Lantern names what it needs, then rises once met.
+	view.tapped.emit("lantern")
+	await settle()
+	check((menu_node("RaiseButton") as Button).disabled, "Lantern blocked without the Forge")
+	page.start_place("power")
+	await settle()
+	check(view.ghost_ok, "the Forge starts on a free spot")
+	tap_node(menu_node("PlaceOk"))
+	await settle()
+	tap_node(menu_node("UpgradeButton"))
+	await settle()
+	view.tapped.emit("lantern")
+	await settle()
+	tap_node(menu_node("RaiseButton"))
+	await settle()
+	check(Meta.lantern_level() == 2, "RAISE THE LANTERN")
+	check(page._lantern_chip.text.begins_with("LANTERN  2 / 3"), "Lantern level shown")
+
+	# Moving: a blocked spot cannot be confirmed; cancel leaves it in place.
+	var forge: Vector2i = TownS.cell_of(Meta.town, "power")
+	page.start_move("vital")
+	view.start_ghost("vital", forge)
+	await settle()
+	check(not view.ghost_ok and (menu_node("PlaceOk") as Button).disabled, "overlap is refused")
+	tap_node(menu_node("PlaceCancel"))
+	await settle()
+	check(TownS.cell_of(Meta.town, "vital") == cell and view.ghost_id == "", "cancel keeps it put")
+
+	# A tap on a building selects it; a drag that starts on it does not.
+	var hearth: Vector2 = town_point(view, (Vector2(cell) + Vector2(1, 1)) * tile)
+	page._close_sheets()
+	press_at(hearth, true)
+	move_to(hearth + Vector2(0, 40), hearth)
+	press_at(hearth + Vector2(0, 40), false)
+	await settle()
+	check(not page.card.visible, "a drag from a building does not select it")
+	hearth = town_point(view, (Vector2(cell) + Vector2(1, 1)) * tile)
+	tap_node_at(hearth)
+	await settle()
+	check(page.card.visible and view.selected == "vital", "tap selects a building")
+
+	# Back cancels a placement, then closes the card, then leaves.
+	page.start_place("headstart")
+	await settle()
+	game._back()
+	await settle()
+	check(view.ghost_id == "" and game.menu.page == "camp", "back cancels placement first")
+	view.tapped.emit("vital")
+	await settle()
+	game._back()
+	await settle()
+	check(not page.card.visible and game.menu.page == "camp", "back closes the card")
+	game._back()
+	await settle()
+	check(game.menu.page == "play", "back leaves the Town")
+
+	# The Town survives a reload, and the Play page flags work to do.
+	Meta.save()
+	Meta.load_save()
+	check(TownS.cell_of(Meta.town, "vital") == cell and Meta.lantern_level() == 2, "Town saved")
+	check(menu_node("CampButton").get_node("Badge").visible, "CAMP badge: buildings to place")
+	Meta.wipe()
+	_finished = true
+
+
+func tap_node_at(point: Vector2) -> void:
+	press_at(point, true)
+	press_at(point, false)

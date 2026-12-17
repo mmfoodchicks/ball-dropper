@@ -119,8 +119,9 @@ godot --headless --fixed-fps 60 tests/payouts.tscn
 godot --headless --path . -- --autoplay --god --turbo --quit-on-end
 # Same for the 20-wave mega run, which must clear the area.
 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
-# Balance checks: --reaction=0.25 (human-like bot), --meta=N (permanent
-# upgrades at level N), --shop=none (never buy), --area=N, --hero=ID.
+# Balance checks: --reaction=0.25 (human-like bot), --meta=N (every Town
+# building at level N), --town=N (Lantern at N, every building it allows at
+# its cap), --shop=none (never buy), --area=N, --hero=ID.
 
 # --old-title starts on the legacy title screen instead of the main menu.
 
@@ -170,15 +171,18 @@ src/
   balance.gd           # EVERY tuning knob and scaling formula
   run_state.gd         # one run's stats, bank, flags
   upgrades.gd          # in-run upgrade pool (5 GDD categories) + offers
-  autoload/meta.gd     # gold, materials, permanent upgrades, unlocks (JSON save)
+  autoload/meta.gd     # gold, Shards, Town and building levels, unlocks (JSON save)
+  town.gd              # Town rules: grid, placement, Lantern steps and caps
   autoload/sfx.gd      # procedural sound effects, music loop, buses, haptics
   combat/              # arena controller, hero, enemies, boss, bullets, hazards
   dropper/             # board generation + validation, ball physics, gates
   ui/                  # HUD, virtual joysticks, in-run screens (built in code)
-  ui/menu/             # main menu: tab bar, pages, trail map (map_page, trail_map)
+  ui/menu/             # main menu: tab bar, pages, trail map (map_page,
+                       # trail_map), the Town (town_page, town_view)
   ui/ui_theme.gd       # the menu Theme: generated frames, Cinzel + DM Sans
   fx/                  # floating numbers, particles, screen shake
 tests/smoke.gd         # headless logic test suite
+tests/playtest*.gd     # touch-driven playtest: core harness + run cases, menu cases
 tests/menu_shots.tscn  # renders every menu page at 3 screen sizes (needs a display)
 tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
 tools/make_music.py    # generates the menu music loop
