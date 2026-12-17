@@ -1,9 +1,9 @@
 # Main menu redesign — plan
 
-Status: revision 2. Revision 1 was reviewed by Fable ("agree with
-changes"); this revision applies those five changes and adds the owner's
-follow-up requests (a scrolling linear map and a building area). It goes
-back to Fable for agreement before building starts.
+Status: agreed. Revision 1 was reviewed by Fable ("agree with changes");
+revision 2 applied those five changes and added the owner's follow-up
+requests (a scrolling linear map and a building area). Fable agreed with
+revision 2 subject to four changes, which are applied below.
 
 ## What the owner asked for
 
@@ -75,6 +75,11 @@ There are three permanent power sources, each with a clear home:
   - `hud.gd` and `joystick.gd` use absolute coordinates. Touches are
     converted through the layer transform, so dragging anywhere on screen
     still moves the hero, including in the backdrop bands.
+  - **Clipping:** under EXPAND nothing hides the world outside the frame
+    any more (the floor, enemies spawning just off screen, screen shake).
+    The themed backdrop bands are drawn on a layer above the world and
+    below the HUD, so they cover anything outside the frame.
+  - The Sieve board gets the same frame, bands and touch conversion.
   - Full-bleed gameplay is a separate, later change.
 - **Tests:** the playtest checks that every tab and in-run panel fits with
   nothing clipped at 480×854, 480×1040 and 600×854.
@@ -103,8 +108,9 @@ There are three permanent power sources, each with a clear home:
 - **Pixel art stays for world art only:** heroes, enemies, buildings and the
   map's trail markers. They sit inside framed stages, a common mix in this
   genre.
-- **Fonts:** Cinzel (OFL, from the `google/fonts` repository) for headings
-  and tab labels; DM Sans Bold stays for body text and numbers.
+- **Fonts:** Cinzel Bold (OFL, from the `google/fonts` repository) for
+  headings and buttons, at 14 px or more. Tab labels, body text and numbers
+  use DM Sans Bold at 12 px or more, because thin serifs break up on phones.
 - **Icons:** item, tab and currency icons come from game-icons.net
   (`game-icons/icons`, CC BY 3.0).
   - `tools/make_icons` rasterises the chosen SVGs to PNGs ahead of time,
@@ -124,6 +130,8 @@ There are three permanent power sources, each with a clear home:
   swap arrows, name, stats and the Story motive.
   - Locked heroes show their material price and a "Get in Store" button.
 - **Ring chip:** the ring name and "Warden 1/3". Tapping it opens the map.
+  The ring is named in the top bar and the chip only; the objective line
+  names the Warden.
 - **PLAY** sits in the lower third, in thumb reach. MEGA RUN appears beside
   it once unlocked and keeps the existing confirmation screen.
 - **Side buttons:** MAP and CAMP, one on each side of the hero.
@@ -144,7 +152,14 @@ A single trail that winds upward and to the right, read from the bottom:
   - After that the line fades into darkness over about one more node.
   - Nothing is drawn past that point, so the map shows only what the hero
     has reached plus a glimpse ahead.
+- **Scenery:** ring-tinted props along the trail (dead lamp posts and rock
+  in the Rim, cinder piles in the Ashfall, and so on), so the backdrop is
+  never an empty field.
+- **Memory counter:** "5 memories recovered", with no total. A total would
+  reveal what lies past the fade, and the rings go on past 16 steps.
 - **Scrolling:** a vertical drag (with fling) inside a `ScrollContainer`.
+  The scenery layer drifts slightly sideways as you scroll, so climbing the
+  trail reads as heading to the top right.
   The map opens centred on the hero. A "return to hero" button appears
   when the hero is off screen. The far end of the scroll is capped just
   past the faded part, so the player cannot scroll into empty sky.
@@ -168,8 +183,14 @@ drawn in the game's pixel style:
 - **Building and upgrading:** an empty plot shows stakes and a BUILD price.
   Tapping a building opens a card with its level, effect now and next, the
   cost, and an UPGRADE button. Costs are today's meta costs.
-- **Art:** each building has three looks (levels 1–3, 4–7 and 8+), so the
-  camp visibly grows. That is 18 sprites plus the Lantern and an empty plot.
+- **Art:** each building has its own silhouette: a bonfire hearth, a forge
+  with a glowing chimney, a gunsmith's workshop, a lodge tent and
+  watchtower, a cellar hatch over glowing orbs, and a hunters' hall with
+  trophies. They are drawn at about twice the mockup size, on a ground
+  plane with paths and pools of lantern light.
+  - Two looks per building (levels 1–5 and 6+), 12 sprites done well,
+    plus the Lantern and an empty plot.
+  - Labels carry the icon; there is no extra badge beside the building.
 - **Save compatibility:** levels stay in `Meta.upgrade_levels` under the
   same ids, so existing saves carry over.
 - **Optional, not in this plan:** a Lantern level that unlocks plots, like
@@ -187,10 +208,11 @@ A paper doll, top to bottom:
    Tapping an item shows its stats with EQUIP or UNEQUIP.
 3. **Inventory grid:** owned items, sorted by slot then rarity.
 4. **Hero level** (scrolled down): one LEVEL UP button for the shown hero.
-   - Each level gives +3% max HP and +3% damage to that hero. The cap is
-     level 20.
-   - The cost is gold: 60 × 1.18^level, about 8,800 gold in total to reach
-     the cap. It is tuned after the bot sweep.
+   - Each level gives +2% max HP and +2% damage to that hero. The cap is
+     level 15, so the full track is +30% of each.
+   - The cost is gold: 120 × 1.22^level, about 10,200 gold to reach the
+     cap and about 3,400 for the first ten levels. For comparison, the Forge
+     gives +80% damage for about 21,800. Tuned after the bot sweep.
    - Locked heroes show the track greyed out.
 
 Item stats are small by design. Equipment is a third power layer, and a
@@ -229,9 +251,10 @@ fresh bot already wins ring 1 13 times out of 14.
 - **Audio:**
   - New Music and SFX audio buses, with a slider for each, plus mute.
   - **A real music loop** ships with this, so the Music slider does
-    something. It is generated by a tool script (a slow lantern-glow pad
-    and a plucked motif), loops seamlessly, and is imported as compressed
-    audio.
+    something. It is generated by a tool script: quiet, ambient, a slow
+    lantern-glow pad with a sparse plucked motif, looping seamlessly. Music
+    defaults to a low volume, and the file is a single drop-in
+    replacement if better music turns up.
 - **Haptics:** an on/off toggle. `Input.vibrate_handheld` fires on hits
   taken, elite kills and Sieve gates only, throttled to one buzz every
   80 ms. The Android export gains the VIBRATE permission.
@@ -255,6 +278,8 @@ everything", so:
   - The first Store visit after a wipe is a cheap starter stock.
   - The Lantern's +25% gold per ring still applies.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
+- Before phase 4 ships, the owner sees the exact wipe list once more,
+  since it now includes hero levels and equipment.
 
 If the owner would rather keep buildings or gear across rings, it is a
 one-line change in `Meta.advance_area()`.
@@ -283,7 +308,8 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
    - The old title screen stays reachable with `--old-title` until the
      playtest is rewritten.
    - New playtest cases: the tab bar, scroll-drag not firing buttons, and
-     screen fit at three sizes.
+     screen fit at three sizes. First confirm the headless window honours
+     480×1040 before building tests on it.
 2. **Map and Camp.** The trail, scrolling and fading; the six buildings
    with their art. Buildings take over the old upgrade list.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
