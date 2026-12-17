@@ -18,6 +18,10 @@ var muted := false
 var best_wave := 0
 var runs_played := 0
 var runs_won := 0
+## Campaign progress (see the campaign section of balance.gd). Never wiped
+## by an area clear; only by a full save reset.
+var area := 1
+var area_wins := 0
 
 
 func _ready() -> void:
@@ -50,6 +54,8 @@ func load_save() -> void:
 	best_wave = int(data.get("best_wave", 0))
 	runs_played = int(data.get("runs_played", 0))
 	runs_won = int(data.get("runs_won", 0))
+	area = maxi(1, int(data.get("area", 1)))
+	area_wins = maxi(0, int(data.get("area_wins", 0)))
 
 
 func save() -> void:
@@ -64,6 +70,8 @@ func save() -> void:
 		"best_wave": best_wave,
 		"runs_played": runs_played,
 		"runs_won": runs_won,
+		"area": area,
+		"area_wins": area_wins,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -86,6 +94,8 @@ func wipe() -> void:
 	best_wave = 0
 	runs_played = 0
 	runs_won = 0
+	area = 1
+	area_wins = 0
 	save()
 
 
@@ -108,6 +118,10 @@ func snapshot_unlocks() -> Dictionary:
 	return unlocks.duplicate()
 
 
+func mega_unlocked() -> bool:
+	return area_wins >= BalanceS.MEGA_UNLOCK_WINS
+
+
 func character_available(id: String) -> bool:
 	var cfg: Dictionary = BalanceS.CHARACTERS.get(id, {})
 	var req: String = cfg.get("unlock", "")
@@ -128,6 +142,27 @@ func record_run(wave_reached: int, won: bool) -> void:
 	if won:
 		runs_won += 1
 	best_wave = maxi(best_wave, wave_reached)
+	save()
+
+
+func record_boss_win(mega: bool) -> bool:
+	## Returns true when this win cleared the area (a mega boss kill).
+	if mega:
+		advance_area()
+		return true
+	area_wins += 1
+	save()
+	return false
+
+
+func advance_area() -> void:
+	## Area cleared: head office "confiscates company property". Gold,
+	## materials and permanent upgrades reset; unlocked characters stay.
+	area += 1
+	area_wins = 0
+	gold = 0
+	materials = 0
+	upgrade_levels = {}
 	save()
 
 

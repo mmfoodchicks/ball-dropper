@@ -459,8 +459,8 @@ static func eligible(run, def: Dictionary) -> bool:
 	var max_stacks := int(def["max_stacks"])
 	if max_stacks > 0 and stacks_of(run, str(def["id"])) >= max_stacks:
 		return false
-	# No more boards after wave ten. Economy perks still pay out.
-	if run.wave >= BalanceS.DROPPER_WAVES.back() and def["cat"] == "dropper":
+	# No more boards after the last dropper. Economy perks still pay out.
+	if run.wave >= run.dropper_waves().back() and def["cat"] == "dropper":
 		if def["id"] not in ["golden", "hoarder"]:
 			return false
 	# Redundant offers.

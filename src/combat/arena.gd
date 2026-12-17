@@ -21,6 +21,7 @@ const BossS := preload("res://src/combat/boss.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 const HazardS := preload("res://src/combat/hazard.gd")
 const FxS := preload("res://src/fx/fx.gd")
+const StoryS := preload("res://src/story.gd")
 
 var run = null
 var joy_move = null
@@ -61,7 +62,7 @@ var _bot_last_move := Vector2.ZERO
 func _ready() -> void:
 	rng.randomize()
 	var floor_art := preload("res://src/combat/floor.gd").new()
-	floor_art.biome_id = run.biomes[clampi(floori((run.wave - 1) / 5.0), 0, 2)]
+	floor_art.biome_id = run.biomes[BalanceS.biome_index(run.biomes.size(), run.wave)]
 	terrain.build(rng.randi())
 	floor_art.terrain = terrain
 	floor_art.z_index = -1
@@ -100,16 +101,20 @@ func start_wave(w: int) -> void:
 				% [w, run.balls, int(run.hp), int(run.max_hp)]
 			)
 		)
-	_is_boss_wave = w >= BalanceS.BOSS_WAVE
+	_is_boss_wave = w >= run.wave_count
 	_spawn_queue = _build_queue(w)
 	_spawn_timer = 0.0
 	_wave_t = 0.0
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
 	state = "banner"
-	_banner_text = "BOSS INCOMING" if _is_boss_wave else "WAVE %d" % w
+	_banner_text = "WAVE %d" % w
+	if _is_boss_wave:
+		_banner_text = "MEGA BOSS INCOMING" if run.mega else "BOSS INCOMING"
 	_biome_banner = ""
-	if not _is_boss_wave and (w - 1) % 5 == 0:
+	if _is_boss_wave:
+		_biome_banner = StoryS.boss_name(run.area, run.mega)
+	elif (w - 1) % 5 == 0:
 		_biome_banner = str(BalanceS.biome_for_wave(run.biomes, w)["name"])
 	# Reveal synergies discovered at the upgrade screen.
 	_synergy_notes = run.pending_synergies.duplicate()
@@ -125,7 +130,7 @@ func start_wave(w: int) -> void:
 
 func _build_queue(w: int) -> Array:
 	var queue: Array = []
-	if w >= BalanceS.BOSS_WAVE:
+	if w >= run.wave_count:
 		return queue
 	# The current biome decides which enemy kinds this wave cycles through.
 	var biome := BalanceS.biome_for_wave(run.biomes, w)
@@ -133,7 +138,7 @@ func _build_queue(w: int) -> Array:
 	var elites: Array = biome["elites"]
 	for i in BalanceS.peon_count(w):
 		queue.append(peons[rng.randi_range(0, peons.size() - 1)])
-	for i in BalanceS.elite_count(w):
+	for i in BalanceS.elite_count(w, run.wave_count):
 		queue.append(elites[rng.randi_range(0, elites.size() - 1)])
 	# Fisher-Yates with the arena rng, so seeded runs stay reproducible.
 	for i in range(queue.size() - 1, 0, -1):
@@ -174,7 +179,7 @@ func step(dt: float) -> void:
 		"cleared":
 			_inter_t -= dt
 			if _inter_t <= 0.0:
-				if wave in BalanceS.DROPPER_WAVES:
+				if wave in run.dropper_waves():
 					state = "loot"
 				else:
 					# Bank what is still on the ground so the shop shows (and
@@ -280,7 +285,8 @@ func _spawn_boss() -> void:
 	run.boss_flawless = run.hp_frac() >= 0.5
 	boss = BossS.new()
 	boss.arena = self
-	boss.position = _edge_point(BalanceS.BOSS_RADIUS + 2.0)
+	boss.setup(run.area, run.mega)
+	boss.position = _edge_point(boss.radius + 2.0)
 	boss.z_index = 4
 	add_child(boss)
 	fx.shake(8.0)

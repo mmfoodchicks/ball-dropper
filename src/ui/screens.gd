@@ -5,7 +5,7 @@ extends Control
 ## signals for main.gd; pure-meta interactions (shop, character select,
 ## sound) talk to the Meta autoload directly.
 
-signal start_requested(character_id)
+signal start_requested(character_id, mega)
 signal upgrade_chosen(upgrade_id)
 signal reroll_requested
 signal shop_continue
@@ -18,6 +18,7 @@ signal quit_pressed
 
 const BalanceS := preload("res://src/balance.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
+const StoryS := preload("res://src/story.gd")
 
 const Stage := preload("res://src/ui/hero_stage.gd")
 
@@ -39,7 +40,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for panel_name in [
-		"title", "upgrade", "result", "gameover", "victory", "shop", "pause", "guide"
+		"title", "upgrade", "result", "gameover", "victory", "shop", "pause", "guide", "story"
 	]:
 		_build_screen(panel_name)
 	show_only("")
@@ -199,20 +200,47 @@ func show_title(preview := "") -> void:
 			lock.size.x = 50
 			b.add_child(lock)
 
+	# The area line doubles as the way into the story screen.
+	var area_btn := _button(
+		(
+			"AREA %d   /   %s\n%s"
+			% [
+				Meta.area,
+				StoryS.area_info(Meta.area)["name"],
+				StoryS.objective(Meta.area, Meta.area_wins)
+			]
+		),
+		12,
+		Color("8a6a2e")
+	)
+	area_btn.add_theme_color_override("font_color", Color("ffda75"))
+	area_btn.pressed.connect(show_story)
+	box.add_child(area_btn)
+	var run_row := HBoxContainer.new()
+	run_row.add_theme_constant_override("separation", 8)
+	box.add_child(run_row)
 	var start := _button("START RUN", 22, accent)
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start.custom_minimum_size.y = 60
 	if available:
 		start.add_theme_color_override("font_color", Color("10132a"))
 		start.add_theme_color_override("font_hover_color", Color("10132a"))
 		start.add_theme_stylebox_override("normal", _btn_style(accent, accent.lightened(0.35)))
 		start.add_theme_stylebox_override("hover", _btn_style(accent.lightened(0.15), Color.WHITE))
-		start.pressed.connect(func() -> void: start_requested.emit(current))
+		start.pressed.connect(func() -> void: start_requested.emit(current, false))
 	else:
 		for item: Dictionary in BalanceS.META_UNLOCKS:
 			if item["id"] == cfg["unlock"]:
 				start.text = "SHOP   /   %d MATERIALS" % item["cost"]
 		start.pressed.connect(show_shop.bind(true))
-	box.add_child(start)
+	run_row.add_child(start)
+	if available and Meta.mega_unlocked():
+		# Beside START RUN, not below it: the title panel has no height to spare.
+		var mega := _button("MEGA RUN\n%d WAVES" % BalanceS.MEGA_WAVE_COUNT, 15, Color("ff5d5d"))
+		mega.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mega.custom_minimum_size.y = 60
+		mega.pressed.connect(func() -> void: start_requested.emit(current, true))
+		run_row.add_child(mega)
 	box.add_child(
 		_label(
 			"GOLD  %s       MATERIALS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],
@@ -250,6 +278,31 @@ func show_title(preview := "") -> void:
 	)
 	box.add_child(snd)
 	show_only("title")
+
+
+func show_story() -> void:
+	var box: VBoxContainer = _boxes["story"]
+	_clear(box)
+	box.add_child(_label("THE STORY SO FAR", 24, Color("ffda75")))
+	box.add_child(_label(StoryS.PREMISE, 13))
+	_spacer(box, 6)
+	var info := StoryS.area_info(Meta.area)
+	box.add_child(_label("AREA %d   /   %s" % [Meta.area, info["name"]], 16, Color("ffda75")))
+	box.add_child(_label(str(info["intro"]), 13, Color(0.85, 0.88, 1.0)))
+	_spacer(box, 4)
+	box.add_child(_label(StoryS.objective(Meta.area, Meta.area_wins), 13, Color("66e3de")))
+	var pay := roundi(100.0 * (BalanceS.area_gold_mult(Meta.area) - 1.0))
+	box.add_child(
+		_label(
+			"AREAS CLEARED  %d       SENIORITY PAY  +%d%% GOLD" % [Meta.area - 1, pay],
+			12,
+			Color("9eafd4")
+		)
+	)
+	var back := _button("BACK", 18)
+	back.pressed.connect(show_title)
+	box.add_child(back)
+	show_only("story")
 
 
 func show_guide() -> void:
@@ -370,7 +423,7 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	box.add_child(reroll)
 	var next_wave: int = run_ref.wave + 1
 	var next_text := (
-		"NEXT: BOSS  >" if next_wave >= BalanceS.BOSS_WAVE else "NEXT: WAVE %d  >" % next_wave
+		"NEXT: BOSS  >" if next_wave >= run_ref.wave_count else "NEXT: WAVE %d  >" % next_wave
 	)
 	var go := _button(next_text, 17, Color(0.36, 0.94, 0.55))
 	go.pressed.connect(func() -> void: shop_continue.emit())
@@ -412,11 +465,13 @@ func show_result(result: Dictionary) -> void:
 # ---------------------------------------------------------------- run end
 
 
-func show_gameover(wave: int, gold_earned: int) -> void:
+func show_gameover(wave: int, gold_earned: int, story_line := "") -> void:
 	var box: VBoxContainer = _boxes["gameover"]
 	_clear(box)
 	box.add_child(_label("RUN OVER", 30, Color(1.0, 0.45, 0.4)))
 	box.add_child(_label("you fell on wave %d" % wave, 15))
+	if story_line != "":
+		box.add_child(_label(story_line, 12, Color(0.6, 0.7, 0.9)))
 	box.add_child(_label("+%d gold" % gold_earned, 17, Color(1.0, 0.84, 0.3)))
 	_spacer(box, 6)
 	var retry := _button("TRY AGAIN", 20, Color(1.0, 0.84, 0.3))
@@ -431,14 +486,19 @@ func show_gameover(wave: int, gold_earned: int) -> void:
 func show_victory(rewards: Dictionary) -> void:
 	var box: VBoxContainer = _boxes["victory"]
 	_clear(box)
-	box.add_child(_label("VICTORY", 34, Color(1.0, 0.84, 0.3)))
-	box.add_child(_label("the arena is cleared", 13, Color(0.6, 0.7, 0.9)))
+	var area_cleared: bool = rewards.has("title")
+	box.add_child(_label(rewards.get("title", "VICTORY"), 34, Color(1.0, 0.84, 0.3)))
+	box.add_child(_label(rewards.get("subtitle", "the arena is cleared"), 13, Color(0.6, 0.7, 0.9)))
+	if rewards.has("story"):
+		_spacer(box, 2)
+		box.add_child(_label(str(rewards["story"]), 13, Color(0.85, 0.88, 1.0)))
 	_spacer(box, 4)
 	for line: Array in rewards["lines"]:
 		box.add_child(_label("%s  %s" % [line[0], line[1]], 14))
-	_spacer(box, 2)
-	box.add_child(_label("TOTAL  +%d GOLD" % int(rewards["gold"]), 20, Color(1.0, 0.84, 0.3)))
-	box.add_child(_label("+%d MATERIALS" % int(rewards["mats"]), 16, Color(0.8, 0.55, 1.0)))
+	if not area_cleared:
+		_spacer(box, 2)
+		box.add_child(_label("TOTAL  +%d GOLD" % int(rewards["gold"]), 20, Color(1.0, 0.84, 0.3)))
+		box.add_child(_label("+%d MATERIALS" % int(rewards["mats"]), 16, Color(0.8, 0.55, 1.0)))
 	_spacer(box, 6)
 	var menu := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))
 	menu.pressed.connect(func() -> void: victory_menu.emit())

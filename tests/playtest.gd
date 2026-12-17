@@ -257,6 +257,7 @@ func _ready() -> void:
 	Meta.load_save()
 	check(Meta.selected_character == "blitz", "unlocked selection persists")
 	await test_heroes()
+	await test_campaign()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
 	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
 	get_tree().quit(0 if failed == 0 else 1)
@@ -324,7 +325,7 @@ func test_heroes() -> void:
 	# the loot wait below doesn't depend on where the boss wandered.
 	boss.position = game.arena.hero.position + Vector2(0, 260)
 	var kill_pos: Vector2 = boss.position
-	boss.take_hit(5000, false)
+	boss.take_hit(boss.max_hp + 1.0, false)
 	check(game.arena.fx.falls.back().node.frame == 112, "final boss collapse")
 	for i in 100:
 		if game.arena == null:
@@ -341,6 +342,68 @@ func test_heroes() -> void:
 	check(game.state == "victory", "boss kill survives active hazard")
 	await screen("victory")
 	tap("CONTINUE")
+	await screen("title")
+
+
+func test_campaign() -> void:
+	# Three boss wins in an area unlock the 20-wave mega run.
+	check(Meta.area_wins >= 1, "normal boss win counts toward the area")
+	Meta.area = 1
+	Meta.area_wins = Bank.MEGA_UNLOCK_WINS
+	Meta.gold = 500
+	Meta.materials = 4
+	Meta.upgrade_levels["vital"] = 2
+	game.screens.show_title()
+	await screen("title")
+	tap("AREA 1")
+	await screen("story")
+	tap("BACK")
+	await screen("title")
+	tap("MEGA RUN")
+	await settle()
+	check(game.run.mega and game.run.wave_count == Bank.MEGA_WAVE_COUNT, "mega run starts")
+	check(game.run.dropper_waves() == [5, 10, 15], "mega run has three droppers")
+	check(game.hud._wave_label.text.begins_with("MEGA"), "HUD shows the mega run")
+	game._free_arena()
+	game._enter_combat(Bank.MEGA_WAVE_COUNT)
+	var arena = game.arena
+	arena.external_stepping = true
+	arena.step(2.5)
+	var boss = arena.boss
+	check(boss != null and boss.mega, "wave 20 is the mega boss")
+	if boss == null:
+		return
+	check(is_equal_approx(boss.max_hp, Bank.boss_hp(1, true)), "mega boss HP")
+	boss.position = arena.hero.position + Vector2(0, 260)
+	var kill_pos: Vector2 = boss.position
+	boss.take_hit(boss.max_hp + 1.0, false)
+	for i in 100:
+		if game.arena == null:
+			break
+		game.arena.step(1.0 / 60)
+	if game.arena != null:
+		game.arena.hero.position = kill_pos
+		for i in 10:
+			if game.arena == null:
+				break
+			game.arena.step(1.0 / 60)
+	await screen("victory")
+	check(Meta.area == 2 and Meta.area_wins == 0, "mega win clears the area")
+	check(
+		Meta.gold == 0 and Meta.materials == 0 and Meta.upgrade_levels.is_empty(),
+		"area clear wipes gold, materials and permanent upgrades"
+	)
+	check(Meta.character_available("blitz"), "unlocked characters survive the wipe")
+	tap("CONTINUE")
+	await screen("title")
+	var shows_area := false
+	for b in game.screens._boxes["title"].find_children("*", "Button", true, false):
+		if b.text.begins_with("AREA 2"):
+			shows_area = true
+	check(shows_area, "title shows the new area")
+	tap("AREA 2")
+	await screen("story")
+	tap("BACK")
 	await screen("title")
 
 

@@ -17,6 +17,7 @@ const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
+const StoryS := preload("res://src/story.gd")
 
 var checks := 0
 var fails := 0
@@ -30,6 +31,7 @@ func _init() -> void:
 	_test_upgrades()
 	_test_synergies()
 	_test_meta()
+	_test_campaign()
 	print("SMOKE: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -428,6 +430,73 @@ func _test_synergies() -> void:
 
 
 # ---------------------------------------------------------------- meta save
+
+
+func _test_campaign() -> void:
+	# Run shapes.
+	_check(BalanceS.dropper_waves(15) == [5, 10], "normal run droppers after 5 and 10")
+	_check(BalanceS.dropper_waves(20) == [5, 10, 15], "mega run adds a dropper after 15")
+	var mega_run = RunStateS.build("ranger", {}, {})
+	mega_run.set_campaign(1, true)
+	_check(mega_run.wave_count == BalanceS.MEGA_WAVE_COUNT, "mega run is 20 waves")
+	_check(BalanceS.elite_count(17, 20) > 0, "mega waves past 15 still have elites")
+	_check(BalanceS.elite_count(20, 20) == 0, "mega boss wave has no regular elites")
+	_check(
+		BalanceS.biome_index(3, 16) == 0 and BalanceS.biome_index(3, 11) == 2,
+		"biomes wrap for the 4th segment"
+	)
+	# Area scaling.
+	_check(is_equal_approx(BalanceS.boss_hp(1, false), BalanceS.BOSS_HP), "area 1 boss HP")
+	_check(
+		is_equal_approx(BalanceS.boss_hp(1, true), BalanceS.BOSS_HP * BalanceS.MEGA_BOSS_HP_MULT),
+		"mega boss HP"
+	)
+	_check(
+		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
+		"later areas have tougher enemies"
+	)
+	_check(BalanceS.area_gold_mult(1) == 1.0, "no seniority pay in area 1")
+	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "seniority pay grows")
+
+	# Meta progression: wins unlock the mega run, a mega win clears the area.
+	var path := "user://smoke_campaign_save.json"
+	var m = MetaS.new()
+	m.save_path = path
+	m.gold = 700
+	m.materials = 5
+	m.upgrade_levels = {"power": 3}
+	m.unlocks = {"char_blitz": true}
+	for i in BalanceS.MEGA_UNLOCK_WINS:
+		_check(not m.mega_unlocked(), "mega locked before %d wins" % BalanceS.MEGA_UNLOCK_WINS)
+		_check(not m.record_boss_win(false), "normal win does not clear the area")
+	_check(m.mega_unlocked(), "mega run unlocks after enough boss wins")
+	_check(m.record_boss_win(true), "mega win clears the area")
+	_check(m.area == 2 and m.area_wins == 0, "next area, progress reset")
+	_check(
+		m.gold == 0 and m.materials == 0 and m.upgrade_levels.is_empty(),
+		"area clear wipes gold, materials, permanent upgrades"
+	)
+	_check(m.character_available("blitz"), "unlocked characters survive the wipe")
+	m.area_wins = 2
+	m.save()
+	var m2 = MetaS.new()
+	m2.save_path = path
+	m2.load_save()
+	_check(m2.area == 2 and m2.area_wins == 2, "save roundtrip: campaign progress")
+	m2.wipe()
+	_check(m2.area == 1 and m2.area_wins == 0, "full wipe resets the campaign")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	m.free()
+	m2.free()
+
+	# Story lookups never come up empty, even past the last written area.
+	for area in range(1, 8):
+		var info: Dictionary = StoryS.area_info(area)
+		_check(str(info["name"]) != "" and str(info["intro"]) != "", "story for area %d" % area)
+		_check(StoryS.objective(area, 0) != "", "objective text area %d" % area)
+	_check(StoryS.area_info(6)["name"] != StoryS.area_info(5)["name"], "endless areas numbered")
+	for wins in range(1, BalanceS.MEGA_UNLOCK_WINS + 3):
+		_check(StoryS.win_line(1, wins) != "", "win line after %d wins" % wins)
 
 
 func _test_meta() -> void:

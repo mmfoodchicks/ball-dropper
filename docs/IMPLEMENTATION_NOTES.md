@@ -17,8 +17,8 @@ tuning surface.
 | Elites drop wave-scaled balls | `src/combat/enemy.gd` (`brute`, `spitter`) | ✅ charger + ranged kiter archetypes, gold carrier ring |
 | Ground pickups | `src/combat/pickups.gd` | Landing animation, proximity collection and unbanked total |
 | Scarce balls, skill-weighted | `Balance.elite_ball_drop`, `Balance.clean_clear_bonus` | ✅ elites pay `3+2w`; a clean wave clear pays up to `10+8w` (×1.5 when flawless), shrinking to 0 at 25% max HP lost that wave, so clean play out-earns the guaranteed drops; balls still on the ground at a regular wave's end are banked before the shop; boss drops 300. Banks stay in the hundreds (was 20k+); asserted in smoke tests |
-| Boss wave 15: phases + hazards | `src/combat/boss.gd`, `hazard.gd` | ✅ 3 HP-gated phases: rings/fans → charges + summons → spiral + burn zones |
-| Dropper every 5 waves | `src/main.gd` | ✅ after waves 5 and 10 |
+| Boss on the final wave: phases + hazards | `src/combat/boss.gd`, `hazard.gd` | ✅ 3 HP-gated phases: rings/fans → charges + summons → spiral + burn zones; 12,000 HP × area scale; mega mode (Count Tilt) ×3 HP, 30% bigger, ~20% faster attacks, denser rings, 5-shot fans, more summons |
+| Dropper every 5 waves | `Balance.dropper_waves`, `RunState.dropper_waves` | ✅ after waves 5 and 10 (and 15 in the 20-wave mega run) |
 | Choose exact drop position (tap/drag) | `src/dropper/dropper.gd` | ✅ also re-aimable mid-stream |
 | Charged multiplier gates | `src/dropper/board_gen.gd` | One top slot per board, with ceilings of ×4 and ×6 |
 | Bank-scaled subtractor gates | `board_gen.gd` + `dropper.gd` | ✅ deletes *real* balls one by one, deactivates at 0 |
@@ -29,7 +29,9 @@ tuning surface.
 | Upgrade shop after every wave | `src/upgrades.gd`, `src/ui/screens.gd`, `src/main.gd` | ✅ upgrades cost balls (`10 + 4×bought`, no purchase cap); 3 offered per shop, buy any number; 35 upgrades across the 5 GDD categories ("Wider Choice" unlock makes it 4), plus 16 hidden positive/negative synergy pairs (`UpgradePool.SYNERGIES`) revealed only after committing |
 | New biomes (GDD future idea) | `Balance.BIOMES`, `Balance.ENEMY_KINDS`, `arena.gd` | ✅ 3 biomes shuffled per run (one per 5-wave segment): arena tint + per-biome rosters over 15 data-driven enemy kinds with 11 behavior archetypes |
 | Reroll costs balls, escalating | `Balance.reroll_cost` | ✅ `3 + wave` base, ×2 per reroll within a shop |
-| 15 waves, difficulty per wave | `Balance` wave formulas | ✅ counts + HP + speed scale per wave |
+| 15 waves, difficulty per wave | `Balance` wave formulas | ✅ counts + speed scale per wave; enemy HP compounds ×1.24 (elites) / ×1.22 (others) per wave so it keeps pace with multiplicative upgrades; no free hero growth |
+| Campaign: areas, mega run, area wipe (owner request) | `Balance` campaign section, `src/autoload/meta.gd`, `src/main.gd` | ✅ 3 boss wins in an area unlock the 20-wave MEGA RUN vs Count Tilt; beating him clears the area: gold, materials and permanent upgrades wipe (unlocked characters stay), the next area's enemies have ×1.35 HP, and each cleared area adds +25% gold forever |
+| Story (owner request) | `src/story.gd`, story screen in `src/ui/screens.gd` | ✅ Orb Wranglers' Union vs Count Tilt; per-area names, intros and managers, title objective, boss banners, punchlines after wins, losses and area clears |
 | Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 1.2 gold per ball earned (bank + balls spent in the shop) + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
 | Meta: gold upgrades / material unlocks | `src/autoload/meta.gd` | ✅ 6 stat tracks; unlocks: guaranteed ??? gate, 4th upgrade option, character BLITZ |
 | New playable characters | `Balance.CHARACTERS` | ✅ RANGER, EMBER and FERN start unlocked. BLITZ, BASTION, JINX and VOLT cost materials |

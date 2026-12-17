@@ -12,9 +12,12 @@ const DESIGN_W := 480.0
 const DESIGN_H := 854.0
 const ARENA_RECT := Rect2(0, 0, 2400, 3360)
 
+## A normal run: 15 waves, the 15th is the boss. The mega run (campaign,
+## below) is MEGA_WAVE_COUNT long. Use RunState.wave_count / dropper_waves()
+## in game code so both run types work.
 const WAVE_COUNT := 15
 const BOSS_WAVE := 15
-const DROPPER_WAVES: Array[int] = [5, 10]
+const DROPPER_EVERY := 5
 const WAVE_HEAL_PCT := 0.15
 const WAVE_BANNER_TIME := 1.8
 const ALIVE_CAP := 30
@@ -364,8 +367,8 @@ static func peon_count(wave: int) -> int:
 	return int(round(5.0 + 1.42 * wave))
 
 
-static func elite_count(wave: int) -> int:
-	if wave >= BOSS_WAVE:
+static func elite_count(wave: int, boss_wave := BOSS_WAVE) -> int:
+	if wave >= boss_wave:
 		return 0
 	return mini(6, 1 + int(floor((wave - 1) / 3.0)))
 
@@ -374,17 +377,20 @@ static func enemy_def(kind: String) -> Dictionary:
 	return ENEMY_KINDS.get(kind, ENEMY_KINDS["scrapper"])
 
 
-## Enemy HP grows linearly per wave. With no free hero growth, this is what
-## the bought upgrades race against; tuned so a fresh profile usually falls
-## short and a few runs of permanent meta upgrades tip it into wins.
-const ELITE_HP_GROWTH := 0.18
-const PEON_HP_GROWTH := 0.14
+## Enemy HP multiplies per wave (x growth^(wave-1)). Bought upgrades stack
+## multiplicatively (each Heavy Caliber is x1.25 damage), so linear growth
+## fell behind and waves died before they could threaten; compounding HP
+## keeps pace. The owner wants a win to take several attempts: sweeps with
+## a quarter-second-reaction bot still won at these values but took damage
+## most waves, so a person should need permanent meta upgrades to win.
+const ELITE_HP_GROWTH := 1.24
+const PEON_HP_GROWTH := 1.22
 
 
-static func enemy_hp(kind: String, wave: int) -> float:
+static func enemy_hp(kind: String, wave: int, area := 1) -> float:
 	var def := enemy_def(kind)
 	var growth := ELITE_HP_GROWTH if def["class"] == "elite" else PEON_HP_GROWTH
-	return float(def["hp"]) * (1.0 + growth * (wave - 1))
+	return float(def["hp"]) * pow(growth, wave - 1) * area_hp_mult(area)
 
 
 static func enemy_speed_scale(wave: int) -> float:
@@ -395,9 +401,13 @@ static func enemy_shot_dmg(kind: String, wave: int) -> float:
 	return float(enemy_def(kind).get("shot_dmg", 8.0)) + 0.5 * wave
 
 
+static func biome_index(biome_count: int, wave: int) -> int:
+	## One biome per 5-wave segment; a 20-wave mega run wraps to the first.
+	return int(floor((wave - 1) / 5.0)) % maxi(1, biome_count)
+
+
 static func biome_for_wave(biomes: Array, wave: int) -> Dictionary:
-	var idx := clampi(int(floor((wave - 1) / 5.0)), 0, biomes.size() - 1)
-	return BIOMES.get(biomes[idx], BIOMES["foundry"])
+	return BIOMES.get(biomes[biome_index(biomes.size(), wave)], BIOMES["foundry"])
 
 
 const PEON_DMG := 6.0
@@ -435,7 +445,7 @@ static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> 
 
 # ---------------------------------------------------------------- boss
 
-const BOSS_HP := 2100.0
+const BOSS_HP := 12000.0
 const BOSS_RADIUS := 34.0
 const BOSS_SPEED := 55.0
 const BOSS_CONTACT_DMG := 18.0
@@ -523,14 +533,50 @@ static func defeat_gold(wave: int, balls_earned: int, golden_touch := 0.0) -> in
 	return wave * 12 + ball_conversion(balls_earned, DEFEAT_GOLD_PER_BALL, golden_touch)
 
 
-static func victory_gold(balls_earned: int, hp_frac: float, golden_touch: float) -> int:
+static func victory_gold(
+	balls_earned: int, hp_frac: float, golden_touch: float, wave_count := WAVE_COUNT
+) -> int:
 	var conversion := ball_conversion(balls_earned, VICTORY_GOLD_PER_BALL, golden_touch)
 	var perf := int(round(200.0 * clampf(hp_frac, 0.0, 1.0)))
-	return WAVE_COUNT * 12 + 300 + conversion + perf
+	return wave_count * 12 + 300 + conversion + perf
 
 
 static func victory_materials(flawless_boss: bool) -> int:
 	return 4 if flawless_boss else 3
+
+
+# ---------------------------------------------------------------- campaign
+# Areas: beat the boss MEGA_UNLOCK_WINS times in an area to unlock the mega
+# run (MEGA_WAVE_COUNT waves, mega boss). Beating the mega boss clears the
+# area: the next area wipes gold, materials and permanent upgrades (unlocked
+# characters stay), its enemies are tougher, and every cleared area adds a
+# permanent gold bonus that survives the wipes.
+
+const MEGA_UNLOCK_WINS := 3
+const MEGA_WAVE_COUNT := 20
+const MEGA_BOSS_HP_MULT := 3.0
+## Enemy and boss HP multiplier per area beyond the first.
+const AREA_HP_SCALE := 1.35
+## Gold bonus per cleared area (seniority pay); never wiped.
+const AREA_GOLD_BONUS := 0.25
+
+
+static func dropper_waves(wave_count: int) -> Array:
+	## A dropper after every DROPPER_EVERY waves before the boss: [5, 10]
+	## for a 15-wave run, [5, 10, 15] for the 20-wave mega run.
+	return range(DROPPER_EVERY, wave_count, DROPPER_EVERY)
+
+
+static func area_hp_mult(area: int) -> float:
+	return pow(AREA_HP_SCALE, maxi(0, area - 1))
+
+
+static func boss_hp(area: int, mega: bool) -> float:
+	return BOSS_HP * area_hp_mult(area) * (MEGA_BOSS_HP_MULT if mega else 1.0)
+
+
+static func area_gold_mult(area: int) -> float:
+	return 1.0 + AREA_GOLD_BONUS * maxi(0, area - 1)
 
 
 # ---------------------------------------------------------------- meta shop

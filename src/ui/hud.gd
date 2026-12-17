@@ -128,7 +128,9 @@ func _process(_delta: float) -> void:
 		return
 	_bank_label.text = "BALLS  %s" % BalanceS.fmt(run.balls)
 	if _mode == "combat":
-		_wave_label.text = "WAVE %d / %d" % [run.wave, BalanceS.WAVE_COUNT]
+		_wave_label.text = (
+			"%sWAVE %d / %d" % ["MEGA  " if run.mega else "", run.wave, run.wave_count]
+		)
 		var frac: float = run.hp_frac()
 		queue_redraw()
 		var looting: bool = arena != null and arena.state == "loot"

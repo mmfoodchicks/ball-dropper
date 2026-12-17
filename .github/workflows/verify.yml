@@ -31,7 +31,9 @@ jobs:
         run: godot --headless --path . --import
       - name: Logic smoke tests
         run: godot --headless --path . --script res://tests/smoke.gd
-      - name: Controls, menus, characters and rewards
-        run: timeout 90 godot --headless --fixed-fps 60 tests/playtest.tscn
+      - name: Controls, menus, characters, campaign and rewards
+        run: timeout 240 godot --headless --fixed-fps 60 tests/playtest.tscn
       - name: Full run via autoplay bot (must reach victory)
-        run: timeout 420 godot --headless --path . -- --autoplay --god --turbo --quit-on-end
+        run: timeout 600 godot --headless --path . -- --autoplay --god --turbo --quit-on-end
+      - name: Mega run via autoplay bot (20 waves, must clear the area)
+        run: timeout 900 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega

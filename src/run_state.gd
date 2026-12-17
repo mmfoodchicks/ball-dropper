@@ -62,6 +62,11 @@ var pending_synergies: Array = []
 # Biome order for this run: one biome per 5-wave segment.
 var biomes: Array = ["foundry", "mire", "void"]
 
+# Campaign: which area this run is in and whether it's the mega run.
+var area := 1
+var mega := false
+var wave_count := BalanceS.WAVE_COUNT
+
 # Progress.
 var wave := 1
 var balls := 0
@@ -136,6 +141,16 @@ static func build(char_id: String, meta_levels: Dictionary, unlocks: Dictionary)
 	run.biomes.shuffle()
 	run.hp = run.max_hp
 	return run
+
+
+func set_campaign(area_number: int, is_mega: bool) -> void:
+	area = maxi(1, area_number)
+	mega = is_mega
+	wave_count = BalanceS.MEGA_WAVE_COUNT if is_mega else BalanceS.WAVE_COUNT
+
+
+func dropper_waves() -> Array:
+	return BalanceS.dropper_waves(wave_count)
 
 
 func upgrade_price() -> int:

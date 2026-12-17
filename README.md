@@ -56,6 +56,12 @@ The UI uses DM Sans Bold under the SIL Open Font License in `assets/font/OFL.txt
 
 ### Content at a glance
 
+- **Campaign + story.** Count Tilt, a pinball machine in a cape, stole every
+  ball in the arcade. Beat an area's manager (the wave-15 boss) 3 times to
+  unlock the **MEGA RUN**: 20 waves and Count Tilt himself. Beating him
+  clears the area: gold, materials and permanent upgrades are "confiscated"
+  (unlocked characters stay), the next area is tougher, and every cleared
+  area adds +25% gold forever. Tap the area line on the title for the story.
 - **7 playable characters**. Ranger, Ember and Fern are available immediately.
   Every fourth Ember volley deals area damage. Fern heals 4 HP on an elite
   kill. Unlock Blitz, Bastion, Jinx and Volt with materials from boss wins.
@@ -108,6 +114,10 @@ godot --headless --fixed-fps 60 tests/payouts.tscn
 # Full end-to-end run: a bot plays title -> waves 1-15 -> both dropper
 # boards -> upgrades -> boss -> victory at 8x speed and exits 0 on success.
 godot --headless --path . -- --autoplay --god --turbo --quit-on-end
+# Same for the 20-wave mega run, which must clear the area.
+godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
+# Balance checks: --reaction=0.25 (human-like bot), --meta=N (permanent
+# upgrades at level N), --shop=none (never buy), --area=N, --hero=ID.
 
 # Normal damage and a fresh profile. Change the hero ID to test another hero.
 godot --headless --fixed-fps 60 -- --autoplay --hero=ember --turbo --quit-on-end

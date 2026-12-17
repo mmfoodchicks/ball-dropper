@@ -1,6 +1,8 @@
 extends Node2D
-## Wave-15 boss. Three HP-gated phases (GDD: multiple attack phases + arena
-## hazards):
+## Final-wave boss. Three HP-gated phases (GDD: multiple attack phases +
+## arena hazards). setup(area, mega) scales HP per campaign area; the mega
+## boss (Count Tilt, end of the 20-wave mega run) is bigger, faster and
+## fires denser patterns. Phases:
 ##   P1  (100-70%): radial bullet rings + aimed fans
 ##   P2  (70-35%):  adds telegraphed charges and peon summons
 ##   P3  (35-0%):   adds a rotating bullet spiral and burning hazard zones
@@ -37,6 +39,22 @@ var _summon_t := 4.0
 var _spiral_t := 0.0
 var _spiral_angle := 0.0
 var _hazard_t := 2.5
+## Mega boss tuning: attack timers scale by _pace, rings gain _extra shots.
+var mega := false
+var _pace := 1.0
+var _extra := 0
+var _draw_scale := 1.0
+
+
+func setup(area: int, is_mega: bool) -> void:
+	mega = is_mega
+	hp = BalanceS.boss_hp(area, mega)
+	max_hp = hp
+	if mega:
+		radius = BalanceS.BOSS_RADIUS * 1.3
+		_pace = 0.8
+		_extra = 6
+		_draw_scale = 1.35
 
 
 func step(dt: float, hero) -> void:
@@ -106,32 +124,33 @@ func _move(dt: float, hero) -> void:
 func _attacks(dt: float, hero) -> void:
 	_ring_t -= dt
 	if _ring_t <= 0.0:
-		_ring_t = 2.6 if phase < 3 else 3.4
+		_ring_t = (2.6 if phase < 3 else 3.4) * _pace
 		_strike_t = 0.5
-		var count := 14 if phase < 3 else 18
+		var count := (14 if phase < 3 else 18) + _extra
 		var base: float = arena.rng.randf() * TAU
 		for i in count:
 			var ang: float = base + TAU * i / count
 			_shoot(Vector2.from_angle(ang))
 	_aimed_t -= dt
 	if _aimed_t <= 0.0 and not arena.terrain.blocked(position, hero.position, 5.0):
-		_aimed_t = 1.5
+		_aimed_t = 1.5 * _pace
 		_strike_t = 0.5
 		var aim: Vector2 = (hero.position - position).normalized()
-		for off in [-0.22, 0.0, 0.22]:
+		var fan := [-0.44, -0.22, 0.0, 0.22, 0.44] if mega else [-0.22, 0.0, 0.22]
+		for off in fan:
 			_shoot(aim.rotated(off))
 	if phase >= 2:
 		if _move_state == "drift":
 			_charge_cd -= dt
 			if _charge_cd <= 0.0:
-				_charge_cd = 4.2
+				_charge_cd = 4.2 * _pace
 				_move_state = "windup"
 				_charge_t = 0.6
 				Sfx.play("charge_warn", 0.0, -2.0)
 		_summon_t -= dt
 		if _summon_t <= 0.0:
-			_summon_t = 6.0
-			arena.spawn_summons(3)
+			_summon_t = 6.0 * _pace
+			arena.spawn_summons(4 if mega else 3)
 	if phase >= 3:
 		_spiral_t -= dt
 		if _spiral_t <= 0.0:
@@ -141,7 +160,7 @@ func _attacks(dt: float, hero) -> void:
 			_shoot(Vector2.from_angle(_spiral_angle + PI))
 		_hazard_t -= dt
 		if _hazard_t <= 0.0:
-			_hazard_t = 5.0
+			_hazard_t = 5.0 * _pace
 			arena.spawn_hazard(hero.position)
 			arena.spawn_hazard(arena.random_arena_point())
 
@@ -175,7 +194,7 @@ func take_hit(amount: float, crit: bool) -> void:
 
 
 func show_fall() -> void:
-	arena.fx.fall(position, _tex, (phase - 1) * 5 + 4, 112, false, 1.2)
+	arena.fx.fall(position, _tex, (phase - 1) * 5 + 4, 112 * _draw_scale, false, 1.2)
 
 
 func _pose() -> Vector2i:
@@ -213,6 +232,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius + 6.0, Color(core.r, core.g, core.b, 0.16))
 	draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
 	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
+	if mega and flash_t <= 0:
+		tint = Color(1.25, 0.85, 0.7)  # Count Tilt runs hot
+	var half := 56.0 * _draw_scale
 	draw_texture_rect_region(
-		_tex, Rect2(-56, -56, 112, 112), Rect2(pose * 64, Vector2i(64, 64)), tint
+		_tex, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(pose * 64, Vector2i(64, 64)), tint
 	)

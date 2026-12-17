@@ -14,10 +14,13 @@ extends Node
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
+##   --area=N        autoplay starts in campaign area N
+##   --mega          autoplay plays the 20-wave mega run (unlocks it)
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
+const StoryS := preload("res://src/story.gd")
 const ArenaS := preload("res://src/combat/arena.gd")
 const DropperS := preload("res://src/dropper/dropper.gd")
 const HudS := preload("res://src/ui/hud.gd")
@@ -45,6 +48,8 @@ var current_offer: Array = []
 var shop_policy := "greedy"
 ## Autoplay bot reaction time in seconds; 0 = frame-perfect.
 var bot_reaction := 0.0
+## Autoplay plays the mega run instead of a normal run.
+var autoplay_mega := false
 
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
@@ -72,6 +77,11 @@ func _ready() -> void:
 					return
 			if arg.begins_with("--reaction="):
 				bot_reaction = maxf(0.0, float(arg.trim_prefix("--reaction=")))
+			if arg.begins_with("--area="):
+				Meta.area = maxi(1, int(arg.trim_prefix("--area=")))
+			if arg == "--mega":
+				autoplay_mega = true
+				Meta.area_wins = BalanceS.MEGA_UNLOCK_WINS
 			if arg.begins_with("--meta="):
 				# Simulate a profile that has played a few runs already.
 				var level := int(arg.trim_prefix("--meta="))
@@ -145,8 +155,9 @@ func _set_joysticks(shown: bool) -> void:
 # ---------------------------------------------------------------- run flow
 
 
-func start_run(character_id: String) -> void:
+func start_run(character_id: String, mega := false) -> void:
 	run = RunStateS.build(character_id, Meta.snapshot_levels(), Meta.snapshot_unlocks())
+	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
 	_elapsed = 0.0
@@ -321,38 +332,61 @@ func _on_shop_continue() -> void:
 
 
 func _on_boss_defeated() -> void:
+	Meta.record_run(run.wave_count, true)
+	_free_arena()
+	state = "victory"
+	hud.set_mode("hidden")
+	_set_joysticks(false)
+	Sfx.jingle_win()
+	if run.mega:
+		# Area cleared: head office confiscates everything (see Story), so
+		# this run's gold would be wiped at once; the reward is the new area
+		# and its permanent seniority pay.
+		Meta.record_boss_win(true)
+		var cleared := {
+			"title": "AREA CLEARED",
+			"subtitle": "%s defeated" % StoryS.MEGA_BOSS,
+			"story": "\n".join(StoryS.mega_win_lines(Meta.area)),
+			"lines": [],
+			"gold": 0,
+			"mats": 0,
+		}
+		screens.show_victory(cleared)
+		return
 	var earned: int = run.balls_earned()
+	var mult := BalanceS.area_gold_mult(run.area)
 	var conversion := BalanceS.ball_conversion(
 		earned, BalanceS.VICTORY_GOLD_PER_BALL, run.golden_touch
 	)
 	var performance := int(round(200.0 * run.hp_frac()))
-	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch)
-	gold += run.bonus_gold
+	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch, run.wave_count)
+	gold = int(round((gold + run.bonus_gold) * mult))
 	var mats := BalanceS.victory_materials(run.boss_flawless)
 	Meta.add_rewards(gold, mats)
-	Meta.record_run(BalanceS.WAVE_COUNT, true)
+	Meta.record_boss_win(false)
 	var lines := [
-		["waves cleared", "+%d" % (BalanceS.WAVE_COUNT * 12)],
+		["waves cleared", "+%d" % (run.wave_count * 12)],
 		["boss bonus", "+300"],
 		["balls earned (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
 	if run.bonus_gold > 0:
 		lines.append(["??? gates", "+%d" % run.bonus_gold])
+	if mult > 1.0:
+		lines.append(["seniority pay", "x%.2f" % mult])
 	if run.boss_flawless:
 		lines.append(["kept at least 50% HP", "+1 material"])
-	_free_arena()
-	state = "victory"
-	hud.set_mode("hidden")
-	_set_joysticks(false)
-	Sfx.jingle_win()
-	screens.show_victory({"gold": gold, "mats": mats, "lines": lines})
+	var rewards := {
+		"gold": gold,
+		"mats": mats,
+		"lines": lines,
+		"story": StoryS.win_line(run.area, Meta.area_wins),
+	}
+	screens.show_victory(rewards)
 
 
 func _on_hero_down() -> void:
-	var gold: int = (
-		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
-	)
+	var gold := _defeat_gold()
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
@@ -360,11 +394,18 @@ func _on_hero_down() -> void:
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	Sfx.jingle_lose()
-	screens.show_gameover(run.wave, gold)
+	screens.show_gameover(run.wave, gold, StoryS.defeat_line(run.wave, run.wave_count))
 
 
 func _on_gameover_retry() -> void:
-	start_run(run.character_id)
+	start_run(run.character_id, run.mega)
+
+
+func _defeat_gold() -> int:
+	var gold: int = (
+		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
+	)
+	return int(round(gold * BalanceS.area_gold_mult(run.area)))
 
 
 # ---------------------------------------------------------------- pause
@@ -426,10 +467,7 @@ func _on_abandon() -> void:
 	if dropper != null and dropper.phase != "aim":
 		run.balls = dropper.collected + dropper.queue_left
 		run.bonus_gold += dropper.gold_bonus
-	var gold: int = (
-		BalanceS.defeat_gold(run.wave, run.balls_earned(), run.golden_touch) + run.bonus_gold
-	)
-	Meta.add_rewards(gold, 0)
+	Meta.add_rewards(_defeat_gold(), 0)
 	Meta.record_run(run.wave, false)
 	_free_arena()
 	_free_dropper()
@@ -483,7 +521,7 @@ func _autoplay_screens(delta: float) -> void:
 	_auto_t = 0.0
 	match state:
 		"title":
-			start_run(Meta.selected_character)
+			start_run(Meta.selected_character, autoplay_mega)
 		"result":
 			_on_result_continue()
 		"upgrade":
@@ -513,6 +551,8 @@ func _finish_autoplay(won: bool) -> void:
 			"balls_earned": run.balls_earned(),
 			"clean_bonus": run.clean_bonus_total,
 			"upgrades_bought": run.picked_upgrades.size(),
+			"area": Meta.area,
+			"mega": run.mega,
 			"gold": Meta.gold,
 			"materials": Meta.materials,
 			"kills": run.kills,

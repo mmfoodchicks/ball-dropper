@@ -58,7 +58,7 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	if ResourceLoader.exists(tex_path):
 		_tex = load(tex_path)
 	is_elite = def["class"] == "elite"
-	hp = BalanceS.enemy_hp(kind, wave)
+	hp = BalanceS.enemy_hp(kind, wave, arena.run.area)
 	max_hp = hp
 	speed = float(def["speed"]) * BalanceS.enemy_speed_scale(wave)
 	contact_dmg = float(def["dmg"])
