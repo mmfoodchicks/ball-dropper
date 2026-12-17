@@ -42,6 +42,28 @@ func _ready() -> void:
 		Meta.area_wins = 1
 	get_window().size = Vector2i(480, 1040) * 2
 	await _frames(4)
+	# The trail at several points of the campaign.
+	for state: Vector2i in [Vector2i(1, 0), Vector2i(1, 2), Vector2i(2, 1), Vector2i(4, 3)]:
+		Meta.area = state.x
+		Meta.area_wins = state.y
+		game.menu.open("map")
+		await _frames(6)
+		_save(out, Vector2i(480, 1040), "map_r%d_w%d" % [state.x, state.y])
+	var map: Node = game.menu._pages.get_child(0)
+	map.show_memory(13)
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "map_card")
+	map.scroll.scroll_vertical = int(map.scroll.get_v_scroll_bar().max_value)
+	map.card.visible = false
+	await _frames(4)
+	_save(out, Vector2i(480, 1040), "map_bottom")
+	map.scroll.scroll_vertical = 0
+	await _frames(4)
+	_save(out, Vector2i(480, 1040), "map_top")
+	Meta.area = 2
+	Meta.area_wins = 1
+	game.menu.open("play")
+	await _frames(3)
 	game.start_run("ranger")
 	await _frames(90)
 	_save(out, Vector2i(480, 1040), "combat")

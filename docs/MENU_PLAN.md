@@ -1,13 +1,13 @@
 # Main menu redesign — plan
 
-Status: phase 1 built (commit f245e34), in Fable review. Revision 1 was
-reviewed by Fable ("agree with changes"); revision 2 applied those five
-changes and added the owner's follow-up requests (a scrolling linear map and
-a building area). Fable agreed with revision 2 subject to four changes,
-which are applied below. Revision 3 turns the Camp into a Town builder, at
-the owner's request. Fable agreed with it subject to five changes, which are
-applied. The owner decided that the Town survives ring clears and everything
-else wipes.
+Status: phase 1 done (Fable agreed); phase 2a (the trail map) built.
+Revision 1 was reviewed by Fable ("agree with changes"); revision 2 applied
+those five changes and added the owner's follow-up requests (a scrolling
+linear map and a building area). Fable agreed with revision 2 subject to
+four changes, which are applied below. Revision 3 turns the Camp into a Town
+builder, at the owner's request. Fable agreed with it subject to five
+changes, which are applied. The owner decided that the Town survives ring
+clears and everything else wipes.
 
 ## What the owner asked for
 
@@ -167,8 +167,18 @@ A single trail that winds upward and to the right, read from the bottom:
   The map opens centred on the hero. A "return to hero" button appears
   when the hero is off screen. The far end of the scroll is capped just
   past the faded part, so the player cannot scroll into empty sky.
-- **The map replaces the current story panel.** The premise and the ring
-  intro sit in a header at the top of the map.
+- **The map replaces the current story panel.** As built (phase 2a), the
+  header holds BACK, the title and the memory count; the story moved onto
+  the trail itself so the trail keeps its height:
+  - Tapping the Lantern (the bottom node) shows the premise.
+  - Tapping a ring's name banner shows that ring's intro, plus the
+    objective and gold bonus for the current ring.
+  - Tapping a lamp shows its memory. One card at a time, at the bottom of
+    the frame; tap it to close.
+  - A one-line hint at the top of the frame says what can be tapped and
+    hides after the first tap.
+  - The Play page's chip now reads THE TRAIL with Warden progress and the
+    memory count, so the ring is named only in the top bar.
 
 ### The Town (from Play, the CAMP button)
 

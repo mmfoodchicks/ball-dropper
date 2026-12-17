@@ -7,6 +7,8 @@ var game
 var failed := 0
 var checked := 0
 
+var _finished := false
+
 
 func check(ok: bool, label: String) -> void:
 	checked += 1
@@ -262,8 +264,11 @@ func _ready() -> void:
 	check(Meta.selected_character == "blitz", "unlocked selection persists")
 	await test_heroes()
 	await test_campaign()
-	await test_menu()
-	await test_frame()
+	# A script error aborts a test silently, so each one must reach its end.
+	for t: Callable in [test_menu, test_frame, test_map]:
+		_finished = false
+		await t.call()
+		check(_finished, "%s ran to the end" % t.get_method())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
 	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
 	get_tree().quit(0 if failed == 0 else 1)
@@ -769,6 +774,7 @@ func test_menu() -> void:
 	check(DragScroll.blocked, "modal blocks page scrolling")
 	game.menu.open("play")
 	check(not DragScroll.blocked, "closing the modal unblocks scrolling")
+	_finished = true
 
 
 func meta_cost_of(id: String, level: int) -> int:
@@ -813,3 +819,101 @@ func test_frame() -> void:
 	await settle()
 	get_window().size = Vector2i(480, 854)
 	await settle()
+	_finished = true
+
+
+func test_map() -> void:
+	## The trail map (docs/MENU_PLAN.md phase 2a): lit behind the hero, one
+	## "?" ahead, nothing past the fade, and memories replay on tap.
+	Meta.wipe()
+	Meta.area = 2
+	Meta.area_wins = 1
+	game._go_title()
+	await settle()
+	tap_node(menu_node("RingChip"))
+	await settle()
+	check(game.menu.page == "map", "ring chip opens the map")
+	var map: Control = game.menu._pages.get_child(0)
+	var trail: Control = map.trail
+	var scroll: ScrollContainer = map.scroll
+	check(trail.reached == 5, "ring 2, one win: 5 steps reached (%d)" % trail.reached)
+	check((menu_node("MemoryCount") as Label).text == "5 memories recovered", "count, no total")
+	check(trail.has_node("Node5") and not trail.has_node("Node6"), "only reached nodes tap")
+	check(trail.has_node("Ring2") and not trail.has_node("Ring3"), "no future ring is named")
+	var hero_y: float = trail.hero_pos().y - scroll.scroll_vertical
+	check(hero_y > 0.0 and hero_y < scroll.size.y, "map opens on the hero (%s)" % hero_y)
+	check(not menu_node("ReturnButton").visible, "no return button while the hero shows")
+	check(trail.fade(trail.hero_pos().y) == 1.0, "lit behind the hero")
+	check(trail.fade(trail.node_pos(7).y) == 0.0, "faded out one step past the next node")
+	var most: float = scroll.get_v_scroll_bar().max_value - scroll.size.y
+	check(
+		absf(most - (trail.content_height() - scroll.size.y)) < 2.0,
+		"scroll stops just past the fade (%s)" % most
+	)
+
+	# Taps replay memories, the premise and the ring intro.
+	tap_node(trail.get_node("Node4"))
+	await settle()
+	var card: Control = map.card
+	var text: Label = map._card_text
+	check(card.visible and text.text == Story.memory(4).replace("\n", " "), "lamp replays memory")
+	tap_node(card)
+	await settle()
+	check(not card.visible, "tapping the card closes it")
+	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	await settle()
+	tap_node(trail.get_node("Node0"))
+	await settle()
+	check(text.text == Story.PREMISE.replace("\n", " "), "the Lantern tells the premise")
+	card.visible = false
+	map.center_on_hero(false)
+	await settle()
+	tap_node(trail.get_node("Ring2"))
+	await settle()
+	check(map._card_title.text.contains("THE ASHFALL"), "ring banner names the ring")
+	check(text.text.contains("Defeat"), "current ring shows the objective")
+	card.visible = false
+
+	# Dragging from a lamp scrolls instead of opening it.
+	map.center_on_hero(false)
+	await settle()
+	var lamp: Control = trail.get_node("Node4")
+	var start: Vector2 = lamp.get_global_rect().get_center()
+	var before: int = scroll.scroll_vertical
+	press_at(start, true)
+	move_to(start + Vector2(0, 30), start)
+	move_to(start + Vector2(0, 80), start + Vector2(0, 30))
+	press_at(start + Vector2(0, 80), false)
+	await settle()
+	check(scroll.scroll_vertical < before, "drag scrolls the trail")
+	check(not card.visible, "drag from a lamp does not open it")
+
+	# Far from the hero, YOUR WICK brings the view back.
+	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	await settle()
+	var home: Control = menu_node("ReturnButton")
+	check(home.visible, "return button when the hero is off screen")
+	tap_node(home)
+	for i in 40:
+		await get_tree().process_frame
+	hero_y = trail.hero_pos().y - scroll.scroll_vertical
+	check(hero_y > 0.0 and hero_y < scroll.size.y and not home.visible, "returned to the hero")
+
+	# A fresh profile: only the Lantern and a "?".
+	Meta.area = 1
+	Meta.area_wins = 0
+	game.menu.open("map")
+	await settle()
+	map = game.menu._pages.get_child(0)
+	check(map.trail.reached == 0 and not map.trail.has_node("Node1"), "fresh trail: the Lantern")
+	check((menu_node("MemoryCount") as Label).text == "No memories yet", "no memories yet")
+	# Extra Warden wins past the third add no steps.
+	Meta.area_wins = 7
+	game.menu.open("map")
+	await settle()
+	check(game.menu._pages.get_child(0).trail.reached == 3, "wins past 3 add no steps")
+	tap_node(menu_node("BackButton"))
+	await settle()
+	check(game.menu.page == "play", "back returns to Play")
+	Meta.wipe()
+	_finished = true

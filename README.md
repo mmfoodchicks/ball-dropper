@@ -175,7 +175,7 @@ src/
   combat/              # arena controller, hero, enemies, boss, bullets, hazards
   dropper/             # board generation + validation, ball physics, gates
   ui/                  # HUD, virtual joysticks, in-run screens (built in code)
-  ui/menu/             # main menu: tab bar, Play/Store/Gear/Settings pages
+  ui/menu/             # main menu: tab bar, pages, trail map (map_page, trail_map)
   ui/ui_theme.gd       # the menu Theme: generated frames, Cinzel + DM Sans
   fx/                  # floating numbers, particles, screen shake
 tests/smoke.gd         # headless logic test suite

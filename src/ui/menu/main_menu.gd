@@ -16,6 +16,7 @@ const RunStateS := preload("res://src/run_state.gd")
 const HeroDisplayS := preload("res://src/ui/menu/hero_display.gd")
 const TabButtonS := preload("res://src/ui/menu/tab_button.gd")
 const TextsS := preload("res://src/ui/menu/menu_texts.gd")
+const MapPageS := preload("res://src/ui/menu/map_page.gd")
 
 const TABS := [
 	["store", "STORE", "tab_store"],
@@ -679,32 +680,13 @@ func _buy_upgrade(id: String) -> void:
 	refresh()
 
 
-# Map (phase 1: the story so far) ----------------------------------------
+# Map: the trail (src/ui/menu/map_page.gd) -------------------------------
 
 
 func _map_page() -> Control:
-	var parts := _page("THE TRAIL", "play")
-	var list: VBoxContainer = parts[1]
-	var premise := _section(list, "THE ORBFALL")
-	premise.add_child(_note(StoryS.PREMISE.replace("\n", " "), 13, UiTheme.CREAM))
-	var info := StoryS.area_info(Meta.area)
-	var ring := _section(list, "RING %d  ·  %s" % [Meta.area, info["name"]])
-	ring.add_child(_note(str(info["intro"]).replace("\n", " "), 13, UiTheme.CREAM))
-	ring.add_child(
-		_note(StoryS.objective(Meta.area, Meta.area_wins).replace("\n", " "), 13, UiTheme.AMBER)
-	)
-	var pay := roundi(100.0 * (BalanceS.area_gold_mult(Meta.area) - 1.0))
-	if pay > 0:
-		ring.add_child(_note("The Lantern pays +%d%% gold in this ring." % pay, 12))
-	var found := StoryS.memories_found(Meta.area, Meta.area_wins)
-	if found > 0:
-		var mem := _section(list, "MEMORY %d" % found)
-		mem.add_child(_note(StoryS.memory(found).replace("\n", " "), 13, UiTheme.CREAM))
-	var hero: String = Meta.selected_character
-	var wick := _section(list, "YOUR WICK  ·  %s" % BalanceS.CHARACTERS[hero]["name"])
-	wick.add_child(_note(StoryS.motive(hero).replace("\n", " "), 13, UiTheme.CREAM))
-	list.add_child(_note("The scrolling trail map arrives in the next update.", 11, UiTheme.MUTED))
-	return parts[0]
+	var map: Control = MapPageS.new()
+	map.back_requested.connect(open.bind("play"))
+	return map
 
 
 # Equipment (stub) --------------------------------------------------------
