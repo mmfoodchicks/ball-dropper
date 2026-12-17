@@ -61,6 +61,11 @@ func _ready() -> void:
 		for arg in args:
 			if arg.begins_with("--shop="):
 				shop_policy = arg.trim_prefix("--shop=")
+				if shop_policy not in ["greedy", "none"]:
+					# A typo must not silently run a different balance check.
+					push_error("Unknown --shop=%s (use greedy or none)" % shop_policy)
+					get_tree().quit(2)
+					return
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:

@@ -252,6 +252,14 @@ func test_heroes() -> void:
 		if id == "ranger":
 			test_world(arena)
 			test_creatures(arena)
+		# No free per-wave growth: a wave-14 shot carries exactly run.dmg.
+		game.run.wave = 14
+		hero._fire_volley()
+		var shot = arena.bullets.back()
+		check(is_equal_approx(shot.dmg, game.run.dmg), id + " no per-wave damage growth")
+		shot.alive = false
+		arena._cleanup()
+		game.run.wave = 1
 		hero.moving = true
 		hero._stride = 6.75
 		hero._attack_t = 0.2
