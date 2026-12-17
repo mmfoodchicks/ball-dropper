@@ -53,6 +53,15 @@ func collect(dt: float, hero) -> int:
 	return total
 
 
+func collect_all() -> int:
+	## Wave-end vacuum: bank everything still on the ground.
+	var total := remaining
+	drops.clear()
+	remaining = 0
+	queue_redraw()
+	return total
+
+
 func _draw() -> void:
 	for drop: Dictionary in drops:
 		var t := minf(1, drop.age / LAND_TIME)

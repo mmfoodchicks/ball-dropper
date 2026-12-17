@@ -16,7 +16,7 @@ tuning surface.
 | Peons (swarm, no drops) | `src/combat/enemy.gd` | ✅ separation-steered chasers |
 | Elites drop wave-scaled balls | `src/combat/enemy.gd` (`brute`, `spitter`) | ✅ charger + ranged kiter archetypes, gold carrier ring |
 | Ground pickups | `src/combat/pickups.gd` | Landing animation, proximity collection and unbanked total |
-| Scarce balls, skill-weighted | `Balance.elite_ball_drop`, `Balance.clean_clear_bonus` | ✅ elites pay `3+2w`; a clean wave clear pays up to `6+5w`, shrinking to 0 at 50% max HP lost that wave; boss drops 300. Banks stay in the hundreds (was 20k+); asserted in smoke tests |
+| Scarce balls, skill-weighted | `Balance.elite_ball_drop`, `Balance.clean_clear_bonus` | ✅ elites pay `3+2w`; a clean wave clear pays up to `10+8w` (×1.5 when flawless), shrinking to 0 at 25% max HP lost that wave, so clean play out-earns the guaranteed drops; balls still on the ground at a regular wave's end are banked before the shop; boss drops 300. Banks stay in the hundreds (was 20k+); asserted in smoke tests |
 | Boss wave 15: phases + hazards | `src/combat/boss.gd`, `hazard.gd` | ✅ 3 HP-gated phases: rings/fans → charges + summons → spiral + burn zones |
 | Dropper every 5 waves | `src/main.gd` | ✅ after waves 5 and 10 |
 | Choose exact drop position (tap/drag) | `src/dropper/dropper.gd` | ✅ also re-aimable mid-stream |
@@ -30,7 +30,7 @@ tuning surface.
 | New biomes (GDD future idea) | `Balance.BIOMES`, `Balance.ENEMY_KINDS`, `arena.gd` | ✅ 3 biomes shuffled per run (one per 5-wave segment): arena tint + per-biome rosters over 15 data-driven enemy kinds with 11 behavior archetypes |
 | Reroll costs balls, escalating | `Balance.reroll_cost` | ✅ `3 + wave` base, ×2 per reroll within a shop |
 | 15 waves, difficulty per wave | `Balance` wave formulas | ✅ counts + HP + speed scale per wave |
-| Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 1.2 gold per ball earned (bank + balls spent on upgrades) + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
+| Victory rewards: gold, materials, performance | `src/main.gd` `_on_boss_defeated` | ✅ waves + boss + 1.2 gold per ball earned (bank + balls spent in the shop) + HP-based performance bonus; 3 materials (+1 for keeping HP ≥50% through the boss) |
 | Meta: gold upgrades / material unlocks | `src/autoload/meta.gd` | ✅ 6 stat tracks; unlocks: guaranteed ??? gate, 4th upgrade option, character BLITZ |
 | New playable characters | `Balance.CHARACTERS` | ✅ RANGER, EMBER and FERN start unlocked. BLITZ, BASTION, JINX and VOLT cost materials |
 | Strong audio/visual feedback | `src/autoload/sfx.gd`, `src/fx/fx.gd` | ✅ procedural SFX, floaters, bursts, shake, gate flashes |
@@ -46,8 +46,10 @@ tuning surface.
   piled up into the tens of thousands; now balls are scarce and spending
   them on upgrades competes with saving them to multiply on the dropper.
   There is no purchase cap: linear price growth means extra balls from good
-  play (clean clears, good drops) become proportionally more upgrades.
-- **End-of-run gold counts balls earned** (bank + balls spent on upgrades),
+  play (clean clears, good drops) become more upgrades. Total cost is
+  quadratic, so upgrades grow with the square root of balls earned:
+  slower than proportional, but far less compressed than a geometric curve.
+- **End-of-run gold counts balls earned** (bank + balls spent in the shop),
   so buying upgrades never shrinks meta progress. Defeat pays `wave×12` +
   0.5 gold per ball earned; victory 1.2 per ball plus fixed bonuses.
 - **Boss balls skip a third dropper** and convert at victory; boss-specific

@@ -1,10 +1,10 @@
 class_name Balance
 extends RefCounted
 ## Every tuning knob in the game lives here so design iteration is one-file.
-## Ball economy: balls are scarce (tens per wave, a few hundred per run) and
+## Ball economy: balls are scarce (tens per wave, about 1-2.5K per run) and
 ## are the currency for upgrades. Elites pay a small guaranteed drop; the
-## larger, skill-based share is the clean-clear bonus for taking little
-## damage, so better play buys more upgrades rather than a capped number.
+## clean-clear bonus for taking little damage can pay more than all elite
+## drops combined, so better play buys more upgrades, with no purchase cap.
 
 # ---------------------------------------------------------------- arena / waves
 
@@ -406,16 +406,22 @@ static func elite_ball_drop(wave: int, bounty_mult: float) -> int:
 	return int(round((3.0 + 2.0 * wave) * bounty_mult))
 
 
-## Clean-clear bonus: paid when a wave is cleared, full for taking no damage
-## that wave, shrinking linearly to zero at CLEAN_DAMAGE_ZERO of max HP lost.
-const CLEAN_DAMAGE_ZERO := 0.5
+## Clean-clear bonus: paid when a wave is cleared. clean_clear_max scales
+## down linearly with damage taken that wave, reaching zero at
+## CLEAN_DAMAGE_ZERO of max HP lost; a wave with no damage at all pays
+## FLAWLESS_MULT times the maximum. Summed over a run the maximum (~980,
+## ~1,470 all flawless) is larger than the guaranteed elite drops (~870).
+const CLEAN_DAMAGE_ZERO := 0.25
+const FLAWLESS_MULT := 1.5
 
 
 static func clean_clear_max(wave: int) -> int:
-	return 6 + 5 * wave
+	return 10 + 8 * wave
 
 
 static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> int:
+	if damage_taken <= 0.0:
+		return int(round(clean_clear_max(wave) * FLAWLESS_MULT))
 	var lost := damage_taken / maxf(1.0, max_hp)
 	var quality := clampf(1.0 - lost / CLEAN_DAMAGE_ZERO, 0.0, 1.0)
 	return int(round(clean_clear_max(wave) * quality))
@@ -480,9 +486,10 @@ const MYSTERY_BUFF_TIME := 4.0
 
 ## Upgrades cost balls. A shop opens after every cleared wave (after the
 ## dropper on waves 5 and 10). There is no purchase limit; every upgrade
-## bought this run adds UPGRADE_COST_STEP to the next price. The rise is
-## linear on purpose: extra balls from good play turn into proportionally
-## more upgrades instead of being compressed by a geometric curve.
+## bought this run adds UPGRADE_COST_STEP to the next price. The total cost
+## of n upgrades is quadratic, so upgrades bought grow with the square root
+## of balls earned: slower than proportional, but far less compressed than
+## a geometric price curve (where they grow only logarithmically).
 const UPGRADE_BASE_COST := 10
 const UPGRADE_COST_STEP := 4
 
@@ -496,7 +503,8 @@ static func reroll_cost(wave: int, rerolls_used: int) -> int:
 
 
 ## End-of-run gold converts every ball the run earned: the bank plus balls
-## invested in upgrades, so buying upgrades does not shrink meta progress.
+## spent in the shop (upgrades and rerolls), so spending never shrinks meta
+## progress.
 const VICTORY_GOLD_PER_BALL := 1.2
 const DEFEAT_GOLD_PER_BALL := 0.5
 

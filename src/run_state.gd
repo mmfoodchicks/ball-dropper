@@ -65,7 +65,8 @@ var biomes: Array = ["foundry", "mire", "void"]
 # Progress.
 var wave := 1
 var balls := 0
-## Balls paid for upgrades this run; still counted for end-of-run gold.
+## Balls spent in the shop (upgrades and rerolls); still counted for
+## end-of-run gold.
 var balls_spent := 0
 ## Damage taken in the current wave; the clean-clear bonus shrinks with it.
 var wave_damage := 0.0

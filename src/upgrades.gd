@@ -2,7 +2,8 @@ class_name UpgradePool
 extends RefCounted
 ## In-run upgrade pool. GDD categories: weapon modifications, passive stat
 ## boosts, utility abilities, dropper modifiers, synergy-based upgrades.
-## Player is offered 3 (4 with the "Wider Choice" unlock), picks 1, and can
+## The shop after every wave offers 3 (4 with the "Wider Choice" unlock);
+## the player buys any number with balls (Balance.upgrade_cost) and can
 ## reroll for an escalating ball cost.
 const BalanceS := preload("res://src/balance.gd")
 
@@ -463,6 +464,8 @@ static func eligible(run, def: Dictionary) -> bool:
 		if def["id"] not in ["golden", "hoarder"]:
 			return false
 	# Redundant offers.
+	if def["id"] == "sharpshooter" and run.crit_chance >= 1.0:
+		return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
 		return false
 	if def["id"] == "second_wind" and run.second_wind_ready:

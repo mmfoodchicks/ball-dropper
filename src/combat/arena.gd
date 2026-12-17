@@ -170,8 +170,18 @@ func step(dt: float) -> void:
 				if wave in BalanceS.DROPPER_WAVES:
 					state = "loot"
 				else:
-					# Freeze until main.gd closes the upgrade shop. Balls
-					# still on the ground stay there for the next wave.
+					# Bank what is still on the ground so the shop shows (and
+					# can spend) everything this wave earned, then freeze until
+					# main.gd closes the upgrade shop.
+					var swept: int = pickups.collect_all()
+					if swept > 0:
+						run.balls += swept
+						fx.floater(
+							hero.position - Vector2(0, 30),
+							"+%s" % BalanceS.fmt(swept),
+							Color("ffda61"),
+							18
+						)
 					state = "idle"
 					shop_ready.emit(wave)
 		"loot":

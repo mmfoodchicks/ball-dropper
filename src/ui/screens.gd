@@ -345,14 +345,15 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 		var cat_color: Color = CAT_COLORS.get(cat, Color.WHITE)
 		var cat_name: String = UpgradePoolS.CATEGORY_NAMES.get(cat, cat.to_upper())
 		# Hint that this pick completes a synergy pair — without revealing
-		# whether it helps or hurts. Commit to find out.
+		# whether it helps or hurts. Commit to find out. It rides on the name
+		# line so four hinted cards still fit an 854 px tall screen.
 		var hint := ""
 		if UpgradePoolS.would_synergize(run_ref, str(def["id"])):
-			hint = "\n◆ SYNERGY?"
+			hint = "   ◆ SYNERGY?"
 		var b := _button(
 			(
-				"%s\n%s\n[%s]   BUY %s BALLS%s"
-				% [def["name"], def["desc"], cat_name, BalanceS.fmt(price), hint]
+				"%s%s\n%s\n[%s]   BUY %s BALLS"
+				% [def["name"], hint, def["desc"], cat_name, BalanceS.fmt(price)]
 			),
 			15,
 			cat_color

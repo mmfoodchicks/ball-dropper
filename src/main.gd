@@ -93,7 +93,7 @@ func _ready() -> void:
 	screens.start_requested.connect(start_run)
 	screens.upgrade_chosen.connect(_on_upgrade_chosen)
 	screens.reroll_requested.connect(_on_reroll)
-	screens.shop_continue.connect(_on_shop_continue)
+	screens.shop_continue.connect(_on_shop_next_pressed)
 	screens.result_continue.connect(_on_result_continue)
 	screens.gameover_retry.connect(_on_gameover_retry)
 	screens.gameover_menu.connect(_go_title)
@@ -160,6 +160,12 @@ func _enter_combat(wave: int) -> void:
 
 func _on_dropper_ready(_wave: int) -> void:
 	_free_arena()
+	if run.balls <= 0:
+		# Everything was spent on upgrades: there is nothing to drop, so
+		# skip the board (it would only show DROP 0 and an x0.00 result).
+		state = "result"
+		_open_shop()
+		return
 	state = "dropper"
 	_set_joysticks(false)
 	dropper = DropperS.new()
@@ -240,6 +246,7 @@ func _on_reroll() -> void:
 	if state != "upgrade" or run.balls < cost:
 		return
 	run.balls -= cost
+	run.balls_spent += cost
 	run.rerolls_this_phase += 1
 	Sfx.play("reroll")
 	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
@@ -268,6 +275,12 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 			print("AUTOPLAY: synergy %s (%s)" % [rule["name"], "good" if rule["good"] else "bad"])
 	Sfx.play("upgrade")
 	_show_shop()
+
+
+func _on_shop_next_pressed() -> void:
+	# Ignore a double tap that lands after the shop already closed.
+	if state == "upgrade" and not get_tree().paused:
+		_on_shop_continue()
 
 
 func _on_shop_continue() -> void:
@@ -361,6 +374,11 @@ func _back() -> void:
 
 
 func _on_pause_pressed() -> void:
+	if state == "upgrade":
+		# Back/pause in the shop opens the same menu (resume, abandon, mute).
+		get_tree().paused = true
+		screens.show_pause()
+		return
 	if state != "combat" and state != "dropper":
 		return
 	if arena != null and arena.state in ["hero_dead", "boss_dead", "idle"]:
@@ -372,6 +390,9 @@ func _on_pause_pressed() -> void:
 
 func _on_resume() -> void:
 	get_tree().paused = false
+	if state == "upgrade":
+		_show_shop()
+		return
 	_set_joysticks(state == "combat" and not autoplay)
 	screens.hide_all()
 

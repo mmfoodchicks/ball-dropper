@@ -73,8 +73,8 @@ func _test_balance() -> void:
 	_check(run_drops < 1500, "guaranteed run drops stay in the hundreds (%d)" % run_drops)
 	_check(BalanceS.BOSS_BALL_DROP < 1000, "boss drop is not thousands")
 	_check(
-		run_clean * 2 >= run_drops,
-		"skill bonus is a big share of income (%d vs %d drops)" % [run_clean, run_drops]
+		run_clean > run_drops,
+		"clean play out-earns guaranteed drops (%d vs %d drops)" % [run_clean, run_drops]
 	)
 	_check(BalanceS.elite_ball_drop(5, 1.3) > BalanceS.elite_ball_drop(5, 1.0), "bounty multiplier")
 
@@ -82,7 +82,11 @@ func _test_balance() -> void:
 	var flawless := BalanceS.clean_clear_bonus(8, 0.0, 100.0)
 	var grazed := BalanceS.clean_clear_bonus(8, 20.0, 100.0)
 	var mauled := BalanceS.clean_clear_bonus(8, 60.0, 100.0)
-	_check(flawless == BalanceS.clean_clear_max(8), "flawless pays the full bonus")
+	var kicker := int(round(BalanceS.clean_clear_max(8) * BalanceS.FLAWLESS_MULT))
+	_check(flawless == kicker, "flawless pays the full bonus with the kicker")
+	_check(
+		BalanceS.clean_clear_bonus(8, 1.0, 100.0) < flawless, "any hit loses the flawless kicker"
+	)
 	_check(grazed > 0 and grazed < flawless, "some damage shrinks the bonus (%d)" % grazed)
 	_check(mauled == 0, "heavy damage forfeits the bonus")
 	_check(BalanceS.clean_clear_bonus(12, 0.0, 100.0) > flawless, "later waves pay a bigger bonus")

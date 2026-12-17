@@ -156,7 +156,10 @@ func _ready() -> void:
 	var price: int = game.run.upgrade_price()
 	tap(game.current_offer[0]["name"])
 	await settle()
-	check(game.run.balls == bank - price and game.run.balls_spent == price, "upgrade costs balls")
+	check(
+		game.run.balls == bank - price and game.run.balls_spent == reroll_cost + price,
+		"upgrade costs balls"
+	)
 	check(game.state == "upgrade" and game.current_offer.size() == 3, "shop stays open")
 	check(game.run.upgrade_price() == price + Bank.UPGRADE_COST_STEP, "next upgrade costs more")
 	tap(game.current_offer[0]["name"])
@@ -170,8 +173,31 @@ func _ready() -> void:
 	arena.state = "cleared"
 	arena._inter_t = 0.01
 	game.run.balls = 500
+	arena.pickups.scatter(arena.hero.position + Vector2(0, 400), 33)
 	await settle()
 	check(game.state == "upgrade" and arena.state == "idle", "regular wave opens shop")
+	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
+	# Four cards that all hint a synergy must still fit the phone screen.
+	var saved_picks: Array = game.run.picked_upgrades.duplicate()
+	var saved_synergies: Array = game.run.synergies.duplicate()
+	game.run.synergies = []
+	var hinted: Array = []
+	for rule: Dictionary in Pool.SYNERGIES:
+		var def: Dictionary = Pool.find(str(rule["b"]))
+		if hinted.size() < 4 and not def.is_empty() and not hinted.has(def):
+			game.run.picked_upgrades.append(str(rule["a"]))
+			hinted.append(def)
+	game.screens.show_upgrades(hinted, game.run, 99, 9)
+	await screen("upgrade")
+	var hints := 0
+	for b in game.screens._boxes["upgrade"].find_children("*", "Button", true, false):
+		if "SYNERGY?" in b.text:
+			hints += 1
+	check(hints == 4, "four synergy hints shown (%d)" % hints)
+	game.run.picked_upgrades = saved_picks
+	game.run.synergies = saved_synergies
+	game._show_shop()
+	await settle()
 	tap("NEXT")
 	await settle()
 	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
@@ -188,7 +214,18 @@ func _ready() -> void:
 	game.run.wave_damage = game.run.max_hp
 	arena.state = "fight"
 	arena._check_cleared()
-	check(clean == Bank.clean_clear_max(7) and game.run.balls == 0, "clean clear bonus")
+	check(
+		clean == Bank.clean_clear_bonus(7, 0.0, game.run.max_hp) and game.run.balls == 0,
+		"clean clear bonus"
+	)
+	# Spending everything before a dropper wave skips the empty board.
+	game.run.balls = 0
+	game._on_dropper_ready(7)
+	await settle()
+	check(
+		game.dropper == null and game.state == "combat" and game.run.wave == 8,
+		"empty bank skips dropper"
+	)
 	game._on_pause_pressed()
 	await settle()
 	tap("ABANDON RUN")
@@ -254,6 +291,9 @@ func test_heroes() -> void:
 		boss._move_state = "charge"
 		boss._charge_t = 0.4
 		check(boss._pose() == Vector2i(3, (phase - 1) * 5 + 2), "phase charge")
+	# Kill the boss out of pickup reach (the hero stays in the hazard), so
+	# the loot wait below doesn't depend on where the boss wandered.
+	boss.position = game.arena.hero.position + Vector2(0, 260)
 	var kill_pos: Vector2 = boss.position
 	boss.take_hit(5000, false)
 	check(game.arena.fx.falls.back().node.frame == 112, "final boss collapse")
