@@ -377,7 +377,8 @@ game.
   - the TURN button on a building's card (the card says "faces …"), and
   - the amber arrow button while placing or moving, with an amber arrow on
     the ground at the ghost's front edge (a foundation has no front, so
-    the arrow shows which way it will face).
+    the arrow shows which way it will face). The arrow is long with a
+    shaft, so the isometric squash cannot make it read sideways.
   The three placing buttons sit ✗ left, ✓ right and the arrow below the
   ghost; if any would be cut off, all three form one row above it, kept
   inside the view together. `--tiers DIR` also draws `town_facings.png`.
@@ -581,7 +582,9 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      `tests/playtest.gd` the menu, frame, map and Town cases.
    - 2b-ii: the Town art, after the owner approves one Town mockup screen.
      Built (see the Town's as-built notes).
-   - 2c: decorations, Glow, and roads (the late-ring gold sink).
+   - 2c: decorations, Glow, and roads (the late-ring gold sink). Decor
+     gets the same saved `"turn"` as buildings from the start, so saves need
+     no second migration.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.
 4. **Store**, the wipe changes and the starter stock. Then re-run the

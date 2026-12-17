@@ -52,6 +52,16 @@ const OPEN_DROP := 10.0
 const MARK_INSET := 8.0
 ## Space between the buttons when they share a row above the ghost.
 const MARK_GAP := 20.0
+## The ground arrow under a ghost, in cells: (along its facing, across).
+const ARROW_SHAPE: Array[Vector2] = [
+	Vector2(0.0, -0.11),
+	Vector2(0.55, -0.11),
+	Vector2(0.55, -0.3),
+	Vector2(1.1, 0.0),
+	Vector2(0.55, 0.3),
+	Vector2(0.55, 0.11),
+	Vector2(0.0, 0.11),
+]
 ## How long a building glows after it changes look, in seconds.
 const FLASH_TIME := 0.7
 
@@ -651,12 +661,11 @@ func _facing_arrow(w: CanvasItem, face: int) -> void:
 	var mid := Vector2(ghost_cell) + Vector2(TownS.BUILDING_SIZE) * 0.5
 	var o := _origin()
 	var pts := PackedVector2Array()
-	# A back arrow stands further out so it shows past the building.
-	var base := 0.75 if face < 2 else 1.2
-	for c: Vector2 in [
-		mid + dir * (base + 0.7), mid + dir * base + side * 0.5, mid + dir * base - side * 0.5
-	]:
-		pts.append(o + IsoS.cell_to_surface(c))
+	# A long arrow with a shaft, so the isometric squash cannot make it read
+	# sideways. A back arrow stands further out so it shows past the building.
+	var base := 0.6 if face < 2 else 1.1
+	for at: Vector2 in ARROW_SHAPE:
+		pts.append(o + IsoS.cell_to_surface(mid + dir * (base + at.x) + side * at.y))
 	w.draw_colored_polygon(pts, Color(UiTheme.AMBER, 0.95))
 	var ring := pts.duplicate()
 	ring.append(pts[0])
