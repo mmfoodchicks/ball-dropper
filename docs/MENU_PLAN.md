@@ -358,6 +358,16 @@ game.
   above the card.
 - Pan is clamped in cell space: the view's middle stays within a cell of
   the grid.
+- After Fable's 2b-ii review (agreed, no must-fix):
+  - ✓ / ✗ stay 8 px inside the view; near an edge they move above the ghost.
+  - The selection draws its footprint's front edges again, over the pieces.
+  - The view rescales on the window's resize too (split screen, foldables),
+    and keeps the same ground in its middle through any resize.
+  - Tap shapes stop at each piece's main mass (the art table's `body_top`),
+    not its flag or smoke; taps rebuild a stale layout first.
+  - The view opens a little below the Lantern, so less night shows.
+  - A building that reaches a new look (levels 1, 3 and 6), or the Lantern
+    reaching one, washes gold and throws sparks.
 
 **As built in 2b-i** (where it differs from or adds to the above)
 

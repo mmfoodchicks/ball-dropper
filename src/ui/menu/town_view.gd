@@ -45,8 +45,13 @@ const EDGE_CELLS := 1.0
 const LIGHT_REACH := Vector2(240, 120)
 const NIGHT := Color(0.74, 0.76, 0.92)
 const WARM := Color(1.08, 0.98, 0.86)
-## The tall Lantern is centred this many art pixels above its footprint.
-const LANTERN_LIFT := 28.0
+## The view opens this many art pixels below the Lantern's footprint, so
+## the frame fills with town rather than the night past its back corner.
+const OPEN_DROP := 10.0
+## The ✓ and ✗ stay at least this far inside the view.
+const MARK_INSET := 8.0
+## How long a building glows after it changes look, in seconds.
+const FLASH_TIME := 0.7
 
 var town: Dictionary = {}
 var levels: Dictionary = {}
@@ -82,7 +87,13 @@ var _icons := {}
 
 ## The pieces as last drawn, back to front: {id, key, cell, size, rect, tint}.
 var _drawn: Array = []
+## The layout changed since _drawn was built.
+var _dirty := true
 var _centred := false
+## The ground cell under the view's middle, kept across resizes.
+var _mid_cell := Vector2.ZERO
+var _flash_id := ""
+var _flash_t := FLASH_TIME
 var _mode := ""  # "", "pending", "pan", "ghost"
 var _press := Vector2.ZERO
 var _press_cam := Vector2.ZERO
@@ -121,6 +132,9 @@ func _ready() -> void:
 	_ok_btn = _mark_button(true)
 	_no_btn = _mark_button(false)
 	resized.connect(_on_resized)
+	# The window can change scale without this control changing size
+	# (split screen, foldables).
+	get_viewport().size_changed.connect(_on_resized)
 
 
 func _layer(layer_name: String, additive: bool) -> Node2D:
@@ -157,6 +171,7 @@ func redraw() -> void:
 	## Something changed (levels, selection, the ghost): draw it again.
 	if world == null:
 		return
+	_dirty = true
 	_halo.queue_redraw()
 	_pieces.queue_redraw()
 	_bloom.queue_redraw()
@@ -196,10 +211,15 @@ func _sprite_rect(key: String, cell: Vector2i) -> Rect2:
 
 
 func _on_resized() -> void:
+	if size.x <= 0.0:
+		return
 	_update_scale()
-	if not _centred and size.x > 0.0:
+	if not _centred:
 		_centred = true
-		center_on(TownS.LANTERN_AT, TownS.LANTERN_SIZE, LANTERN_LIFT)
+		center_on(TownS.LANTERN_AT, TownS.LANTERN_SIZE, -OPEN_DROP)
+		return
+	# Keep the same ground in the middle through a resize or a new scale.
+	cam = (_origin() + IsoS.cell_to_surface(_mid_cell)) * art_scale - _view_middle()
 	_clamp_cam()
 
 
@@ -263,6 +283,7 @@ func _clamp_cam() -> void:
 	device = maxf(device, 0.001)
 	var g := get_global_rect().position if is_inside_tree() else Vector2.ZERO
 	world.position = ((g - cam) * device).round() / device - g
+	_mid_cell = screen_to_cell(mid)
 	_place_marks()
 	_overlay.queue_redraw()
 
@@ -317,6 +338,7 @@ func _process(delta: float) -> void:
 		return
 	# The lights flicker.
 	_t += delta
+	_flash_t += delta
 	_bloom.queue_redraw()
 	# A ghost held near an edge pans the view, so far spots are reachable.
 	if _mode != "ghost":
@@ -340,9 +362,12 @@ func pick_at(at: Vector2) -> String:
 	## What a tap at this view point lands on: the frontmost piece whose
 	## shape holds it, else whatever stands on the cell, else "".
 	var art := (at - world.position) / art_scale
+	if _dirty:
+		_drawn = _layout()
+		_dirty = false
 	for i in range(_drawn.size() - 1, -1, -1):
 		var p: Dictionary = _drawn[i]
-		if p["id"] != ghost_id and _hits(p["cell"], p["size"], p["rect"], art):
+		if p["id"] != ghost_id and _hits(p["key"], p["cell"], p["size"], p["rect"], art):
 			return p["id"]
 	var c := screen_to_cell(at)
 	var cell := Vector2i(floori(c.x), floori(c.y))
@@ -356,14 +381,15 @@ func pick_at(at: Vector2) -> String:
 	return ""
 
 
-func _hits(cell: Vector2i, cells: Vector2i, rect: Rect2, art: Vector2) -> bool:
+func _hits(key: String, cell: Vector2i, cells: Vector2i, rect: Rect2, art: Vector2) -> bool:
 	## A piece's tap shape: its footprint diamond raised to the top of its
-	## sprite (the outline of the box it stands in). The same on every
-	## device, and in headless tests, unlike reading texture pixels.
+	## main mass (so the air by a flag or a chimney's smoke is not it). The
+	## same on every device, and in headless tests, unlike texture pixels.
 	if not rect.has_point(art):
 		return false
 	var d := IsoS.diamond(Vector2(cell), Vector2(cells))
-	var rise := Vector2(0, minf(0.0, rect.position.y - (_origin().y + d[0].y)))
+	var top := rect.position.y + float(ArtS.PIECES[key][5])
+	var rise := Vector2(0, minf(0.0, top - (_origin().y + d[0].y)))
 	var shape := PackedVector2Array([d[3], d[2], d[1], d[1] + rise, d[0] + rise, d[3] + rise])
 	return Geometry2D.is_point_in_polygon(art - _origin(), shape)
 
@@ -372,7 +398,7 @@ func _hits_ghost(at: Vector2) -> bool:
 	var key := _key_for(ghost_id)
 	var art := (at - world.position) / art_scale
 	var rect := _sprite_rect(key, ghost_cell).grow(4.0)
-	return _hits(ghost_cell, TownS.BUILDING_SIZE, rect, art)
+	return _hits(key, ghost_cell, TownS.BUILDING_SIZE, rect, art)
 
 
 # ---------------------------------------------------------------- ghost
@@ -420,11 +446,25 @@ func _place_marks() -> void:
 	var cells := Vector2(TownS.BUILDING_SIZE)
 	var left := cell_to_screen(Vector2(ghost_cell) + Vector2(0, cells.y))
 	var right := cell_to_screen(Vector2(ghost_cell) + Vector2(cells.x, 0))
-	var half := _ok_btn.size * 0.5
-	var raise := Vector2(0, -half.y - 4.0)
-	_no_btn.position = left + raise - Vector2(MARK_OUT + half.x * 2.0, half.y)
-	_ok_btn.position = right + raise + Vector2(MARK_OUT, -half.y)
+	var b := _ok_btn.size
+	var no_at := Vector2(left.x - MARK_OUT - b.x, left.y - b.y - 4.0)
+	var ok_at := Vector2(right.x + MARK_OUT, right.y - b.y - 4.0)
+	var room := Rect2(Vector2.ZERO, size).grow(-MARK_INSET)
+	if not (room.encloses(Rect2(no_at, b)) and room.encloses(Rect2(ok_at, b))):
+		# Too near an edge for the sides: both go above the ghost.
+		var key := _key_for(ghost_id)
+		var top := world.position.y + _sprite_rect(key, ghost_cell).position.y * art_scale
+		var mid := (left.x + right.x) * 0.5
+		no_at = Vector2(mid - MARK_OUT * 0.5 - b.x, top - b.y - 4.0)
+		ok_at = Vector2(mid + MARK_OUT * 0.5, top - b.y - 4.0)
+	_no_btn.position = _inside(no_at, b)
+	_ok_btn.position = _inside(ok_at, b)
 	_ok_btn.disabled = not ghost_ok
+
+
+func _inside(at: Vector2, b: Vector2) -> Vector2:
+	var hi := (size - b - Vector2(MARK_INSET, MARK_INSET)).max(Vector2(MARK_INSET, MARK_INSET))
+	return at.clamp(Vector2(MARK_INSET, MARK_INSET), hi)
 
 
 func _mark_button(ok: bool) -> Button:
@@ -451,11 +491,27 @@ func _key_for(id: String) -> String:
 	## Which sprite a piece shows at its level: buildings have three looks
 	## (levels 1-2, 3-5, 6+) and a foundation at 0; the Lantern has five.
 	if id == "lantern":
-		return "lantern_%d" % clampi((int(town.get("lantern", 1)) + 1) / 2, 1, 5)
-	var lvl := int(levels.get(id, 0))
+		return "lantern_%d" % lantern_look(int(town.get("lantern", 1)))
+	var tier := building_look(int(levels.get(id, 0)))
+	return "foundation" if tier == 0 else "%s_%d" % [id, tier]
+
+
+static func building_look(lvl: int) -> int:
+	## 0 for a foundation, then 1 (levels 1-2), 2 (3-5) or 3 (6 and up).
 	if lvl <= 0:
-		return "foundation"
-	return "%s_%d" % [id, 1 if lvl <= 2 else (2 if lvl <= 5 else 3)]
+		return 0
+	return 1 if lvl <= 2 else (2 if lvl <= 5 else 3)
+
+
+static func lantern_look(lvl: int) -> int:
+	## 1 (levels 1-2) up to 5 (levels 9-10).
+	return clampi((lvl + 1) / 2, 1, 5)
+
+
+func flash(id: String) -> void:
+	## A burst of light on a piece that just changed its look.
+	_flash_id = id
+	_flash_t = 0.0
 
 
 func _light_at(cell: Vector2) -> Color:
@@ -504,6 +560,7 @@ func _draw_halo() -> void:
 func _draw_pieces() -> void:
 	var w := _pieces
 	_drawn = _layout()
+	_dirty = false
 	if ghost_id != "":
 		# The grid, faintly, while placing.
 		var col := Color(1, 1, 1, 0.07)
@@ -527,6 +584,15 @@ func _draw_pieces() -> void:
 	for p: Dictionary in _drawn:
 		var glow := 1.2 if p["id"] == selected else 1.0
 		_sprite(w, p["key"], p["rect"], (p["tint"] as Color) * glow, 1.0)
+	for p: Dictionary in _drawn:
+		if p["id"] == selected:
+			# The footprint's front edges again, over the pieces, so the
+			# selection shows even where the building covers the ground.
+			var d := IsoS.diamond(Vector2(p["cell"]), Vector2(p["size"]))
+			var o := _origin()
+			w.draw_polyline(
+				PackedVector2Array([o + d[3], o + d[2], o + d[1]]), Color(UiTheme.AMBER, 0.95), 1.0
+			)
 	if ghost_id != "":
 		var good := UiTheme.GOOD if ghost_ok else UiTheme.BAD
 		_foot(w, ghost_cell, TownS.BUILDING_SIZE, good, 0.35)
@@ -570,6 +636,25 @@ func _draw_bloom() -> void:
 		_bloom.draw_texture_rect_region(
 			BLOOM, Rect2(at, Vector2(src.size) * 2.0), Rect2(src), Color(1, 1, 1, alpha)
 		)
+	if _flash_t < FLASH_TIME:
+		for p: Dictionary in _drawn:
+			if p["id"] == _flash_id:
+				_draw_flash(p)
+
+
+func _draw_flash(p: Dictionary) -> void:
+	# The new look washes gold, then sparks rise off its footprint.
+	var k := _flash_t / FLASH_TIME
+	var rect: Rect2 = p["rect"]
+	var src := Rect2(ArtS.PIECES[p["key"]][0])
+	var wash := Color(1.0, 0.85, 0.5, 0.85 * (1.0 - k) * (1.0 - k))
+	_bloom.draw_texture_rect_region(ATLAS, rect, src, wash)
+	var base := _origin() + IsoS.cell_to_surface(Vector2(p["cell"]) + Vector2(p["size"]) * 0.5)
+	for i in 12:
+		var spread := float((i * 37) % 13 - 6) * 4.0
+		var rise := k * (40.0 + float((i * 53) % 7) * 8.0)
+		var at := base + Vector2(spread, -rise - float(i % 3) * 6.0)
+		_bloom.draw_rect(Rect2(at, Vector2(2, 2)), Color(1.0, 0.8, 0.4, 1.0 - k))
 
 
 func _draw_overlay() -> void:

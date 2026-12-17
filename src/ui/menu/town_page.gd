@@ -312,16 +312,23 @@ func _need_row(text: String, met: bool) -> HBoxContainer:
 
 
 func _upgrade(id: String) -> void:
+	var look := TownViewS.building_look(Meta.upgrade_level(id))
 	if Meta.buy_upgrade(id):
 		Sfx.play("upgrade")
 		changed.emit()
+		# A new look is the upgrade's reward on screen: make it show.
+		if TownViewS.building_look(Meta.upgrade_level(id)) != look:
+			view.flash(id)
 	show_building(id)
 
 
 func _raise() -> void:
+	var look := TownViewS.lantern_look(Meta.lantern_level())
 	if Meta.raise_lantern():
 		Sfx.play("upgrade")
 		changed.emit()
+		if TownViewS.lantern_look(Meta.lantern_level()) != look:
+			view.flash("lantern")
 	show_lantern()
 
 

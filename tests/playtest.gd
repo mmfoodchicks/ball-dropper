@@ -454,6 +454,24 @@ func test_town() -> void:
 	await settle()
 	check(view.cam.y < cam_before.y, "a drag off the ghost pans the view")
 	check(view.ghost_id == "vital", "panning keeps the ghost")
+	# Near the view's edge the check and cross stay inside it.
+	var keep_cam: Vector2 = view.cam
+	var left_corner: Vector2 = view.cell_to_screen(Vector2(view.ghost_cell) + Vector2(0, 2))
+	view.cam.x += left_corner.x - 16.0
+	view._clamp_cam()
+	await settle()
+	for mark_name: String in ["PlaceOk", "PlaceCancel"]:
+		var mark: Control = menu_node(mark_name)
+		check(
+			Rect2(Vector2.ZERO, view.size).encloses(Rect2(mark.position, mark.size)),
+			"%s stays in view at the edge" % mark_name
+		)
+	view.cam = keep_cam
+	view._clamp_cam()
+	var mid_before: Vector2 = view._mid_cell
+	view._on_resized()
+	await settle()
+	check(view._mid_cell.distance_to(mid_before) < 0.05, "a resize keeps the middle in place")
 	var cell: Vector2i = view.ghost_cell
 	check(view.ghost_ok, "ghost fits where it stands")
 	tap_node(menu_node("PlaceOk"))
@@ -466,6 +484,7 @@ func test_town() -> void:
 	tap_node(menu_node("UpgradeButton"))
 	await settle()
 	check(Meta.upgrade_level("vital") == 1, "UPGRADE raises the level")
+	check(view._flash_id == "vital", "the foundation's first level flashes its new look")
 	check(Meta.gold == gold_before - meta_cost_of("vital", 0), "upgrade charged")
 	check((menu_node("UpgradeButton") as Button).disabled, "Lantern 1 caps level 1")
 
