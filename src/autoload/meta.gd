@@ -195,10 +195,11 @@ func record_run(wave_reached: int, won: bool) -> void:
 
 func record_deeds(waves_cleared: int, crits: int, elites: int, wardens: int) -> void:
 	## Add a run's deeds. Only waves past the third count, so quitting early
-	## cannot farm them (docs/MENU_PLAN.md, Decorations).
+	## cannot farm them, and crits are capped per run (docs/MENU_PLAN.md,
+	## Decorations).
 	var add := {
 		"waves": maxi(0, waves_cleared - 3),
-		"crits": maxi(0, crits),
+		"crits": clampi(crits, 0, DecorS.CRITS_PER_RUN_MAX),
 		"elites": maxi(0, elites),
 		"wardens": maxi(0, wardens),
 	}

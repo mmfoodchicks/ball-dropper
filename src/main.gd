@@ -14,7 +14,8 @@ extends Node
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
 ##   --town=N        a Town with the Lantern at N, every building and statue
-##                   it opens at its cap (--no-statues leaves the statues out)
+##                   it opens at its cap (--statues=N sets the statues to
+##                   level N instead; --no-statues leaves them out)
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
@@ -116,11 +117,18 @@ func _ready() -> void:
 				for b: Dictionary in TownS.BUILDINGS:
 					if TownS.unlocked(b["id"], lantern):
 						Meta.upgrade_levels[b["id"]] = TownS.building_cap(b["id"], lantern)
-				# And every statue it opens, at the Lantern's level (its cap).
-				if "--no-statues" not in args:
-					for m: Dictionary in DecorS.MONUMENTS:
-						if TownS.unlocked(m["id"], lantern):
-							Meta.town["monuments"][m["id"]] = mini(DecorS.MONUMENT_MAX, lantern)
+				# And every statue it opens, at the Lantern's level (its cap),
+				# or at --statues=N (what a player at a normal pace has).
+				var statue_lvl := DecorS.MONUMENT_MAX
+				for other: String in args:
+					if other.begins_with("--statues="):
+						statue_lvl = clampi(int(other.trim_prefix("--statues=")), 0, statue_lvl)
+				if "--no-statues" in args:
+					statue_lvl = 0
+				for m: Dictionary in DecorS.MONUMENTS:
+					var lvl := mini(statue_lvl, lantern)
+					if TownS.unlocked(m["id"], lantern) and lvl > 0:
+						Meta.town["monuments"][m["id"]] = lvl
 			if arg.begins_with("--hero="):
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:

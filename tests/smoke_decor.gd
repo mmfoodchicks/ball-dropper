@@ -129,7 +129,7 @@ func _test_decor() -> void:
 	_check(DecorS.deed_level("bulwark", {}) == 0, "no deeds, no statue")
 	_check(DecorS.deed_level("bulwark", {"waves": 36}) == 2, "two marks passed")
 	_check(DecorS.deed_level("sun", {"wardens": 99}) == DecorS.MONUMENT_MAX, "deeds cap at 5")
-	_check(DecorS.next_mark("bulwark", 2) == 72 and DecorS.next_mark("bulwark", 5) == 0, "marks")
+	_check(DecorS.next_mark("bulwark", 2) == 90 and DecorS.next_mark("bulwark", 5) == 0, "marks")
 	for m: Dictionary in DecorS.MONUMENTS:
 		var marks: Array = m["marks"]
 		_check(marks.size() == DecorS.MONUMENT_MAX, "%s has five marks" % m["id"])
@@ -145,34 +145,48 @@ func _test_decor() -> void:
 	_check(not TownS.can_place_monument(st, "mage", {"crits": 99999}), "Mage needs Lantern 3")
 	_check(DecorS.raise_blocker(st, "bulwark", deeds, 9999) == "Not built yet", "raise: unbuilt")
 	st["monuments"]["bulwark"] = 1
-	_check(DecorS.raise_blocker(st, "bulwark", deeds, 9999).begins_with("Next level at 36"), "deed")
+	_check(DecorS.raise_blocker(st, "bulwark", deeds, 9999).begins_with("Next level at 35"), "deed")
 	deeds["waves"] = 999
 	_check(DecorS.raise_blocker(st, "bulwark", deeds, 100) == "Not enough gold", "raise: gold")
-	_check(DecorS.raise_blocker(st, "bulwark", deeds, 300) == "", "raise: 300 gold")
+	_check(DecorS.raise_blocker(st, "bulwark", deeds, 399) == "Not enough gold", "raise: 400")
+	_check(DecorS.raise_blocker(st, "bulwark", deeds, 400) == "", "raise: 400 gold")
 	st["monuments"]["bulwark"] = 2
 	_check(DecorS.raise_blocker(st, "bulwark", deeds, 9999).begins_with("Raise the Lantern"), "cap")
 	st["monuments"]["bulwark"] = 5
 	_check(DecorS.raise_blocker(st, "bulwark", deeds, 9999) == "Fully raised", "raise: top")
-	_check(DecorS.raise_cost(1) == 300 and DecorS.raise_cost(4) == 2400, "raise costs")
+	_check(DecorS.raise_cost(1) == 400 and DecorS.raise_cost(4) == 6000, "raise costs")
 	_check(DecorS.raise_cost(5) == 0, "nothing past the top")
+
+	# Slower marks never take back a level a save already holds.
+	var kept := TownS.validate({"lantern": 5, "monuments": {"bulwark": 4}}, {})
+	_check(DecorS.monument_level(kept, "bulwark") == 4, "a raised statue keeps its level")
+	_check(
+		DecorS.raise_blocker(kept, "bulwark", {}, 99999).begins_with("Next level at 440"),
+		"and waits for its deed to catch up"
+	)
+	# Every statue's marks open levels at about 1, 3, 8, 18 and 40 runs.
+	var per_run := {"waves": 11.0, "crits": 350.0, "elites": 38.0, "wardens": 0.7}
+	for m: Dictionary in DecorS.MONUMENTS:
+		var runs := float(m["marks"][4]) / float(per_run[m["deed"]])
+		_check(runs > 35.0 and runs < 45.0, "%s level 5 after about 40 runs (%d)" % [m["id"], runs])
 
 	# Statue effects reach the run.
 	var plain = RunStateS.build("ranger", {}, {})
 	var full = RunStateS.build(
 		"ranger", {}, {}, {"bulwark": 5, "mage": 5, "huntress": 5, "sun": 5, "nope": 3}
 	)
-	_check(is_equal_approx(full.dmg_taken_mult, plain.dmg_taken_mult * 0.9), "Bulwark -10%")
+	_check(is_equal_approx(full.dmg_taken_mult, plain.dmg_taken_mult * 0.85), "Bulwark -15%")
 	_check(is_equal_approx(full.crit_chance, plain.crit_chance + 0.05), "Mage +5% crit")
-	_check(is_equal_approx(full.crit_mult, plain.crit_mult + 0.3), "Mage +30% crit damage")
-	_check(is_equal_approx(full.elite_dmg_mult, 1.3), "Huntress +30% on elites")
-	_check(is_equal_approx(full.regen, plain.regen + 0.6), "Sun +0.6 HP a second")
+	_check(is_equal_approx(full.crit_mult, plain.crit_mult + 0.5), "Mage +50% crit damage")
+	_check(is_equal_approx(full.elite_dmg_mult, 1.4), "Huntress +40% on elites")
+	_check(is_equal_approx(full.regen, plain.regen + 1.0), "Sun +1 HP a second")
 	var over = RunStateS.build("ranger", {}, {}, {"bulwark": 50})
-	_check(is_equal_approx(over.dmg_taken_mult, plain.dmg_taken_mult * 0.9), "levels clamp")
+	_check(is_equal_approx(over.dmg_taken_mult, plain.dmg_taken_mult * 0.85), "levels clamp")
 	_check(DecorS.statues_text({}) == "", "no statues, no line")
-	_check(DecorS.statues_text({"sun": 2}) == "+0.24 HP per second", "the statue line")
+	_check(DecorS.statues_text({"sun": 2}) == "+0.4 HP per second", "the statue line")
 	for m: Dictionary in DecorS.MONUMENTS:
 		_check(DecorS.short_text(m["id"], 5) != "", "%s has a short effect" % m["id"])
-	_check(DecorS.short_text("bulwark", 5) == "−10% damage taken", "short effect")
+	_check(DecorS.short_text("bulwark", 5) == "−15% damage taken", "short effect")
 
 
 func _test_decor_meta() -> void:
@@ -184,6 +198,9 @@ func _test_decor_meta() -> void:
 	m.record_deeds(3, 10, 2, 0)
 	_check(int(m.deeds.get("waves", 0)) == 0 and int(m.deeds["crits"]) == 10, "deeds: waves -3")
 	m.record_deeds(15, -5, 40, 1)
+	m.record_deeds(0, 5000, 0, 0)
+	_check(int(m.deeds["crits"]) == 10 + DecorS.CRITS_PER_RUN_MAX, "crits capped per run")
+	m.deeds["crits"] = 10
 	_check(int(m.deeds["waves"]) == 12 and int(m.deeds["crits"]) == 10, "deeds add up")
 	_check(int(m.deeds["elites"]) == 42 and int(m.deeds["wardens"]) == 1, "elites and wardens")
 	# Ornaments: buy, the price rises, store, place again for free.
@@ -213,7 +230,7 @@ func _test_decor_meta() -> void:
 	_check(m.turn_building("bulwark") and TownS.turn_of(m.town, "bulwark") == 1, "a statue turns")
 	m.deeds["waves"] = 40
 	m.gold = 1000
-	_check(m.raise_monument("bulwark") and m.gold == 700, "raised to 2 for 300")
+	_check(m.raise_monument("bulwark") and m.gold == 600, "raised to 2 for 400")
 	_check(not m.raise_monument("bulwark"), "level 3 waits for more waves")
 	_check(is_equal_approx(m.glow_bonus(), 0.015), "3 Glow: +1.5%% gold (%s)" % m.glow_bonus())
 	_check(m.snapshot_monuments() == {"bulwark": 2}, "the run gets the statue levels")

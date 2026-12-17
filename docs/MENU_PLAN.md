@@ -10,7 +10,10 @@ linear map and a building area). Fable agreed with revision 2 subject to
 four changes, which are applied below. Revision 3 turns the Camp into a Town
 builder, at the owner's request. Fable agreed with it subject to five
 changes, which are applied. The owner decided that the Town survives ring
-clears and everything else wipes.
+clears and everything else wipes. Revision 5 keeps the statues at full
+strength but makes them slower to raise, at the owner's request. Fable
+agreed; its balance gate tripped, and the ring retune moves to phase 3
+(see "Balance gate").
 
 ## What the owner asked for
 
@@ -513,25 +516,35 @@ agreed with ten changes, all applied below.
   unlocks the statue, so several levels can be waiting. When the deed
   passes a mark, the next level opens:
   - Level 1 is free: the statue appears in the drawer, ready to place.
-  - Later levels need RAISE, which costs gold (300 / 700 / 1,400 / 2,400).
+  - Later levels need RAISE, which costs gold (400 / 1,200 / 3,000 /
+    6,000). Level 5 costs about one ring-1 win, so it competes with the
+    Lantern inside a ring (gold is wiped at the clear).
   - Like buildings, no monument can pass the Lantern's level, so ring 1
     tops out at level 3.
 
   | Monument | Per level (max 5) | Deed | Marks | Lantern |
   | --- | --- | --- | --- | --- |
-  | Bulwark Statue | 2% less damage taken | waves cleared, from wave 4 on | 12, 36, 72, 120, 180 | 2 |
-  | Mage Statue | +1% crit chance and +6% crit damage | critical hits landed | 250, 900, 2,000, 3,800, 6,000 | 3 |
-  | Huntress Statue | +6% damage to elites | elites slain | 40, 120, 250, 450, 700 | 4 |
-  | Sun Shrine | +0.12 HP per second | Wardens felled | 1, 3, 6, 10, 15 | 5 |
+  | Bulwark Statue | 3% less damage taken | waves cleared, from wave 4 on | 12, 35, 90, 200, 440 | 2 |
+  | Mage Statue | +1% crit chance and +10% crit damage | critical hits landed (at most 800 a run) | 300, 1,000, 2,800, 6,300, 14,000 | 3 |
+  | Huntress Statue | +8% damage to elites | elites slain | 40, 115, 300, 680, 1,500 | 4 |
+  | Sun Shrine | +0.2 HP per second | Wardens felled | 1, 2, 6, 13, 28 | 5 |
 
-  A bot run of 15 waves kills about 40 elites, so each statue reaches
-  level 5 in roughly 15 to 20 runs.
-- **Mage marks, from bot data:** 14 ring-1 runs (two per hero, reaction
-  0.25 s) landed 77 to 3,116 crits; the median was about 350. The spread
-  comes from the crit upgrades a run picks up (one Blitz run landed 3,116).
-  At 350 a run, the marks open levels after about 1, 3, 6, 11 and 17 runs,
-  in step with the other statues. Builds that stack crits get there
-  sooner, which suits a statue about crits.
+- **Slow to raise, not weak (the owner, revision 5):** "instead of cutting
+  them to be useless just make it harder or longer to upgrade so that
+  strength feels deserved."
+  - At a normal pace (about 11 waves past the third, 350 crits, 38 elites
+    and 0.7 Warden kills a run) the marks open levels after about 1, 3, 8,
+    18 and 40 runs. The first levels come quickly; the last two take most
+    of the grind. Level 5 is roughly five hours of play.
+  - A player reaching ring 2 normally (about 6 runs) has statues near
+    level 2, and one reaching ring 3 (about 12 runs) near level 3. The
+    gate below tests those levels.
+  - **Crits count at most 800 a run** (about twice a typical run). Bot runs
+    landed 77 to 3,116 crits, depending on the crit upgrades a run picks
+    up; uncapped, a crit build would reach level 5 in under five runs.
+  - **Slower marks never lower a level a save already holds.** `validate`
+    keeps the saved level; the statue just waits for its deed to pass the
+    next mark.
 - **"Magic power":** the game has no magic stat yet. The Mage Statue gives
   "arcane strikes" (critical chance and damage) for now. If Equipment
   (phase 3) adds spells or staves, it can move to that stat. The owner
@@ -539,7 +552,7 @@ agreed with ten changes, all applied below.
 - **Deeds are counted at every run's end** (a win, a loss or quitting):
   - waves cleared, counting only waves 4 and later, so quitting early
     cannot farm them;
-  - crits landed (a new run counter);
+  - crits landed (a new run counter, at most 800 a run);
   - elites slain;
   - each Warden or Eclipse kill.
   Old saves start at zero.
@@ -548,14 +561,52 @@ agreed with ten changes, all applied below.
   only, not to the Warden or the Eclipse. The Play page's hero stats
   include the monuments, so the reward is visible.
 - The monument's card shows its level, its effect now and next, the deed
-  as a bar ("Critical hits 340 / 900") and RAISE. The drawer and the BUILD
-  button get a dot when a monument can be placed or raised.
-- **Balance gate:** the `--town=N` bot flag also sets each unlocked
-  monument to its cap. Before 2c-i ships, re-run the ring 1–3 sweep with
-  16 runs per cell. If entering a ring (ring 2 at town 3, ring 3 at town 5)
-  rises to 16/16, retune the effect sizes or `AREA_HP_SCALE` first.
-- **Gate result (it tripped, then passed):** ranger, reaction 0.25, wins out
-  of runs; "statues" means every statue the Lantern opens, at its cap.
+  as a bar ("Critical hits 340 / 1,000") and RAISE. The BUILD button
+  counts statues ready to place, and a statue gets a dot when it can be
+  raised now: deed passed, Lantern high enough and the gold in hand (no
+  dot for a raise the player cannot afford).
+- **Balance gate (revision 5):** the bot flag `--statues=N` sets every
+  statue the Lantern opens to level min(N, cap); `--no-statues` sets none.
+  Each cell is 32 runs with the ranger at reaction 0.25, and it trips at
+  31/32 or more. Cells test the levels a normal player holds on entering
+  a ring: ring 2 (town 3) at level 2 and ring 3 (town 5) at level 3.
+- **Gate result, revision 5: it tripped, and the rework shipped anyway by
+  decision.** `AREA_HP_SCALE` 1.7, full-strength effects, slow marks.
+
+  | Cell | No statues | Statues at the expected level |
+  | --- | --- | --- |
+  | Ring 2 entry (town 3) | 28/32 | **31/32** (level 2) |
+  | Ring 3 entry (town 5) | 26/31 (one run timed out) | **32/32** (level 3) |
+  | Ring 3 entry, ceiling | — | 16/16 (level 5, for information) |
+
+  - **What tripped it is the base game, not mainly the statues.** Without
+    statues the bot already wins about 85% on entering rings 2 and 3, so a
+    31/32 trip line sits about three wins above the baseline and cannot
+    tell a strong statue from noise. The ring 3 lift (26/31 to 32/32) is
+    probably real; the ring 2 lift is within chance. Either way it is the
+    deserved strength the owner asked for.
+  - **Decision (Fable agreed):** no `AREA_HP_SCALE` change now. Phase 3
+    adds gear and hero levels to the same curve, so tuning it now would be
+    done twice, and a higher scale today would mostly punish players who
+    have no statues yet.
+  - **Until phase 3, rings 2 and beyond are easier than intended.** The
+    owner is told so with the next build.
+  - Median health left on a win: ring 2 entry 129 without statues and 118
+    with them; ring 3 entry 159 and 180; the level 5 ceiling 207.
+  - Every loss in every cell was at the Warden (wave 15). If waves 1–14 of
+    rings 2 and 3 feel dull in play, the phase 3 retune should move
+    difficulty earlier in the run, not only raise enemy health.
+- **Hard rule for phase 3:** it does not ship until this gate is re-run
+  with statues and gear at their expected levels and the retune is done.
+  The gate changes form there: a trip line near the baseline fires by
+  luck, so phase 3 sets a **target band** instead. The bot's ring-entry win
+  rate at expected power must land between 60% and 80% over 32 runs, and
+  `AREA_HP_SCALE` (or wave pacing) is tuned to land in it. That also keeps
+  the owner's earlier goal that a ring should take more than one attempt.
+- **Earlier gate (revision 4, for the record):** `--town=N` set every
+  statue to its cap, 16 runs per cell, and entering a ring at 16/16
+  tripped it. Ranger, reaction 0.25, wins out of runs; "statues" means
+  every statue the Lantern opens, at its cap.
 
   | Build | Ring 2 at town 3 | Ring 3 at town 5 | Ring 2 at 5 | Ring 3 at 7 |
   | --- | --- | --- | --- | --- |
@@ -569,11 +620,12 @@ agreed with ten changes, all applied below.
     (the in-run Regeneration pick is +1.5 HP/s; the in-run Bulwark pick is
     ×0.85 damage taken). Four of them from the first wave was too much, so all
     four were trimmed by about a third.
-  - Trimming alone still won 32/32. The statues are not a rare extra: at
-    these marks a player who reaches ring 3 normally (about 12 runs) has
-    them near level 4. So the rings now assume them, and `AREA_HP_SCALE`
-    went from 1.6 to 1.7 (ring 2 enemies +6% health, ring 3 +13%, ring 4
-    +20%). Ring 1 is unchanged.
+  - Trimming alone still won 32/32. With the revision 4 marks a player who
+    reached ring 3 normally (about 12 runs) had statues near level 4, so
+    the rings assumed them, and `AREA_HP_SCALE` went from 1.6 to 1.7 (ring
+    2 enemies +6% health, ring 3 +13%, ring 4 +20%). Ring 1 is unchanged.
+  - The owner then asked for full strength with slower raising instead
+    (revision 5, above). The trimmed effects were reverted; 1.7 stayed.
   - **1.7 is a judgement, not a measured result.** Sixteen runs are noisy:
     without statues, ring 3 entry won 12/16 at 1.6 and 14/16 at the
     tougher 1.7, so the rows differ by less than the noise. Read each cell
@@ -656,7 +708,8 @@ agreed with ten changes, all applied below.
 - Flags draw black as a charcoal so it reads against the night ground and
   the dark pole.
 - Starting any placement closes an open card, so the ghost is never hidden.
-- Mage marks are set from bot data (see the table above).
+- Statue marks follow the owner's "slow to raise, not weak" rule; the Mage
+  marks use the bot's median of about 350 crits a run (see above).
 - Tests: `tests/smoke_decor.gd` (rules, healing saves, statues, effects,
   Meta and the save) runs inside the smoke suite; the playtest's
   `test_decor` drives the Decor tab, place-another, flags, the ornament card,
@@ -808,6 +861,9 @@ Each phase ends with tests, autoplay runs, green CI and a Fable review.
      no second migration.
 3. **Equipment and hero levels.** Item data, effects, the paper doll and
    the level track.
+   - Before it ships: re-run the balance gate with statues and gear at
+     their expected levels and retune the rings into the 60–80% target band
+     (see "Balance gate" under Decorations). This is a hard rule.
 4. **Store**, the wipe changes and the starter stock. Then re-run the
    reaction-bot sweep and tune item values.
 5. **In-run screens** restyled with the theme.

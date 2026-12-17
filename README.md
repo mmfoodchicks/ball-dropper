@@ -121,7 +121,8 @@ godot --headless --path . -- --autoplay --god --turbo --quit-on-end
 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
 # Balance checks: --reaction=0.25 (human-like bot), --meta=N (every Town
 # building at level N), --town=N (Lantern at N, every building and statue it
-# allows at its cap; add --no-statues to leave the statues out),
+# allows at its cap; --statues=N sets the statues to level N instead and
+# --no-statues leaves them out),
 # --shop=none (never buy), --area=N, --hero=ID.
 
 # --old-title starts on the legacy title screen instead of the main menu.

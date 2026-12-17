@@ -11,23 +11,26 @@ const ArtS := preload("res://src/ui/menu/town_art.gd")
 const TURNS := 4
 
 ## Earned statues (docs/MENU_PLAN.md, Decorations): each grows from a
-## lifetime deed. "marks" are the deed counts that open levels 1-5; "per"
-## is the effect of one level (see RunState.build).
+## lifetime deed. "marks" are the deed counts that open levels 1-5, set so
+## that at a normal pace the levels open after about 1, 3, 8, 18 and 40
+## runs: the first levels come quickly, the last are earned (the owner:
+## "longer to upgrade so that strength feels deserved"). "per" is the
+## effect of one level (see RunState.build).
 const MONUMENTS := [
 	{
 		"id": "bulwark",
 		"name": "Bulwark Statue",
 		"lantern": 2,
 		"deed": "waves",
-		"marks": [12, 36, 72, 120, 180],
-		"per": 0.02,
+		"marks": [12, 35, 90, 200, 440],
+		"per": 0.03,
 	},
 	{
 		"id": "mage",
 		"name": "Mage Statue",
 		"lantern": 3,
 		"deed": "crits",
-		"marks": [250, 900, 2000, 3800, 6000],
+		"marks": [300, 1000, 2800, 6300, 14000],
 		"per": 0.01,
 	},
 	{
@@ -35,26 +38,31 @@ const MONUMENTS := [
 		"name": "Huntress Statue",
 		"lantern": 4,
 		"deed": "elites",
-		"marks": [40, 120, 250, 450, 700],
-		"per": 0.06,
+		"marks": [40, 115, 300, 680, 1500],
+		"per": 0.08,
 	},
 	{
 		"id": "sun",
 		"name": "Sun Shrine",
 		"lantern": 5,
 		"deed": "wardens",
-		"marks": [1, 3, 6, 10, 15],
-		"per": 0.12,
+		"marks": [1, 2, 6, 13, 28],
+		"per": 0.2,
 	},
 ]
 
 const MONUMENT_MAX := 5
 
 ## The Mage Statue's critical damage per level, beside its crit chance.
-const MAGE_CRIT_DMG := 0.06
+const MAGE_CRIT_DMG := 0.10
+
+## Crits a single run can add to the Mage Statue's deed, so a crit build
+## gets there sooner but not in a handful of runs (a typical run lands
+## about 350; the most seen was 3,116).
+const CRITS_PER_RUN_MAX := 800
 
 ## Gold to raise a monument to levels 2, 3, 4 and 5 (level 1 is free).
-const MONUMENT_RAISE := [300, 700, 1400, 2400]
+const MONUMENT_RAISE := [400, 1200, 3000, 6000]
 
 const DEED_NAMES := {
 	"waves": "Waves cleared",

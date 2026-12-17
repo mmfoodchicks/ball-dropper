@@ -746,16 +746,25 @@ func test_decor() -> void:
 	await settle()
 	check(DecorS.monument_level(Meta.town, "bulwark") == 1, "the statue stands at level 1")
 	check(page.card.visible and view.selected == "bulwark", "and shows its card")
-	check((menu_node("DeedText") as Label).text == "Waves cleared  40  /  72", "the deed and mark")
+	check((menu_node("DeedText") as Label).text == "Waves cleared  40  /  90", "the deed and mark")
 	check(view.ready_ids.has("bulwark"), "a ready dot: deeds and gold are there")
+	var purse: int = Meta.gold
+	Meta.gold = 100
+	page.show_monument("bulwark")
+	await settle()
+	check(not view.ready_ids.has("bulwark"), "no dot while the gold is short")
+	check((menu_node("RaiseStatue") as Button).disabled, "and RAISE waits for it")
+	Meta.gold = purse
+	page.show_monument("bulwark")
+	await settle()
 	gold_before = Meta.gold
 	tap_node(menu_node("RaiseStatue"))
 	await settle()
 	check(DecorS.monument_level(Meta.town, "bulwark") == 2, "RAISE lifts it to level 2")
-	check(Meta.gold == gold_before - 300, "for 300 gold")
-	check((menu_node("CardEffect") as Label).text == "Now: 4% less damage taken", "its effect")
+	check(Meta.gold == gold_before - 400, "for 400 gold")
+	check((menu_node("CardEffect") as Label).text == "Now: 6% less damage taken", "its effect")
 	check((menu_node("RaiseStatue") as Button).disabled, "level 3 waits for more waves")
-	check((menu_node("CardNote") as Label).text.begins_with("Next level at 72"), "and says so")
+	check((menu_node("CardNote") as Label).text.begins_with("Next level at 90"), "and says so")
 	check(not view.ready_ids.has("bulwark"), "no dot while it waits")
 	check(page.build_btn.text == "BUILD  ·  %d" % (ready - 1), "the statue left the count")
 
@@ -765,7 +774,7 @@ func test_decor() -> void:
 	game._back()
 	await settle()
 	var statues: Label = menu_node("Statue_bulwark")
-	check(statues != null and statues.text == "−4% damage taken", "Play shows the statue")
+	check(statues != null and statues.text == "−6% damage taken", "Play shows the statue")
 	check(menu_node("Statue_mage") == null, "and only standing ones")
 	Meta.save()
 	Meta.load_save()

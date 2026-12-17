@@ -109,7 +109,7 @@ func _ready() -> void:
 	# Decorations: a dressed ring-3 town, the Decor tab, flags and cards.
 	Meta.area = 3
 	Meta.gold = 9800
-	Meta.deeds = {"waves": 130, "crits": 2400, "elites": 260, "wardens": 6}
+	Meta.deeds = {"waves": 450, "crits": 4100, "elites": 520, "wardens": 9}
 	Meta.upgrade_levels = {
 		"vital": 5, "power": 5, "headstart": 3, "rapid": 4, "bounty": 3, "swift": 2
 	}
