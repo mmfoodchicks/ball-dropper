@@ -76,6 +76,13 @@ func _ready() -> void:
 	town.view.flash("power")
 	await _frames(6)
 	_save(out, Vector2i(480, 1040), "town_flash")
+	for turn in [1, 2, 3, 0]:
+		for p: Dictionary in Meta.town["placed"]:
+			TownS.set_turn(Meta.town, p["id"], turn)
+		town.view.redraw()
+		await _frames(2)
+		if turn != 0:
+			_save(out, Vector2i(480, 1040), "town_turn%d" % turn)
 	town.view.tapped.emit("vital")
 	await _frames(3)
 	_save(out, Vector2i(480, 1040), "town_card")
@@ -91,6 +98,12 @@ func _ready() -> void:
 	town.view.start_ghost("bounty", TownS.cell_of(Meta.town, "vital"))
 	await _frames(3)
 	_save(out, Vector2i(480, 1040), "town_ghost_blocked")
+	town.cancel_placing()
+	town.start_move("power")
+	town.view.turn_ghost()
+	town.view.turn_ghost()
+	await _frames(3)
+	_save(out, Vector2i(480, 1040), "town_move_turned")
 	town.cancel_placing()
 	Meta.upgrade_levels = {}
 	Meta.town = TownS.empty()

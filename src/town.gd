@@ -9,7 +9,8 @@ extends RefCounted
 ## BalanceS.META_UPGRADES), never from where things stand. The Town is kept
 ## when a ring is cleared; gold and Shards are not.
 ##
-## Saved shape: {"lantern": level, "placed": [{"id": id, "x": col, "y": row}]}
+## Saved shape: {"lantern": level, "placed": [{"id": id, "x": col, "y": row,
+## "turn": quarter turns}]}
 
 const BalanceS := preload("res://src/balance.gd")
 
@@ -20,6 +21,9 @@ const LANTERN_SIZE := Vector2i(3, 3)
 const LANTERN_AT := Vector2i(10, 14)
 const BUILDING_SIZE := Vector2i(2, 2)
 const LANTERN_MAX := 10
+## A building faces one of four ways. "turn" counts quarter turns from its
+## model's own facing; only the picture uses it, never the rules.
+const TURNS := 4
 
 ## The six buildings, in drawer order. "id" is the META_UPGRADES id whose
 ## level the building carries; "lantern" is the Lantern level that unlocks it.
@@ -102,6 +106,23 @@ static func is_placed(town: Dictionary, id: String) -> bool:
 	return cell_of(town, id).x >= 0
 
 
+static func turn_of(town: Dictionary, id: String) -> int:
+	## A placed building's quarter turns (0 when it is not placed).
+	for p: Dictionary in town.get("placed", []):
+		if p.get("id") == id:
+			return posmod(_num(p.get("turn"), 0), TURNS)
+	return 0
+
+
+static func set_turn(town: Dictionary, id: String, turn: int) -> bool:
+	## Face a placed building another way. False when it is not placed.
+	for p: Dictionary in town.get("placed", []):
+		if p.get("id") == id:
+			p["turn"] = posmod(turn, TURNS)
+			return true
+	return false
+
+
 static func footprint(cell: Vector2i) -> Rect2i:
 	return Rect2i(cell, BUILDING_SIZE)
 
@@ -125,8 +146,8 @@ static func fits(town: Dictionary, id: String, cell: Vector2i) -> bool:
 
 
 static func place(town: Dictionary, id: String, cell: Vector2i) -> bool:
-	## Place or move a building. Returns false (and changes nothing) when the
-	## spot does not fit.
+	## Place or move a building (a move keeps its facing). Returns false (and
+	## changes nothing) when the spot does not fit.
 	if building(id).is_empty() or not fits(town, id, cell):
 		return false
 	var placed: Array = town.get("placed", [])
@@ -135,7 +156,7 @@ static func place(town: Dictionary, id: String, cell: Vector2i) -> bool:
 			p["x"] = cell.x
 			p["y"] = cell.y
 			return true
-	placed.append({"id": id, "x": cell.x, "y": cell.y})
+	placed.append({"id": id, "x": cell.x, "y": cell.y, "turn": 0})
 	town["placed"] = placed
 	return true
 
@@ -192,7 +213,8 @@ static func validate(raw: Variant, levels: Dictionary) -> Dictionary:
 			if building(id).is_empty() or is_placed(town, id):
 				continue
 			var cell := Vector2i(_num(p.get("x"), -1), _num(p.get("y"), -1))
-			place(town, id, cell)
+			if place(town, id, cell):
+				set_turn(town, id, _num(p.get("turn"), 0))
 	for b: Dictionary in BUILDINGS:
 		var id: String = b["id"]
 		var lvl := _num(levels.get(id), 0)

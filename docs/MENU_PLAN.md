@@ -368,6 +368,19 @@ game.
   - The view opens a little below the Lantern, so less night shows.
   - A building that reaches a new look (levels 1, 3 and 6), or the Lantern
     reaching one, washes gold and throws sparks.
+- Facing (owner's request): every building can face bottom right, bottom
+  left, top left or top right. The export renders each model in four
+  quarter turns (72 building sprites; keys `id_look_turn`), and
+  `town_art.gd`'s `FACES` says which way each model faces unturned. The
+  save keeps a `"turn"` (0–3) per placed building; moving keeps it, and
+  `validate` wraps or drops bad values. Two ways to turn:
+  - the TURN button on a building's card (the card says "faces …"), and
+  - the amber arrow button while placing or moving, with an amber arrow on
+    the ground at the ghost's front edge (a foundation has no front, so
+    the arrow shows which way it will face).
+  The three placing buttons sit ✗ left, ✓ right and the arrow below the
+  ghost; if any would be cut off, all three form one row above it, kept
+  inside the view together. `--tiers DIR` also draws `town_facings.png`.
 
 **As built in 2b-i** (where it differs from or adds to the above)
 

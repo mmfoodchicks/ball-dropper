@@ -152,7 +152,7 @@ func _refresh() -> void:
 	build_btn.visible = not placing and not card.visible and not drawer.visible
 	hint.visible = not card.visible and not drawer.visible
 	if placing:
-		hint.text = "Drag the building. Tap ✓ to build here."
+		hint.text = "Drag the building. The arrow turns it. Tap ✓ to build here."
 		hint.visible = true
 	else:
 		hint.text = "Drag to look around. Tap a building or the Lantern."
@@ -206,7 +206,10 @@ func show_building(id: String) -> void:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(names)
 	names.add_child(UiTheme.label(str(b["name"]).to_upper(), 17, UiTheme.AMBER, true))
-	names.add_child(UiTheme.label("Level %d / %d" % [lvl, cap], 12, UiTheme.SOFT))
+	var facing := TownViewS.facing_name(id, TownS.turn_of(Meta.town, id))
+	var sub := UiTheme.label("Level %d / %d  ·  faces %s" % [lvl, cap, facing], 12, UiTheme.SOFT)
+	sub.name = "CardLevel"
+	names.add_child(sub)
 	var now := "Nothing yet" if lvl <= 0 else effect_text(id, lvl)
 	var effect := "Now: %s" % now
 	if lvl < int(def["max"]):
@@ -232,9 +235,14 @@ func show_building(id: String) -> void:
 	row.add_child(up)
 	var move := UiTheme.button("MOVE", "", 14)
 	move.name = "MoveButton"
-	move.custom_minimum_size = Vector2(90, 48)
+	move.custom_minimum_size = Vector2(76, 48)
 	move.pressed.connect(start_move.bind(id))
 	row.add_child(move)
+	var turn := UiTheme.button("TURN", "", 14)
+	turn.name = "TurnButton"
+	turn.custom_minimum_size = Vector2(76, 48)
+	turn.pressed.connect(_turn.bind(id))
+	row.add_child(turn)
 	if why != "" and why != "Fully upgraded":
 		var note := UiTheme.label(why, 11, UiTheme.MUTED)
 		note.name = "CardNote"
@@ -319,6 +327,14 @@ func _upgrade(id: String) -> void:
 		# A new look is the upgrade's reward on screen: make it show.
 		if TownViewS.building_look(Meta.upgrade_level(id)) != look:
 			view.flash(id)
+	show_building(id)
+
+
+func _turn(id: String) -> void:
+	## Face the building the next way round, where it stands.
+	if Meta.turn_building(id):
+		Sfx.play("button")
+		view.redraw()
 	show_building(id)
 
 
@@ -407,7 +423,9 @@ func start_place(id: String) -> void:
 func start_move(id: String) -> void:
 	_moving = id
 	card.visible = false
-	view.start_ghost(id, TownS.cell_of(Meta.town, id))
+	var cell := TownS.cell_of(Meta.town, id)
+	view.reveal(cell, TownS.BUILDING_SIZE, 0.0)
+	view.start_ghost(id, cell, TownS.turn_of(Meta.town, id))
 	_refresh()
 
 
@@ -418,7 +436,7 @@ func cancel_placing() -> void:
 
 
 func _on_place(id: String, cell: Vector2i) -> void:
-	if Meta.place_building(id, cell):
+	if Meta.place_building(id, cell, view.ghost_turn):
 		Sfx.play("upgrade" if _moving == "" else "button")
 		view.end_ghost()
 		_moving = ""

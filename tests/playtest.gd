@@ -488,6 +488,17 @@ func test_town() -> void:
 	check(Meta.gold == gold_before - meta_cost_of("vital", 0), "upgrade charged")
 	check((menu_node("UpgradeButton") as Button).disabled, "Lantern 1 caps level 1")
 
+	# TURN faces the building the next way round, where it stands.
+	check(
+		(menu_node("CardLevel") as Label).text.ends_with("faces bottom left"), "card shows facing"
+	)
+	tap_node(menu_node("TurnButton"))
+	await settle()
+	check(TownS.turn_of(Meta.town, "vital") == 1, "TURN turns the building")
+	check(TownS.cell_of(Meta.town, "vital") == cell, "turning does not move it")
+	check((menu_node("CardLevel") as Label).text.ends_with("faces top left"), "the card follows")
+	check(view._key_for("vital").ends_with("_1"), "the picture turns too")
+
 	# The Lantern names what it needs, then rises once met.
 	view.tapped.emit("lantern")
 	await settle()
@@ -495,8 +506,14 @@ func test_town() -> void:
 	page.start_place("power")
 	await settle()
 	check(view.ghost_ok, "the Forge starts on a free spot")
+	check(menu_node("PlaceTurn").visible, "the ghost has a turn button")
+	tap_node(menu_node("PlaceTurn"))
+	tap_node(menu_node("PlaceTurn"))
+	await settle()
+	check(view.ghost_turn == 2, "the turn button turns the ghost")
 	tap_node(menu_node("PlaceOk"))
 	await settle()
+	check(TownS.turn_of(Meta.town, "power") == 2, "the ghost's facing is built")
 	tap_node(menu_node("UpgradeButton"))
 	await settle()
 	view.tapped.emit("lantern")
@@ -551,6 +568,7 @@ func test_town() -> void:
 	Meta.save()
 	Meta.load_save()
 	check(TownS.cell_of(Meta.town, "vital") == cell and Meta.lantern_level() == 2, "Town saved")
+	check(TownS.turn_of(Meta.town, "vital") == 1, "facing saved")
 	check(menu_node("CampButton").get_node("Badge").visible, "CAMP badge: buildings to place")
 	Meta.wipe()
 	_finished = true

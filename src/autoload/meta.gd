@@ -236,9 +236,20 @@ func raise_lantern() -> bool:
 	return true
 
 
-func place_building(id: String, cell: Vector2i) -> bool:
-	## Place or move a building (free). It must be unlocked by the Lantern.
+func place_building(id: String, cell: Vector2i, turn := -1) -> bool:
+	## Place or move a building (free), facing `turn` quarter turns (or as it
+	## was, when -1). It must be unlocked by the Lantern.
 	if not TownS.unlocked(id, lantern_level()) or not TownS.place(town, id, cell):
+		return false
+	if turn >= 0:
+		TownS.set_turn(town, id, turn)
+	save()
+	return true
+
+
+func turn_building(id: String) -> bool:
+	## Face a standing building the next way round (free).
+	if not TownS.set_turn(town, id, TownS.turn_of(town, id) + 1):
 		return false
 	save()
 	return true

@@ -50,6 +50,8 @@ const WARM := Color(1.08, 0.98, 0.86)
 const OPEN_DROP := 10.0
 ## The ✓ and ✗ stay at least this far inside the view.
 const MARK_INSET := 8.0
+## Space between the buttons when they share a row above the ghost.
+const MARK_GAP := 20.0
 ## How long a building glows after it changes look, in seconds.
 const FLASH_TIME := 0.7
 
@@ -73,6 +75,8 @@ var art_scale := ART_SCALE
 var ghost_id := ""
 var ghost_cell := Vector2i.ZERO
 var ghost_ok := false
+## The ghost's quarter turns (src/town.gd, "turn").
+var ghost_turn := 0
 
 var _ground: Sprite2D
 var _halo: Node2D
@@ -81,6 +85,7 @@ var _bloom: Node2D
 var _overlay: Control
 var _ok_btn: Button
 var _no_btn: Button
+var _turn_btn: Button
 var _halo_tex: GradientTexture2D
 ## Building icons, for the signs over foundations.
 var _icons := {}
@@ -129,8 +134,9 @@ func _ready() -> void:
 	_halo_tex = _make_halo()
 	for b: Dictionary in TownS.BUILDINGS:
 		_icons[b["id"]] = UiTheme.icon_tex(str(b["icon"]))
-	_ok_btn = _mark_button(true)
-	_no_btn = _mark_button(false)
+	_ok_btn = _mark_button("ok")
+	_no_btn = _mark_button("no")
+	_turn_btn = _mark_button("turn")
 	resized.connect(_on_resized)
 	# The window can change scale without this control changing size
 	# (split screen, foldables).
@@ -395,7 +401,7 @@ func _hits(key: String, cell: Vector2i, cells: Vector2i, rect: Rect2, art: Vecto
 
 
 func _hits_ghost(at: Vector2) -> bool:
-	var key := _key_for(ghost_id)
+	var key := _key_for(ghost_id, ghost_turn)
 	var art := (at - world.position) / art_scale
 	var rect := _sprite_rect(key, ghost_cell).grow(4.0)
 	return _hits(key, ghost_cell, TownS.BUILDING_SIZE, rect, art)
@@ -404,11 +410,19 @@ func _hits_ghost(at: Vector2) -> bool:
 # ---------------------------------------------------------------- ghost
 
 
-func start_ghost(id: String, cell: Vector2i) -> void:
+func start_ghost(id: String, cell: Vector2i, turn := 0) -> void:
 	ghost_id = id
+	ghost_turn = posmod(turn, TownS.TURNS)
 	ghost_cell = cell.clamp(Vector2i.ZERO, TownS.GRID - TownS.BUILDING_SIZE)
 	ghost_ok = TownS.fits(town, id, ghost_cell)
 	selected = ""
+	redraw()
+	_place_marks()
+
+
+func turn_ghost() -> void:
+	## Face the ghost the next way round (clockwise on screen).
+	ghost_turn = (ghost_turn + 1) % TownS.TURNS
 	redraw()
 	_place_marks()
 
@@ -437,28 +451,38 @@ func _place_marks() -> void:
 	if _ok_btn == null:
 		return
 	var on := ghost_id != ""
-	_ok_btn.visible = on
-	_no_btn.visible = on
+	for btn: Button in [_ok_btn, _no_btn, _turn_btn]:
+		btn.visible = on
 	if not on:
 		return
-	# Beside the footprint's left and right corners, a little raised: big
-	# targets with a clear gap, so a mis-tap on ✓ does not cancel.
+	# ✗ by the footprint's left corner, ✓ by its right, turn under its front
+	# corner: big targets with clear gaps, so a mis-tap on ✓ does not cancel.
 	var cells := Vector2(TownS.BUILDING_SIZE)
 	var left := cell_to_screen(Vector2(ghost_cell) + Vector2(0, cells.y))
 	var right := cell_to_screen(Vector2(ghost_cell) + Vector2(cells.x, 0))
+	var front := cell_to_screen(Vector2(ghost_cell) + cells)
 	var b := _ok_btn.size
 	var no_at := Vector2(left.x - MARK_OUT - b.x, left.y - b.y - 4.0)
 	var ok_at := Vector2(right.x + MARK_OUT, right.y - b.y - 4.0)
+	var turn_at := Vector2(front.x - b.x * 0.5, front.y + 6.0)
 	var room := Rect2(Vector2.ZERO, size).grow(-MARK_INSET)
-	if not (room.encloses(Rect2(no_at, b)) and room.encloses(Rect2(ok_at, b))):
-		# Too near an edge for the sides: both go above the ghost.
-		var key := _key_for(ghost_id)
+	var fits := true
+	for at: Vector2 in [no_at, ok_at, turn_at]:
+		fits = fits and room.encloses(Rect2(at, b))
+	if not fits:
+		# Too near an edge: one row above the ghost, ✗ turn ✓, kept inside
+		# the view as a whole so the buttons never overlap.
+		var key := _key_for(ghost_id, ghost_turn)
 		var top := world.position.y + _sprite_rect(key, ghost_cell).position.y * art_scale
-		var mid := (left.x + right.x) * 0.5
-		no_at = Vector2(mid - MARK_OUT * 0.5 - b.x, top - b.y - 4.0)
-		ok_at = Vector2(mid + MARK_OUT * 0.5, top - b.y - 4.0)
+		var row := Vector2(b.x * 3.0 + MARK_GAP * 2.0, b.y)
+		var at := Vector2((left.x + right.x - row.x) * 0.5, top - b.y - 4.0)
+		at = _inside(at, row)
+		no_at = at
+		turn_at = at + Vector2(b.x + MARK_GAP, 0)
+		ok_at = at + Vector2((b.x + MARK_GAP) * 2.0, 0)
 	_no_btn.position = _inside(no_at, b)
 	_ok_btn.position = _inside(ok_at, b)
+	_turn_btn.position = _inside(turn_at, b)
 	_ok_btn.disabled = not ghost_ok
 
 
@@ -467,33 +491,46 @@ func _inside(at: Vector2, b: Vector2) -> Vector2:
 	return at.clamp(Vector2(MARK_INSET, MARK_INSET), hi)
 
 
-func _mark_button(ok: bool) -> Button:
+func _mark_button(kind: String) -> Button:
 	var b := MarkButton.new()
-	b.name = "PlaceOk" if ok else "PlaceCancel"
-	b.ok = ok
+	b.name = {"ok": "PlaceOk", "no": "PlaceCancel", "turn": "PlaceTurn"}[kind]
+	b.kind = kind
 	b.visible = false
-	b.pressed.connect(_on_mark.bind(ok))
+	b.pressed.connect(_on_mark.bind(kind))
 	_overlay.add_child(b)
 	return b
 
 
-func _on_mark(ok: bool) -> void:
-	if ok and ghost_ok:
+func _on_mark(kind: String) -> void:
+	if kind == "ok" and ghost_ok:
 		ghost_confirmed.emit(ghost_id, ghost_cell)
-	elif not ok:
+	elif kind == "no":
 		ghost_cancelled.emit()
+	elif kind == "turn":
+		turn_ghost()
 
 
 # ---------------------------------------------------------------- drawing
 
 
-func _key_for(id: String) -> String:
-	## Which sprite a piece shows at its level: buildings have three looks
-	## (levels 1-2, 3-5, 6+) and a foundation at 0; the Lantern has five.
+func _key_for(id: String, turn := -1) -> String:
+	## Which sprite a piece shows at its level and facing: buildings have
+	## three looks (levels 1-2, 3-5, 6+), each turned four ways, and a
+	## foundation at 0; the Lantern has five looks. `turn` -1 means as saved.
 	if id == "lantern":
 		return "lantern_%d" % lantern_look(int(town.get("lantern", 1)))
 	var tier := building_look(int(levels.get(id, 0)))
-	return "foundation" if tier == 0 else "%s_%d" % [id, tier]
+	if tier == 0:
+		return "foundation"
+	if turn < 0:
+		turn = TownS.turn_of(town, id)
+	return "%s_%d_%d" % [id, tier, turn]
+
+
+static func facing_name(id: String, turn: int) -> String:
+	## Which way a building faces after `turn` quarter turns, in words.
+	var face := posmod(int(ArtS.FACES.get(id, 0)) + turn, TownS.TURNS)
+	return ["bottom right", "bottom left", "top left", "top right"][face]
 
 
 static func building_look(lvl: int) -> int:
@@ -596,8 +633,34 @@ func _draw_pieces() -> void:
 	if ghost_id != "":
 		var good := UiTheme.GOOD if ghost_ok else UiTheme.BAD
 		_foot(w, ghost_cell, TownS.BUILDING_SIZE, good, 0.35)
-		var key := _key_for(ghost_id)
+		# Which way the ghost will face, as an arrow on the ground at its
+		# front edge (a foundation looks the same every way round). An arrow
+		# pointing up the screen sits behind the building, so it goes first.
+		var face := posmod(int(ArtS.FACES.get(ghost_id, 0)) + ghost_turn, TownS.TURNS)
+		if face >= 2:
+			_facing_arrow(w, face)
+		var key := _key_for(ghost_id, ghost_turn)
 		_sprite(w, key, _sprite_rect(key, ghost_cell), Color(1, 1, 1), 0.72)
+		if face < 2:
+			_facing_arrow(w, face)
+
+
+func _facing_arrow(w: CanvasItem, face: int) -> void:
+	var dir: Vector2 = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][face]
+	var side := Vector2(-dir.y, dir.x)
+	var mid := Vector2(ghost_cell) + Vector2(TownS.BUILDING_SIZE) * 0.5
+	var o := _origin()
+	var pts := PackedVector2Array()
+	# A back arrow stands further out so it shows past the building.
+	var base := 0.75 if face < 2 else 1.2
+	for c: Vector2 in [
+		mid + dir * (base + 0.7), mid + dir * base + side * 0.5, mid + dir * base - side * 0.5
+	]:
+		pts.append(o + IsoS.cell_to_surface(c))
+	w.draw_colored_polygon(pts, Color(UiTheme.AMBER, 0.95))
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	w.draw_polyline(ring, UiTheme.INK, 1.0)
 
 
 func _foot(w: CanvasItem, cell: Vector2i, cells: Vector2i, col: Color, fill: float) -> void:
@@ -622,7 +685,7 @@ func _sprite(w: CanvasItem, key: String, rect: Rect2, tint: Color, alpha: float)
 func _draw_bloom() -> void:
 	var list := _drawn.duplicate()
 	if ghost_id != "":
-		var key := _key_for(ghost_id)
+		var key := _key_for(ghost_id, ghost_turn)
 		list.append({"id": ghost_id, "key": key, "rect": _sprite_rect(key, ghost_cell), "ghost": 1})
 	for p: Dictionary in list:
 		var piece: Array = ArtS.PIECES[p["key"]]
@@ -709,9 +772,9 @@ func _badge(at: Vector2, text: String) -> void:
 
 class MarkButton:
 	extends Button
-	## The round ✓ / ✗ that ride with the ghost. Drawn, so no font needs
-	## the glyphs.
-	var ok := true
+	## The round ✓ / ✗ / turn buttons that ride with the ghost. Drawn, so
+	## no font needs the glyphs.
+	var kind := "ok"
 
 	func _ready() -> void:
 		flat = true
@@ -720,20 +783,34 @@ class MarkButton:
 
 	func _draw() -> void:
 		var c := size * 0.5
-		var col := UiTheme.GOOD if ok else UiTheme.BAD
+		var col: Color = {"ok": UiTheme.GOOD, "no": UiTheme.BAD}.get(kind, UiTheme.AMBER)
 		if disabled:
 			col = UiTheme.MUTED
 		draw_circle(c, 24.0, UiTheme.INK)
 		draw_circle(c, 21.0, col.darkened(0.35))
 		draw_circle(c, 19.0, col.darkened(0.1))
 		var ink := UiTheme.INK
-		if ok:
+		if kind == "ok":
 			draw_polyline(
 				PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]),
 				ink,
 				4.0,
 				true
 			)
-		else:
+		elif kind == "no":
 			draw_line(c + Vector2(-7, -7), c + Vector2(7, 7), ink, 4.0, true)
 			draw_line(c + Vector2(7, -7), c + Vector2(-7, 7), ink, 4.0, true)
+		else:
+			# A clockwise turning arrow.
+			var r := 9.0
+			var end := deg_to_rad(200.0)
+			draw_arc(c, r, deg_to_rad(-70.0), end, 20, ink, 3.5, true)
+			var tip_at := c + Vector2(cos(end), sin(end)) * r
+			var along := Vector2(-sin(end), cos(end))
+			var out := Vector2(cos(end), sin(end))
+			draw_colored_polygon(
+				PackedVector2Array(
+					[tip_at + along * 6.0, tip_at + out * 5.0 - along, tip_at - out * 5.0 - along]
+				),
+				ink
+			)

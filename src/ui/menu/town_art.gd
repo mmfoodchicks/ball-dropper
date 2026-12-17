@@ -11,176 +11,667 @@ extends RefCounted
 ## sprite row where its main mass starts (under chimneys, flags and
 ## smoke), the top of its tap shape.
 
+## Which way each building's model faces before it is turned: 0 bottom
+## right, 1 bottom left, 2 top left, 3 top right. Sprite keys are
+## id_look_turn; each quarter turn moves the facing one step clockwise.
+const FACES := {"vital": 1, "power": 0, "headstart": 1, "rapid": 0, "bounty": 0, "swift": 1}
+
 ## The ground pixel where cell (0, 0)'s back corner stands.
 const GROUND_ANCHOR := Vector2i(513, 3)
 
 const PIECES := {
-	"vital_1":
+	"vital_1_0":
 	[
-		Rect2i(863, 139, 58, 71),
-		Rect2i(922, 139, 58, 71),
-		Rect2i(462, 144, 47, 54),
+		Rect2i(252, 302, 58, 71),
+		Rect2i(311, 302, 58, 71),
+		Rect2i(350, 257, 47, 54),
 		Vector2i(-18, -18),
 		Vector2i(29, 40),
 		30
 	],
-	"vital_2":
+	"vital_1_1":
 	[
-		Rect2i(501, 139, 58, 75),
-		Rect2i(560, 139, 58, 75),
-		Rect2i(316, 144, 47, 56),
+		Rect2i(728, 375, 58, 62),
+		Rect2i(787, 375, 58, 62),
+		Rect2i(0, 367, 47, 49),
+		Vector2i(-18, -18),
+		Vector2i(29, 31),
+		18
+	],
+	"vital_1_2":
+	[
+		Rect2i(448, 561, 58, 51),
+		Rect2i(507, 561, 58, 51),
+		Rect2i(40, 464, 47, 44),
+		Vector2i(-18, -18),
+		Vector2i(29, 20),
+		12
+	],
+	"vital_1_3":
+	[
+		Rect2i(61, 442, 58, 60),
+		Rect2i(120, 442, 58, 60),
+		Rect2i(145, 367, 47, 48),
+		Vector2i(-18, -18),
+		Vector2i(29, 29),
+		16
+	],
+	"vital_2_0":
+	[
+		Rect2i(0, 226, 58, 75),
+		Rect2i(59, 226, 58, 75),
+		Rect2i(448, 144, 47, 56),
 		Vector2i(-18, -18),
 		Vector2i(29, 44),
 		27
 	],
-	"vital_3":
+	"vital_2_1":
 	[
-		Rect2i(619, 139, 58, 75),
-		Rect2i(678, 139, 58, 75),
-		Rect2i(364, 144, 47, 56),
+		Rect2i(496, 302, 58, 66),
+		Rect2i(555, 302, 58, 66),
+		Rect2i(50, 314, 47, 51),
+		Vector2i(-18, -18),
+		Vector2i(29, 35),
+		14
+	],
+	"vital_2_2":
+	[
+		Rect2i(59, 504, 58, 55),
+		Rect2i(118, 504, 58, 55),
+		Rect2i(0, 417, 47, 46),
+		Vector2i(-18, -18),
+		Vector2i(29, 24),
+		9
+	],
+	"vital_2_3":
+	[
+		Rect2i(370, 375, 58, 64),
+		Rect2i(429, 375, 58, 64),
+		Rect2i(344, 314, 47, 50),
+		Vector2i(-18, -18),
+		Vector2i(29, 33),
+		13
+	],
+	"vital_3_0":
+	[
+		Rect2i(118, 226, 58, 75),
+		Rect2i(177, 226, 58, 75),
+		Rect2i(0, 257, 47, 56),
 		Vector2i(-18, -18),
 		Vector2i(29, 44),
 		27
 	],
-	"power_1":
+	"vital_3_1":
 	[
-		Rect2i(204, 221, 60, 59),
-		Rect2i(265, 221, 60, 59),
-		Rect2i(48, 257, 48, 48),
+		Rect2i(614, 302, 58, 66),
+		Rect2i(673, 302, 58, 66),
+		Rect2i(98, 314, 47, 51),
+		Vector2i(-18, -18),
+		Vector2i(29, 35),
+		12
+	],
+	"vital_3_2":
+	[
+		Rect2i(902, 442, 58, 56),
+		Rect2i(961, 442, 58, 56),
+		Rect2i(48, 417, 47, 46),
+		Vector2i(-18, -18),
+		Vector2i(29, 25),
+		9
+	],
+	"vital_3_3":
+	[
+		Rect2i(488, 375, 58, 64),
+		Rect2i(547, 375, 58, 64),
+		Rect2i(392, 314, 47, 50),
+		Vector2i(-18, -18),
+		Vector2i(29, 33),
+		12
+	],
+	"power_1_0":
+	[
+		Rect2i(324, 442, 60, 59),
+		Rect2i(385, 442, 60, 59),
+		Rect2i(193, 367, 48, 48),
 		Vector2i(-18, -18),
 		Vector2i(31, 28),
 		10
 	],
-	"power_2":
+	"power_1_1":
 	[
-		Rect2i(0, 139, 62, 81),
-		Rect2i(63, 139, 62, 81),
-		Rect2i(216, 144, 49, 59),
+		Rect2i(649, 504, 62, 53),
+		Rect2i(712, 504, 62, 53),
+		Rect2i(144, 417, 49, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 22),
+		4
+	],
+	"power_1_2":
+	[
+		Rect2i(236, 615, 60, 43),
+		Rect2i(297, 615, 60, 43),
+		Rect2i(371, 464, 48, 40),
+		Vector2i(-18, -18),
+		Vector2i(29, 12),
+		3
+	],
+	"power_1_3":
+	[
+		Rect2i(204, 561, 62, 52),
+		Rect2i(267, 561, 62, 52),
+		Rect2i(88, 464, 49, 44),
+		Vector2i(-18, -18),
+		Vector2i(33, 21),
+		12
+	],
+	"power_2_0":
+	[
+		Rect2i(322, 139, 62, 81),
+		Rect2i(385, 139, 62, 81),
+		Rect2i(348, 144, 49, 59),
 		Vector2i(-18, -18),
 		Vector2i(33, 50),
 		12
 	],
-	"power_3":
+	"power_2_1":
 	[
-		Rect2i(126, 139, 62, 81),
-		Rect2i(189, 139, 62, 81),
-		Rect2i(266, 144, 49, 59),
+		Rect2i(236, 226, 62, 74),
+		Rect2i(299, 226, 62, 74),
+		Rect2i(48, 257, 49, 55),
+		Vector2i(-18, -18),
+		Vector2i(29, 43),
+		12
+	],
+	"power_2_2":
+	[
+		Rect2i(126, 375, 62, 65),
+		Rect2i(189, 375, 62, 65),
+		Rect2i(146, 314, 49, 51),
+		Vector2i(-18, -18),
+		Vector2i(29, 34),
+		10
+	],
+	"power_2_3":
+	[
+		Rect2i(0, 302, 62, 72),
+		Rect2i(63, 302, 62, 72),
+		Rect2i(398, 257, 49, 54),
+		Vector2i(-18, -18),
+		Vector2i(33, 41),
+		10
+	],
+	"power_3_0":
+	[
+		Rect2i(448, 139, 62, 81),
+		Rect2i(511, 139, 62, 81),
+		Rect2i(398, 144, 49, 59),
 		Vector2i(-18, -18),
 		Vector2i(33, 50),
 		12
 	],
-	"headstart_1":
+	"power_3_1":
 	[
-		Rect2i(924, 221, 58, 44),
-		Rect2i(0, 287, 58, 44),
-		Rect2i(379, 257, 47, 40),
+		Rect2i(362, 226, 62, 74),
+		Rect2i(425, 226, 62, 74),
+		Rect2i(98, 257, 49, 55),
+		Vector2i(-18, -18),
+		Vector2i(29, 43),
+		8
+	],
+	"power_3_2":
+	[
+		Rect2i(370, 302, 62, 68),
+		Rect2i(433, 302, 62, 68),
+		Rect2i(0, 314, 49, 52),
+		Vector2i(-18, -18),
+		Vector2i(29, 37),
+		5
+	],
+	"power_3_3":
+	[
+		Rect2i(126, 302, 62, 72),
+		Rect2i(189, 302, 62, 72),
+		Rect2i(448, 257, 49, 54),
+		Vector2i(-18, -18),
+		Vector2i(33, 41),
+		10
+	],
+	"headstart_1_0":
+	[
+		Rect2i(118, 615, 58, 44),
+		Rect2i(177, 615, 58, 44),
+		Rect2i(420, 464, 47, 40),
 		Vector2i(-18, -18),
 		Vector2i(29, 13),
 		14
 	],
-	"headstart_2":
+	"headstart_1_1":
 	[
-		Rect2i(570, 221, 58, 54),
-		Rect2i(629, 221, 58, 54),
-		Rect2i(235, 257, 47, 45),
+		Rect2i(358, 615, 58, 43),
+		Rect2i(417, 615, 58, 43),
+		Rect2i(0, 510, 47, 40),
+		Vector2i(-18, -18),
+		Vector2i(29, 12),
+		7
+	],
+	"headstart_1_2":
+	[
+		Rect2i(712, 615, 58, 42),
+		Rect2i(771, 615, 58, 42),
+		Rect2i(144, 510, 47, 39),
+		Vector2i(-18, -18),
+		Vector2i(29, 11),
+		7
+	],
+	"headstart_1_3":
+	[
+		Rect2i(476, 615, 58, 43),
+		Rect2i(535, 615, 58, 43),
+		Rect2i(48, 510, 47, 40),
+		Vector2i(-18, -18),
+		Vector2i(29, 12),
+		13
+	],
+	"headstart_2_0":
+	[
+		Rect2i(295, 504, 58, 54),
+		Rect2i(354, 504, 58, 54),
+		Rect2i(194, 417, 47, 45),
 		Vector2i(-18, -18),
 		Vector2i(29, 23),
 		5
 	],
-	"headstart_3":
+	"headstart_2_1":
 	[
-		Rect2i(452, 221, 58, 55),
-		Rect2i(511, 221, 58, 55),
-		Rect2i(187, 257, 47, 46),
+		Rect2i(775, 504, 58, 53),
+		Rect2i(834, 504, 58, 53),
+		Rect2i(242, 417, 47, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 22),
+		5
+	],
+	"headstart_2_2":
+	[
+		Rect2i(330, 561, 58, 52),
+		Rect2i(389, 561, 58, 52),
+		Rect2i(138, 464, 47, 44),
+		Vector2i(-18, -18),
+		Vector2i(29, 21),
+		5
+	],
+	"headstart_2_3":
+	[
+		Rect2i(893, 504, 58, 53),
+		Rect2i(952, 504, 58, 53),
+		Rect2i(290, 417, 47, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 22),
+		5
+	],
+	"headstart_3_0":
+	[
+		Rect2i(177, 504, 58, 55),
+		Rect2i(236, 504, 58, 55),
+		Rect2i(96, 417, 47, 46),
 		Vector2i(-18, -18),
 		Vector2i(29, 24),
 		2
 	],
-	"rapid_1":
+	"headstart_3_1":
 	[
-		Rect2i(688, 221, 58, 49),
-		Rect2i(747, 221, 58, 49),
-		Rect2i(283, 257, 47, 43),
+		Rect2i(413, 504, 58, 54),
+		Rect2i(472, 504, 58, 54),
+		Rect2i(338, 417, 47, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 23),
+		2
+	],
+	"headstart_3_2":
+	[
+		Rect2i(0, 561, 58, 53),
+		Rect2i(59, 561, 58, 53),
+		Rect2i(386, 417, 47, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 22),
+		2
+	],
+	"headstart_3_3":
+	[
+		Rect2i(531, 504, 58, 54),
+		Rect2i(590, 504, 58, 54),
+		Rect2i(434, 417, 47, 45),
+		Vector2i(-18, -18),
+		Vector2i(29, 23),
+		2
+	],
+	"rapid_1_0":
+	[
+		Rect2i(652, 561, 58, 49),
+		Rect2i(711, 561, 58, 49),
+		Rect2i(186, 464, 47, 43),
 		Vector2i(-18, -18),
 		Vector2i(29, 18),
 		6
 	],
-	"rapid_2":
+	"rapid_1_1":
 	[
-		Rect2i(0, 221, 58, 65),
-		Rect2i(59, 221, 58, 65),
-		Rect2i(0, 257, 47, 51),
+		Rect2i(892, 561, 60, 47),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(31, 16),
+		6
+	],
+	"rapid_1_2":
+	[
+		Rect2i(953, 561, 58, 46),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(29, 15),
+		5
+	],
+	"rapid_1_3":
+	[
+		Rect2i(770, 561, 60, 48),
+		Rect2i(831, 561, 60, 48),
+		Rect2i(274, 464, 48, 42),
+		Vector2i(-18, -18),
+		Vector2i(29, 17),
+		6
+	],
+	"rapid_2_0":
+	[
+		Rect2i(252, 375, 58, 65),
+		Rect2i(311, 375, 58, 65),
+		Rect2i(196, 314, 47, 51),
 		Vector2i(-18, -18),
 		Vector2i(29, 34),
 		4
 	],
-	"rapid_3":
+	"rapid_2_1":
 	[
-		Rect2i(894, 0, 58, 84),
-		Rect2i(953, 0, 58, 84),
-		Rect2i(168, 144, 47, 60),
+		Rect2i(964, 375, 60, 61),
+		Rect2i(0, 442, 60, 61),
+		Rect2i(48, 367, 48, 49),
+		Vector2i(-18, -18),
+		Vector2i(31, 30),
+		3
+	],
+	"rapid_2_2":
+	[
+		Rect2i(179, 442, 58, 60),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(29, 29),
+		4
+	],
+	"rapid_2_3":
+	[
+		Rect2i(606, 375, 60, 63),
+		Rect2i(667, 375, 60, 63),
+		Rect2i(440, 314, 48, 50),
+		Vector2i(-18, -18),
+		Vector2i(29, 32),
+		7
+	],
+	"rapid_3_0":
+	[
+		Rect2i(204, 139, 58, 84),
+		Rect2i(263, 139, 58, 84),
+		Rect2i(300, 144, 47, 60),
 		Vector2i(-18, -18),
 		Vector2i(29, 53),
 		13
 	],
-	"bounty_1":
+	"rapid_3_1":
 	[
-		Rect2i(806, 221, 58, 45),
-		Rect2i(865, 221, 58, 45),
-		Rect2i(331, 257, 47, 41),
+		Rect2i(740, 226, 64, 73),
+		Rect2i(805, 226, 64, 73),
+		Rect2i(148, 257, 50, 55),
+		Vector2i(-18, -18),
+		Vector2i(31, 42),
+		13
+	],
+	"rapid_3_2":
+	[
+		Rect2i(846, 375, 58, 62),
+		Rect2i(905, 375, 58, 62),
+		Rect2i(97, 367, 47, 49),
+		Vector2i(-18, -18),
+		Vector2i(29, 31),
+		5
+	],
+	"rapid_3_3":
+	[
+		Rect2i(870, 226, 64, 73),
+		Rect2i(935, 226, 64, 73),
+		Rect2i(199, 257, 50, 55),
+		Vector2i(-18, -18),
+		Vector2i(33, 42),
+		12
+	],
+	"bounty_1_0":
+	[
+		Rect2i(0, 615, 58, 45),
+		Rect2i(59, 615, 58, 45),
+		Rect2i(323, 464, 47, 41),
 		Vector2i(-18, -18),
 		Vector2i(29, 14),
 		7
 	],
-	"bounty_2":
+	"bounty_1_1":
 	[
-		Rect2i(326, 221, 62, 57),
-		Rect2i(389, 221, 62, 57),
-		Rect2i(137, 257, 49, 47),
+		Rect2i(594, 615, 58, 43),
+		Rect2i(653, 615, 58, 43),
+		Rect2i(96, 510, 47, 40),
+		Vector2i(-18, -18),
+		Vector2i(29, 12),
+		5
+	],
+	"bounty_1_2":
+	[
+		Rect2i(0, 504, 58, 56),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(29, 25),
+		14
+	],
+	"bounty_1_3":
+	[
+		Rect2i(446, 442, 58, 58),
+		Rect2i(505, 442, 58, 58),
+		Rect2i(282, 367, 47, 47),
+		Vector2i(-18, -18),
+		Vector2i(29, 27),
+		14
+	],
+	"bounty_2_0":
+	[
+		Rect2i(564, 442, 62, 57),
+		Rect2i(627, 442, 62, 57),
+		Rect2i(330, 367, 49, 47),
 		Vector2i(-18, -18),
 		Vector2i(29, 26),
 		6
 	],
-	"bounty_3":
+	"bounty_2_1":
 	[
-		Rect2i(737, 139, 62, 74),
-		Rect2i(800, 139, 62, 74),
-		Rect2i(412, 144, 49, 55),
+		Rect2i(690, 442, 62, 57),
+		Rect2i(753, 442, 62, 57),
+		Rect2i(380, 367, 49, 47),
+		Vector2i(-18, -18),
+		Vector2i(33, 26),
+		6
+	],
+	"bounty_2_2":
+	[
+		Rect2i(732, 302, 62, 66),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(33, 35),
+		16
+	],
+	"bounty_2_3":
+	[
+		Rect2i(795, 302, 62, 66),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(29, 35),
+		16
+	],
+	"bounty_3_0":
+	[
+		Rect2i(488, 226, 62, 74),
+		Rect2i(551, 226, 62, 74),
+		Rect2i(250, 257, 49, 55),
 		Vector2i(-18, -18),
 		Vector2i(29, 43),
 		18
 	],
-	"swift_1":
+	"bounty_3_1":
 	[
-		Rect2i(118, 221, 42, 60),
-		Rect2i(161, 221, 42, 60),
-		Rect2i(97, 257, 39, 48),
+		Rect2i(614, 226, 62, 74),
+		Rect2i(677, 226, 62, 74),
+		Rect2i(300, 257, 49, 55),
+		Vector2i(-18, -18),
+		Vector2i(33, 43),
+		18
+	],
+	"bounty_3_2":
+	[
+		Rect2i(858, 302, 62, 66),
+		Rect2i(921, 302, 62, 66),
+		Rect2i(244, 314, 49, 51),
+		Vector2i(-18, -18),
+		Vector2i(33, 35),
+		9
+	],
+	"bounty_3_3":
+	[
+		Rect2i(0, 375, 62, 66),
+		Rect2i(63, 375, 62, 66),
+		Rect2i(294, 314, 49, 51),
+		Vector2i(-18, -18),
+		Vector2i(29, 35),
+		11
+	],
+	"swift_1_0":
+	[
+		Rect2i(238, 442, 42, 60),
+		Rect2i(281, 442, 42, 60),
+		Rect2i(242, 367, 39, 48),
 		Vector2i(-18, -18),
 		Vector2i(21, 33),
 		5
 	],
-	"swift_2":
+	"swift_1_1":
 	[
-		Rect2i(252, 139, 50, 78),
+		Rect2i(816, 442, 42, 57),
+		Rect2i(859, 442, 42, 57),
+		Rect2i(430, 367, 39, 47),
+		Vector2i(-18, -18),
+		Vector2i(21, 30),
+		5
+	],
+	"swift_1_2":
+	[
+		Rect2i(566, 561, 42, 50),
+		Rect2i(609, 561, 42, 50),
+		Rect2i(234, 464, 39, 43),
+		Vector2i(-18, -18),
+		Vector2i(21, 23),
+		5
+	],
+	"swift_1_3":
+	[
+		Rect2i(118, 561, 42, 53),
+		Rect2i(161, 561, 42, 53),
+		Rect2i(0, 464, 39, 45),
+		Vector2i(-18, -18),
+		Vector2i(21, 26),
+		5
+	],
+	"swift_2_0":
+	[
+		Rect2i(676, 139, 50, 78),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),
 		Vector2i(25, 51),
 		16
 	],
-	"swift_3":
+	"swift_2_1":
 	[
-		Rect2i(792, 0, 50, 86),
-		Rect2i(843, 0, 50, 86),
-		Rect2i(124, 144, 43, 61),
+		Rect2i(574, 139, 50, 81),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(25, 54),
+		19
+	],
+	"swift_2_2":
+	[
+		Rect2i(625, 139, 50, 80),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(25, 53),
+		18
+	],
+	"swift_2_3":
+	[
+		Rect2i(727, 139, 50, 77),
+		Rect2i(0, 0, 0, 0),
+		Rect2i(0, 0, 0, 0),
+		Vector2i(0, 0),
+		Vector2i(25, 50),
+		15
+	],
+	"swift_3_0":
+	[
+		Rect2i(0, 139, 50, 86),
+		Rect2i(51, 139, 50, 86),
+		Rect2i(212, 144, 43, 61),
 		Vector2i(-18, -18),
 		Vector2i(25, 59),
 		6
 	],
+	"swift_3_1":
+	[
+		Rect2i(792, 0, 50, 91),
+		Rect2i(843, 0, 50, 91),
+		Rect2i(124, 144, 43, 64),
+		Vector2i(-18, -18),
+		Vector2i(25, 64),
+		6
+	],
+	"swift_3_2":
+	[
+		Rect2i(894, 0, 50, 90),
+		Rect2i(945, 0, 50, 90),
+		Rect2i(168, 144, 43, 63),
+		Vector2i(-18, -18),
+		Vector2i(25, 63),
+		6
+	],
+	"swift_3_3":
+	[
+		Rect2i(102, 139, 50, 85),
+		Rect2i(153, 139, 50, 85),
+		Rect2i(256, 144, 43, 61),
+		Vector2i(-18, -18),
+		Vector2i(25, 58),
+		6
+	],
 	"lantern_1":
 	[
-		Rect2i(303, 139, 98, 76),
-		Rect2i(402, 139, 98, 76),
+		Rect2i(778, 139, 98, 76),
+		Rect2i(877, 139, 98, 76),
 		Rect2i(0, 144, 123, 112),
 		Vector2i(-74, -74),
 		Vector2i(49, 27),
@@ -224,7 +715,7 @@ const PIECES := {
 	],
 	"foundation":
 	[
-		Rect2i(59, 287, 58, 36),
+		Rect2i(830, 615, 58, 36),
 		Rect2i(0, 0, 0, 0),
 		Rect2i(0, 0, 0, 0),
 		Vector2i(0, 0),

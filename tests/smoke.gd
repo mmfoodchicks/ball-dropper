@@ -644,8 +644,10 @@ func _test_town_art() -> void:
 	var bloom: Texture2D = load("res://assets/town/town_bloom.png")
 	var keys := ["foundation"]
 	for b: Dictionary in TownS.BUILDINGS:
+		_check(TownArtS.FACES.has(b["id"]), "%s has a facing" % b["id"])
 		for tier in 3:
-			keys.append("%s_%d" % [b["id"], tier + 1])
+			for turn in TownS.TURNS:
+				keys.append("%s_%d_%d" % [b["id"], tier + 1, turn])
 	for look in 5:
 		keys.append("lantern_%d" % (look + 1))
 	var atlas_rect := Rect2i(Vector2i.ZERO, atlas.get_size())
@@ -702,6 +704,24 @@ func _test_town() -> void:
 	_check(TownS.cell_of(town, "vital") == Vector2i(6, 8), "moved, not duplicated")
 	_check(town["placed"].size() == 2, "two buildings placed")
 	_check(not TownS.place(town, "nope", Vector2i(0, 0)), "unknown ids are refused")
+	# Facing: four quarter turns, kept through a move, healed in a save.
+	_check(TownS.turn_of(town, "vital") == 0, "a new building faces its own way")
+	_check(TownS.set_turn(town, "vital", 5) and TownS.turn_of(town, "vital") == 1, "turns wrap")
+	_check(not TownS.set_turn(town, "bounty", 1), "an unplaced building cannot turn")
+	TownS.place(town, "vital", Vector2i(10, 2))
+	_check(TownS.turn_of(town, "vital") == 1, "a move keeps the facing")
+	var turned := {
+		"placed":
+		[
+			{"id": "vital", "x": 2, "y": 2, "turn": 2.0},
+			{"id": "power", "x": 6, "y": 2, "turn": -1},
+			{"id": "rapid", "x": 10, "y": 2, "turn": "west"},
+		]
+	}
+	var kept := TownS.validate(turned, {"vital": 1, "power": 1, "rapid": 1})
+	_check(TownS.turn_of(kept, "vital") == 2, "a saved facing is kept")
+	_check(TownS.turn_of(kept, "power") == 3, "a negative facing wraps")
+	_check(TownS.turn_of(kept, "rapid") == 0, "a broken facing heals to 0")
 
 	# Old saves and broken layouts heal: upgrades stand up as buildings, the
 	# Lantern rises to cover their levels, overlaps and junk are re-placed.
