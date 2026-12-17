@@ -610,7 +610,7 @@ func spawn_summons(count: int) -> void:
 		_spawn_enemy(kind, _edge_point(), mini(wave, BalanceS.SUMMON_STATS_WAVE))
 
 
-func spawn_reinforcement(kind: String, pos: Vector2) -> void:
+func spawn_reinforcement(kind: String, pos: Vector2, as_wave := -1) -> void:
 	## Mid-wave additions (broodmother spawns, death splits), capped so
 	## reinforcement loops can never flood the arena.
 	if alive_enemy_count() >= BalanceS.ALIVE_CAP:
@@ -620,7 +620,7 @@ func spawn_reinforcement(kind: String, pos: Vector2) -> void:
 		clampf(pos.x, rect.position.x + 20.0, rect.end.x - 20.0),
 		clampf(pos.y, rect.position.y + 20.0, rect.end.y - 20.0)
 	)
-	_spawn_enemy(kind, p)
+	_spawn_enemy(kind, p, as_wave)
 
 
 func spawn_hazard(pos: Vector2) -> void:
@@ -660,7 +660,8 @@ func on_enemy_died(e) -> void:
 	for child_kind in e.def.get("split_into", []):
 		spawn_reinforcement(
 			str(child_kind),
-			e.position + Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-12.0, 12.0))
+			e.position + Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-12.0, 12.0)),
+			e.stat_wave
 		)
 
 

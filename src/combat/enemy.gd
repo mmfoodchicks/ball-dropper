@@ -8,6 +8,9 @@ const BalanceS := preload("res://src/balance.gd")
 
 var arena = null
 var kind := "scrapper"
+## The wave this enemy's stats come from (boss summons use an early wave);
+## children it spawns or splits into inherit it.
+var stat_wave := 1
 var def := {}
 var is_elite := false
 var hp := 10.0
@@ -53,6 +56,7 @@ var _strike_t := 0.0
 func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	arena = arena_ref
 	kind = enemy_kind
+	stat_wave = wave
 	def = BalanceS.enemy_def(kind)
 	var tex_path := "res://assets/sprites/enemy_%s.png" % kind
 	if ResourceLoader.exists(tex_path):
@@ -249,7 +253,9 @@ func _step_spawning(dt: float) -> void:
 	_strike_t = 0.4
 	var child := str(def.get("spawn_kind", "mite"))
 	for i in int(def.get("spawn_count", 2)):
-		arena.spawn_reinforcement(child, position + Vector2(arena.rng.randf_range(-20, 20), 14))
+		arena.spawn_reinforcement(
+			child, position + Vector2(arena.rng.randf_range(-20, 20), 14), stat_wave
+		)
 	arena.fx.burst(position, body_color, 8, 110.0)
 
 

@@ -382,6 +382,21 @@ func test_campaign() -> void:
 	if boss == null:
 		return
 	check(is_equal_approx(boss.max_hp, Bank.boss_hp(1, true)), "mega boss HP")
+	# Summons use early-wave stats, and so do the mites they split into.
+	var early: int = Bank.SUMMON_STATS_WAVE
+	arena._spawn_enemy("sporeling", arena.hero.position + Vector2(300, 0), early)
+	var summoned = arena.enemies.back()
+	summoned.spawn_t = 0.0
+	check(summoned.stat_wave == early, "summon uses early-wave stats")
+	var before: int = arena.enemies.size()
+	summoned.take_hit(summoned.max_hp + 1.0, false)
+	var mites: Array = arena.enemies.slice(before)
+	check(not mites.is_empty(), "summoned sporeling splits")
+	var all_early := true
+	for m in mites:
+		if m.stat_wave != early or m.max_hp > Bank.enemy_hp("mite", early, 1) + 0.01:
+			all_early = false
+	check(all_early, "split children keep the summon's early-wave stats")
 	boss.position = arena.hero.position + Vector2(0, 260)
 	var kill_pos: Vector2 = boss.position
 	boss.take_hit(boss.max_hp + 1.0, false)
