@@ -1436,7 +1436,8 @@ const ITEMS := [
 		"id": "ember_pact",
 		"name": "Ember Pact",
 		"quote": "Burn now. Blaze later.",
-		"text": "Elites are enraged until the next Sieve. After it: +1 shot per volley for good.",
+		"text":
+		"Elites get +50% HP, +20% speed and +30% damage until the next Sieve. After it: +1 shot per volley for good.",
 		"stage": "pact",
 		"weight": 5,
 		"max": 1,

@@ -418,7 +418,7 @@ Courier Drone get stronger per copy instead.
 
 | Item | Card | Batch |
 |---|---|---|
-| Ember Pact | Elites are enraged until the next Sieve. After it: +1 shot per volley for good. | 2 |
+| Ember Pact | Elites get +50% HP, +20% speed and +30% damage until the next Sieve. After it: +1 shot per volley for good. | 2 |
 | Blood Oath | −50% max HP until the next Sieve. After it: +50% max HP for good, and heal the gain. | 2 |
 | Debt Pact | Get 300 balls now. The next Sieve's gain is halved. | 2 |
 
