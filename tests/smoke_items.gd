@@ -39,6 +39,9 @@ func _test_numbers() -> void:
 	_report.call(is_equal_approx(TuneS.hot_rate(3.0, r, 0.5), 3.45), "hot barrel: +15% warm")
 	_report.call(TuneS.hot_rate(3.0, r, 0.0) == 3.0, "hot barrel: nothing cold")
 	_report.call(TuneS.hot_rate(11.0, r, 1.0) == 12.0, "hot barrel: never past the ceiling")
+	_report.call(
+		TuneS.HOT_CEIL == UpgradePoolS.CEILS["fire_rate"], "hot barrel's ceiling is the shop's"
+	)
 	# One copy each, but Ball Bank (two).
 	for id: String in [
 		"doubling_gate",

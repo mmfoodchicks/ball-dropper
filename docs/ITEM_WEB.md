@@ -640,7 +640,11 @@ record, not a requirement. Known from the rules so far:
   - Red Line and Ball Feed need a clock and balls the harness doesn't
     have. These are judged by the playtest checks and the owner's play;
   - Borrowed Time can't be farmed: a copy buys no time, the clock never
-    goes past its start, and the overrun elite comes with it.
+    goes past its start, and the overrun elite comes with it. Overrunning
+    on purpose for that elite's balls doesn't pay either: it gives up one
+    wave's heal and clean-clear bonus (up to 10 + 8 × wave balls) for one
+    elite's drop (3 + 2 × wave), so 58–90 balls against 15–23 in waves
+    6–10 (second reviewer).
 
 ## 8. The outside list (revision 5)
 
