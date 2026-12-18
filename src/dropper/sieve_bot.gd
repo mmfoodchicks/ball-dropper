@@ -8,16 +8,15 @@ extends RefCounted
 ##    it from watching; not where this visit's balls will go.
 ## How it acts: it sees moving gates REACT seconds late, decides again every
 ## 0.2-0.25 s, drags the aim at most DRAG px/s, misses its mark by about
-## AIM_ERR px and waits at most WAIT_MAX s of the Sieve's 10.
+## AIM_ERR px. Once DROP is tapped everything pours (the owner), so the
+## only lever left is steering.
 ## Three players:
-##  - careless: aims anywhere, never steers or waits;
+##  - careless: aims anywhere, never steers;
 ##  - average: picks the best drop point by working out the top lane and
 ##    the level under it, stays there, and follows a moving multiplier only
 ##    while it passes over that lane;
 ##  - skilled: works out the whole board again and again (so it moves on
-##    when an add runs out), leads moving multipliers by the fall time, and
-##    lifts while a moving subtract is under the pour or while a moving
-##    multiplier that passes its spot is away from it (Fable).
+##    when an add runs out) and leads moving multipliers by the fall time.
 
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
@@ -25,7 +24,6 @@ const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const REACT := 0.3
 const DRAG := 400.0
 const AIM_ERR := 12.0
-const WAIT_MAX := 6.0
 ## Drop points the table covers: 40, 60, ... 440.
 const AIM_STEP := 20.0
 const AIM_COUNT := 21
@@ -40,7 +38,6 @@ static var _tables := {}
 var policy := "average"
 var rng := RandomNumberGenerator.new()
 var target := 240.0
-var waited := 0.0
 var _decide_t := 0.0
 var _aim_t := 0.0
 var _err := 0.0
@@ -119,13 +116,12 @@ static func learn(board: Dictionary) -> Dictionary:
 
 
 func step(d, dt: float) -> void:
-	## Steer the aim and hold or lift, like a finger on the board.
+	## Steer the aim like a finger on the board, and tap DROP once.
 	if d.phase == "aim":
 		_aim_t += dt
 		_move(d, dt)
 		if (_aim_t >= 0.4 and absf(d.aim_x - target) < 8.0) or _aim_t > 2.0:
 			d.begin_drop()
-			d.hold(true)
 		return
 	if d.phase != "dropping":
 		return
@@ -138,12 +134,6 @@ func step(d, dt: float) -> void:
 			"skilled":
 				_pick(d)
 	_move(d, dt)
-	var lift := false
-	if policy == "skilled" and d.drops_left > 0 and waited < WAIT_MAX:
-		lift = _sub_under_pour(d) or _mult_away(d)
-	if lift:
-		waited += dt
-	d.hold(not lift)
 
 
 func _move(d, dt: float) -> void:
@@ -325,26 +315,3 @@ func _moving_factor(d, x: float, lead: bool) -> float:
 			"add":
 				f *= 1.0 + p * 0.1
 	return f
-
-
-func _sub_under_pour(d) -> bool:
-	for gate: Dictionary in d.board["moving_gates"]:
-		if gate["type"] != "sub" or not gate["active"] or gate["hidden"]:
-			continue
-		if _hit_chance(d.board, gate, d.aim_x) >= 0.4:
-			return true
-	return false
-
-
-func _mult_away(d) -> bool:
-	## A moving multiplier whose track crosses the pour is not over it now:
-	## wait for it to come back.
-	for gate: Dictionary in d.board["moving_gates"]:
-		if gate["type"] != "mult" or not gate["active"] or gate["hidden"]:
-			continue
-		var reach := float(gate["amp"]) + float(gate["w"]) * 0.5
-		if absf(d.aim_x - float(gate["x0"])) > reach:
-			continue
-		if _hit_chance(d.board, gate, d.aim_x) < 0.25:
-			return true
-	return false

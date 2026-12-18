@@ -437,7 +437,7 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	)
 	_spacer(box, 4)
 	if offer.is_empty():
-		box.add_child(_label("Sold out. Reroll for more.", 15, Color(0.55, 0.6, 0.75)))
+		box.add_child(_label("Nothing left to offer.", 15, Color(0.55, 0.6, 0.75)))
 	for def: Dictionary in offer:
 		var cat := str(def["cat"])
 		var cat_color: Color = CAT_COLORS.get(cat, Color.WHITE)
@@ -473,13 +473,9 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	var go := _button(next_text, 17, Color(0.36, 0.94, 0.55))
 	go.pressed.connect(func() -> void: shop_continue.emit())
 	box.add_child(go)
-	box.add_child(
-		_label(
-			"Each upgrade raises the next price.\nTake less damage for bigger ball bonuses.",
-			11,
-			Color(0.55, 0.6, 0.75)
-		)
-	)
+	var tip := "A bought card is replaced at once. Each buy raises the next price."
+	tip += "\nTake less damage for bigger ball bonuses."
+	box.add_child(_label(tip, 11, Color(0.55, 0.6, 0.75)))
 	show_only("upgrade")
 
 

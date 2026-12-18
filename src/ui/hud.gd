@@ -180,22 +180,23 @@ func _process(_delta: float) -> void:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
-				_drop_info.text = "Aim, DROP, then hold the board to pour & drag to steer"
+				_drop_info.text = "Drag to aim, then DROP.  Drag to steer the pour"
 			"dropping":
 				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
-				if s["waiting"]:
-					_drop_info.text = (
-						"Lift to wait (%.0fs left)  /  hold to pour" % ceilf(s["wait_left"])
-					)
-				else:
-					_drop_info.text = (
-						"In play  %s    /    Drag to steer" % BalanceS.fmt(s["in_flight"])
-					)
+				_drop_info.text = (
+					"In play  %s    /    Drag to steer" % BalanceS.fmt(s["in_flight"])
+				)
 			_:
 				_drop_btn.visible = false
 				_drop_btn.text = "DONE"
 				_drop_info.text = "Banked %s" % BalanceS.fmt(s["collected"])
+
+
+func drop_button_rect() -> Rect2:
+	## Where DROP sits, with a margin, in the gameplay frame (the board uses
+	## the same coordinates). A press there must not move the aim.
+	return Rect2(_drop_btn.position, _drop_btn.size).grow(10.0)
 
 
 func _leave_loot() -> void:

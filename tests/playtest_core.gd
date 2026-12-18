@@ -200,13 +200,25 @@ func _ready() -> void:
 	)
 	bank = game.run.balls
 	var price: int = game.run.upgrade_price()
+	var bought_id := str(game.current_offer[0]["id"])
+	var others: Array = []
+	for i in range(1, 4):
+		others.append(str(game.current_offer[i]["id"]))
 	tap(game.current_offer[0]["name"])
 	await settle()
 	check(
 		game.run.balls == bank - price and game.run.balls_spent == reroll_cost + price,
 		"upgrade costs balls"
 	)
-	check(game.state == "upgrade" and game.current_offer.size() == 3, "shop stays open")
+	check(game.state == "upgrade" and game.current_offer.size() == 4, "shop stays open")
+	var refill := str(game.current_offer[0]["id"])
+	var kept: Array = []
+	for i in range(1, 4):
+		kept.append(str(game.current_offer[i]["id"]))
+	check(
+		kept == others and refill not in others and refill != bought_id,
+		"a bought card is replaced in place by a different card"
+	)
 	check(game.run.upgrade_price() == price + Bank.UPGRADE_COST_STEP, "next upgrade costs more")
 	tap(game.current_offer[0]["name"])
 	await settle()
@@ -581,9 +593,14 @@ func test_gates() -> void:
 	d.board = gen.build({"id": "test", "jumps": [[240, 600]]})
 	add_child(d)
 	d.begin_drop()
-	check(d.pour_waiting(), "after DROP the pour waits for a finger")
-	d.hold(true)
-	check(not d.pour_waiting(), "a finger on the board pours")
+	check(d.drops_left > 0 and d.phase == "dropping", "one DROP pours, no finger needed")
+	d.aim_x = 100.0
+	d.aim_block = Rect2(120, 770, 240, 58)
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = Vector2(240, 790)
+	d._unhandled_input(press)
+	check(d.aim_x == 100.0, "a press on DROP leaves the aim where it was")
 	check(d.started_bank == 100 and d.cap == 100 * Bank.JACKPOT_MULT, "the throw and its cap")
 
 	# Multipliers never run out; each ball passes each one once, and a jump

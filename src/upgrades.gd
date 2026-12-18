@@ -481,11 +481,12 @@ static func eligible(run, def: Dictionary) -> bool:
 	return true
 
 
-static func roll_offer(rng: RandomNumberGenerator, run, count: int) -> Array:
-	## Weighted sample without replacement from the eligible pool.
+static func roll_offer(rng: RandomNumberGenerator, run, count: int, exclude := []) -> Array:
+	## Weighted sample without replacement from the eligible pool, leaving out
+	## the ids in `exclude` (the cards already on show, for a refill).
 	var candidates: Array = []
 	for def: Dictionary in POOL:
-		if eligible(run, def):
+		if eligible(run, def) and def["id"] not in exclude:
 			candidates.append(def)
 	var offer: Array = []
 	while offer.size() < count and not candidates.is_empty():

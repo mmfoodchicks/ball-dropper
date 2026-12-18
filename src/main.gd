@@ -392,6 +392,7 @@ func _on_dropper_ready(_wave: int) -> void:
 	dropper.finished.connect(_on_dropper_finished)
 	hud.dropper = dropper
 	hud.set_mode("dropper")
+	dropper.aim_block = hud.drop_button_rect()
 
 
 func _on_drop_pressed() -> void:
@@ -487,8 +488,19 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 	if index < 0 or run.balls < price:
 		return
 	run.spend(price)
-	current_offer.remove_at(index)
 	var triggered: Array = UpgradePoolS.apply(run, upgrade_id)
+	# The bought card is replaced by a fresh one in the same place (the
+	# owner: buying everything on show must not force a paid reroll).
+	# "A new one": never the card just bought, nor one already on show.
+	var showing: Array = [upgrade_id]
+	for i in current_offer.size():
+		if i != index:
+			showing.append(str(current_offer[i]["id"]))
+	var fresh: Array = UpgradePoolS.roll_offer(_rng, run, 1, showing)
+	if fresh.is_empty():
+		current_offer.remove_at(index)
+	else:
+		current_offer[index] = fresh[0]
 	run.pending_synergies.append_array(triggered)
 	if autoplay:
 		print("AUTOPLAY: bought %s for %d (bank %d)" % [upgrade_id, price, run.balls])

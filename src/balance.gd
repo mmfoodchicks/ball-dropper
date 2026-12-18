@@ -505,9 +505,6 @@ const DROP_RATE := 38.0
 ## Every pour lasts at least this long, so there is time to steer (Fable).
 const DROP_TIME := 4.5
 const DROP_RATE_MIN := 6.0
-## Hold to pour, lift to pause: the pauses of one Sieve add up to at most
-## this, then the pour carries on.
-const POUR_PAUSE_MAX := 10.0
 const BOARD_TIMEOUT := 40.0
 ## A Sieve pays at most this many times its throw: the jackpot (Fable).
 const JACKPOT_MULT := 12

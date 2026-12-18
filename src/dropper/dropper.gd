@@ -55,14 +55,14 @@ var _timeout := 0.0
 var _settle_t := 0.0
 ## The autoplay player (sieve_bot.gd); a test harness may set its own.
 var bot = null
-## Hold to pour, lift to wait (Fable): after DROP the pour runs only while
-## a finger is on the board. The waits of one Sieve add up to at most
-## POUR_PAUSE_MAX; when that runs out the pour carries on by itself.
-var _pouring := false
-## Fingers down on the board, by touch index: lifting one of two keeps
-## the pour going (Fable).
-var _touches := {}
-var _pause_left := 0.0
+## One tap pours it all (the owner): after DROP every ball falls from the
+## aim, and dragging on the board still steers it. Hold-to-pour is gone.
+## Where the DROP button sits, in the board's coordinates (main.gd sets it):
+## a press there must not drag the aim to the button (the owner: the
+## dropper "rubberbanded back to the middle").
+var aim_block := Rect2()
+## Touches that began on the DROP button, by index: they never aim.
+var _button_touches := {}
 var _drop_rate := 38.0
 ## Where a ball dropped at the aim goes first (shown while aiming).
 var _preview := PackedVector2Array()
@@ -139,28 +139,12 @@ func begin_drop() -> void:
 	_drop_rate = clampf(
 		drops_total / BalanceS.DROP_TIME, BalanceS.DROP_RATE_MIN, BalanceS.DROP_RATE
 	)
-	_pause_left = BalanceS.POUR_PAUSE_MAX
-	_pouring = false
 	_timeout = BalanceS.BOARD_TIMEOUT
 	Sfx.play("drop_start")
 
 
 func set_aim(x: float) -> void:
 	aim_x = clampf(x, 40.0, 440.0)
-
-
-func hold(on: bool) -> void:
-	## A finger on the board (or a tool standing in for one): pour while on.
-	_pouring = on
-
-
-func pour_waiting() -> bool:
-	## The pour is paused, waiting for a finger.
-	return phase == "dropping" and drops_left > 0 and not _is_pouring()
-
-
-func _is_pouring() -> bool:
-	return _pouring or _pause_left <= 0.0
 
 
 # ---------------------------------------------------------------- stepping
@@ -234,16 +218,11 @@ func status() -> Dictionary:
 		"in_flight": in_flight,
 		"collected": collected,
 		"on_screen": balls.size(),
-		"waiting": pour_waiting(),
-		"wait_left": maxf(0.0, _pause_left),
 	}
 
 
 func _spawn_tick(dt: float) -> void:
 	if drops_left <= 0:
-		return
-	if not _is_pouring():
-		_pause_left -= dt
 		return
 	# A full screen holds the drop back; it resumes at the normal rate.
 	_spawn_acc = minf(_spawn_acc + _drop_rate * dt, 3.0)
@@ -527,17 +506,15 @@ func _unhandled_input(raw: InputEvent) -> void:
 	var event := make_input_local(raw)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.pressed and touch.position.y > 92.0:
+		if not touch.pressed:
+			_button_touches.erase(touch.index)
+		elif aim_block.has_point(touch.position):
+			_button_touches[touch.index] = true
+		elif touch.position.y > 92.0:
 			set_aim(touch.position.x)
-		if touch.pressed:
-			_touches[touch.index] = true
-		else:
-			_touches.erase(touch.index)
-		if phase == "dropping":
-			hold(not _touches.is_empty())
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.position.y > 92.0:
+		if drag.position.y > 92.0 and not _button_touches.has(drag.index):
 			set_aim(drag.position.x)
 
 
@@ -599,8 +576,6 @@ func _draw() -> void:
 
 	if phase == "aim":
 		_draw_preview()
-	if pour_waiting():
-		_draw_wait(font)
 	if phase == "aim" or phase == "dropping":
 		var ax := aim_x
 		var tri := PackedVector2Array(
@@ -712,31 +687,6 @@ func _draw_gate_label(font: Font, gate: Dictionary) -> void:
 	draw_rect(plate, Color(0.05, 0.06, 0.1, 0.78 * gate["fade"]))
 	var pos := c + Vector2(-tw * 0.5, size * 0.36)
 	draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lightened(0.35))
-
-
-func _draw_wait(font: Font) -> void:
-	## The pour is waiting for a finger: say so, with what is left of the
-	## Sieve's waiting time as a draining bar.
-	var mid := (BalanceS.BOARD_LEFT + BalanceS.BOARD_RIGHT) * 0.5
-	var y := BalanceS.BOARD_TOP + 40.0
-	var text := "HOLD TO POUR"
-	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var beat := 0.75 + 0.25 * sin(float(board.get("t", 0.0)) * 6.0)
-	draw_string(
-		font,
-		Vector2(mid - tw * 0.5, y),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		20,
-		Color(1.0, 0.84, 0.3, beat)
-	)
-	var frac := clampf(_pause_left / BalanceS.POUR_PAUSE_MAX, 0.0, 1.0)
-	var bar := Rect2(mid - 80.0, y + 8.0, 160.0, 6.0)
-	draw_rect(bar, Color(1, 1, 1, 0.15))
-	draw_rect(
-		Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(1.0, 0.84, 0.3, 0.9)
-	)
 
 
 func _draw_preview() -> void:
