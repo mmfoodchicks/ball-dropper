@@ -6,6 +6,7 @@ extends RefCounted
 const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 const UpgradesS := preload("res://src/upgrades.gd")
 
 var character_id := "ranger"
@@ -119,6 +120,18 @@ var shot_taken_mult := 1.0
 var iframe_bonus := 0.0
 var dodge := 0.0
 var heal_mult := 1.0
+## D2b-ii (docs/ITEM_WEB.md section 6).
+var hot_barrel := false
+var crowd_surfer := false
+var red_line := false
+var ball_feed := false
+var borrowed_time := false
+var oath_keeper := false
+var bank_rate := 0.0
+var doubling_gate := false
+## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
+## ×2 gates; below, that many −30 gates).
+var oath := 0
 ## Forms: the families completed, those not yet announced, and their powers.
 var forms: Array = []
 var pending_forms: Array = []
@@ -382,6 +395,26 @@ func bank_sieve(thrown: int, returned: int) -> void:
 	balls += returned
 	sieve_gain += returned - thrown
 	banked = balls
+
+
+func oath_step(in_time: bool) -> void:
+	## Gatekeeper's Oath: a wave cleared in time stores a ×2 gate for the
+	## next Sieve; running out of time takes one back, or stores a −30 gate.
+	## At most OATH_MAX either way.
+	if not oath_keeper:
+		return
+	oath = clampi(oath + (1 if in_time else -1), -TuneS.OATH_MAX, TuneS.OATH_MAX)
+
+
+func bank_interest() -> int:
+	## Ball Bank: the balls kept back from the last Sieve earn a share as
+	## the next one opens. They stay kept back (they are not thrown).
+	if bank_rate <= 0.0 or banked <= 0:
+		return 0
+	var gain := int(banked * bank_rate)
+	balls += gain
+	banked += gain
+	return gain
 
 
 func gold_balls() -> int:

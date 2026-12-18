@@ -25,6 +25,7 @@ const CROWD_HP := 1000000.0
 const KITE_RADIUS := 220.0
 ## Stages that act in the arena (Sieve items do nothing here).
 const STAGES := ["pattern", "feed", "flight", "hit", "body"]
+const TERRAIN_SEED := 20261218
 
 var game
 var arena
@@ -57,6 +58,10 @@ func _ready() -> void:
 	arena.external_stepping = true
 	arena.state = "fight"
 	arena.clock_total = 0.0
+	# The arena lays out its crates from a fresh random seed each game, so
+	# every report measured on a different map (two runs of the same code
+	# differed on most rows). One fixed map makes the report repeatable.
+	arena.terrain.build(TERRAIN_SEED)
 	_spot = _open_spot()
 
 	var ids: Array = []
@@ -185,6 +190,16 @@ func _reset(items: Array, style: String) -> void:
 	hero._firing = false
 	hero._storm_t = 0.0
 	hero._wild = null
+	# Nothing carried over from the trial before (the order of trials
+	# differs between the full and singles runs).
+	hero._fire_acc = 0.0
+	hero._no_dmg_t = 99.0
+	hero._aim = Vector2.RIGHT
+	hero.heat = 0.0
+	hero._feed_acc = 0.0
+	hero.last_move = Vector2.ZERO
+	hero.moving = false
+	run.volleys = 0
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)

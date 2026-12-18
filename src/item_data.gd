@@ -126,6 +126,17 @@ const ITEMS := [
 		"add": {"side_shots": 1}
 	},
 	{
+		"id": "doubling_gate",
+		"name": "Doubling Gate",
+		"quote": "Twice the trouble.",
+		"text":
+		"A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing).",
+		"stage": "pattern",
+		"weight": 4,
+		"max": 1,
+		"set": {"doubling_gate": true}
+	},
+	{
 		"id": "shaky_hands",
 		"name": "Shaky Hands",
 		"quote": "Spray and pray.",
@@ -227,6 +238,49 @@ const ITEMS := [
 		"weight": 5,
 		"max": 1,
 		"set": {"crit_reroll": true}
+	},
+	{
+		"id": "hot_barrel",
+		"name": "Hot Barrel",
+		"quote": "Keep it coming.",
+		"text":
+		"Firing without a break heats the barrel: up to +30% fire rate after 15 s. With no target in reach it cools.",
+		"stage": "feed",
+		"weight": 5,
+		"max": 1,
+		"set": {"hot_barrel": true}
+	},
+	{
+		"id": "crowd_surfer",
+		"name": "Crowd Surfer",
+		"quote": "The more the merrier.",
+		"text": "+3% damage for every enemy on the field, up to +60%.",
+		"stage": "feed",
+		"weight": 5,
+		"max": 1,
+		"set": {"crowd_surfer": true}
+	},
+	{
+		"id": "red_line",
+		"name": "Red Line",
+		"quote": "Cutting it close.",
+		"text":
+		"Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss.",
+		"stage": "feed",
+		"weight": 5,
+		"max": 1,
+		"set": {"red_line": true}
+	},
+	{
+		"id": "ball_feed",
+		"name": "Ball Feed",
+		"quote": "It eats what you earn.",
+		"text":
+		"While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus.",
+		"stage": "feed",
+		"weight": 4,
+		"max": 1,
+		"set": {"ball_feed": true}
 	},
 	{
 		"id": "lob_shell",
@@ -728,6 +782,16 @@ const ITEMS := [
 		"mul": {"ball_gravity_mult": 0.75}
 	},
 	{
+		"id": "ball_bank",
+		"name": "Ball Bank",
+		"quote": "Slow and steady.",
+		"text": "Balls you kept from the last Sieve earn 10% at the next one.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 2,
+		"add": {"bank_rate": 0.1}
+	},
+	{
 		"id": "haggler",
 		"name": "Haggler",
 		"quote": "That's my final offer.",
@@ -756,5 +820,26 @@ const ITEMS := [
 		"weight": 4,
 		"max": 1,
 		"add": {"free_rerolls": 1}
+	},
+	{
+		"id": "borrowed_time",
+		"name": "Borrowed Time",
+		"quote": "Pay it back later.",
+		"text": "Kills add 0.3 s to the wave clock. An overrun brings one more elite.",
+		"stage": "clock",
+		"weight": 5,
+		"max": 1,
+		"set": {"borrowed_time": true}
+	},
+	{
+		"id": "gatekeepers_oath",
+		"name": "Gatekeeper's Oath",
+		"quote": "A promise is a promise.",
+		"text":
+		"Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way.",
+		"stage": "clock",
+		"weight": 4,
+		"max": 1,
+		"set": {"oath_keeper": true}
 	},
 ]

@@ -1,0 +1,188 @@
+extends RefCounted
+## Item checks for tests/smoke.gd that need no arena (split out to keep
+## files short): the batch-1 items built in D2b-ii (docs/ITEM_WEB.md
+## section 6). Arena cases are in tests/playtest_items.gd.
+
+const BalanceS := preload("res://src/balance.gd")
+const BoardGenS := preload("res://src/dropper/board_gen.gd")
+const RunStateS := preload("res://src/run_state.gd")
+const TuneS := preload("res://src/item_tuning.gd")
+const UpgradePoolS := preload("res://src/upgrades.gd")
+
+var _report: Callable
+
+
+func run(report: Callable) -> void:
+	## `report` is smoke.gd's _check(cond, msg).
+	_report = report
+	_test_numbers()
+	_test_oath_and_bank()
+	_test_late_shop()
+	_test_oath_gates()
+
+
+func _test_numbers() -> void:
+	# Red Line: nothing above 60% of the clock, full in the last fifth.
+	_report.call(TuneS.red_line(1.0, false, true) == 0.0, "red line: nothing at the start")
+	_report.call(TuneS.red_line(0.6, false, true) == 0.0, "red line: nothing at 60% left")
+	_report.call(is_equal_approx(TuneS.red_line(0.4, false, true), 0.3), "red line: +30% at 40%")
+	_report.call(is_equal_approx(TuneS.red_line(0.2, false, true), 0.6), "red line: +60% at 20%")
+	_report.call(is_equal_approx(TuneS.red_line(0.05, false, true), 0.6), "red line: +60% after")
+	_report.call(is_equal_approx(TuneS.red_line(1.0, true, false), 0.6), "red line: frenzy")
+	_report.call(TuneS.red_line(0.1, false, false) == 0.0, "red line: nothing with no clock")
+	# Hot Barrel: up to +30% when hot; nothing without it.
+	var r = RunStateS.build("ranger", {}, {})
+	_report.call(TuneS.hot_rate(3.0, r, 1.0) == 3.0, "no hot barrel, no heat bonus")
+	UpgradePoolS.apply(r, "hot_barrel")
+	_report.call(r.hot_barrel, "hot barrel is set")
+	_report.call(is_equal_approx(TuneS.hot_rate(3.0, r, 1.0), 3.9), "hot barrel: +30% hot")
+	_report.call(is_equal_approx(TuneS.hot_rate(3.0, r, 0.5), 3.45), "hot barrel: +15% warm")
+	_report.call(TuneS.hot_rate(3.0, r, 0.0) == 3.0, "hot barrel: nothing cold")
+	# One copy each, but Ball Bank (two).
+	for id: String in [
+		"doubling_gate",
+		"hot_barrel",
+		"crowd_surfer",
+		"red_line",
+		"ball_feed",
+		"borrowed_time",
+		"gatekeepers_oath"
+	]:
+		_report.call(UpgradePoolS.max_stacks(UpgradePoolS.find(id)) == 1, "%s: one copy" % id)
+	_report.call(UpgradePoolS.max_stacks(UpgradePoolS.find("ball_bank")) == 2, "ball bank: two")
+	for id: String in ["borrowed_time", "gatekeepers_oath"]:
+		_report.call(UpgradePoolS.find(id)["stage"] == "clock", "%s is a clock item" % id)
+	_report.call(UpgradePoolS.STAGE_COLORS.has("clock"), "the clock stage has a colour")
+
+
+func _test_oath_and_bank() -> void:
+	var r = RunStateS.build("ranger", {}, {})
+	r.oath_step(true)
+	_report.call(r.oath == 0, "no oath, no gates stored")
+	UpgradePoolS.apply(r, "gatekeepers_oath")
+	for i in 3:
+		r.oath_step(true)
+	_report.call(r.oath == TuneS.OATH_MAX, "oath: at most two ×2 gates")
+	r.oath_step(false)
+	_report.call(r.oath == 1, "oath: running out of time loses one")
+	for i in 4:
+		r.oath_step(false)
+	_report.call(r.oath == -TuneS.OATH_MAX, "oath: at most two −30 gates (Fable)")
+	r.oath_step(true)
+	_report.call(r.oath == -1, "oath: a clear in time takes a −30 back")
+	# Ball Bank: the balls kept back since the last Sieve earn 10%.
+	var b = RunStateS.build("ranger", {}, {})
+	b.balls = 300
+	b.banked = 200
+	_report.call(b.bank_interest() == 0, "no ball bank, no interest")
+	UpgradePoolS.apply(b, "ball_bank")
+	var gain: int = b.bank_interest()
+	_report.call(gain == 20 and b.balls == 320, "ball bank: 10% of the 200 kept back")
+	_report.call(b.banked == 220 and b.sieve_throw() == 100, "and it is kept back, not thrown")
+	UpgradePoolS.apply(b, "ball_bank")
+	b.banked = 100
+	_report.call(b.bank_interest() == 20, "two copies: 20%")
+	b.banked = 0
+	_report.call(b.bank_interest() == 0, "nothing kept back, nothing earned")
+
+
+func _test_late_shop() -> void:
+	# After the last Sieve only the boss is left: no clock, no board.
+	var r = RunStateS.build("ranger", {}, {})
+	r.wave = r.dropper_waves().back()
+	for id: String in ["red_line", "borrowed_time", "gatekeepers_oath", "ball_bank"]:
+		_report.call(not UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: not at the end" % id)
+	for id: String in ["hot_barrel", "crowd_surfer", "ball_feed", "doubling_gate"]:
+		_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: still at the end" % id)
+	r.wave = 1
+	for id: String in ["red_line", "borrowed_time", "gatekeepers_oath", "ball_bank"]:
+		_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: offered early" % id)
+
+
+func _test_oath_gates() -> void:
+	## Gatekeeper's gates follow the lane rules on every board (section 6):
+	## only on still levels of two or more lanes; a ×2 never replaces a
+	## multiplier or a "?"; a −30 never takes an empty lane.
+	var placed_good := 0
+	var placed_bad := 0
+	var empty_taken := 0
+	var catalogue: Array = BoardGenS.catalogue()
+	for seed_i in 120:
+		var def: Dictionary = catalogue[seed_i % catalogue.size()]
+		var oath: int = [2, 1, -1, -2][seed_i % 4]
+		var hacker := seed_i % 8 >= 4
+		var opts := {"board": def["id"], "sieve": seed_i % 3, "hacker": hacker}
+		var rng_a := RandomNumberGenerator.new()
+		rng_a.seed = 7000 + seed_i
+		var plain := BoardGenS.setup(rng_a, opts)
+		opts["oath"] = oath
+		var rng_b := RandomNumberGenerator.new()
+		rng_b.seed = 7000 + seed_i
+		var sworn := BoardGenS.setup(rng_b, opts)
+		var tag := "oath %d seed %d (%s)" % [oath, seed_i, def["id"]]
+		var lanes := {}
+		for si in sworn["slots"].size():
+			var t := int(sworn["slot_tier"][si])
+			lanes[t] = int(lanes.get(t, 0)) + 1
+		var before := {}
+		for gate: Dictionary in plain["gates"]:
+			before[int(gate["slot"])] = gate
+		# Lanes an oath gate may take, and the levels they are on.
+		var open_lanes := 0
+		var open_levels := {}
+		for si in sworn["slots"].size():
+			var t := int(sworn["slot_tier"][si])
+			if t <= 0 or int(lanes[t]) < 2 or (sworn["slot_motion"][si] as Vector3).x > 0.0:
+				continue
+			var was: Dictionary = before.get(si, {})
+			var ok := was.is_empty() if oath > 0 else false
+			if not was.is_empty():
+				ok = was["type"] != "mult" and not was["hidden"]
+			if ok:
+				open_lanes += 1
+				open_levels[t] = true
+		var oaths: Array = sworn["gates"].filter(func(g: Dictionary) -> bool: return g["oath"])
+		_report.call(
+			oaths.size() == mini(absi(oath), open_lanes),
+			"%s: %d oath gates (got %d)" % [tag, mini(absi(oath), open_lanes), oaths.size()]
+		)
+		var levels := {}
+		for gate: Dictionary in oaths:
+			var si := int(gate["slot"])
+			var t := int(sworn["slot_tier"][si])
+			_report.call(t > 0 and int(lanes[t]) >= 2, "%s: on a level of 2+ lanes" % tag)
+			_report.call(not gate.has("amp"), "%s: never on a moving slot" % tag)
+			_report.call(not gate["hidden"], "%s: never a ?" % tag)
+			var was: Dictionary = before.get(si, {})
+			if not was.is_empty():
+				_report.call(
+					was["type"] != "mult" and not was["hidden"], "%s: never over a × or ?" % tag
+				)
+			if oath > 0:
+				placed_good += 1
+				levels[t] = int(levels.get(t, 0)) + 1
+				_report.call(
+					gate["type"] == "mult" and int(gate["value"]) == 2, "%s: a ×2 gate" % tag
+				)
+				if was.is_empty():
+					empty_taken += 1
+			else:
+				placed_bad += 1
+				var want := TuneS.OATH_MINUS
+				if hacker:
+					want = int(ceil(want / 2.0))
+				_report.call(
+					gate["type"] == "sub" and int(gate["counter"]) == want,
+					"%s: a −%d gate (got %s %d)" % [tag, want, gate["type"], int(gate["counter"])]
+				)
+				_report.call(not was.is_empty(), "%s: a −30 never takes an empty lane" % tag)
+		if oath < 0:
+			_report.call(
+				sworn["gates"].size() == plain["gates"].size(), "%s: −30s add no gates" % tag
+			)
+		if oath == 2 and oaths.size() == 2 and open_levels.size() >= 2:
+			# Two ×2 gates share a level only when no other level can take one.
+			_report.call(levels.size() == 2, "%s: two ×2 gates on two levels" % tag)
+	_report.call(placed_good >= 80, "oath ×2 gates were placed (%d)" % placed_good)
+	_report.call(placed_bad >= 60, "oath −30 gates were placed (%d)" % placed_bad)
+	_report.call(empty_taken > 0, "a ×2 takes an empty lane when there is one (%d)" % empty_taken)

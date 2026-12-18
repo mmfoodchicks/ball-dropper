@@ -21,6 +21,9 @@ const HeroS := preload("res://src/combat/hero.gd")
 const EnemyS := preload("res://src/combat/enemy.gd")
 const BossS := preload("res://src/combat/boss.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
+const TuneS := preload("res://src/item_tuning.gd")
+const DoublingGateS := preload("res://src/combat/doubling_gate.gd")
+const BotS := preload("res://src/combat/arena_bot.gd")
 const HazardS := preload("res://src/combat/hazard.gd")
 const FxS := preload("res://src/fx/fx.gd")
 const StoryS := preload("res://src/story.gd")
@@ -49,6 +52,8 @@ var enemies: Array = []
 var bullets: Array = []
 var enemy_bullets: Array = []
 var hazards: Array = []
+## The Doubling Gate, made when the run first has it.
+var gate = null
 
 var _banner_text := ""
 var _banner_t := 0.0
@@ -194,7 +199,7 @@ func step(dt: float) -> void:
 					on_hero_died()
 			if run.autoplay and _wave_t >= _stall_report_at:
 				_stall_report_at += 25.0
-				_print_stall_state()
+				BotS.stall_report(self)
 		"cleared":
 			_inter_t -= dt
 			if _inter_t <= 0.0:
@@ -240,7 +245,7 @@ func step(dt: float) -> void:
 		_step_entities(dt)
 		_check_cleared()
 	if state == "loot":
-		var move := _bot_move() if run.autoplay else _move_input()
+		var move := BotS.move(self) if run.autoplay else _move_input()
 		hero.step(dt, move, Vector2.ZERO)
 	if hero.alive and state != "idle":
 		var amount: int = run.pocket(pickups.collect(dt, hero, run.pickup_reach))
@@ -299,9 +304,14 @@ func _overrun() -> void:
 	var joining := wave + 1
 	if run.autoplay:
 		print("AUTOPLAY: wave %d overran at %.1fs, wave %d joins" % [wave, _wave_t, joining])
+	_oath(false)
 	wave = joining
 	run.wave = joining
 	var added := _build_queue(joining)
+	if run.borrowed_time:
+		# Borrowed Time: the debt comes due as one more elite.
+		var elites: Array = BalanceS.biome_for_wave(run.biomes, joining)["elites"]
+		added.append(elites[rng.randi_range(0, elites.size() - 1)])
 	_spawn_queue.append_array(added)
 	_start_clock(joining)
 	var initial := int(ceil(added.size() * BalanceS.SPAWN_INITIAL_FRAC))
@@ -378,7 +388,7 @@ func _spawn_next() -> void:
 	_spawn_enemy(kind, _edge_point())
 
 
-func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> void:
+func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> Node2D:
 	## as_wave lets boss summons spawn with an earlier wave's stats.
 	var e := EnemyS.new()
 	e.position = terrain.free_point(pos, 20.0)
@@ -386,6 +396,7 @@ func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> void:
 	add_child(e)
 	e.setup(kind, as_wave if as_wave > 0 else wave, self)
 	enemies.append(e)
+	return e
 
 
 func _spawn_boss() -> void:
@@ -446,6 +457,8 @@ func _check_cleared() -> void:
 		if run.mending > 0.0 and not frantic and not _overran:
 			# Mending Moss: a wave cleared in time heals more.
 			run.heal_fraction(run.mending)
+		if not frantic and not _overran:
+			_oath(true)
 		fx.floater(hero.position + Vector2(0, -26), "WAVE CLEAR  +HP", Color(0.5, 1.0, 0.7), 17)
 		# Skill reward: the cleaner the wave, the bigger the ball bonus.
 		var bonus := BalanceS.clean_clear_bonus(wave, run.wave_damage, run.max_hp)
@@ -475,7 +488,7 @@ func _step_entities(dt: float) -> void:
 			_bot_think_t -= dt
 			if _bot_think_t <= 0.0:
 				_bot_think_t = run.bot_reaction
-				_bot_last_move = _bot_move()
+				_bot_last_move = BotS.move(self)
 			move = _bot_last_move
 		elif joy_aim != null and joy_aim.active:
 			aim = joy_aim.vec
@@ -489,6 +502,8 @@ func _step_entities(dt: float) -> void:
 			run.boss_flawless = false
 	if hero.alive:
 		_step_bullets(dt)
+	if run.doubling_gate:
+		step_gate(dt)
 	for h in hazards.duplicate():
 		if state == "fight":
 			h.step(dt)
@@ -675,6 +690,17 @@ func alive_enemy_count() -> int:
 	return enemies.size()
 
 
+func field_count() -> int:
+	## Enemies on the field, the boss included (Crowd Surfer).
+	var n := 0
+	for e in enemies:
+		if e.alive:
+			n += 1
+	if boss != null and boss.alive:
+		n += 1
+	return n
+
+
 func random_arena_point() -> Vector2:
 	var rect := Rect2(camera_origin, VIEW.size).grow(-60.0)
 	return terrain.free_point(
@@ -751,6 +777,27 @@ func spawn_reinforcement(kind: String, pos: Vector2, as_wave := -1) -> void:
 	_spawn_enemy(kind, p, as_wave)
 
 
+func step_gate(dt: float) -> void:
+	## The Doubling Gate, made the first time the run has it.
+	if gate == null:
+		gate = DoublingGateS.new()
+		gate.arena = self
+		add_child(gate)
+	gate.step(dt)
+
+
+func spawn_copy(e, pos: Vector2) -> Node2D:
+	## Doubling Gate: a twin of a regular enemy, as hurt as the original,
+	## that drops nothing and gives no kill credit. It fades in for
+	## GATE_SPAWN_IN s before it can act or be hit.
+	var c := _spawn_enemy(e.kind, pos, e.stat_wave)
+	c.hp = e.hp
+	c.doubled = true
+	c.copy = true
+	c.spawn_t = TuneS.GATE_SPAWN_IN
+	return c
+
+
 func spawn_hazard(pos: Vector2) -> void:
 	var h := HazardS.new()
 	h.arena = self
@@ -763,9 +810,32 @@ func spawn_hazard(pos: Vector2) -> void:
 # ---------------------------------------------------------------- events
 
 
+func _oath(in_time: bool) -> void:
+	## Gatekeeper's Oath: a clear in time stores a ×2 gate for the next
+	## Sieve; running out of time takes one back or stores a −30 gate.
+	if not run.oath_keeper:
+		return
+	var before: int = run.oath
+	run.oath_step(in_time)
+	if run.oath == before:
+		return
+	var text := "×2 GATE KEPT" if run.oath > 0 else "−30 GATE GONE"
+	if not in_time:
+		text = "×2 GATE LOST" if before > 0 else "−30 GATE ADDED"
+	var col := Color("7ef0a0") if in_time else Color("ff6b5e")
+	fx.floater(hero.position + Vector2(0, -84), "OATH: %s" % text, col, 15)
+
+
 func on_enemy_died(e) -> void:
 	e.show_fall()
+	if e.copy:
+		# A doubled enemy drops nothing and gives no kill credit.
+		fx.burst(e.position, e.body_color, 5, 90.0)
+		return
 	run.kills += 1
+	if run.borrowed_time and has_clock():
+		# Borrowed Time: each kill buys a little more clock.
+		clock_left = minf(clock_total, clock_left + TuneS.BORROW_PER_KILL)
 	if run.kiln_bursts and e.status.burning():
 		# Kilnborn: the burning burst when they fall.
 		var st = e.status
@@ -832,129 +902,6 @@ func on_hero_died() -> void:
 	fx.burst(hero.position, Color(0.45, 0.85, 1.0), 30, 240.0)
 	state = "hero_dead"
 	_end_t = 1.2
-
-
-func _print_stall_state() -> void:
-	## Autoplay diagnostics: if a wave runs long, dump who is still alive so
-	## CI logs identify the unkillable entity / stuck state exactly.
-	var parts := PackedStringArray()
-	for e in enemies:
-		parts.append(
-			(
-				"%s hp%.0f sp%.2f al%s @(%.0f,%.0f)"
-				% [e.kind, e.hp, e.spawn_t, e.alive, e.position.x, e.position.y]
-			)
-		)
-	if boss != null and boss.alive:
-		(
-			parts
-			. append(
-				(
-					"BOSS hp%.0f/%.0f %s @(%.0f,%.0f) dist%.0f los%s"
-					% [
-						boss.hp,
-						boss.max_hp,
-						boss._move_state,
-						boss.position.x,
-						boss.position.y,
-						boss.position.distance_to(hero.position),
-						not terrain.blocked(hero.position, boss.position, run.bullet_radius),
-					]
-				)
-			)
-		)
-	print(
-		(
-			(
-				"AUTOPLAY-STALL: w%d t=%.0fs st=%s q=%d bl=%d hero=(%.0f,%.0f) "
-				+ "alive=%s god=%s hp=%.0f acc=%.2f aim=(%.2f,%.2f) tgt=%s | %s"
-			)
-			% [
-				wave,
-				_wave_t,
-				state,
-				_spawn_queue.size(),
-				bullets.size(),
-				hero.position.x,
-				hero.position.y,
-				hero.alive,
-				hero.god,
-				run.hp,
-				hero._fire_acc,
-				hero._aim.x,
-				hero._aim.y,
-				nearest_enemy(hero.position) != null,
-				", ".join(parts),
-			]
-		)
-	)
-
-
-# ---------------------------------------------------------------- autoplay bot
-
-
-func _bot_move() -> Vector2:
-	var pos: Vector2 = hero.position
-	if state == "loot" and pickups.remaining > 0:
-		return terrain.heading(pos, pickups.closest(pos), hero.radius())
-	var flee := Vector2.ZERO
-	for e in enemies:
-		if not e.alive:
-			continue
-		var d := pos.distance_to(e.position)
-		if d < 150.0:
-			flee += (pos - e.position).normalized() * ((150.0 - d) / 150.0)
-	if boss != null and boss.alive:
-		var d := pos.distance_to(boss.position)
-		if d < 260.0:
-			flee += (pos - boss.position).normalized() * ((260.0 - d) / 260.0) * 1.5
-	for b in enemy_bullets:
-		var d := pos.distance_to(b.position)
-		if d < 100.0:
-			flee += (pos - b.position).normalized() * ((100.0 - d) / 100.0) * 1.2
-	for h in hazards:
-		if h.warn_left <= 0.0 and not h.done:
-			var d := pos.distance_to(h.position)
-			if d < BalanceS.HAZARD_RADIUS + 30.0:
-				flee += (pos - h.position).normalized() * 1.5
-	var to_loot := Vector2.ZERO
-	var tangent := flee.rotated(PI * 0.5) * 0.35
-	var extra := Vector2.ZERO
-	var near_e = nearest_enemy(pos)
-	if near_e == null:
-		near_e = nearest_enemy(pos, false)
-		if near_e != null:
-			# Going around the same crate at full speed can make the bot
-			# chase the enemy forever. Let nearby pursuers round the corner.
-			if pos.distance_to(near_e.position) < 250 and fmod(_wave_t, 6.0) < 4:
-				return Vector2.ZERO
-			return terrain.heading(pos, near_e.position, hero.radius()) * 0.58
-	if pickups.remaining > 0 and flee.length() < 0.16:
-		to_loot = terrain.heading(pos, pickups.closest(pos), hero.radius()) * 0.95
-	if near_e != null:
-		var nd := pos.distance_to(near_e.position)
-		if flee.length() < 0.3 and nd < 150.0:
-			# Surrounded: symmetric threats cancel out — break out sideways.
-			extra = (pos - near_e.position).normalized().rotated(PI * 0.5) * 1.2
-		elif flee.length() < 0.01 and nd > 230.0 and pickups.remaining == 0:
-			# Nothing pressuring us: close distance so shots fly shorter.
-			extra = (near_e.position - pos).normalized() * 0.7
-		elif clock_frac() < 0.4 and nd > 150.0 and flee.length() < 0.5:
-			# The clock is running out: stop backing off and press in, as a
-			# player would (otherwise the gate measures only kiting).
-			extra = (near_e.position - pos).normalized() * 0.9
-	# Never let flee pin us into walls/corners.
-	var rect := BalanceS.ARENA_RECT
-	var wall := Vector2.ZERO
-	if pos.x - rect.position.x < 70.0:
-		wall.x += 1.0
-	if rect.end.x - pos.x < 70.0:
-		wall.x -= 1.0
-	if pos.y - rect.position.y < 70.0:
-		wall.y += 1.0
-	if rect.end.y - pos.y < 70.0:
-		wall.y -= 1.0
-	return (flee * 1.4 + to_loot + tangent + extra + wall * 1.1).limit_length(1.0)
 
 
 # ---------------------------------------------------------------- drawing

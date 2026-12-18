@@ -24,7 +24,7 @@ from make_gear_icons import N, Icon, arc, tint_palette  # noqa: E402
 SCALE = 2
 
 # The stage colours (cards and icons): pattern, feed, flight, on hit, body,
-# balls, the shop.
+# balls, the shop, the clock.
 STAGE_TINT = {
     "pattern": "e8b04a",
     "feed": "e8703c",
@@ -33,6 +33,7 @@ STAGE_TINT = {
     "body": "6cc070",
     "balls": "c07ce8",
     "shop": "e8d24a",
+    "clock": "b8c4d8",
 }
 
 
@@ -844,6 +845,99 @@ def second_look():
     return i
 
 
+# ------------------------------------------------------------- batch 1 (D2b)
+
+
+def doubling_gate():
+    i = Icon()
+    i.ellipse(13, 24, 19, 30, "cream")
+    i.line([(16, 24), (16, 18)], 1, "cream", shade="none", tone=1)
+    i.rect(3, 13, 29, 18, "set")
+    i.rect(2, 10, 6, 21, "metal")
+    i.rect(26, 10, 30, 21, "metal")
+    i.line([(14, 13), (9, 8)], 1, "cream", shade="none", tone=1)
+    i.line([(18, 13), (23, 8)], 1, "cream", shade="none", tone=1)
+    i.ellipse(5, 2, 11, 8, "cream")
+    i.ellipse(21, 2, 27, 8, "cream")
+    return i
+
+
+def hot_barrel():
+    i = Icon()
+    i.rect(2, 16, 22, 24, "metal")
+    i.rect(22, 15, 27, 25, "metal")
+    i.rect(13, 17, 22, 23, "set", shade="none", tone=3)
+    i.rect(22, 16, 27, 24, "set", shade="none", tone=2)
+    for x in (8, 15, 22):
+        i.line([(x, 13), (x - 2, 10), (x, 7), (x - 2, 4), (x, 1)], 1, "cream", shade="none", tone=1)
+    return i
+
+
+def crowd_surfer():
+    i = Icon()
+    for x, y in ((1, 22), (8, 20), (15, 22), (22, 20), (26, 23)):
+        i.ellipse(x, y, x + 7, y + 8, "set")
+    i.ellipse(12, 11, 20, 19, "cream")
+    i.poly([(16, 1), (22, 9), (10, 9)], "gold")
+    return i
+
+
+def red_line():
+    i = Icon()
+    i.ellipse(3, 4, 29, 30, "cream")
+    i.poly([(16, 17)] + arc(16, 17, 11, 11, -60, 0, 6), "set")
+    i.line([(16, 17), (25, 11)], 2, "dark", shade="none", tone=0)
+    i.ellipse(14, 15, 18, 19, "metal")
+    i.rect(14, 1, 18, 4, "metal")
+    return i
+
+
+def ball_feed():
+    i = Icon()
+    for k, (x, y) in enumerate(((1, 24), (6, 19), (11, 14))):
+        i.ellipse(x, y, x + 6, y + 6, "gold")
+    i.rect(15, 8, 29, 16, "metal")
+    i.rect(13, 15, 20, 23, "metal")
+    i.rect(21, 10, 29, 14, "set", shade="none", tone=3)
+    return i
+
+
+def ball_bank():
+    i = Icon()
+    i.rect(4, 11, 28, 30, "metal")
+    i.rect(6, 13, 26, 28, "set")
+    i.ellipse(11, 16, 21, 26, "metal")
+    i.line([(16, 18), (16, 21)], 1.2, "dark", shade="none", tone=0)
+    i.line([(12, 11), (20, 11)], 1.4, "dark", shade="none", tone=0)
+    i.ellipse(13, 1, 19, 7, "gold")
+    return i
+
+
+def borrowed_time():
+    i = Icon()
+    i.rect(5, 2, 27, 5, "wood")
+    i.rect(5, 27, 27, 30, "wood")
+    i.poly([(8, 5), (24, 5), (17, 16), (15, 16)], "cream")
+    i.poly([(15, 16), (17, 16), (24, 27), (8, 27)], "cream")
+    i.poly([(11, 7), (21, 7), (16, 13)], "gold", shade="none", tone=2)
+    i.poly([(16, 21), (22, 27), (10, 27)], "gold")
+    i.line([(16, 15), (16, 22)], 1, "gold", shade="none", tone=2)
+    return i
+
+
+def gatekeepers_oath():
+    i = Icon()
+    i.line(arc(16, 15, 11, 11, 180, 360, 12), 4, "set")
+    i.rect(3, 14, 7, 30, "set")
+    i.rect(25, 14, 29, 30, "set")
+    i.ellipse(11, 12, 19, 20, "gold")
+    i.ellipse(13.5, 14.5, 16.5, 17.5, "dark", shade="none", tone=0)
+    i.line([(15, 20), (15, 29)], 2.4, "gold")
+    i.line([(15, 25), (19, 25)], 1.6, "gold")
+    i.line([(15, 28), (18, 28)], 1.6, "gold")
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -916,6 +1010,14 @@ ITEMS = {
     "haggler": ("shop", haggler),
     "extra_shelf": ("shop", extra_shelf),
     "second_look": ("shop", second_look),
+    "doubling_gate": ("pattern", doubling_gate),
+    "hot_barrel": ("feed", hot_barrel),
+    "crowd_surfer": ("feed", crowd_surfer),
+    "red_line": ("feed", red_line),
+    "ball_feed": ("feed", ball_feed),
+    "ball_bank": ("balls", ball_bank),
+    "borrowed_time": ("clock", borrowed_time),
+    "gatekeepers_oath": ("clock", gatekeepers_oath),
 }
 
 

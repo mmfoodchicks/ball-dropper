@@ -193,6 +193,11 @@ We plan only what keeps the game working, not the combinations:
   (they do nothing in the arena). The full run is the default and takes
   about five minutes; it is run in full after every item change (there is
   no sampled run).
+- It runs on one fixed map and resets the hero for every trial, so two
+  runs of the same code give the same table. Until D2b-ii the arena laid
+  out its crates from a fresh seed each time, and two runs of the same
+  code differed on most rows (damage taken in contact anywhere from 138 to
+  180, kiting damage by about ±10%); compare only reports made since.
 - **First full run (end of D2a, 43 arena items, 1,948 trials):**
   - no script errors;
   - no load (24 shots at most, no dropped blasts);
@@ -359,7 +364,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Item | Card | Batch |
 |---|---|---|
 | Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
-| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate (at most 2). Run out of time: lose one, or gain a −30 gate. | 1 |
+| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way. | 1 |
 | Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
 | Alarm Bell | When the wave clock runs out: +50% damage for 10 s. | 2 |
 | Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
@@ -377,7 +382,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Heavy Balls | Sieve balls fall faster and bounce less. | 1 |
 | Rubber Balls | Sieve balls bounce wildly off everything. | 1 |
 | Magnet Gates | Sieve gates pull nearby balls toward them. | 1 |
-| Ball Bank | Balls you did not spend earn 10% at each Sieve. | 1 |
+| Ball Bank | Balls you kept from the last Sieve earn 10% at the next one. | 1 |
 | Split Peg | The Sieve gets pegs that split a ball in two the first time it touches one. | 2 |
 | Pinball Arena | Balls lost to − gates bounce through the next wave, hitting enemies. | 2 |
 | Ball Armour | −1% damage taken for every 50 balls you hold (up to −30%). | 2 |
@@ -478,8 +483,18 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   - A wave that overran, or one stacked by an overrun, is never in time.
 - **Gatekeeper's gates:**
   - Placed by the Sieve generator's lane rules, at most two a Sieve, and
-    checked by the payouts harness.
+    checked by the payouts harness (`--oath=N`).
   - An overrun removes a stored ×2 gate first, then adds a −30 gate.
+  - As built, one counter from −2 to 2: a clear in time adds one, running
+    out of time (an overrun or a frenzy) takes one away. So a clear in time
+    takes a −30 back before it stores a ×2, and −30s stop at two (Fable:
+    four on a small throw would be ruin).
+  - The gates go only on levels of two or more lanes that hold still. A ×2
+    takes an empty lane, then an add's, then a subtract's, on a level with
+    no multiplier if it can, one a level. A −30 takes an add's or a
+    subtract's lane, never an empty one (the safe way through). Soft Gates
+    halves a −30 like any subtract. A skipped Sieve (nothing to throw)
+    takes the stored gates with it.
 - **Wild Eye's reach** is the fixed aim distance (440 px), not the shot
   range.
 - **The Doubling Gate:**
@@ -531,6 +546,33 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   - Big Game and Fast as the Wind are read at the hit, so a shot fired at
     a grunt that lands on an elite gets the bonus. Big Game stops at two
     copies: three would be +105% at the boss, where runs are decided.
+- **The rest of batch 1 as built (D2b-ii):**
+  - Copies: one each, but Ball Bank (two).
+  - Borrowed Time and Gatekeeper's Oath are a new stage, "the clock"
+    (silver cards). After the last Sieve only the boss is left, with no
+    clock and no board, so clock items, Red Line and Ball Bank are not
+    offered then.
+  - Hot Barrel's heat belongs to the hero: it rises while there is a
+    target and cools without one. The shop's stats line shows the cold
+    barrel.
+  - Crowd Surfer counts the boss as one enemy, and doubled enemies, since
+    they are on the field (Fable).
+  - Ball Feed eats only the next Sieve's throw (never balls already thrown
+    once) and counts what it eats as earned, like a shop buy. If it eats
+    the whole throw, the Sieve is skipped and the shop still opens.
+  - Borrowed Time's elite joins the incoming wave's queue. A doubled enemy
+    buys no time.
+  - Ball Bank pays as the Sieve opens, on the balls kept back since the
+    last one; the interest stays kept back, so it is not thrown.
+  - The Doubling Gate is its own node in the arena. Things count as
+    crossing it only when they move from one side to the other within a
+    few pixels of the bar, so the bar swinging round as you turn doubles
+    nothing. A copy leaves 8° from the original, which turns 8° the other
+    way; a doubled enemy fades in for 0.3 s before it can act (Fable).
+    Every doubling flashes the gate; a doubled enemy also pops a "×2" (at
+    most four a second: one for every shot would bury the screen). Lob
+    and orbit shots don't cross it. Enemy shots stop doubling past 120 in
+    flight.
 - **Batch 2's statuses** (Blight, Static Charge, Hex) are counters and
   timers on the enemy's status, beside burn, chill and the mark. An enemy
   shows one tint, so they need a priority order.
@@ -573,6 +615,18 @@ record, not a requirement. Known from the rules so far:
     on its own. A faster turn (3, 6 and 10 rad/s) changed nothing, so the
     cause is not the turn rate. Until it is found, the gate's bot does not
     buy it on its own (like Orbit Ring), so it does not drag the gate.
+- End of D2b (79 items, the first report on one fixed map, 3,974 trials):
+  - no script errors, no load (32 shots at most, no dropped blasts);
+  - 61 suicides and the same two Lob Shell runaways; the new items show
+    up only beside Blast Caps;
+  - plain is 31.4 dps in contact and 21.1 kited. Crowd Surfer gives about
+    +24% both ways against the 8-enemy crowd. Hot Barrel gives +18% in
+    contact but +5% kited, since the kiter keeps losing its target and the
+    barrel cools;
+  - the Doubling Gate does nothing here (the stander doesn't move, and the
+    kiter circles with its shots pointing inward), and Red Line and Ball
+    Feed need a clock and balls the harness doesn't have. These three are
+    judged by the playtest checks and by the owner's play.
 
 ## 8. The outside list (revision 5)
 

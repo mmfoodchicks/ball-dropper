@@ -94,9 +94,12 @@ func _ready() -> void:
 					"lucky": run.lucky_gates,
 					"hacker": run.gate_hacker,
 					"mystery": run.mystery_guaranteed,
+					"oath": run.oath,
 				}
 			)
 		)
+		# Gatekeeper's Oath: the stored gates are on this board now.
+		run.oath = 0
 	run.sieve_boards.append(board["base"])
 	# Upgrade-driven physics (Heavy and Rubber Balls).
 	board["phys"] = {
@@ -671,6 +674,10 @@ func _draw_gate(gate: Dictionary) -> void:
 			var on := i < int(gate["uses"])
 			var pip := Rect2(x0 + i * (w + 2.0), rect.end.y + 5.0, w, 4.0)
 			draw_rect(pip, col if on else Color(0.2, 0.22, 0.3, col.a))
+	if bool(gate.get("oath", false)):
+		# Gatekeeper's Oath: its gates wear a gold frame, so the player sees
+		# what keeping (or breaking) the oath put on the board.
+		draw_rect(rect.grow(7.0), Color(1.0, 0.82, 0.3, 0.9 * gate["fade"]), false, 2.0)
 	if flash > 0.0:
 		draw_rect(rect.grow(3.0), Color(1, 1, 1, 0.5 * flash * col.a), false, 2.0)
 

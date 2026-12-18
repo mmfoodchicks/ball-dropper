@@ -34,6 +34,12 @@ var _firing := false
 var _storm_t := 0.0
 ## Wild Eye: the enemy it settled on, kept until it dies or slips away.
 var _wild = null
+## Hot Barrel: 0 cold, 1 after HOT_RISE s of firing at a target.
+var heat := 0.0
+## Ball Feed: balls owed to the feed this second.
+var _feed_acc := 0.0
+## Where the hero last moved (the Doubling Gate floats that way).
+var last_move := Vector2.ZERO
 var _accent: Color
 
 
@@ -66,6 +72,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 	moving = move_dir.length() > 0.05
 	if moving:
+		last_move = move_dir.normalized()
 		position = arena.terrain.slide(
 			position, move_dir.limit_length(1.0) * speed() * dt, radius()
 		)
@@ -95,6 +102,12 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	# Auto-fire while any target exists (or when manually aiming).
 	var want_fire := target != null or manual_aim.length() > 0.2
 	_firing = want_fire
+	if run.hot_barrel:
+		# Heats while it has a target to fire at; cools without one.
+		var d := dt / TuneS.HOT_RISE if target != null else -dt / TuneS.HOT_FALL
+		heat = clampf(heat + d, 0.0, 1.0)
+	if run.ball_feed and want_fire:
+		_feed(dt)
 	var rate: float = fire_rate()
 	_windup = -1
 	if run.storm:
@@ -147,10 +160,22 @@ func _fire_volley() -> void:
 	Sfx.play("shoot", 0.08, -6.0)
 
 
+func _feed(dt: float) -> void:
+	## Ball Feed: FEED_RATE balls a second leave the next Sieve's throw
+	## (never the balls already thrown once); they still count as earned.
+	_feed_acc += dt * TuneS.FEED_RATE
+	while _feed_acc >= 1.0:
+		_feed_acc -= 1.0
+		if run.sieve_throw() > 0:
+			run.spend(1)
+
+
 func live_bonus() -> float:
 	## The hero's share of the live damage bucket (docs/ITEM_WEB.md section
-	## 3): Momentum Coil pays while moving and costs while standing; Anchor
-	## pays while standing. The bucket's other parts are added at the hit
+	## 3), read when a shot is fired: Momentum Coil pays while moving and
+	## costs while standing; Anchor pays while standing; Crowd Surfer counts
+	## the field, Red Line reads the clock, Ball Feed pays while it has
+	## balls to eat. The bucket's other parts are added at the hit
 	## (shots.gd), and the whole sum multiplies damage once.
 	var bonus := 0.0
 	if run.momentum_k > 0:
@@ -158,6 +183,13 @@ func live_bonus() -> float:
 		bonus += k * run.momentum_k
 	if run.anchor_k > 0 and not moving:
 		bonus += (BalanceS.ANCHOR_GAIN - 1.0) * run.anchor_k
+	if run.crowd_surfer:
+		bonus += minf(TuneS.CROWD_MAX, TuneS.CROWD_PER * arena.field_count())
+	if run.red_line:
+		var frantic: bool = arena.frantic and arena.clock_total > 0.0
+		bonus += TuneS.red_line(arena.clock_frac(), frantic, arena.has_clock())
+	if run.ball_feed and run.sieve_throw() > 0:
+		bonus += TuneS.FEED_BONUS
 	return bonus
 
 
@@ -170,8 +202,9 @@ func speed() -> float:
 
 
 func fire_rate() -> float:
-	## Volleys a second now (Recoil Spring; item_tuning.gd).
-	return TuneS.fire_rate(run)
+	## Volleys a second now (Recoil Spring and Hot Barrel; item_tuning.gd).
+	## The shop shows the cold barrel.
+	return TuneS.hot_rate(TuneS.fire_rate(run), run, heat)
 
 
 func _pick_target():

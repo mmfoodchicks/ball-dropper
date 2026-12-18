@@ -383,9 +383,13 @@ func _enter_combat(wave: int) -> void:
 
 func _on_dropper_ready(_wave: int) -> void:
 	_free_arena()
+	# Ball Bank pays on the balls kept back since the last Sieve.
+	var interest: int = run.bank_interest()
 	if run.sieve_throw() <= 0:
 		# Nothing earned since the last Sieve: there is nothing to drop, so
 		# skip the board (it would only show DROP 0 and an x0.00 result).
+		# Gatekeeper's Oath gates were for this board, so they go too.
+		run.oath = 0
 		state = "result"
 		_open_shop()
 		return
@@ -400,6 +404,8 @@ func _on_dropper_ready(_wave: int) -> void:
 	hud.dropper = dropper
 	hud.set_mode("dropper")
 	dropper.aim_block = hud.drop_button_rect()
+	if interest > 0:
+		dropper.fx.floater(Vector2(240, 150), "BALL BANK  +%d" % interest, Color("ffda61"), 18)
 
 
 func _on_drop_pressed() -> void:

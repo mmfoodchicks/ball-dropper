@@ -26,6 +26,11 @@ var alive := true
 var shape := "circle"
 var body_color := Color(1.0, 0.45, 0.3)
 
+## Doubling Gate: `doubled` once it has passed the gate (it never doubles
+## again); `copy` for the enemy the gate made (drops nothing, no credit).
+var doubled := false
+var copy := false
+
 var flash_t := 0.0
 var spawn_t := 0.45
 var contact_cd := 0.0

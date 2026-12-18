@@ -24,6 +24,7 @@ const DecorS := preload("res://src/town_decor.gd")
 const SmokeDecorS := preload("res://tests/smoke_decor.gd")
 const SmokeGearS := preload("res://tests/smoke_gear.gd")
 const SmokeSieveS := preload("res://tests/smoke_sieve.gd")
+const SmokeItemsS := preload("res://tests/smoke_items.gd")
 
 var checks := 0
 var fails := 0
@@ -35,6 +36,7 @@ func _init() -> void:
 	SmokeSieveS.new().run(_check)
 	_test_upgrades()
 	_test_items()
+	SmokeItemsS.new().run(_check)
 	_test_meta()
 	_test_town()
 	SmokeDecorS.new().run(_check)
@@ -275,7 +277,7 @@ func _test_upgrades() -> void:
 func _test_items() -> void:
 	## Stats are rebuilt from what you own (docs/ITEM_WEB.md section 2,
 	## rule 7): order never matters, costs stop at floors, gains at caps.
-	_check(UpgradePoolS.POOL.size() >= 71, "pool has 71+ items (%d)" % UpgradePoolS.POOL.size())
+	_check(UpgradePoolS.POOL.size() >= 79, "pool has 79+ items (%d)" % UpgradePoolS.POOL.size())
 	var staples := 0
 	for def: Dictionary in UpgradePoolS.POOL:
 		staples += 1 if UpgradePoolS.is_staple(def) else 0

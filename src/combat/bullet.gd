@@ -25,6 +25,8 @@ var charged := false
 ## Wayfinder's twist: this shot always crits.
 var sure_crit := false
 var gen := 0
+## Doubling Gate: passed through it once (a copy is marked too).
+var doubled := false
 var mode := "straight"
 var range_left := BalanceS.SHOT_RANGE
 var travelled := 0.0
@@ -80,6 +82,22 @@ func _ready() -> void:
 	)
 	if ResourceLoader.exists(path):
 		_tex = load(path)
+
+
+func twin() -> Node2D:
+	## Doubling Gate: a copy of this shot as it is now (flight, payloads,
+	## live bonus, the enemies it has hit), not yet in the tree.
+	var c: Node2D = get_script().new()
+	for p: Dictionary in get_property_list():
+		if not p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			continue
+		var v = get(p["name"])
+		if v is Array or v is Dictionary:
+			v = v.duplicate()
+		c.set(p["name"], v)
+	c.position = position
+	c.z_index = z_index
+	return c
 
 
 func step(dt: float) -> void:

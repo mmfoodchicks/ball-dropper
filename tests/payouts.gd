@@ -4,13 +4,16 @@ extends Node
 ##     godot --headless --fixed-fps 60 --path . tests/payouts.tscn \
 ##         -- [--runs=N] [--throw=N] [--sieve=N] [--area=N] [--boards=A-B]
 ##            [--aim=careless|average|skilled] [--lucky=N] [--hacker]
+##            [--oath=N]
 ##
 ## Prints one line per board and a summary: the median, 1 in 10 and 1 in 50
 ## payouts, how often a Sieve loses balls or pays nothing, the jackpot rate
 ## and the most balls on screen. Fails if a Sieve does not settle, pays past
 ## the jackpot cap or loses track of a ball; flags (BOARD_OUTLIER) a board
 ## whose median is outside x1.5-x4.5 (Fable). --aim picks the player
-## (src/dropper/sieve_bot.gd); the default is the average one. Also reports
+## (src/dropper/sieve_bot.gd); the default is the average one. --oath puts
+## Gatekeeper's Oath gates on each board (2: two ×2 gates, -2: two −30
+## gates; docs/ITEM_WEB.md section 6). Also reports
 ## the physics time per frame: the worst, and the mean above 400 balls.
 const Run := preload("res://src/run_state.gd")
 const BoardGen := preload("res://src/dropper/board_gen.gd")
@@ -71,6 +74,7 @@ func _ready() -> void:
 						"area": area,
 						"lucky": int(args.get("lucky", "0")),
 						"hacker": args.has("hacker"),
+						"oath": int(args.get("oath", "0")),
 					}
 				)
 			)

@@ -25,6 +25,7 @@ it("twin_barrel", "Twin Barrel", "Two mouths, one appetite.", "+1 shot per volle
 it("fan_choke", "Fan Choke", "Spread the word.", "+2 shots in a wide fan. Each shot −30% damage.", "pattern", 7, add={"projectiles": 2, "spread": 0.12}, mul={"dmg": 0.7})
 it("rear_guard", "Rear Guard", "Eyes in the back of your head.", "+1 shot fires behind you.", "pattern", 7, add={"rear_shots": 1})
 it("side_cannons", "Side Cannons", "Broadside!", "+1 shot to each side.", "pattern", 6, max=2, add={"side_shots": 1})
+it("doubling_gate", "Doubling Gate", "Twice the trouble.", "A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing).", "pattern", 4, max=1, set={"doubling_gate": True})
 it("shaky_hands", "Shaky Hands", "Spray and pray.", "+3 shots, sprayed wide. Each shot −45% damage.", "pattern", 5, max=1, add={"projectiles": 3, "jitter": 0.22}, mul={"dmg": 0.55})
 # feed
 it("needle_feed", "Needle Feed", "A thousand little reasons.", "Fire rate ×2.5. Damage ×0.5, small shots.", "feed", 6, max=1, mul={"fire_rate": 2.5, "dmg": 0.5, "bullet_radius": 0.7})
@@ -36,6 +37,10 @@ it("big_shot", "Big Shot", "Hard to miss.", "Shots are 30% bigger.", "feed", 6, 
 it("big_game", "Big Game", "The bigger they are.", "+35% damage to elites and the boss.", "feed", 6, max=2, add={"big_game": 0.35})
 it("glass_jaw", "Glass Jaw", "Hit first. Hit hard.", "+80% damage. −45% max HP. (One copy.)", "feed", 5, max=1, mul={"dmg": 1.8, "max_hp": 0.55})
 it("loaded_dice", "Loaded Dice", "Roll it again.", "Crit rolls get a second try.", "feed", 5, max=1, set={"crit_reroll": True})
+it("hot_barrel", "Hot Barrel", "Keep it coming.", "Firing without a break heats the barrel: up to +30% fire rate after 15 s. With no target in reach it cools.", "feed", 5, max=1, set={"hot_barrel": True})
+it("crowd_surfer", "Crowd Surfer", "The more the merrier.", "+3% damage for every enemy on the field, up to +60%.", "feed", 5, max=1, set={"crowd_surfer": True})
+it("red_line", "Red Line", "Cutting it close.", "Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss.", "feed", 5, max=1, set={"red_line": True})
+it("ball_feed", "Ball Feed", "It eats what you earn.", "While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus.", "feed", 4, max=1, set={"ball_feed": True})
 # flight
 it("lob_shell", "Lob Shell", "What goes up…", "Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too.", "flight", 6, max=1, set={"lob": True}, mul={"fire_rate": 0.7})
 it("orbit_ring", "Orbit Ring", "Keep your friends close.", "Shots circle you for 2.5 s instead of flying out.", "flight", 6, max=1, add={"orbit": 1})
@@ -88,10 +93,14 @@ it("magnet_gates", "Magnet Gates", "Opposites attract.", "Sieve gates pull nearb
 it("scoop", "Scoop", "Long arms.", "Pick up balls from 50% farther away.", "balls", 5, max=2, pct={"pickup_reach": 0.5})
 it("deep_pockets", "Deep Pockets", "Room for a few more.", "+10% balls from everything you pick up.", "balls", 5, add={"pickup_bonus": 0.1})
 it("feather_balls", "Feather Balls", "Light as anything.", "Sieve balls fall slower.", "balls", 4, max=1, mul={"ball_gravity_mult": 0.75})
+it("ball_bank", "Ball Bank", "Slow and steady.", "Balls you kept from the last Sieve earn 10% at the next one.", "balls", 5, max=2, add={"bank_rate": 0.1})
 # the shop
 it("haggler", "Haggler", "That's my final offer.", "Shop prices −15%.", "shop", 5, pct={"price_mult": -0.15})
 it("extra_shelf", "Extra Shelf", "Something out back.", "+1 card in the shop.", "shop", 4, max=1, add={"shop_extra": 1})
 it("second_look", "Second Look", "Let me see that again.", "Your first reroll in each shop is free.", "shop", 4, max=1, add={"free_rerolls": 1})
+# the clock
+it("borrowed_time", "Borrowed Time", "Pay it back later.", "Kills add 0.3 s to the wave clock. An overrun brings one more elite.", "clock", 5, max=1, set={"borrowed_time": True})
+it("gatekeepers_oath", "Gatekeeper's Oath", "A promise is a promise.", "Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way.", "clock", 4, max=1, set={"oath_keeper": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

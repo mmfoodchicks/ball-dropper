@@ -10,6 +10,7 @@ extends RefCounted
 ## only checks the pegs, rails and sensors near it.
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 ## The boards, written by tools/make_boards.gd (do not edit by hand).
 const BOARDS_PATH := "res://src/dropper/boards.json"
 
@@ -271,7 +272,8 @@ static func setup(rng: RandomNumberGenerator, opts: Dictionary) -> Dictionary:
 	## Pick a board and put this visit's random gates in its slots.
 	## opts: avoid (Array of board bases), sieve (index in the run), area,
 	## lucky (Lucky Gates count), hacker (Gate Hacker), mystery (a "?" is
-	## guaranteed), board (a board id to force, for tests and tools).
+	## guaranteed), oath (Gatekeeper's Oath: that many ×2 gates, or −30
+	## gates below 0), board (a board id to force, for tests and tools).
 	var def := {}
 	var forced := str(opts.get("board", ""))
 	if forced != "":
@@ -357,6 +359,7 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 				spots.append(i)
 		if not spots.is_empty():
 			plan[spots[rng.randi_range(0, spots.size() - 1)]][1] = "myst"
+	_place_oath(rng, board, plan, int(opts.get("oath", 0)))
 	var n := plan.size()
 	var order: Array = []
 	var kinds: Array = []
@@ -369,6 +372,9 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 		var hidden := kind == "myst"
 		if hidden:
 			kind = str(BalanceS.pick_weighted(rng, BalanceS.MYSTERY_WEIGHTS))
+		var oath := kind.begins_with("oath")
+		if oath:
+			kind = "mult" if kind == "oath_x2" else "sub"
 		var si: int = order[i]
 		var gate := make_gate(i, kind, board["slots"][si], board["slot_w"][si])
 		gate["slot"] = si
@@ -379,9 +385,10 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 			gate["period"] = motion.y
 			gate["phase"] = motion.z
 		gate["hidden"] = hidden
+		gate["oath"] = oath
 		match kind:
 			"mult":
-				gate["value"] = roll_mult(rng, limit, lucky)
+				gate["value"] = 2 if oath else roll_mult(rng, limit, lucky)
 			"add":
 				gate["value"] = int(BalanceS.pick_weighted(rng, BalanceS.ADD_WEIGHTS))
 				gate["uses"] = rng.randi_range(BalanceS.ADD_USES_MIN, BalanceS.ADD_USES_MAX)
@@ -390,7 +397,7 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 				var span := BalanceS.sub_range(area, sieve)
 				if motion.x > 0.0:
 					span = BalanceS.moving_sub_range(area, sieve)
-				var counter := rng.randi_range(span.x, span.y)
+				var counter := TuneS.OATH_MINUS if oath else rng.randi_range(span.x, span.y)
 				if bool(opts.get("hacker", false)):
 					counter = maxi(1, int(ceil(counter / 2.0)))
 				gate["counter"] = counter
@@ -404,6 +411,60 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 	board["moving_gates"] = sliding
 	index(board)
 	pose(board)
+
+
+static func _place_oath(
+	rng: RandomNumberGenerator, board: Dictionary, plan: Array, oath: int
+) -> void:
+	## Gatekeeper's Oath (docs/ITEM_WEB.md section 6). Its gates go only on
+	## levels of two or more lanes that hold still: on a one-lane level every
+	## ball would pass them. A ×2 takes an empty lane, then an add's, then
+	## a subtract's, on a level with no multiplier if it can, one a level.
+	## A −30 takes an add's lane, then a subtract's, never an empty one (the
+	## safe way through). Multipliers and "?" are never replaced.
+	if oath == 0:
+		return
+	var lanes := {}
+	for si in board["slots"].size():
+		var t := int(board["slot_tier"][si])
+		lanes[t] = int(lanes.get(t, 0)) + 1
+	var good := oath > 0
+	var kind_new := "oath_x2" if good else "oath_minus"
+	for n in absi(oath):
+		var at := {}
+		var level_kinds := {}
+		for i in plan.size():
+			at[int(plan[i][0])] = i
+			var t := int(board["slot_tier"][int(plan[i][0])])
+			if not level_kinds.has(t):
+				level_kinds[t] = []
+			level_kinds[t].append(str(plan[i][1]))
+		var best := -1
+		var best_score := INF
+		for si in board["slots"].size():
+			var t := int(board["slot_tier"][si])
+			if t <= 0 or int(lanes[t]) < 2 or (board["slot_motion"][si] as Vector3).x > 0.0:
+				continue
+			var kind := str(plan[at[si]][1]) if at.has(si) else "none"
+			var order: Array = ["none", "add", "sub"] if good else ["add", "sub"]
+			var score := float(order.find(kind))
+			if score < 0.0:
+				continue
+			var here: Array = level_kinds.get(t, [])
+			if good and here.has("mult"):
+				score += 3.0
+			if here.has(kind_new):
+				score += 6.0
+			score += rng.randf() * 0.5
+			if score < best_score:
+				best_score = score
+				best = si
+		if best < 0:
+			return
+		if at.has(best):
+			plan[at[best]][1] = kind_new
+		else:
+			plan.append([best, kind_new])
 
 
 static func roll_mult(rng: RandomNumberGenerator, limit: int, lucky: int) -> int:
