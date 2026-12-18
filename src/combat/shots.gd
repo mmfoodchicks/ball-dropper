@@ -34,7 +34,9 @@ func hit(b, e) -> void:
 	# The live bucket (docs/ITEM_WEB.md section 3): every "+X% damage" read
 	# at the moment adds up before it multiplies the shot once. The hero's
 	# part rode in on the shot; the target's is read now.
-	var live: float = 1.0 + b.live + fast_wind_bonus(e) + big_game_bonus(e)
+	var live: float = 1.0
+	if not b.pal:
+		live += b.live + fast_wind_bonus(e) + big_game_bonus(e)
 	var dmg: float = b.dmg * maxf(0.0, live) * (run.crit_mult if crit else 1.0)
 	if crit:
 		run.crits += 1
@@ -361,6 +363,35 @@ func spawn(
 		b.alive = false
 	else:
 		arena._bullet_hit_pass(b)
+	return b
+
+
+func spawn_pal(pos: Vector2, vel: Vector2, dmg: float, phasing: bool) -> Node2D:
+	## A companion's shot (docs/ITEM_WEB.md rule 8): your on-hit payloads at
+	## a share of your damage, flying straight, with no flight or pattern
+	## items and no live bonus. As gen 1 its chill counts as spawned (half
+	## rate) and it never splits. The Ghost's pass through cover.
+	var b := BulletS.new()
+	b.position = pos
+	b.prev_position = pos
+	b.vel = vel
+	b.dmg = dmg
+	b.radius = run.bullet_radius * 0.8
+	b.gen = 1
+	b.pal = true
+	b.live = 0.0
+	b.pay_burn = run.burn
+	b.pay_chill = run.chill
+	b.pay_blast = run.blast
+	b.pay_chain = run.chain
+	b.hero = arena.hero
+	b.arena = arena
+	b.range_left = run.shot_range
+	b.phasing = phasing
+	b.tint = shot_tint().lerp(Color(0.6, 1.0, 0.9), 0.35)
+	b.z_index = 4
+	arena.add_shot(b)
+	arena._bullet_hit_pass(b)
 	return b
 
 

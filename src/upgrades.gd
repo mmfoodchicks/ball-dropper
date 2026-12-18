@@ -17,6 +17,7 @@ extends RefCounted
 ## staple refills with another staple.
 const BalanceS := preload("res://src/balance.gd")
 const DataS := preload("res://src/item_data.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 const POOL: Array = DataS.ITEMS
 const STACK_MAX := 3
@@ -99,6 +100,15 @@ const FIELDS := [
 	"oath_keeper",
 	"bank_rate",
 	"doubling_gate",
+	"gun_drones",
+	"ghosts",
+	"fetch_drones",
+	"guard_pups",
+	"plinko_pals",
+	"medic",
+	"courier",
+	"companions",
+	"overclock",
 ]
 
 ## Costs can't stack a stat below this share of its base.
@@ -138,6 +148,7 @@ const STAGE_COLORS := {
 	"balls": Color("c07ce8"),
 	"shop": Color("e8d24a"),
 	"clock": Color("b8c4d8"),
+	"companion": Color("5cc8b0"),
 }
 
 
@@ -191,6 +202,12 @@ static func eligible(run, def: Dictionary) -> bool:
 				return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
 		return false
+	# Companion bodies stop at TuneS.PAL_BODY_MAX on the field (a Medic
+	# after the first only grows stronger; the Courier only visits).
+	if def["stage"] == "companion" and run.pal_bodies() >= TuneS.PAL_BODY_MAX:
+		var body: bool = def["id"] not in ["courier_drone", "overclock", "medic"]
+		if body or (def["id"] == "medic" and run.medic == 0):
+			return false
 	# Extra Shelf only while the shop has room for one more card.
 	if def["id"] == "extra_shelf" and run.fourth_card:
 		return false
@@ -334,6 +351,9 @@ static func compute(run, extra := "") -> Dictionary:
 			mul[k] = float(mul.get(k, 1.0)) * pow(float(def["mul"][k]), n)
 		for k: String in def.get("set", {}):
 			sets[k] = def["set"][k]
+	# Courier parcels are "+X%" like the items' (rule 8), each capped.
+	for k: String in run.parcels:
+		pct[k] = float(pct.get(k, 0.0)) + float(run.parcels[k])
 	for f: String in FIELDS:
 		var b = run.base[f]
 		var v = sets.get(f, b)

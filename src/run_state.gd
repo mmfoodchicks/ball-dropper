@@ -129,6 +129,20 @@ var borrowed_time := false
 var oath_keeper := false
 var bank_rate := 0.0
 var doubling_gate := false
+## Companions (D2c; docs/ITEM_WEB.md rule 8): bodies per kind, the Medic's
+## and the Courier's copies, and how many companion items in all.
+var gun_drones := 0
+var ghosts := 0
+var fetch_drones := 0
+var guard_pups := 0
+var plinko_pals := 0
+var medic := 0
+var courier := 0
+var companions := 0
+var overclock := false
+## Courier parcels taken this run: stat -> the "+X%" it adds (summed with
+## the items' "+X%", at most TuneS.PARCEL_MAX each).
+var parcels := {}
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0
@@ -395,6 +409,12 @@ func bank_sieve(thrown: int, returned: int) -> void:
 	balls += returned
 	sieve_gain += returned - thrown
 	banked = balls
+
+
+func pal_bodies() -> int:
+	## Companion bodies on the field: one each, the Medic one however many
+	## copies (the Courier only visits).
+	return gun_drones + ghosts + fetch_drones + guard_pups + plinko_pals + mini(medic, 1)
 
 
 func oath_step(in_time: bool) -> void:

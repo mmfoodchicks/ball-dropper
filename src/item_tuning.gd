@@ -99,3 +99,65 @@ static func red_line(frac: float, frantic: bool, has_clock: bool) -> float:
 	if frac <= RED_FULL:
 		return RED_MAX
 	return RED_MAX * (RED_START - frac) / (RED_START - RED_FULL)
+
+
+# ---------------------------------------------------------------- companions
+## D2c (docs/ITEM_WEB.md rule 8 and section 6).
+## A companion shot's share of your damage, and how often each fires.
+const PAL_SHARE := 0.35
+const PAL_EVERY := 1.0
+## Overclock: everything a companion does runs this much faster.
+const OVERCLOCK := 1.4
+## Bodies on the field at most; the shop stops offering more past it.
+const PAL_BODY_MAX := 6
+## Gun Drone: its circle round the hero.
+const GUN_ORBIT := 34.0
+## Ghost: drift speed, how close it hangs off its target, and its reach.
+const GHOST_SPEED := 120.0
+const GHOST_HANG := 50.0
+const GHOST_REACH := 170.0
+## Fetch Drone: flight speed, and how far a pile reaches from the ball it
+## was sent for (one elite's scatter).
+const FETCH_SPEED := 190.0
+const FETCH_PILE := 34.0
+## Medic: every MEDIC_EVERY s, MEDIC_HEAL of max HP, MEDIC_STEP more a copy.
+const MEDIC_EVERY := 8.0
+const MEDIC_HEAL := 0.03
+const MEDIC_STEP := 0.015
+## Courier Drone: the chance a wave (and per extra copy), when it comes,
+## its speed, and its parcels ("+X%" summed with the items', capped).
+const COURIER_CHANCE := 0.4
+const COURIER_STEP := 0.2
+const COURIER_AFTER := Vector2(4.0, 10.0)
+const COURIER_SPEED := 170.0
+const PARCEL_STEP := 0.025
+const PARCEL_MAX := 0.10
+const PARCEL_STATS := ["fire_rate", "dmg", "move_speed", "max_hp"]
+const PARCEL_NAMES := {
+	"fire_rate": "FIRE RATE", "dmg": "DAMAGE", "move_speed": "SPEED", "max_hp": "MAX HP"
+}
+## Guard Pup: its ring round the hero, and the rest after a block.
+const PUP_RING := 22.0
+const PUP_EVERY := 1.0
+const PUP_WATCH := 170.0
+## Plinko Pal: speed, its leash round the hero, a hit's share of your
+## damage, and the rest before it can hit the same enemy again.
+const PLINKO_SPEED := 230.0
+const PLINKO_LEASH := 190.0
+const PLINKO_R := 7.0
+const PLINKO_SHARE := 0.35
+const PLINKO_REST := 0.5
+
+
+static func medic_heal(copies: int) -> float:
+	## The Medic's heal, as a share of max HP.
+	if copies <= 0:
+		return 0.0
+	return MEDIC_HEAL + MEDIC_STEP * (copies - 1)
+
+
+static func courier_chance(copies: int) -> float:
+	## The chance the Courier comes in a wave.
+	if copies <= 0:
+		return 0.0
+	return minf(1.0, COURIER_CHANCE + COURIER_STEP * (copies - 1))

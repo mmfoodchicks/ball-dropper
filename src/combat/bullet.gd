@@ -27,6 +27,8 @@ var sure_crit := false
 var gen := 0
 ## Doubling Gate: passed through it once (a copy is marked too).
 var doubled := false
+## A companion's shot (shots.gd spawn_pal): no live bonus at the hit.
+var pal := false
 var mode := "straight"
 var range_left := BalanceS.SHOT_RANGE
 var travelled := 0.0

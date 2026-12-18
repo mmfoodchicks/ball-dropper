@@ -24,7 +24,7 @@ from make_gear_icons import N, Icon, arc, tint_palette  # noqa: E402
 SCALE = 2
 
 # The stage colours (cards and icons): pattern, feed, flight, on hit, body,
-# balls, the shop, the clock.
+# balls, the shop, the clock, the companions.
 STAGE_TINT = {
     "pattern": "e8b04a",
     "feed": "e8703c",
@@ -34,6 +34,7 @@ STAGE_TINT = {
     "balls": "c07ce8",
     "shop": "e8d24a",
     "clock": "b8c4d8",
+    "companion": "5cc8b0",
 }
 
 
@@ -938,6 +939,109 @@ def gatekeepers_oath():
     return i
 
 
+
+# ------------------------------------------------------------- companions
+
+
+def _rotors(i, y=3):
+    i.line([(3, y), (11, y)], 1.4, "metal", shade="none", tone=3)
+    i.line([(21, y), (29, y)], 1.4, "metal", shade="none", tone=3)
+    i.line([(7, y), (10, y + 6)], 1.2, "dark", shade="none", tone=1)
+    i.line([(25, y), (22, y + 6)], 1.2, "dark", shade="none", tone=1)
+
+
+def gun_drone():
+    i = Icon()
+    _rotors(i)
+    i.ellipse(7, 8, 25, 24, "metal")
+    i.ellipse(10, 11, 22, 21, "set")
+    i.ellipse(13, 13, 19, 19, "gold")
+    i.rect(14, 22, 18, 30, "dark")
+    return i
+
+
+def ghost():
+    i = Icon()
+    i.poly(
+        [(6, 14), (8, 6), (16, 2), (24, 6), (26, 14), (26, 30), (22, 26), (18, 30), (14, 26),
+         (10, 30), (6, 26)],
+        "cream",
+    )
+    i.ellipse(10, 10, 14, 16, "dark")
+    i.ellipse(18, 10, 22, 16, "dark")
+    i.ellipse(14, 18, 18, 22, "set")
+    return i
+
+
+def fetch_drone():
+    i = Icon()
+    _rotors(i)
+    i.ellipse(7, 8, 25, 22, "set")
+    i.ellipse(12, 11, 20, 17, "gold")
+    i.line([(13, 21), (11, 27), (14, 30)], 1.4, "metal", shade="none", tone=2)
+    i.line([(19, 21), (21, 27), (18, 30)], 1.4, "metal", shade="none", tone=2)
+    i.ellipse(13, 25, 19, 31, "gold")
+    return i
+
+
+def medic():
+    i = Icon()
+    i.ellipse(3, 3, 29, 29, "cream")
+    i.rect(13, 7, 19, 25, "set")
+    i.rect(7, 13, 25, 19, "set")
+    return i
+
+
+def courier_drone():
+    i = Icon()
+    i.line([(2, 3), (10, 3)], 1.4, "metal", shade="none", tone=3)
+    i.line([(22, 3), (30, 3)], 1.4, "metal", shade="none", tone=3)
+    i.line([(6, 3), (10, 9)], 1.2, "dark", shade="none", tone=1)
+    i.line([(26, 3), (22, 9)], 1.2, "dark", shade="none", tone=1)
+    i.rect(8, 8, 24, 13, "metal")
+    i.rect(8, 16, 24, 30, "wood")
+    i.rect(15, 16, 17, 30, "cream", shade="none", tone=2)
+    i.rect(8, 22, 24, 24, "cream", shade="none", tone=2)
+    i.line([(12, 13), (12, 16)], 1, "dark", shade="none", tone=1)
+    i.line([(20, 13), (20, 16)], 1, "dark", shade="none", tone=1)
+    return i
+
+
+def guard_pup():
+    i = Icon()
+    i.ellipse(3, 14, 22, 27, "wood")
+    i.ellipse(14, 5, 29, 19, "wood")
+    i.ellipse(12, 6, 17, 17, "dark")
+    i.ellipse(25, 11, 30, 15, "dark")
+    i.ellipse(20, 9, 23, 12, "dark")
+    i.rect(13, 18, 23, 21, "set")
+    i.rect(5, 26, 8, 31, "wood")
+    i.rect(16, 26, 19, 31, "wood")
+    i.line([(4, 17), (1, 10)], 2, "wood", shade="none", tone=2)
+    return i
+
+
+def plinko_pal():
+    i = Icon()
+    for x, y in ((5, 22), (16, 26), (27, 22), (10, 14), (22, 14)):
+        i.ellipse(x - 2, y - 2, x + 2, y + 2, "metal")
+    i.ellipse(10, 2, 22, 14, "gold")
+    i.line([(6, 10), (2, 18)], 1, "set", shade="none", tone=3)
+    i.line([(26, 10), (30, 18)], 1, "set", shade="none", tone=3)
+    return i
+
+
+def overclock():
+    i = Icon()
+    i.ellipse(4, 4, 28, 28, "metal")
+    i.ellipse(8, 8, 24, 24, "set")
+    for k in range(8):
+        a = math.radians(k * 45)
+        i.rect(16 + 13 * math.cos(a) - 2, 16 + 13 * math.sin(a) - 2,
+               16 + 13 * math.cos(a) + 2, 16 + 13 * math.sin(a) + 2, "metal")
+    i.poly([(18, 9), (12, 17), (16, 17), (14, 24), (21, 14), (17, 14)], "gold")
+    return i
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1018,6 +1122,14 @@ ITEMS = {
     "ball_bank": ("balls", ball_bank),
     "borrowed_time": ("clock", borrowed_time),
     "gatekeepers_oath": ("clock", gatekeepers_oath),
+    "gun_drone": ("companion", gun_drone),
+    "ghost": ("companion", ghost),
+    "fetch_drone": ("companion", fetch_drone),
+    "medic": ("companion", medic),
+    "courier_drone": ("companion", courier_drone),
+    "guard_pup": ("companion", guard_pup),
+    "plinko_pal": ("companion", plinko_pal),
+    "overclock": ("companion", overclock),
 }
 
 

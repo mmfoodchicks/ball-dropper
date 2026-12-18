@@ -19,6 +19,7 @@ func run(report: Callable) -> void:
 	_test_oath_and_bank()
 	_test_late_shop()
 	_test_oath_gates()
+	_test_pals()
 
 
 func _test_numbers() -> void:
@@ -191,3 +192,46 @@ func _test_oath_gates() -> void:
 	_report.call(placed_good >= 80, "oath ×2 gates were placed (%d)" % placed_good)
 	_report.call(placed_bad >= 60, "oath −30 gates were placed (%d)" % placed_bad)
 	_report.call(empty_taken > 0, "a ×2 takes an empty lane when there is one (%d)" % empty_taken)
+
+
+func _test_pals() -> void:
+	## The companions' rules (D2c; arena cases in tests/playtest_pals.gd).
+	var bodies := ["gun_drone", "ghost", "fetch_drone", "guard_pup", "plinko_pal"]
+	for id: String in bodies + ["medic", "courier_drone", "overclock"]:
+		var def: Dictionary = UpgradePoolS.find(id)
+		_report.call(def["stage"] == "companion", "%s is a companion" % id)
+	_report.call(UpgradePoolS.STAGE_COLORS.has("companion"), "companions have a colour")
+	for id: String in bodies + ["medic", "courier_drone"]:
+		_report.call(UpgradePoolS.max_stacks(UpgradePoolS.find(id)) == 3, "%s: three copies" % id)
+	var oc: Dictionary = UpgradePoolS.find("overclock")
+	_report.call(UpgradePoolS.max_stacks(oc) == 1, "overclock: one copy")
+	_report.call(oc.get("needs", "") == "companions", "overclock needs a companion")
+	_report.call(
+		TuneS.medic_heal(1) == 0.03 and TuneS.medic_heal(3) == 0.06, "medic: 3%, then +1.5%"
+	)
+	_report.call(TuneS.courier_chance(0) == 0.0, "no courier, no parcels")
+	_report.call(is_equal_approx(TuneS.courier_chance(3), 0.8), "courier: 40%, then +20%")
+	# Six bodies at most: the shop stops offering more, but still the
+	# Courier, Overclock and a second Medic.
+	var r = RunStateS.build("ranger", {}, {})
+	for id: String in ["gun_drone", "gun_drone", "gun_drone", "ghost", "ghost", "medic"]:
+		UpgradePoolS.apply(r, id)
+	_report.call(r.pal_bodies() == 6 and r.companions == 6, "six bodies (%d)" % r.pal_bodies())
+	for id: String in ["fetch_drone", "guard_pup", "plinko_pal", "ghost"]:
+		_report.call(not UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: no room" % id)
+	for id: String in ["courier_drone", "overclock", "medic"]:
+		_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: still offered" % id)
+	var r2 = RunStateS.build("ranger", {}, {})
+	for id: String in ["gun_drone", "gun_drone", "gun_drone", "ghost", "ghost", "plinko_pal"]:
+		UpgradePoolS.apply(r2, id)
+	_report.call(
+		not UpgradePoolS.eligible(r2, UpgradePoolS.find("medic")), "a first medic: no room"
+	)
+	# Parcels are "+X%" in the summed tier.
+	var p = RunStateS.build("ranger", {}, {})
+	var dmg0: float = p.dmg
+	p.parcels = {"dmg": 0.05}
+	UpgradePoolS.recompute(p)
+	_report.call(is_equal_approx(p.dmg, dmg0 * 1.05), "a parcel adds to damage's +X%")
+	UpgradePoolS.apply(p, "heavy_slug")
+	_report.call(is_equal_approx(p.dmg, dmg0 * 1.40), "summed with the items' (+35% +5%)")

@@ -1,8 +1,7 @@
 extends "res://tests/playtest_shots.gd"
 ## Item cases for D2b (docs/ITEM_WEB.md section 5): the batch 1b items
 ## that need a live arena (the rest are in tests/smoke.gd). Split from
-## playtest_shots.gd to keep it short; tests/playtest.tscn runs this
-## script, which inherits every other case.
+## playtest_shots.gd to keep it short; tests/playtest_pals.gd extends it.
 
 const TuneS := preload("res://src/item_tuning.gd")
 

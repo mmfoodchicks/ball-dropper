@@ -23,6 +23,7 @@ const BossS := preload("res://src/combat/boss.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const DoublingGateS := preload("res://src/combat/doubling_gate.gd")
+const PalsS := preload("res://src/combat/companions.gd")
 const BotS := preload("res://src/combat/arena_bot.gd")
 const HazardS := preload("res://src/combat/hazard.gd")
 const FxS := preload("res://src/fx/fx.gd")
@@ -54,6 +55,8 @@ var enemy_bullets: Array = []
 var hazards: Array = []
 ## The Doubling Gate, made when the run first has it.
 var gate = null
+## The companions (companions.gd).
+var pals
 
 var _banner_text := ""
 var _banner_t := 0.0
@@ -106,6 +109,10 @@ func _ready() -> void:
 	hero.position = BalanceS.ARENA_RECT.get_center()
 	_follow()
 	add_child(hero)
+	pals = PalsS.new()
+	pals.setup(self)
+	pals.z_index = 6
+	add_child(pals)
 	start_wave(run.wave)
 
 
@@ -136,6 +143,8 @@ func start_wave(w: int) -> void:
 	_overran = false
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
+	if pals != null:
+		pals.new_wave()
 	state = "banner"
 	_banner_text = "WAVE %d" % w
 	if _is_boss_wave:
@@ -244,6 +253,8 @@ func step(dt: float) -> void:
 	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
 		_check_cleared()
+	if hero.alive and state in ["banner", "fight", "cleared", "loot"]:
+		pals.step(dt)
 	if state == "loot":
 		var move := BotS.move(self) if run.autoplay else _move_input()
 		hero.step(dt, move, Vector2.ZERO)
@@ -452,6 +463,7 @@ func _check_cleared() -> void:
 		for projectile in enemy_bullets:
 			projectile.alive = false
 		_cleanup()
+		pals.end_wave()
 		state = "cleared"
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
