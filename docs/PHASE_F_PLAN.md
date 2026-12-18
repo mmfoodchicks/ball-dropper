@@ -1,0 +1,301 @@
+# Phase F: careers, economy, new threats
+
+Phase E made single runs fair at each ring. Phase F makes the whole
+journey right: how many runs and hours it takes to get from a fresh
+save to ring 6, and how that journey feels. The owner's order:
+
+1. **F1, done:** Guard Pup pack rest, Seeker Eye for the bot, the run
+   log in the game (Settings > Records > COPY), the 0.5.0 baseline APK.
+2. **F2:** the career simulator (this document).
+3. **F3:** the economy pass. Defeat gold, meta prices and Lantern steps,
+   tuned against the career sim.
+4. **F4:** the new enemies, the elite modifiers, the ring twists, then
+   treasure balls and cursed gates, with a rough combat tune. Astra draws
+   all of their art (docs/EFFECTS_HANDOFF.md has the rules).
+5. **F5:** the final combat retune with the career sim, then an APK.
+
+Every target here is a starting hypothesis until people play it. The
+run logs from the baseline APK are the first human data.
+
+Rules carried over:
+- Exceptional builds may still dominate.
+- No difficulty made only by piling on enemy health.
+
+## F2a: careers in the real game
+
+A **career** is one save played from nothing, run after run, by the
+real game. One process plays one run:
+
+```
+godot --headless --path . -- --autoplay --turbo --quit-on-end \
+  --career=<save file> --policy=guided --bot=average --seed=<n>
+```
+
+- `--career=<file>` loads that save instead of wiping one. Each career
+  has its own file, so four careers run side by side. The file lives
+  in the scratchpad, so a restarted container can carry on where it
+  stopped.
+- **Before each run** the spend policy buys what it can. The code is
+  in `tools/career_bot.gd`. The game loads it with `load()` only in
+  career mode, so the export (which leaves out `tools/`) never needs it.
+- **After each run** the game prints a `CAREER_ROW {json}` line. It has
+  the same columns as the human run log, plus:
+  - career, bot, policy and run number;
+  - what was bought before this run, and the gold spent by kind:
+    Lantern, buildings, statues, gear, hero levels.
+- **A driver** (`tools/career.py`) loops runs and seeds (career × 1000 +
+  run). It stops at the **first ring 6 boss win**, or at 400 runs. It
+  appends rows to `<career>.jsonl`. It can resume after a restart.
+
+### Bots
+
+| Bot | Reaction | Sieve aim | Run shop |
+|---|---|---|---|
+| Novice | 0.45 s | careless | careless (takes anything, pacts too) |
+| Average | 0.25 s | average | greedy (today's bot) |
+| Experienced | 0.15 s | skilled (`--aim=skilled`) | greedy, its build first |
+
+- The **novice** is the floor for the early game. It must still afford
+  a permanent purchase every 1–2 runs. It takes free pacts, which are
+  worth about +25 points today, so its pact runs are reported
+  separately: the F5 pact retune must not quietly move the floor.
+- The **experienced** bot's shop:
+  - takes a card that adds to what it already has (the same tag or
+    item) over a random one;
+  - rerolls once for a staple.
+
+  It is a better player, not a cheat: the same cards and prices. If it
+  beats the average bot by less than about 10 points at r1 fresh, its
+  shop gets sharper.
+
+### Spend policies (between runs)
+
+Names as the code has them:
+- The **Forge** is the `power` building: +8% damage a level, and its
+  level sets the gear star cap.
+- **Hunters' Hall** (`bounty`, +12% elite balls) and the **Orb Cellar**
+  (`headstart`, +5 starting balls) add run balls. They are not combat
+  buildings.
+
+**Guided (the main one):**
+1. **The Lantern.** If a step is blocked only by gold or Shards and
+   about two runs' income would pay for it, guided saves for it and
+   buys nothing else. If a step needs building levels, guided buys
+   those first. A step that needs a Warden win just waits; guided
+   spends on the rest of the list meanwhile.
+2. **The combat buildings:** Forge, Hearth, Gunsmith, Scout Lodge,
+   cheapest level first.
+3. **The run-ball buildings:** Orb Cellar, Hunters' Hall.
+4. **Statues:** placed as soon as earned, then raised, cheapest first.
+5. **Glow ornaments,** up to the Glow cap (2 × the Lantern level), the
+   most Glow per gold first. They add run gold, not power.
+6. **Gear merges.**
+7. **Hero levels.**
+
+**Cheapest-first:** the cheapest purchase of any kind, every time, and
+it never saves. This is the lazy contrast.
+
+**Hero-level-heavy:** hero levels first, then the guided list.
+
+**For all three:**
+- **Shards** go, in order: Lantern steps (the ring's remaining steps
+  are held back), then the career's hero unlock if it needs one, then
+  Wider Choice, then Mystery Magnet. Those two reset at every ring
+  clear. A random shopper gets little from Wider Choice, so the sim
+  undervalues it next to a human.
+- **Gear:** the bot keeps the set it has the most stars in, wears each
+  slot's best copy of it, and merges whenever the Forge allows it.
+- **A meaningful permanent purchase** is a Lantern step, a building
+  level, a statue or a gear merge. Glow ornaments and hero levels are
+  counted too, but separately.
+
+**The pass bar:** the worst sensible policy finishes within about 1.5×
+the guided hours. Poor spending should be noticeably slower, but not a
+trap.
+
+### When to move up a ring
+
+A ring is cleared by beating its mega run, which opens after three
+boss wins. Two rules, measured side by side:
+
+- **Eager:** try the mega run every time it is open.
+- **Patient:** try the mega run once the Town is at the ring's caps
+  (the Lantern and every building it allows), or after three runs in a
+  row with no permanent purchase.
+
+Eager is the default. A real player probably sits between the two.
+The report gives mega attempts per ring for both.
+
+### Time
+
+- Hours = the sum of play time plus the human overhead: menus, shop,
+  Town, and time between runs.
+- The overhead comes from the owner's run logs: wall time over play
+  time, and the gaps between one run's end and the next run's start.
+- Until those logs arrive, use a provisional allowance of 1.15 × play
+  time plus 45 s per run, marked as provisional in every report.
+- When the logs arrive: the owner's wall time over play time, plus the
+  gaps between one run's end and the next `t0`. A gap of more than about
+  10 minutes is a break, not overhead.
+
+### Validation careers (at least 10, in the background)
+
+| # | Bot | Policy | Hero |
+|---|---|---|---|
+| 1–5 | average | guided | ranger, bastion, jinx, ember, fern |
+| 6–7 | average | cheapest-first | ranger, volt |
+| 8 | average | hero-level-heavy | ranger |
+| 9 | novice | guided | ranger |
+| 10 | experienced | guided | ranger |
+
+- A career on a locked hero starts with that hero unlocked, as if the
+  player chose to unlock it first. The report says so.
+- **Cost:**
+  - About 100–150 s of wall time per run on one core.
+  - At today's tuning a career is probably 60–120 runs. After F3 it
+    should be 150–250.
+  - So 10 careers on 4 cores take about 6–8 hours now and 15–20 hours
+    after F3.
+- **When they run:**
+  - now, as the before picture and to calibrate the model;
+  - again at the end of F5, as the final check.
+  - Between those two, a few spot careers.
+
+## F2b: the fast model (for the bulk)
+
+Real careers are too slow to tune prices with. The model splits the
+journey in two:
+
+- **The economy side**, which F3 changes. Prices, Lantern steps,
+  defeat gold, drops and wipes are read from the game itself:
+  `tools/dump_economy.gd` writes them to JSON, so the model can never
+  drift from the code.
+- **The combat side**, which F3 doesn't change. For each ring, run
+  type, bot and power point, it holds:
+  - the chance to win and to reach the boss;
+  - the wave reached;
+  - balls, gold, Shards and gear drops.
+- **Power points come from saves the real careers reached.** One
+  number (hp × damage × rate) would leave out:
+  - speed;
+  - the run-ball buildings (more balls means more items);
+  - Glow;
+  - gear-set effects.
+
+  So the grid is not a made-up ladder. It is about 5 saves per ring,
+  sampled along the guided and cheapest-first careers, each played on
+  16 seeds. The careers' own runs add to it. Between points, the model
+  interpolates by gold spent in the ring.
+- **Heroes and policies get their own offsets.** Cheapest-first builds
+  lopsided Towns, and Bastion is not Jinx.
+- **The model plays** 1,000 careers per bot × policy × hero × advance
+  rule in seconds, with the real prices.
+- **Check:** a single real career can't give a "real median". So each
+  real career is checked against the model's p10–p90 band for the same
+  bot, policy and hero. Across the 10 careers, the median error in runs
+  per ring must be within 25%. If not, the model is wrong, not the game.
+
+F4's new threats change the combat side, so F5 refits it from cells.
+
+## Measures (one report for real and model careers)
+
+`tools/career_report.py` reads the career rows, and the human CSV in
+the same columns, and prints:
+
+**The owner's frustration measures (experimental targets):**
+
+| Measure | Target |
+|---|---|
+| Early runs in a row with no affordable upgrade | at most 2 |
+| First meaningful permanent purchase | within 2 runs |
+| Town 3 (Lantern 3) | in 6–10 runs |
+| Fresh character reaches wave 10 | 70–85% of runs |
+| First ring 1 boss win | median 8–15 runs |
+| First ring 6 boss win | median 150–250 cumulative runs |
+| Poor purchasing | noticeably slower, within 1.5× guided |
+| Exceptional builds | can still dominate (top run share stays) |
+
+**Also tracked:**
+- **Runs in a row without progress.** A no-progress run neither wins
+  nor pays for a permanent purchase. Streaks are reported by hero, bot
+  and spend rule.
+- Median attempts per ring, for boss wins and for mega tries.
+- The slowest 10% of careers.
+- Gold per hour by ring, to see where players will farm.
+- Hours to each ring against GPT's timeline: ring 1 in 1–3 h, ring 2
+  in 4–7, ring 3 in 8–13, ring 4 in 15–22, ring 5 in 25–35, ring 6 in
+  40–60.
+- **Heroes:** every hero's median hours to each ring within about ±35%
+  of the median hero. Also reach-boss and mean wave at the fixed cells.
+  Also damage taken by hero, to see how much of Bastion's lead is the
+  bot eating hits.
+- **Pacts (the F5 pass condition):**
+  - On paired seeds, taking Ember or Blood at shop 1 must clearly raise
+    deaths in block 2 over plain. At D4b-iii it was about 3×.
+  - Careers that take pacts must not be much faster.
+  - If either fails, deepen the curse rather than cut the reward.
+
+**GPT's win rates (fixed cells, average bot):**
+
+| State | Target | Cell |
+|---|---|---|
+| Brand-new character | 3–8% | r1, fresh |
+| Small Town 3 | 15–25% | r1m |
+| Established Town | 40–55% | ring 1 at its caps |
+| First attempt at rings 2–5 | 10–20% | each ring's first run in the careers |
+| Properly upgraded for the ring | 45–65% | ring N at its caps |
+| First attempt at ring 6 | 2–5% | ring 6's first run in the careers |
+| Fully upgraded endgame | 65–80% | r6 at full caps |
+
+"At caps" and "first attempt" cells come from the careers' own saves,
+so each cell is a state a real career actually reached. The careers
+stop at the first ring 6 boss win, so "r6 at full caps" is the last
+career save raised to its caps.
+
+## Two name clashes
+
+- **"Warden" is already the ring boss.** The menus say "Beat this ring's
+  Warden", and Shards come from Warden kills. The later warden-or-shaman
+  enemy idea needs another name.
+- **"The Eclipse" is already the mega run.** The menus say "Beat a
+  ring's Warden three times to draw out the Eclipse". The owner named
+  the ring 6 twist "The Eclipse" too. Either the ring 6 twist gets
+  another name (proposal: **The Long Night**), or the mega run is
+  renamed. The owner chooses.
+
+## F3–F5 in brief
+
+- **F3, economy:**
+  - Defeat gold rises, so a lost run still moves the career on.
+  - Meta prices and the Lantern steps are set against the frustration
+    measures.
+  - Tuned in the model, then checked with spot careers.
+- **F4, new threats.** The reviewer's ring twists:
+  - ring 2: elite modifiers. Volatile, Molten, Armoured (a shell that
+    breaks after N hits), Vampiric, Regenerating, Hasted.
+  - ring 3: the new enemies. Splitter; Mimic with tells (a blink, a
+    wiggle, a tiny shadow, its mouth opening before it bites); Ball
+    Thief, which grows a sack and drops it all plus a little more;
+    Magnet as an elite.
+  - ring 4: cursed gates.
+  - ring 5: modifier combinations.
+  - ring 6 (the owner's "Eclipse"; its name is settled under Two name clashes):
+    - bosses gain an extra attack phase;
+    - elites can carry three compatible modifiers;
+    - occasional corrupted waves;
+    - more rare materials and gear.
+
+    Its design is agreed with the reviewer first.
+  - Treasure balls join the Sieve.
+  - Astra draws every sprite and effect.
+- **F5, the final tune:**
+  - combat constants against the win-rate cells and the career
+    measures, then the 10 validation careers, then the APK.
+  - Pacts are checked against their pass condition.
+
+**Not in phase F:**
+- Prestige, which stays on the post-launch roadmap.
+- The cut list: Stalker, Burrower, Blinking and Summoner modifiers,
+  jackpot and destructible gates, bank-or-gamble, the mastery tracks,
+  and the full monster journal (a small bestiary later). Warden or
+  shaman and the necromancer are for later.
