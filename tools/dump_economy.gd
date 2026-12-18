@@ -1,0 +1,55 @@
+extends SceneTree
+## Writes the game's meta prices to JSON for the career model
+## (docs/PHASE_F_PLAN.md, F2b), so the model reads the same numbers as the
+## game and never drifts from it.
+##
+##   godot --headless --path . --script res://tools/dump_economy.gd -- OUT.json
+
+const BalanceS := preload("res://src/balance.gd")
+const TownS := preload("res://src/town.gd")
+const DecorS := preload("res://src/town_decor.gd")
+const GearS := preload("res://src/gear.gd")
+
+
+func _init() -> void:
+	var out_path := "economy.json"
+	for arg: String in OS.get_cmdline_user_args():
+		out_path = arg
+	var hero_costs: Array = []
+	for lvl in BalanceS.HERO_LEVEL_MAX:
+		hero_costs.append(BalanceS.hero_level_cost(lvl))
+	var lantern_caps: Array = []
+	for area in range(1, 8):
+		lantern_caps.append(TownS.lantern_cap(area))
+	var area_gold: Array = []
+	for area in range(1, 8):
+		area_gold.append(BalanceS.area_gold_mult(area))
+	var data := {
+		"buildings": TownS.BUILDINGS,
+		"upgrades": BalanceS.META_UPGRADES,
+		"lantern_steps": TownS.LANTERN_STEPS,
+		"lantern_max": TownS.LANTERN_MAX,
+		"lantern_caps": lantern_caps,
+		"monuments": DecorS.MONUMENTS,
+		"monument_raise": DecorS.MONUMENT_RAISE,
+		"monument_max": DecorS.MONUMENT_MAX,
+		"ornaments": DecorS.ORNAMENTS,
+		"ornament_growth": DecorS.ORNAMENT_GROWTH,
+		"glow_copies": DecorS.GLOW_COPIES,
+		"glow_gold": DecorS.GLOW_GOLD,
+		"glow_per_lantern": DecorS.GLOW_PER_LANTERN,
+		"hero_level_costs": hero_costs,
+		"hero_level_hp": BalanceS.HERO_LEVEL_HP,
+		"hero_level_dmg": BalanceS.HERO_LEVEL_DMG,
+		"merge_cost": GearS.MERGE_COST,
+		"forge_per_star": GearS.FORGE_PER_STAR,
+		"star_max": GearS.STAR_MAX,
+		"unlocks": BalanceS.META_UNLOCKS,
+		"mega_unlock_wins": BalanceS.MEGA_UNLOCK_WINS,
+		"area_gold_mult": area_gold,
+	}
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data, "  "))
+	f.close()
+	print("ECONOMY: wrote %s" % out_path)
+	quit(0)
