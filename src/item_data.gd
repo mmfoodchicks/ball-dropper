@@ -901,7 +901,8 @@ const ITEMS := [
 		"id": "guard_pup",
 		"name": "Guard Pup",
 		"quote": "Who's a good shield?",
-		"text": "A pup circles close and blocks an enemy shot, at most one a second.",
+		"text":
+		"A pup circles close and blocks enemy shots: one a second for the pack, a third faster per extra pup.",
 		"stage": "companion",
 		"weight": 5,
 		"max": 3,

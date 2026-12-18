@@ -136,10 +136,20 @@ const PARCEL_STATS := ["fire_rate", "dmg", "move_speed", "max_hp"]
 const PARCEL_NAMES := {
 	"fire_rate": "FIRE RATE", "dmg": "DAMAGE", "move_speed": "SPEED", "max_hp": "MAX HP"
 }
-## Guard Pup: its ring round the hero, and the rest after a block.
+## Guard Pup: its ring round the hero, and the pack's rest after a block.
+## The pack shares one rest, a third shorter per extra pup (1.0, 0.75,
+## 0.6 s): three pups blocking a shot a second each won every boss fight
+## they reached (phase E probe, docs/ITEM_WEB.md section 7).
 const PUP_RING := 22.0
 const PUP_EVERY := 1.0
+const PUP_FASTER := 1.0 / 3.0
 const PUP_WATCH := 170.0
+
+
+static func pup_every(pups: int) -> float:
+	return PUP_EVERY / (1.0 + PUP_FASTER * maxi(0, pups - 1))
+
+
 ## Plinko Pal: speed, its leash round the hero, a hit's share of your
 ## damage, and the rest before it can hit the same enemy again.
 const PLINKO_SPEED := 230.0

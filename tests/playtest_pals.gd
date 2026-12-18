@@ -162,7 +162,29 @@ func _test_pup(spot: Vector2) -> void:
 	check(arena.enemy_bullets.size() == 1, "an enemy shot flies at you")
 	_tick(60)
 	check(run.hp == run.max_hp, "the guard pup blocks a shot")
-	check(arena.pals.bodies[0]["t"] > 0.0, "and rests after it")
+	check(arena.pals._pup_t > 0.0, "and rests after it")
+	check(
+		(
+			is_equal_approx(TuneS.pup_every(1), 1.0)
+			and is_equal_approx(TuneS.pup_every(2), 0.75)
+			and is_equal_approx(TuneS.pup_every(3), 0.6)
+		),
+		"the pack rests 1.0, 0.75 and 0.6 s with one, two and three pups"
+	)
+	# Three pups share one rest: two shots at once, only one is eaten.
+	run.guard_pups = 3
+	arena.pals._pup_t = 0.0
+	for i in 30:
+		arena.pals.step(DT)
+	run.hp = run.max_hp
+	hero.iframes = 0.0
+	arena.spawn_enemy_bullet(spot + Vector2(130, 0), Vector2(-200, 0), 10.0)
+	arena.spawn_enemy_bullet(spot + Vector2(-130, 0), Vector2(200, 0), 10.0)
+	_tick(60)
+	check(run.hp < run.max_hp, "three pups share one block: the second shot gets through")
+	check(arena.pals._pup_t > 0.0 and arena.pals._pup_t <= 0.6, "and the pack rests 0.6 s at most")
+	run.hp = run.max_hp
+	run.guard_pups = 1
 	# The same shot with no pup hits.
 	_none()
 	hero.iframes = 0.0

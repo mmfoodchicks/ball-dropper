@@ -174,10 +174,9 @@ const CEILS := {"fire_rate": 12.0}
 ## what the rules happen to do (docs/ITEM_WEB.md, section 7).
 ## Items the gate's bot never buys on their own: they ask the player to
 ## change how they move (Orbit Ring wants you close), which the bot can't.
-## Seeker Eye is here until its low kiting damage is understood (section 7).
 ## The average bot never takes a pact (autoplay baselines stay put; the
 ## probes grant them with --items).
-const BOT_AVOID_ALONE := ["orbit_ring", "seeker_eye", "ember_pact", "blood_oath", "debt_pact"]
+const BOT_AVOID_ALONE := ["orbit_ring", "ember_pact", "blood_oath", "debt_pact"]
 const BOT_AVOID := [
 	["lob_shell", "orbit_ring"],
 	["ember_rounds", "frost_rounds"],

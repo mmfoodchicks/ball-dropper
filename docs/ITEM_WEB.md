@@ -410,7 +410,7 @@ Courier Drone get stronger per copy instead.
 | Fetch Drone | A drone flies out to balls and parcels on the ground and brings them in, one pile at a time. | c |
 | Medic | Heals 3% of max HP every 8 s (+1.5% per extra copy). Stops when the wave clock runs out. | c |
 | Courier Drone | Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end. | c |
-| Guard Pup | A pup circles close and blocks an enemy shot, at most one a second. | c |
+| Guard Pup | A pup circles close and blocks enemy shots: one a second for the pack, a third faster per extra pup. | c |
 | Plinko Pal | A Sieve ball bounces around near you, hitting enemies for 45% of your damage. | c |
 | Overclock | Your companions act 40% faster. | c |
 
@@ -651,6 +651,10 @@ phase E gate. The D1 form code is left in, unused.
   - For phase E (second reviewer): three Medics heal about 0.75% of max
     HP a second against the boss until it enrages; three pups block up to
     three shots a second.
+  - Phase E probe (ring 1, 16 paired seeds, taken at shop 1): three Medics
+    8 wins against 6 plain, fine. Three pups 11 wins, and 11 of 11 boss
+    fights won, so the pack now shares one rest after a block: 1.0 s, a
+    third faster per extra pup (0.75, 0.6 s; `TuneS.pup_every`).
 
 - **The shot items of batch 2 as built (D4a-i):**
   - Numbers are in `item_tuning.gd`. One copy each, except Spiral Barrel
@@ -958,6 +962,9 @@ record, not a requirement. Known from the rules so far:
     on its own. A faster turn (3, 6 and 10 rad/s) changed nothing, so the
     cause is not the turn rate. Until it is found, the gate's bot does not
     buy it on its own (like Orbit Ring), so it does not drag the gate.
+    Phase E: taken at shop 1 on 16 paired ring 1 runs it changed nothing
+    (6 wins and 12 reaching the boss, the same as without), so the bot buys
+    it again.
 - End of D2b (79 items, the first report on one fixed map, 3,974 trials):
   - no script errors, no load (32 shots at most, no dropped blasts);
   - 61 suicides and the same two Lob Shell runaways; the new items show

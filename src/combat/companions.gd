@@ -48,6 +48,8 @@ var _medic_t := 0.0
 var _courier_in := -1.0
 ## Enemy shots a pup has already gone for this step.
 var _claimed: Array = []
+## Guard Pups: the pack's shared rest after a block (TuneS.pup_every).
+var _pup_t := 0.0
 
 
 func setup(a) -> void:
@@ -127,6 +129,7 @@ func step(dt: float) -> void:
 	var k: float = TuneS.OVERCLOCK if run.overclock else 1.0
 	var fighting: bool = arena.state == "fight"
 	_claimed.clear()
+	_pup_t = maxf(0.0, _pup_t - dt * k)
 	var index := {}
 	for b: Dictionary in bodies:
 		var kind: String = b["kind"]
@@ -322,11 +325,11 @@ func _release(b: Dictionary) -> void:
 
 
 func _step_pup(b: Dictionary, i: int, dt: float, k: float, fighting: bool) -> void:
-	## Circles close; when rested, steps in front of the nearest enemy shot
-	## heading for the hero and eats it.
+	## Circles close; when the pack is rested, steps in front of the nearest
+	## enemy shot heading for the hero and eats it. One block rests the
+	## whole pack.
 	var hero = arena.hero
-	b["t"] -= dt * k
-	var threat = _threat() if fighting and b["t"] <= 0.0 else null
+	var threat = _threat() if fighting and _pup_t <= 0.0 else null
 	if threat != null:
 		_claimed.append(threat)
 		var goal: Vector2 = (
@@ -336,12 +339,12 @@ func _step_pup(b: Dictionary, i: int, dt: float, k: float, fighting: bool) -> vo
 	else:
 		var ang := -_clock * 2.2 * k + TAU * i / maxi(1, wanted("pup"))
 		_glide(b, hero.position + Vector2.from_angle(ang) * TuneS.PUP_RING + Vector2(0, 6), dt)
-	if not fighting or b["t"] > 0.0:
+	if not fighting or _pup_t > 0.0:
 		return
 	for eb in arena.enemy_bullets:
 		if eb.alive and eb.position.distance_to(b["pos"]) < eb.radius + 9.0:
 			eb.alive = false
-			b["t"] = TuneS.PUP_EVERY
+			_pup_t = TuneS.pup_every(wanted("pup"))
 			b["flash"] = 0.25
 			arena.fx.burst(eb.position, Color(0.75, 0.95, 1.0), 6, 80.0)
 			Sfx.play("bounce", 0.15, -8.0)
