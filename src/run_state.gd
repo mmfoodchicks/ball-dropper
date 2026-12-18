@@ -143,6 +143,28 @@ var overclock := false
 ## Courier parcels taken this run: stat -> the "+X%" it adds (summed with
 ## the items' "+X%", at most TuneS.PARCEL_MAX each).
 var parcels := {}
+## D4a-i, the shot items of batch 2 (docs/ITEM_WEB.md section 6): flags,
+## Spiral Barrel's sweeping shots and Undertow's copies.
+var echo_step := false
+var spiral_shots := 0
+var burst_fire := false
+var clean_barrel := false
+var gold_round := false
+var opening_shot := false
+var stare_down := false
+var straggler := false
+var spotless := false
+var snake := false
+var hang_fire := false
+var slipstream := false
+var long_shot := false
+var swell := false
+var eggshell := false
+var near_miss := false
+var undertow := 0
+var wildfire := false
+var cork := false
+var grab_bag := false
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0

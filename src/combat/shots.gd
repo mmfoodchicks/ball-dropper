@@ -20,6 +20,13 @@ var _self_blast_t := 0.0
 ## The live bonus a shard takes from the shot that burst (set just before
 ## the shards spawn).
 var _carry_live := 0.0
+## Grab Bag: the payload this volley carries ("" when none; hero.gd sets it
+## around each volley). Stare Down: the enemy hit last and the hits in a
+## row on it. Snake Shot: the side the next shot weaves to first.
+var grab := ""
+var _stare_id := 0
+var _stare_n := 0
+var _snake_side := 1.0
 
 
 func begin_step(dt: float) -> void:
@@ -36,7 +43,7 @@ func hit(b, e) -> void:
 	# part rode in on the shot; the target's is read now.
 	var live: float = 1.0
 	if not b.pal:
-		live += b.live + fast_wind_bonus(e) + big_game_bonus(e)
+		live += b.live + fast_wind_bonus(e) + big_game_bonus(e) + target_bonus(b, e)
 	var dmg: float = b.dmg * maxf(0.0, live) * (run.crit_mult if crit else 1.0)
 	if crit:
 		run.crits += 1
@@ -46,6 +53,10 @@ func hit(b, e) -> void:
 	if e.is_elite and not e.is_boss:
 		dmg *= run.elite_dmg_mult
 	e.take_hit(dmg, crit)
+	if b.gold and not e.alive and e.get("copy") != true:
+		# Gold Round: a kill with a gold ball drops balls (doubled
+		# enemies drop nothing; docs/ITEM_WEB.md section 3, no farms).
+		arena.pickups.scatter(e.position, TuneS.GOLD_BALLS)
 	if b.charged:
 		b.charged = false
 		arena.fx.burst(e.position, Color("ff8138"), 12, 170.0)
@@ -57,6 +68,10 @@ func hit(b, e) -> void:
 		e.status.mark(TuneS.MARK_TIME)
 	if run.knockback > 0:
 		_shove(b, e)
+	if run.undertow > 0:
+		_pull(e)
+	if run.cork and e.alive and not e.is_boss and e.status.cork():
+		arena.fx.floater(e.position + Vector2(0, -18), "CORKED", Color(0.85, 0.65, 0.4), 12)
 	if run.coal_ignite > 0.0 and e.alive and arena.rng.randf() < run.coal_ignite:
 		# Coal Heart: some hits set a burn (before the chill, which puts it out).
 		e.status.add_burn(dmg * BalanceS.BURN_SHARE)
@@ -68,6 +83,80 @@ func hit(b, e) -> void:
 		_chain(e, dmg * BalanceS.CHAIN_SHARE, b.pay_chain, b.pay_burn, b.pay_chill)
 	if b.gen == 0 and b.pay_split > 0:
 		_spawn_shards(b, e)
+
+
+func target_bonus(b, e) -> float:
+	## The live bonuses read at the hit from the target or the shot (D4a-i):
+	## Opening Shot, Stare Down, Straggler and Long Shot.
+	var bonus := 0.0
+	if run.opening_shot and not e.has_meta("opened"):
+		e.set_meta("opened", true)
+		bonus += TuneS.OPENING
+	if run.stare_down:
+		var id: int = e.get_instance_id()
+		_stare_n = _stare_n + 1 if id == _stare_id else 1
+		_stare_id = id
+		bonus += minf(TuneS.STARE_MAX, TuneS.STARE_PER * (_stare_n - 1))
+	if run.straggler and _alone(e):
+		bonus += TuneS.STRAGGLER
+	if run.long_shot:
+		bonus += minf(TuneS.LONG_MAX, TuneS.LONG_PER * b.flown())
+	return bonus
+
+
+func _alone(e) -> bool:
+	## Straggler: no other enemy within STRAGGLER_GAP, edge to edge.
+	for other in _targets():
+		if other == e or not other.alive:
+			continue
+		var gap: float = other.position.distance_to(e.position) - other.radius - e.radius
+		if gap < TuneS.STRAGGLER_GAP:
+			return false
+	return true
+
+
+func _pull(e) -> void:
+	## Undertow: nearby enemies slide toward the one hit (never elites or
+	## the boss), stopping at its edge.
+	for o in _targets():
+		if o == e or not o.alive or o.is_elite or o.is_boss:
+			continue
+		var d: float = o.position.distance_to(e.position)
+		var room: float = d - o.radius - e.radius
+		if d >= TuneS.UNDERTOW_R or room <= 0.0:
+			continue
+		var pull: float = minf(TuneS.UNDERTOW_PULL * run.undertow, room)
+		o.position = arena.terrain.slide(
+			o.position, (e.position - o.position).normalized() * pull, o.radius
+		)
+
+
+func near_miss(b, at: Vector2) -> void:
+	## Near Miss: a shot that passed close bursts once there, for half its
+	## damage, with its burn and chill. A blast like any other: it hurts you.
+	b.can_near = false
+	var dmg: float = b.dmg * maxf(0.0, 1.0 + b.live) * TuneS.NEAR_SHARE
+	blast(at, dmg, null, TuneS.NEAR_RADIUS, b.pay_burn, b.pay_chill)
+
+
+func wildfire(e) -> void:
+	## Wildfire: a burning enemy's burns jump to the nearest other enemy
+	## in reach when it dies.
+	if not run.wildfire or not e.status.burning():
+		return
+	var best = null
+	var best_d: float = TuneS.WILDFIRE_REACH
+	for o in _targets():
+		if o == e or not o.alive:
+			continue
+		var d: float = o.position.distance_to(e.position)
+		if d < best_d:
+			best_d = d
+			best = o
+	if best == null:
+		return
+	best.status.catch_fire(e.status)
+	arena.fx.zap(e.position, best.position, Color(1.0, 0.6, 0.25))
 
 
 func roll_crit() -> bool:
@@ -318,10 +407,10 @@ func spawn(
 	b.sure_crit = sure_crit
 	b.gen = gen
 	b.live = arena.hero.live_bonus() if gen == 0 else _carry_live
-	b.pay_burn = run.burn
-	b.pay_chill = run.chill
-	b.pay_blast = run.blast
-	b.pay_chain = run.chain
+	b.pay_burn = run.burn + (1 if grab == "burn" else 0)
+	b.pay_chill = run.chill + (1 if grab == "chill" else 0)
+	b.pay_blast = run.blast + (1 if grab == "blast" else 0)
+	b.pay_chain = run.chain + (1 if grab == "chain" else 0)
 	b.pay_split = run.split
 	b.hero = arena.hero
 	b.arena = arena
@@ -330,7 +419,15 @@ func spawn(
 	b.homing = run.homing
 	b.phasing = run.phasing
 	b.boomerang = run.boomerang and gen == 0
-	b.tint = shot_tint()
+	b.base_radius = radius
+	if gen == 0:
+		_batch2_traits(b, vel)
+	if run.eggshell:
+		# Eggshell: shatters on anything (shards too).
+		b.eggshell = true
+		b.pierce_left = 0
+		b.bounces_left = 0
+	b.tint = shot_tint(b)
 	if skip != null:
 		b.mark_hit(skip.get_instance_id())
 	if gen == 0 and run.lob and run.orbit > 0:
@@ -366,6 +463,24 @@ func spawn(
 	return b
 
 
+func _batch2_traits(b, vel: Vector2) -> void:
+	## A fired shot's D4a-i traits: Snake Shot (alternate sides), Hang Fire,
+	## Swell Shot, Near Miss, Slipstream's reach and Gold Round.
+	if run.snake:
+		b.snake = _snake_side
+		_snake_side = -_snake_side
+	b.hang = run.hang_fire
+	b.swell = run.swell
+	b.can_near = run.near_miss
+	if run.slipstream and run.bullet_speed > 0.0:
+		# Thrown faster, it flies farther (and thrown back, shorter).
+		var k: float = vel.length() / run.bullet_speed
+		b.range_left *= clampf(k, TuneS.SLIP_MIN, 3.0)
+	if run.gold_round and arena.rng.randf() < TuneS.GOLD_CHANCE:
+		b.gold = true
+		b.dmg *= TuneS.GOLD_MULT
+
+
 func spawn_pal(pos: Vector2, vel: Vector2, dmg: float, phasing: bool) -> Node2D:
 	## A companion's shot (docs/ITEM_WEB.md rule 8): your on-hit payloads at
 	## a share of your damage, flying straight, with no flight or pattern
@@ -388,22 +503,23 @@ func spawn_pal(pos: Vector2, vel: Vector2, dmg: float, phasing: bool) -> Node2D:
 	b.arena = arena
 	b.range_left = run.shot_range
 	b.phasing = phasing
-	b.tint = shot_tint().lerp(Color(0.6, 1.0, 0.9), 0.35)
+	b.tint = shot_tint(b).lerp(Color(0.6, 1.0, 0.9), 0.35)
 	b.z_index = 4
 	arena.add_shot(b)
 	arena._bullet_hit_pass(b)
 	return b
 
 
-func shot_tint() -> Color:
-	## A shot shows its strongest payload.
-	if run.blast > 0 or run.lob:
+func shot_tint(b) -> Color:
+	## A shot shows its strongest payload (its own: a Grab Bag volley
+	## shows what it drew).
+	if b.pay_blast > 0 or run.lob:
 		return Color(1.0, 0.55, 0.25)
-	if run.burn > 0:
+	if b.pay_burn > 0:
 		return Color(1.0, 0.68, 0.3)
-	if run.chill > 0:
+	if b.pay_chill > 0:
 		return Color(0.62, 0.88, 1.0)
-	if run.chain > 0:
+	if b.pay_chain > 0:
 		return Color(1.0, 1.0, 0.62)
 	if run.phasing:
 		return Color(0.78, 0.62, 1.0)

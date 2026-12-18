@@ -143,6 +143,8 @@ func start_wave(w: int) -> void:
 	_overran = false
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
+	# Clean Barrel refills after a break, never on an overrun's join.
+	hero.clean_left = TuneS.CLEAN_VOLLEYS if run.clean_barrel else 0
 	if pals != null:
 		pals.new_wave()
 	state = "banner"
@@ -592,7 +594,9 @@ func _bullet_hit_pass(b, targets: Array = []) -> void:
 	if targets.is_empty():
 		targets = _hit_targets if not _hit_targets.is_empty() else _live_targets()
 	var mid: Vector2 = (b.prev_position + b.position) * 0.5
-	var reach: float = b.prev_position.distance_to(b.position) * 0.5 + b.radius
+	# Near Miss looks a little wider, for shots that pass by.
+	var gap: float = TuneS.NEAR_GAP if b.can_near else 0.0
+	var reach: float = b.prev_position.distance_to(b.position) * 0.5 + b.radius + gap
 	for e in targets:
 		if not e.alive or not b.alive:
 			continue
@@ -605,21 +609,27 @@ func _bullet_hit_pass(b, targets: Array = []) -> void:
 		# Swept test: fast bullets cross more than a small enemy's diameter
 		# in one fixed tick, so check the whole segment travelled this step.
 		var near := Geometry2D.get_closest_point_to_segment(e.position, b.prev_position, b.position)
-		if near.distance_to(e.position) < b.radius + e.radius:
+		var dist: float = near.distance_to(e.position)
+		if dist >= b.radius + e.radius:
+			# Passing by (closest before the end of this step), not closing in.
+			var passing: bool = near.distance_to(b.position) > 0.5
+			if b.can_near and passing and dist < b.radius + e.radius + gap:
+				shots.near_miss(b, near)
+			continue
+		b.mark_hit(id)
+		shots.hit(b, e)
+		if not b.alive:
+			return
+		if b.mode == "orbit" and not b.eggshell:
+			continue
+		if b.pierce_left > 0:
+			b.pierce_left -= 1
+		elif b.boomerang and not b.returning and not b.eggshell:
+			# A boomerang that can't pierce turns for home at its first hit.
+			b.turn_back()
 			b.mark_hit(id)
-			shots.hit(b, e)
-			if not b.alive:
-				return
-			if b.mode == "orbit":
-				continue
-			if b.pierce_left > 0:
-				b.pierce_left -= 1
-			elif b.boomerang and not b.returning:
-				# A boomerang that can't pierce turns for home at its first hit.
-				b.turn_back()
-				b.mark_hit(id)
-			else:
-				b.alive = false
+		else:
+			b.alive = false
 
 
 func _cleanup() -> void:
@@ -841,6 +851,7 @@ func _oath(in_time: bool) -> void:
 
 func on_enemy_died(e) -> void:
 	e.show_fall()
+	shots.wildfire(e)
 	if e.copy:
 		# A doubled enemy drops nothing and gives no kill credit.
 		fx.burst(e.position, e.body_color, 5, 90.0)

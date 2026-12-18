@@ -250,7 +250,7 @@ func _step_orbit(dt: float, hero, sf: float) -> void:
 
 
 func _step_shooting(dt: float, hero, fan: float) -> void:
-	if arena.terrain.blocked(position, hero.position, 5):
+	if arena.terrain.blocked(position, hero.position, 5) or status.corked():
 		return
 	shot_cd -= dt
 	if shot_cd > 0.0:

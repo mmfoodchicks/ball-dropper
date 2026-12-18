@@ -20,6 +20,7 @@ func run(report: Callable) -> void:
 	_test_late_shop()
 	_test_oath_gates()
 	_test_pals()
+	_test_batch2()
 
 
 func _test_numbers() -> void:
@@ -235,3 +236,41 @@ func _test_pals() -> void:
 	_report.call(is_equal_approx(p.dmg, dmg0 * 1.05), "a parcel adds to damage's +X%")
 	UpgradePoolS.apply(p, "heavy_slug")
 	_report.call(is_equal_approx(p.dmg, dmg0 * 1.40), "summed with the items' (+35% +5%)")
+
+
+func _test_batch2() -> void:
+	## Batch 2's data (D4; arena cases in tests/playtest_batch2.gd).
+	var stages := {
+		"pattern": ["echo_step", "spiral_barrel", "burst_trigger"],
+		"feed":
+		["clean_barrel", "gold_round", "opening_shot", "stare_down", "straggler", "spotless"],
+		"flight": ["snake_shot", "hang_fire", "slipstream", "long_shot", "swell_shot"],
+		"hit": ["eggshell", "near_miss", "undertow", "wildfire", "cork", "grab_bag"],
+	}
+	var n := 0
+	for stage: String in stages:
+		for id: String in stages[stage]:
+			n += 1
+			var def: Dictionary = UpgradePoolS.find(id)
+			_report.call(not def.is_empty() and def["stage"] == stage, "%s: %s" % [id, stage])
+			var icon := "res://assets/sprites/items/%s.png" % id
+			_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
+			_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
+	_report.call(n == 20, "D4a-i: 20 items")
+	for id: String in ["spiral_barrel", "undertow"]:
+		_report.call(UpgradePoolS.max_stacks(UpgradePoolS.find(id)) == 2, "%s: two copies" % id)
+	_report.call(UpgradePoolS.find("wildfire").get("needs", "") == "burn", "wildfire needs burn")
+	var r = RunStateS.build("ranger", {}, {})
+	var dmg0: float = r.dmg
+	var speed0: float = r.bullet_speed
+	UpgradePoolS.apply(r, "eggshell")
+	_report.call(is_equal_approx(r.dmg, dmg0 * 1.5) and r.eggshell, "eggshell: +50%")
+	UpgradePoolS.apply(r, "burst_trigger")
+	_report.call(is_equal_approx(r.dmg, dmg0 * 1.65) and r.burst_fire, "burst: +15%, summed")
+	UpgradePoolS.apply(r, "swell_shot")
+	_report.call(is_equal_approx(r.bullet_speed, speed0 * 0.8), "swell: shots 20% slower")
+	UpgradePoolS.apply(r, "spiral_barrel")
+	UpgradePoolS.apply(r, "spiral_barrel")
+	_report.call(r.spiral_shots == 4, "two spirals: four sweeping shots")
+	for f: String in ["echo_step", "gold_round", "near_miss", "cork", "grab_bag", "undertow"]:
+		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)

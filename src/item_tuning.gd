@@ -158,6 +158,66 @@ const PLINKO_HOME := 2.0
 ## this many times your move speed.
 const PAL_KEEP_UP := 1.3
 
+# D4a-i, the shot items of batch 2 (docs/ITEM_WEB.md section 6).
+## Echo Step: the second volley's delay and its share of your damage.
+const ECHO_DELAY := 0.3
+const ECHO_SHARE := 0.5
+## Spiral Barrel: how far the sweeping pair turns each volley (radians).
+const SPIRAL_STEP := 0.55
+## Burst Trigger: volleys per burst and the gap between them. The pause
+## refills the burst at your fire rate, so volleys a second don't change.
+const BURST_N := 3
+const BURST_GAP := 0.07
+## Clean Barrel: volleys at the start of a wave, and their live bonus
+## (+200%: triple damage).
+const CLEAN_VOLLEYS := 5
+const CLEAN_BONUS := 2.0
+## Gold Round: the chance a shot is gold, its damage, the balls a kill drops.
+const GOLD_CHANCE := 0.05
+const GOLD_MULT := 4.0
+const GOLD_BALLS := 3
+const GOLD_TINT := Color(1.0, 0.82, 0.25)
+## Opening Shot, Stare Down, Straggler: live bonuses read at the hit.
+const OPENING := 0.6
+const STARE_PER := 0.05
+const STARE_MAX := 0.4
+const STRAGGLER := 0.4
+## No other enemy closer than this (edge to edge) makes a straggler.
+const STRAGGLER_GAP := 90.0
+## Spotless: read when fired.
+const SPOTLESS_PER := 0.05
+const SPOTLESS_EVERY := 3.0
+const SPOTLESS_MAX := 0.4
+## Snake Shot: how far to each side and how long one weave is (px).
+const SNAKE_AMP := 16.0
+const SNAKE_WAVE := 120.0
+## Hang Fire: where a shot stops, and for how long.
+const HANG_AT := 200.0
+const HANG_TIME := 1.5
+## Slipstream: the share of your movement along the shot it carries, and
+## the slowest (and shortest) a shot thrown backwards can be.
+const SLIP_SHARE := 1.0
+const SLIP_MIN := 0.4
+## Long Shot: +1% per 10 px flown.
+const LONG_PER := 0.001
+const LONG_MAX := 0.5
+## Swell Shot: the distance over which a shot doubles in size.
+const SWELL_DIST := 320.0
+## Near Miss: how close counts, the burst's share and its size.
+const NEAR_GAP := 26.0
+const NEAR_SHARE := 0.5
+const NEAR_RADIUS := 46.0
+## Undertow: reach and pull per copy (px).
+const UNDERTOW_R := 110.0
+const UNDERTOW_PULL := 12.0
+## Wildfire: how far a dying enemy's burns can jump.
+const WILDFIRE_REACH := 170.0
+## Cork: silence, then a spell when it can't be corked again.
+const CORK_TIME := 1.5
+const CORK_GUARD := 3.0
+## Grab Bag: the payloads a volley can carry.
+const GRAB := ["burn", "chill", "chain", "blast"]
+
 
 static func medic_heal(copies: int) -> float:
 	## The Medic's heal, as a share of max HP.

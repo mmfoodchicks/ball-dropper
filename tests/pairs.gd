@@ -17,6 +17,7 @@ extends Node
 const Game := preload("res://main.tscn")
 const Pool := preload("res://src/upgrades.gd")
 const Bank := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 const TIME := 20.0
 const DT := 1.0 / 60.0
@@ -221,6 +222,18 @@ func _reset(items: Array, style: String) -> void:
 	hero.last_move = Vector2.ZERO
 	hero.moving = false
 	run.volleys = 0
+	# Batch 2 (D4a-i): each trial starts like a wave (Clean Barrel full).
+	hero.velocity = Vector2.ZERO
+	hero.spotless_t = 0.0
+	hero.clean_left = TuneS.CLEAN_VOLLEYS if run.clean_barrel else 0
+	hero._echoes.clear()
+	hero._spiral = 0.0
+	hero._burst_left = 0
+	hero._burst_t = 0.0
+	arena.shots.grab = ""
+	arena.shots._stare_id = 0
+	arena.shots._stare_n = 0
+	arena.shots._snake_side = 1.0
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)

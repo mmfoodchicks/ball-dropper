@@ -1,7 +1,7 @@
 extends "res://tests/playtest_items.gd"
 ## The companions in a live arena (D2c; docs/ITEM_WEB.md rule 8 and
 ## section 6). Split from playtest_items.gd to keep it short;
-## tests/playtest.tscn runs this script, which inherits every other case.
+## tests/playtest_batch2.gd extends it.
 
 const DT := 1.0 / 60.0
 

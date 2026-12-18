@@ -40,6 +40,21 @@ var heat := 0.0
 var _feed_acc := 0.0
 ## Where the hero last moved (the Doubling Gate floats that way).
 var last_move := Vector2.ZERO
+## Batch 2 (D4a-i): how fast you moved last step (Slipstream); Clean
+## Barrel's volleys left this wave (arena.gd refills them) and whether this
+## volley is one; time since a hit landed on you (Spotless); Echo Step's
+## volleys waiting to fire again; Spiral Barrel's turn; Burst Trigger's
+## volleys left in this burst and the gap to the next; the directions of
+## the volley being fired.
+var velocity := Vector2.ZERO
+var clean_left := 0
+var _clean_volley := false
+var spotless_t := 0.0
+var _echoes: Array = []
+var _spiral := 0.0
+var _burst_left := 0
+var _burst_t := 0.0
+var _dirs: Array = []
 var _accent: Color
 
 
@@ -61,6 +76,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 		run.hp = run.max_hp
 	iframes = maxf(0.0, iframes - dt)
 	_no_dmg_t += dt
+	spotless_t += dt
 	_anim_t += dt
 	_attack_t = maxf(0, _attack_t - dt)
 	_hurt_t = maxf(0, _hurt_t - dt)
@@ -78,6 +94,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 		)
 
 	var distance := position.distance_to(before)
+	velocity = (position - before) / dt if dt > 0.0 else Vector2.ZERO
 	moving = distance > 0.01
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
 	var target = _pick_target() if arena.state != "loot" else null
@@ -121,15 +138,65 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 				_storm_t = BalanceS.STORM_PERIOD
 	if want_fire:
 		_fire_acc += dt * rate
-		while _fire_acc >= 1.0:
-			_fire_acc -= 1.0
-			_fire_volley()
+		if run.burst_fire:
+			_step_burst(dt)
+		else:
+			while _fire_acc >= 1.0:
+				_fire_acc -= 1.0
+				_fire_volley()
 		# Reserve the final third of each firing interval for anticipation.
-		if _fire_acc >= 0.66:
+		if _fire_acc >= 0.66 and not run.burst_fire:
 			_windup = clampi(int((_fire_acc - 0.66) * 9.0), 0, 2)
 	else:
-		_fire_acc = minf(_fire_acc + dt * rate, 0.999)
+		# Ready to fire the moment a target shows (a whole burst with
+		# Burst Trigger).
+		var ready: float = TuneS.BURST_N if run.burst_fire else 1.0
+		_fire_acc = minf(_fire_acc + dt * rate, ready - 0.001)
+		_burst_left = 0
+	if not _echoes.is_empty():
+		_step_echoes(dt)
 	queue_redraw()
+
+
+func _step_burst(dt: float) -> void:
+	## Burst Trigger: once three volleys are stored, fire them BURST_GAP
+	## apart; the pause that follows stores the next three at your fire
+	## rate, so volleys a second don't change.
+	if _burst_left <= 0 and _fire_acc >= TuneS.BURST_N:
+		_burst_left = TuneS.BURST_N
+		_burst_t = 0.0
+	_burst_t -= dt
+	while _burst_left > 0 and _burst_t <= 0.0:
+		_burst_left -= 1
+		_fire_acc -= 1.0
+		_burst_t += TuneS.BURST_GAP
+		_fire_volley()
+
+
+func _step_echoes(dt: float) -> void:
+	## Echo Step: each volley fires again from where you stood, at half
+	## damage, with the same payloads (Grab Bag's draw too).
+	for echo: Dictionary in _echoes.duplicate():
+		echo["t"] = float(echo["t"]) - dt
+		if echo["t"] > 0.0:
+			continue
+		_echoes.erase(echo)
+		arena.shots.grab = str(echo["grab"])
+		var from: Vector2 = echo["pos"]
+		for dir: Vector2 in echo["dirs"]:
+			arena.spawn_bullet(
+				from + dir * (radius() - 2.0),
+				dir * run.bullet_speed,
+				run.dmg * TuneS.ECHO_SHARE,
+				run.bullet_radius,
+				run.pierce,
+				false,
+				false,
+				0,
+				null,
+				float(echo["reach"])
+			)
+		arena.shots.grab = ""
 
 
 func _fire_volley() -> void:
@@ -144,6 +211,12 @@ func _fire_volley() -> void:
 	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
 	var sure: bool = run.sure_crit_every > 0 and run.volleys % run.sure_crit_every == 0
 	var dmg: float = run.dmg
+	_dirs = []
+	_clean_volley = clean_left > 0
+	if _clean_volley:
+		clean_left -= 1
+	if run.grab_bag:
+		arena.shots.grab = str(TuneS.GRAB[arena.rng.randi() % TuneS.GRAB.size()])
 	for i in n:
 		_shot(_aim.rotated((float(i) - (n - 1) * 0.5) * run.spread), dmg, charged, sure)
 	for i in run.rear_shots:
@@ -157,6 +230,23 @@ func _fire_volley() -> void:
 	if swarm and arena.bullets.size() < BalanceS.SHOT_CAP:
 		for i in BalanceS.SWARM_SHOTS:
 			_shot(_aim.rotated(TAU * i / BalanceS.SWARM_SHOTS), dmg, false, false)
+	if run.spiral_shots > 0:
+		# Spiral Barrel: shots evenly round you, turning a little each volley.
+		_spiral = fmod(_spiral + TuneS.SPIRAL_STEP, TAU)
+		for i in run.spiral_shots:
+			_shot(Vector2.from_angle(_spiral + TAU * i / run.spiral_shots), dmg, false, false)
+	if run.echo_step:
+		_echoes.append(
+			{
+				"t": TuneS.ECHO_DELAY,
+				"pos": position,
+				"dirs": _dirs.duplicate(),
+				"grab": arena.shots.grab,
+				"reach": _aim_dist
+			}
+		)
+	arena.shots.grab = ""
+	_clean_volley = false
 	Sfx.play("shoot", 0.08, -6.0)
 
 
@@ -190,6 +280,11 @@ func live_bonus() -> float:
 		bonus += TuneS.red_line(arena.clock_frac(), frantic, arena.has_clock())
 	if run.ball_feed and run.sieve_throw() > 0:
 		bonus += TuneS.FEED_BONUS
+	if _clean_volley:
+		bonus += TuneS.CLEAN_BONUS
+	if run.spotless:
+		var spells: float = floorf(spotless_t / TuneS.SPOTLESS_EVERY)
+		bonus += minf(TuneS.SPOTLESS_MAX, TuneS.SPOTLESS_PER * spells)
 	return bonus
 
 
@@ -226,9 +321,15 @@ func _pick_target():
 func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 	if run.jitter > 0.0:
 		dir = dir.rotated(arena.rng.randfn(0.0, run.jitter))
+	_dirs.append(dir)
+	var speed: float = run.bullet_speed
+	if run.slipstream:
+		# Slipstream: your movement along the shot is added to it.
+		var along: float = velocity.dot(dir) * TuneS.SLIP_SHARE
+		speed = maxf(run.bullet_speed * TuneS.SLIP_MIN, speed + along)
 	arena.spawn_bullet(
 		position + dir * (radius() - 2.0),
-		dir * run.bullet_speed,
+		dir * speed,
 		dmg,
 		run.bullet_radius,
 		run.pierce,
@@ -263,6 +364,7 @@ func self_hit(amount: float) -> void:
 		_no_dmg_t = 0.0
 		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
 		return
+	spotless_t = 0.0
 	run.hp -= amount
 	run.self_damage += amount
 	run.damage_taken += amount
@@ -296,6 +398,7 @@ func take_damage(amount: float, from_hazard := false, from_shot := false) -> voi
 		arena.fx.floater(position + Vector2(0, -22), "MISS", Color(0.85, 0.9, 1.0), 14)
 		return
 	_no_dmg_t = 0.0
+	spotless_t = 0.0
 	# Damage-taken reductions multiply, then stop at the floor.
 	var mult: float = run.dmg_taken_mult
 	if not moving:

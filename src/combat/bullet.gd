@@ -14,6 +14,7 @@ extends Node2D
 ## gen 0 is a fired shot, gen 1 a Splinter shard: shards never split.
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 var vel := Vector2.ZERO
 var dmg := 10.0
@@ -47,6 +48,19 @@ var pay_blast := 0
 var pay_chain := 0
 var pay_split := 0
 var returning := false
+## Batch 2 (D4a-i): Gold Round's gold ball; Snake Shot's side (+1 or -1,
+## 0 off) and how far it is off its line now; Hang Fire (-1 not yet, above
+## 0 hanging, 0 done); Swell Shot and the size it started at; Eggshell;
+## Near Miss, still able to burst.
+var gold := false
+var snake := 0.0
+var _snake_off := 0.0
+var hang := false
+var hang_t := -1.0
+var swell := false
+var base_radius := 0.0
+var eggshell := false
+var can_near := false
 ## Lob: from, to, time flown; `landed` once it arrives.
 var lob_from := Vector2.ZERO
 var lob_to := Vector2.ZERO
@@ -119,6 +133,9 @@ func step(dt: float) -> void:
 		"lob":
 			_step_lob(dt)
 			return
+	if hang_t > 0.0:
+		_step_hang(dt)
+		return
 	if homing > 0 and arena != null and not returning:
 		_steer(dt)
 	if returning and hero != null:
@@ -127,6 +144,12 @@ func step(dt: float) -> void:
 	position += travel
 	range_left -= travel.length()
 	travelled += travel.length()
+	if snake != 0.0:
+		_weave()
+	if swell and base_radius > 0.0:
+		radius = base_radius * (1.0 + minf(1.0, travelled / TuneS.SWELL_DIST))
+	if hang and hang_t < 0.0 and not returning and travelled >= TuneS.HANG_AT:
+		hang_t = TuneS.HANG_TIME
 	if hostile:
 		if not BalanceS.ARENA_RECT.grow(40.0).has_point(position):
 			alive = false
@@ -154,12 +177,42 @@ func step(dt: float) -> void:
 			alive = false
 
 
+func _step_hang(dt: float) -> void:
+	## Hang Fire: held where it stopped (still hitting what walks into it),
+	## then gone, or home if it is a boomerang.
+	hang_t -= dt
+	if hang_t > 0.0:
+		return
+	hang_t = 0.0
+	if boomerang and not returning:
+		turn_back()
+	else:
+		alive = false
+
+
+func _weave() -> void:
+	## Snake Shot: off its line by a sine of the distance flown.
+	var off: float = sin(travelled / TuneS.SNAKE_WAVE * TAU) * TuneS.SNAKE_AMP * snake
+	var side: Vector2 = vel.orthogonal().normalized()
+	position += side * (off - _snake_off)
+	_snake_off = off
+
+
+func flown() -> float:
+	## How far the shot has come (Long Shot): a shell's straight line, an
+	## orbit's arc, a straight shot's path.
+	if mode == "lob":
+		return lob_from.distance_to(position)
+	return travelled
+
+
 func _step_orbit(dt: float) -> void:
 	orbit_left -= dt
 	if orbit_left <= 0.0 or hero == null:
 		alive = false
 		return
 	orbit_angle += BalanceS.ORBIT_SPEED * dt
+	travelled += BalanceS.ORBIT_SPEED * orbit_r * dt
 	position = hero.position + Vector2.from_angle(orbit_angle) * orbit_r
 
 
@@ -250,6 +303,13 @@ func _draw() -> void:
 		return
 	var glow := Color(tint.r, tint.g, tint.b, 0.22 if not phasing else 0.12)
 	draw_circle(at, radius + 3.0, glow)
+	if gold:
+		draw_circle(at, radius + 2.0, Color(1.0, 0.95, 0.6))
+		draw_circle(at, radius, TuneS.GOLD_TINT)
+		draw_circle(at + Vector2(-1, -1) * radius * 0.35, radius * 0.3, Color(1, 1, 1, 0.9))
+		return
+	if hang_t > 0.0:
+		draw_arc(at, radius + 5.0, 0, TAU, 16, Color(tint.r, tint.g, tint.b, 0.5), 1.5)
 	if _tex != null and tint == Color(1.0, 0.93, 0.55) and not phasing:
 		_draw_tex(at)
 		return

@@ -1042,6 +1042,211 @@ def overclock():
     i.poly([(18, 9), (12, 17), (16, 17), (14, 24), (21, 14), (17, 14)], "gold")
     return i
 
+# ------------------------------------------------------------- batch 2, D4a-i
+
+
+def echo_step():
+    i = Icon()
+    i.ellipse(14, 4, 22, 15, "glow", shade="none", tone=2)
+    i.ellipse(15, 15, 20, 19, "glow", shade="none", tone=2)
+    i.ellipse(3, 14, 11, 25, "set")
+    i.ellipse(4, 25, 9, 29, "set")
+    bullet(i, 13, 25, 15, 3.6)
+    bullet(i, 22, 11, 9, 3, mat="glow", tip="glow")
+    return i
+
+
+def spiral_barrel():
+    i = Icon()
+    pts = []
+    for k in range(26):
+        a = math.radians(k * 26)
+        r = 1.5 + k * 0.48
+        pts.append((16 + r * math.cos(a), 16 + r * math.sin(a)))
+    i.line(pts, 2.4, "set")
+    i.ellipse(13, 13, 19, 19, "metal")
+    bullet(i, 24, 4, 7, 3.2, angle=-40)
+    bullet(i, 8, 28, 7, 3.2, angle=140)
+    return i
+
+
+def burst_trigger():
+    i = Icon()
+    for x in (1, 10, 19):
+        bullet(i, x, 12, 9, 4.2)
+    for x in (6, 14, 22):
+        i.ellipse(x, 22, x + 4, 26, "set")
+    return i
+
+
+def clean_barrel():
+    i = Icon()
+    i.rect(2, 13, 23, 21, "metal")
+    i.rect(21, 11, 28, 23, "set")
+    i.ellipse(25, 14, 28, 20, "dark", shade="none", tone=0)
+    i.poly(star(9, 7, 6, 2, points=4, rot=0), "glow")
+    i.poly(star(24, 27, 4, 1.5, points=4, rot=0), "glow")
+    return i
+
+
+def gold_round():
+    i = Icon()
+    i.ellipse(5, 5, 27, 27, "gold")
+    i.ellipse(9, 8, 15, 14, "cream", shade="none", tone=3)
+    i.poly(star(16, 17, 6, 2.6), "set")
+    return i
+
+
+def opening_shot():
+    i = Icon()
+    i.ellipse(11, 2, 31, 22, "set")
+    i.line([(21, 6), (21, 18)], 2.6, "cream")
+    i.line([(18, 9), (21, 6)], 2.2, "cream")
+    bullet(i, 1, 30, 15, 3.6, angle=-40)
+    return i
+
+
+def stare_down():
+    i = Icon()
+    i.poly([(2, 17), (9, 10), (16, 8), (23, 10), (30, 17), (23, 24), (16, 26), (9, 24)], "cream")
+    i.ellipse(10, 11, 22, 23, "set")
+    i.ellipse(13, 14, 19, 20, "dark", shade="none", tone=0)
+    i.dot(14, 15, "w")
+    i.line([(5, 7), (14, 4)], 2, "dark", shade="none", tone=1)
+    i.line([(18, 4), (27, 7)], 2, "dark", shade="none", tone=1)
+    return i
+
+
+def straggler():
+    i = Icon()
+    for x, y in ((2, 3), (9, 2), (4, 10)):
+        i.ellipse(x, y, x + 7, y + 7, "dark", shade="full", tone=1)
+    i.line(arc(22, 21, 8, 8, 0, 360, 18), 1.6, "set")
+    i.ellipse(18, 17, 26, 25, "set")
+    i.line([(22, 10), (22, 14)], 1.4, "set", shade="none", tone=2)
+    i.line([(22, 28), (22, 31)], 1.4, "set", shade="none", tone=2)
+    i.line([(11, 21), (15, 21)], 1.4, "set", shade="none", tone=2)
+    return i
+
+
+def spotless():
+    i = Icon()
+    i.poly([(5, 5), (16, 2), (27, 5), (26, 18), (16, 30), (6, 18)], "metal")
+    i.poly([(9, 8), (16, 6), (23, 8), (22, 17), (16, 25), (10, 17)], "set")
+    i.poly(star(16, 14, 6, 2.2, points=4, rot=0), "glow")
+    return i
+
+
+def snake_shot():
+    i = Icon()
+    pts = [(1 + k * 1.1, 16 + 7 * math.sin(k * 0.42)) for k in range(21)]
+    i.line(pts, 3, "set")
+    bullet(i, 23, 16 + 7 * math.sin(20 * 0.42), 9, 3.6, angle=-10)
+    return i
+
+
+def hang_fire():
+    i = Icon()
+    i.line([(16, 0), (16, 9)], 1.4, "metal", shade="none", tone=2)
+    bullet(i, 9, 12, 15, 5)
+    i.line(arc(16, 12, 11, 11, 200, 340, 8), 1.2, "glow", shade="none", tone=2)
+    i.rect(9, 21, 13, 30, "set")
+    i.rect(19, 21, 23, 30, "set")
+    return i
+
+
+def slipstream():
+    i = Icon()
+    for y, x0 in ((8, 1), (16, 4), (24, 1)):
+        i.line([(x0, y), (x0 + 11, y)], 1.6, "glow", shade="none", tone=2)
+    i.line(arc(16, 16, 15, 9, 200, 250, 6), 1.4, "glow", shade="none", tone=3)
+    bullet(i, 13, 16, 18, 5)
+    return i
+
+
+def long_shot():
+    i = Icon()
+    for x in range(1, 17, 4):
+        i.rect(x, 15, x + 2, 17, "set")
+    bullet(i, 17, 16, 14, 4.4)
+    i.line([(2, 24), (30, 24)], 1.4, "metal")
+    for x in (2, 9, 16, 23, 30):
+        i.line([(x, 22), (x, 27)], 1.2, "metal")
+    return i
+
+
+def swell_shot():
+    i = Icon()
+    i.ellipse(1, 14, 6, 19, "set")
+    i.ellipse(7, 11, 15, 21, "set")
+    i.ellipse(16, 5, 31, 27, "set")
+    i.ellipse(19, 8, 24, 13, "glow", shade="none", tone=3)
+    return i
+
+
+def eggshell():
+    i = Icon()
+    i.ellipse(7, 2, 25, 30, "cream")
+    i.line([(7, 17), (11, 14), (14, 18), (18, 13), (21, 17), (25, 14)], 1.6, "dark",
+           shade="none", tone=0)
+    i.poly(star(22, 6, 4, 1.5, points=4, rot=0), "set")
+    return i
+
+
+def near_miss():
+    i = Icon()
+    i.ellipse(3, 16, 17, 30, "dark", shade="full", tone=1)
+    bullet(i, 1, 9, 22, 3.8)
+    i.poly(star(20, 14, 9, 3.5, points=7), "flame")
+    i.poly(star(20, 14, 4, 1.8, points=7), "gold")
+    return i
+
+
+def undertow():
+    i = Icon()
+    pts = []
+    for k in range(30):
+        a = math.radians(k * 24)
+        r = 14 - k * 0.42
+        pts.append((16 + r * math.cos(a), 16 + r * math.sin(a)))
+    i.line(pts, 2.2, "set")
+    i.ellipse(12, 12, 20, 20, "dark", shade="full", tone=1)
+    return i
+
+
+def wildfire():
+    i = Icon()
+
+    def flame(x, y, s):
+        i.poly([(x, y), (x + 4 * s, y - 6 * s), (x + 3 * s, y - 11 * s), (x + 7 * s, y - 7 * s),
+                (x + 9 * s, y - 13 * s), (x + 11 * s, y - 4 * s), (x + 10 * s, y)], "flame")
+
+    flame(2, 30, 1.1)
+    flame(20, 18, 0.8)
+    i.line(arc(18, 24, 10, 12, 200, 300, 8), 1.4, "set", shade="none", tone=2)
+    return i
+
+
+def cork():
+    i = Icon()
+    i.poly([(8, 4), (24, 4), (22, 28), (10, 28)], "wood")
+    i.rect(8, 4, 24, 8, "set")
+    for x, y in ((12, 12), (18, 15), (14, 20), (19, 23), (12, 25)):
+        i.dot(x, y, "b")
+    return i
+
+
+def grab_bag():
+    i = Icon()
+    i.poly([(6, 12), (26, 12), (29, 28), (16, 31), (3, 28)], "set")
+    i.poly([(10, 6), (22, 6), (20, 12), (12, 12)], "set")
+    i.line([(9, 12), (23, 12)], 2, "metal")
+    for (x, y), mat in zip(((9, 17), (17, 16), (11, 23), (19, 23)),
+                           ("flame", "glow", "gold", "metal")):
+        i.ellipse(x, y, x + 5, y + 5, mat)
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1130,6 +1335,26 @@ ITEMS = {
     "guard_pup": ("companion", guard_pup),
     "plinko_pal": ("companion", plinko_pal),
     "overclock": ("companion", overclock),
+    "echo_step": ("pattern", echo_step),
+    "spiral_barrel": ("pattern", spiral_barrel),
+    "burst_trigger": ("pattern", burst_trigger),
+    "clean_barrel": ("feed", clean_barrel),
+    "gold_round": ("feed", gold_round),
+    "opening_shot": ("feed", opening_shot),
+    "stare_down": ("feed", stare_down),
+    "straggler": ("feed", straggler),
+    "spotless": ("feed", spotless),
+    "snake_shot": ("flight", snake_shot),
+    "hang_fire": ("flight", hang_fire),
+    "slipstream": ("flight", slipstream),
+    "long_shot": ("flight", long_shot),
+    "swell_shot": ("flight", swell_shot),
+    "eggshell": ("hit", eggshell),
+    "near_miss": ("hit", near_miss),
+    "undertow": ("hit", undertow),
+    "wildfire": ("hit", wildfire),
+    "cork": ("hit", cork),
+    "grab_bag": ("hit", grab_bag),
 }
 
 

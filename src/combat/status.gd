@@ -12,6 +12,7 @@ extends RefCounted
 ##  - Cold puts out fire (rule 3): a chill removes the burn.
 ##  - Spawned hits (blasts, chain arcs, shards) are damped (rule 5): their
 ##    chill lands only on every second one.
+##  - Cork (D4a-i) silences a shooter; Wildfire passes burns on at death.
 
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
@@ -25,6 +26,10 @@ var frozen_t := 0.0
 var thaw_guard := 0.0
 ## Marked Rounds: time left on the mark.
 var mark_t := 0.0
+## Cork (D4a-i): silenced for cork_t; can't be corked again until
+## cork_guard runs out.
+var cork_t := 0.0
+var cork_guard := 0.0
 var freeze_at := BalanceS.CHILL_FREEZE_AT
 var is_boss := false
 var _damped := false
@@ -64,6 +69,29 @@ func add_chill(stacks: int, spawned := false, freeze_mult := 1.0) -> bool:
 	return false
 
 
+func catch_fire(src) -> void:
+	## Wildfire: a dying enemy's burns join this one's, up to the cap, at
+	## the hotter of the two. Ice doesn't catch (cold puts out fire).
+	if frozen_t > 0.0:
+		return
+	burn_stacks = mini(BalanceS.BURN_MAX_STACKS, burn_stacks + src.burn_stacks)
+	burn_per_stack = maxf(burn_per_stack, src.burn_per_stack)
+	burn_t = maxf(burn_t, src.burn_t)
+
+
+func cork() -> bool:
+	## True when this hit corks it (not while silenced or guarded).
+	if is_boss or cork_guard > 0.0:
+		return false
+	cork_t = TuneS.CORK_TIME
+	cork_guard = TuneS.CORK_TIME + TuneS.CORK_GUARD
+	return true
+
+
+func corked() -> bool:
+	return cork_t > 0.0
+
+
 func _put_out() -> void:
 	burn_stacks = 0
 	burn_per_stack = 0.0
@@ -99,6 +127,8 @@ func speed_mult() -> float:
 func step(dt: float) -> float:
 	## Advances the timers; returns the burn damage dealt this step.
 	mark_t = maxf(0.0, mark_t - dt)
+	cork_t = maxf(0.0, cork_t - dt)
+	cork_guard = maxf(0.0, cork_guard - dt)
 	if frozen_t > 0.0:
 		frozen_t -= dt
 		if frozen_t <= 0.0:
@@ -121,11 +151,14 @@ func step(dt: float) -> float:
 
 
 func tint() -> Color:
-	## The look of the status on the body: frozen ice, chill blue, burn amber.
+	## The look of the status on the body: frozen ice, chill blue, burn
+	## amber, corked a dull brown.
 	if frozen_t > 0.0:
 		return Color(0.62, 0.86, 1.0)
 	if chill_stacks > 0:
 		return Color(0.8, 0.92, 1.0)
 	if burning():
 		return Color(1.0, 0.78, 0.55)
+	if corked():
+		return Color(0.8, 0.68, 0.56)
 	return Color(1, 1, 1)
