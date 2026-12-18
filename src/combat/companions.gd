@@ -19,17 +19,14 @@ const TEX := {
 	"fetch": preload("res://assets/sprites/pal_fetch_drone.png"),
 	"medic": preload("res://assets/sprites/pal_medic.png"),
 	"pup": preload("res://assets/sprites/pal_guard_pup.png"),
-	"plinko": preload("res://assets/sprites/ball.png"),
+	"plinko": preload("res://assets/sprites/pal_plinko.png"),
 	"courier": preload("res://assets/sprites/pal_courier.png"),
 	"parcel": preload("res://assets/sprites/pal_parcel.png"),
 }
-## Sprites with two frames side by side (spinning rotors).
-const FRAMES := {"gun": 2, "fetch": 2, "courier": 2}
-## Guard Pup: it hops instead of walking (the owner's ask): hops a second
-## while it moves, how high, and how much it squashes on landing.
-const HOP_RATE := 11.0
-const HOP_HIGH := 8.0
-const HOP_SQUASH := 0.16
+## Courier has separate loaded and empty loops.
+const FRAMES := {"gun": 8, "fetch": 8, "ghost": 8, "medic": 8, "pup": 8, "plinko": 8, "courier": 16}
+const HOP_PERIOD := 0.52
+const HOP_HIGH := 10.0
 ## The run field that counts each kind of body.
 const KINDS := {
 	"gun": "gun_drones",
@@ -39,8 +36,6 @@ const KINDS := {
 	"plinko": "plinko_pals",
 	"medic": "medic",
 }
-## On-screen pixels per sprite pixel (the sprites are baked at 4×).
-const ART := 1.5 / 4.0
 
 var arena
 var run
@@ -158,8 +153,9 @@ func step(dt: float) -> void:
 		if kind == "pup":
 			# Hop while moving; when it stops, finish the hop and sit.
 			var moving: bool = b["pos"].distance_to(was) > 12.0 * dt
-			if moving or absf(sin(float(b["hop"]))) > 0.08:
-				b["hop"] = fposmod(float(b["hop"]) + dt * HOP_RATE, PI)
+			if moving or b["hop"] > 0.0:
+				var phase := float(b["hop"]) + dt / HOP_PERIOD
+				b["hop"] = fposmod(phase, 1.0) if moving or phase < 1.0 else 0.0
 	_step_medic(dt, k, fighting)
 	_step_courier(dt, k, fighting)
 	_step_parcels(dt)
@@ -545,7 +541,7 @@ func _draw() -> void:
 	if not courier.is_empty():
 		var at: Vector2 = courier["pos"]
 		draw_circle(at + Vector2(0, 22), 6.0, Color(0, 0, 0, 0.25))
-		_sprite("courier", at, 1.0, 0 if courier["leg"] == "in" else 1)
+		_sprite("courier", at, 1.0, int(_clock * 16) % 8 + (0 if courier["leg"] == "in" else 8))
 
 
 func _draw_body(b: Dictionary) -> void:
@@ -563,7 +559,7 @@ func _draw_body(b: Dictionary) -> void:
 			_sprite(kind, at, b["face"])
 		"ghost":
 			var bob := Vector2(0, 2.0 * sin(_clock * 2.5 + at.x * 0.01))
-			_sprite(kind, at + bob, b["face"], 0, Color(1, 1, 1, 0.78))
+			_sprite(kind, at + bob, b["face"], -1, Color(1, 1, 1, 0.78))
 		"medic":
 			if flash > 0.0:
 				draw_arc(
@@ -571,37 +567,31 @@ func _draw_body(b: Dictionary) -> void:
 				)
 			_sprite(kind, at)
 		"pup":
-			# A hop: up and down, a squash as it lands, and a shadow that
-			# shrinks while it is in the air.
-			var up := absf(sin(float(b["hop"])))
-			var land := 1.0 - clampf(up * 4.0, 0.0, 1.0)
-			var squash := Vector2(1.0 + HOP_SQUASH * land, 1.0 - HOP_SQUASH * land)
-			draw_circle(at + Vector2(0, 7), 5.0 * (1.0 - 0.3 * up), Color(0, 0, 0, 0.3 - 0.12 * up))
+			# The feet stay planted during the crouch and landing poses.
+			var phase: float = b["hop"]
+			var flight := clampf((phase - 0.22) / 0.655, 0, 1)
+			var up := 4.0 * flight * (1.0 - flight)
+			draw_set_transform(at + Vector2(0, 9), 0, Vector2(1, 0.4))
+			draw_circle(Vector2.ZERO, 7.0 - 3.0 * up, Color(0, 0, 0, 0.35 - 0.14 * up))
+			draw_set_transform(Vector2.ZERO)
 			if flash > 0.0:
 				draw_arc(at, 11.0, 0, TAU, 16, Color(0.75, 0.95, 1.0, flash * 3.0), 2)
-			_sprite(kind, at - Vector2(0, HOP_HIGH * up), b["face"], 0, Color.WHITE, squash)
+			_sprite(kind, at - Vector2(0, HOP_HIGH * up), b["face"], int(phase * 8))
 		"plinko":
 			draw_circle(at, 11.0, Color(1, 0.85, 0.4, 0.18 + flash))
-			draw_texture_rect(
-				TEX["plinko"], Rect2(at.round() - Vector2(8, 8), Vector2(16, 16)), false
-			)
+			_sprite(kind, at)
 
 
-func _sprite(
-	kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.WHITE, squash := Vector2.ONE
-) -> void:
-	## A sprite centred on `at`, flipped to face left when face < 0, and
-	## squashed from its feet; sheets with two frames flick between them
-	## unless `frame` picks one.
+func _sprite(kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.WHITE) -> void:
 	var tex: Texture2D = TEX[kind]
 	var frames: int = FRAMES.get(kind, 1)
 	var w: float = tex.get_width() / float(frames)
 	var h: float = tex.get_height()
 	if frame < 0:
-		frame = int(_clock * 14.0) % frames
+		var fps := 16 if kind in ["gun", "fetch"] else 10
+		frame = int(_clock * fps) % frames
 	var src := Rect2(w * mini(frame, frames - 1), 0, w, h)
-	var size := Vector2(w, h) * ART
-	var feet: Vector2 = (at + Vector2(0, size.y * 0.5)).round()
-	draw_set_transform(feet, 0.0, Vector2((face if face != 0.0 else 1.0) * squash.x, squash.y))
-	draw_texture_rect_region(tex, Rect2(Vector2(-size.x * 0.5, -size.y), size), src, mod)
+	var size := Vector2(w, h)
+	draw_set_transform(at.round(), 0.0, Vector2(face if face != 0.0 else 1.0, 1))
+	draw_texture_rect_region(tex, Rect2(-size * 0.5, size), src, mod)
 	draw_set_transform(Vector2.ZERO)
