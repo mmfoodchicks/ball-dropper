@@ -7,8 +7,13 @@ dark outline), tinted with the colour of the item's stage, and written at
 twice the size as assets/sprites/items/<id>.png. The icons show what an
 item is, never what it combines with: that is for players to find.
 
-    python3 tools/make_item_icons.py                 # write the PNGs
+    python3 tools/make_item_icons.py                 # write missing PNGs
+    python3 tools/make_item_icons.py --force         # redraw every PNG
     python3 tools/make_item_icons.py --preview out.png
+
+An existing icon is never overwritten without --force: the item art may be
+redrawn by hand (the owner's art pass), and those files must survive a
+new item's icon being added here.
 """
 
 import argparse
@@ -1760,6 +1765,7 @@ def preview(path, scale=4):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
+    ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     if args.preview:
         preview(args.preview)
@@ -1767,9 +1773,14 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = os.path.join(root, "assets", "sprites", "items")
     os.makedirs(out, exist_ok=True)
+    wrote = 0
     for name, (stage, fn) in ITEMS.items():
-        to_image(fn().letters(), STAGE_TINT[stage]).save(os.path.join(out, name + ".png"))
-    print("wrote %d icons to %s" % (len(ITEMS), out))
+        path = os.path.join(out, name + ".png")
+        if os.path.exists(path) and not args.force:
+            continue
+        to_image(fn().letters(), STAGE_TINT[stage]).save(path)
+        wrote += 1
+    print("wrote %d icons to %s (%d kept)" % (wrote, out, len(ITEMS) - wrote))
 
 
 if __name__ == "__main__":
