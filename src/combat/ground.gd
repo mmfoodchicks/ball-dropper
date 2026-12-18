@@ -4,6 +4,7 @@ extends Node2D
 ## Trowel's low walls and the Afterimage decoy. One node steps and draws
 ## them all, under the bodies.
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 
@@ -139,8 +140,19 @@ func _draw() -> void:
 		var k: float = clampf(float(f["t"]) / float(f["life"]), 0.0, 1.0)
 		var r: float = f["r"]
 		var flick := 0.85 + 0.15 * sin(float(f["t"]) * 23.0 + r)
-		draw_circle(f["pos"], r * flick, Color(1.0, 0.42, 0.12, 0.22 * k))
+		draw_circle(f["pos"], r, Color(1.0, 0.42, 0.12, 0.22 * k))
 		draw_circle(f["pos"], r * 0.55 * flick, Color(1.0, 0.68, 0.25, 0.3 * k))
+		var age: float = f["life"] - f["t"]
+		ItemFX.stamp(self, ItemFX.FIRE, f["pos"], age, k)
+		if r >= 18:
+			for side in [-1, 1]:
+				ItemFX.stamp(
+					self,
+					ItemFX.FIRE,
+					f["pos"] + Vector2(side * 0.48, 0.18) * r,
+					age + 0.35 + side * 0.16,
+					k
+				)
 	for w: Dictionary in walls:
 		var a: Vector2 = w["a"]
 		var b: Vector2 = w["b"]

@@ -147,11 +147,18 @@ func _draw() -> void:
 	for z: Dictionary in zaps:
 		var za: float = 1.0 - z["t"] / z["life"]
 		var zc: Color = z["color"]
+		draw_polyline(z["pts"], Color(zc.r, zc.g, zc.b, za * 0.32), 5.0)
 		draw_polyline(z["pts"], Color(zc.r, zc.g, zc.b, za), 2.5)
+		draw_polyline(z["pts"], Color(1, 1, 0.95, za), 1.0)
 	for p: Dictionary in particles:
 		var pa: float = 1.0 - p["t"] / p["life"]
 		var pc: Color = p["color"]
-		draw_circle(p["pos"], p["r"] * pa, Color(pc.r, pc.g, pc.b, pa))
+		var half := maxf(1.0, roundf(p["r"] * pa))
+		var center: Vector2 = p["pos"]
+		draw_rect(
+			Rect2(center.round() - Vector2.ONE * half, Vector2.ONE * 2 * half),
+			Color(pc.r, pc.g, pc.b, pa)
+		)
 	for f: Dictionary in floaters:
 		var a := 1.0 - pow(f["t"] / f["life"], 2.0)
 		var c: Color = f["color"]
