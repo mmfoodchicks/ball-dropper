@@ -139,6 +139,8 @@ func take_damage(amount: float, from_hazard := false) -> void:
 	)
 	run.hp -= taken
 	run.wave_damage += taken
+	if arena.frantic:
+		run.frantic_damage += taken
 	if arena.boss != null and run.hp < run.max_hp * 0.5:
 		run.boss_flawless = false
 	if not from_hazard:

@@ -628,7 +628,8 @@ func test_wave_clock() -> void:
 	check(game.run.wave == 10 and not arena.clock_pushes, "wave 10 ends the block: no push past it")
 	await settle()
 	var hud_note: Label = game.hud._clock_note
-	check(hud_note.visible and hud_note.text == "SIEVE NEXT", "the HUD says the Sieve is next")
+	check(hud_note.visible and hud_note.text == "FRENZY IN", "the clock says frenzy is next")
+	check(game.hud._drop_info.text.ends_with("SIEVE NEXT"), "the HUD says the Sieve is next")
 	arena.state = "fight"
 	arena.clock_left = 0.001
 	arena.step(0.016)

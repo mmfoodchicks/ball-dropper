@@ -119,6 +119,8 @@ var rerolls_this_phase := 0
 ## that turned frantic (the wave clock).
 var overruns := 0
 var frantic_waves := 0
+## Damage taken while a wave was frantic (the gate checks it bites).
+var frantic_damage := 0.0
 var picked_upgrades: Array = []
 ## Upgrades a gear set started the run with (not bought: no price rise).
 var granted_upgrades: Array = []

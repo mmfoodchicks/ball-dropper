@@ -177,6 +177,9 @@ func _process(_delta: float) -> void:
 			_wave_label.text = "COLLECT BALLS"
 			_leave_btn.text = "Leave %s behind  >" % BalanceS.fmt(arena.pickups.remaining)
 		_drop_info.text = BalanceS.biome_for_wave(run.biomes, run.wave)["name"]
+		if run.wave in run.dropper_waves():
+			# The last wave of a block: no wave joins it, the Sieve comes next.
+			_drop_info.text = "SIEVE NEXT"
 		if run.banked > 0:
 			# Balls already thrown wait in the bank for the next shop.
 			_drop_info.text = "Bank %s   /   %s" % [BalanceS.fmt(run.banked), _drop_info.text]
@@ -216,16 +219,17 @@ func _process(_delta: float) -> void:
 
 func _show_clock() -> void:
 	## The wave clock under the wave counter. On the last wave before a
-	## Sieve it leads to frenzy, not to the next wave, and says so.
+	## Sieve no wave joins when it runs out: the enemies go into a frenzy
+	## instead, and the bar says so (the line under the HP bar says "SIEVE NEXT").
 	var fighting: bool = arena != null and arena.state in ["banner", "fight"]
 	var shown: bool = fighting and arena.has_clock()
 	_clock_bg.visible = shown
 	_clock_fill.visible = shown
 	_clock_note.visible = fighting and (arena.frantic or (shown and not arena.clock_pushes))
 	if arena != null and arena.frantic:
-		_clock_note.text = "FRANTIC!"
+		_clock_note.text = "FRENZY!"
 	elif shown and not arena.clock_pushes:
-		_clock_note.text = "SIEVE NEXT"
+		_clock_note.text = "FRENZY IN"
 	if not shown:
 		return
 	var frac: float = arena.clock_frac()

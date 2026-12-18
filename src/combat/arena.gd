@@ -319,7 +319,7 @@ func _go_frantic() -> void:
 		print("AUTOPLAY: wave %d frantic at %.1fs" % [wave, _wave_t])
 	Sfx.play("wave_sting")
 	fx.shake(5.0)
-	fx.floater(hero.position + Vector2(0, -60), "THEY'RE FRANTIC", Color("ff6b5e"), 19)
+	fx.floater(hero.position + Vector2(0, -60), "FRENZY!", Color("ff6b5e"), 19)
 
 
 func enemy_dmg_mult() -> float:

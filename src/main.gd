@@ -90,6 +90,10 @@ var bot_gear_uncapped := false
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
 var _elapsed := 0.0
+## Boss health left (fraction) and fight time when the hero fell, for the
+## bot's summary; -1 when no boss was up.
+var _boss_left := -1.0
+var _boss_time := 0.0
 
 
 func _ready() -> void:
@@ -598,6 +602,10 @@ func _on_hero_down() -> void:
 	Meta.record_run(run.wave, false)
 	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
+	if arena.boss != null:
+		# For the bot's summary: how close the hero came.
+		_boss_left = arena.boss.hp / arena.boss.max_hp
+		_boss_time = arena.boss.elapsed
 	_free_arena()
 	state = "gameover"
 	hud.set_mode("hidden")
@@ -786,6 +794,7 @@ func _finish_autoplay(won: bool) -> void:
 			"clean_bonus": run.clean_bonus_total,
 			"overruns": run.overruns,
 			"frantic": run.frantic_waves,
+			"frantic_damage": int(run.frantic_damage),
 			"upgrades_bought": run.picked_upgrades.size(),
 			"area": Meta.area,
 			"mega": run.mega,
@@ -799,6 +808,9 @@ func _finish_autoplay(won: bool) -> void:
 			"gear_found": new_gear.size(),
 			"hero_level": run.hero_level,
 		}
+		if _boss_left >= 0.0:
+			summary["boss_left"] = snappedf(_boss_left, 0.01)
+			summary["boss_time"] = snappedf(_boss_time, 0.1)
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
 		get_tree().quit(0 if won else 1)
 	else:

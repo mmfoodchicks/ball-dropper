@@ -9,14 +9,16 @@ extends RefCounted
 ## How it acts: it sees moving gates REACT seconds late, decides again every
 ## 0.2-0.25 s, drags the aim at most DRAG px/s, misses its mark by about
 ## AIM_ERR px. Once DROP is tapped everything pours (the owner), so the
-## only lever left is steering.
+## levers left are when to tap DROP and where to steer.
 ## Three players:
 ##  - careless: aims anywhere, never steers;
 ##  - average: picks the best drop point by working out the top lane and
 ##    the level under it, stays there, and follows a moving multiplier only
 ##    while it passes over that lane;
 ##  - skilled: works out the whole board again and again (so it moves on
-##    when an add runs out) and leads moving multipliers by the fall time.
+##    when an add runs out), leads moving multipliers by the fall time, and
+##    holds DROP for up to WAIT_MAX seconds until a moving multiplier is
+##    coming over its spot (Fable's review).
 
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
@@ -31,6 +33,10 @@ const AIM_COUNT := 21
 const LEARN_BALLS := 10
 ## A skilled player only changes its mind for a clearly better spot.
 const SWITCH_GAIN := 1.08
+## The skilled player taps DROP once a moving multiplier is likely to meet
+## the pour (at least MEET_CHANCE of it), or after WAIT_MAX seconds.
+const WAIT_MAX := 3.4
+const MEET_CHANCE := 0.5
 
 ## Learned tables by board id and physics: {paths, share}.
 static var _tables := {}
@@ -120,7 +126,15 @@ func step(d, dt: float) -> void:
 	if d.phase == "aim":
 		_aim_t += dt
 		_move(d, dt)
-		if (_aim_t >= 0.4 and absf(d.aim_x - target) < 8.0) or _aim_t > 2.0:
+		var ready := (_aim_t >= 0.4 and absf(d.aim_x - target) < 8.0) or _aim_t > 2.0
+		if ready and policy == "skilled" and _aim_t < WAIT_MAX and not _mover_meets(d):
+			# Wait for the mover, following it as it comes round.
+			_decide_t -= dt
+			if _decide_t <= 0.0:
+				_decide_t = rng.randf_range(0.2, 0.25)
+				_pick(d)
+			return
+		if ready:
 			d.begin_drop()
 		return
 	if d.phase != "dropping":
@@ -299,6 +313,21 @@ func _hit_chance(board: Dictionary, gate: Dictionary, x: float) -> float:
 	var half := float(gate["w"]) * 0.5
 	var overlap := minf(x + spread, gx + half) - maxf(x - spread, gx - half)
 	return clampf(overlap / (2.0 * spread), 0.0, 1.0)
+
+
+func _mover_meets(d) -> bool:
+	## True when no shown moving multiplier is worth waiting for, or one is
+	## expected over the aim when the first balls reach it.
+	var any := false
+	for gate: Dictionary in d.board["moving_gates"]:
+		if gate["type"] != "mult" or not gate["active"] or gate["hidden"]:
+			continue
+		if float(gate["value"]) <= 1.0:
+			continue
+		any = true
+		if _hit_chance(d.board, gate, d.aim_x) >= MEET_CHANCE:
+			return true
+	return not any
 
 
 func _moving_factor(d, x: float, lead: bool) -> float:
