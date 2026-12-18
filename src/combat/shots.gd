@@ -473,9 +473,8 @@ func _batch2_traits(b, vel: Vector2) -> void:
 	b.swell = run.swell
 	b.can_near = run.near_miss
 	if run.slipstream and run.bullet_speed > 0.0:
-		# Thrown faster, it flies farther (and thrown back, shorter).
-		var k: float = vel.length() / run.bullet_speed
-		b.range_left *= clampf(k, TuneS.SLIP_MIN, 3.0)
+		# Thrown faster, it flies farther.
+		b.range_left *= clampf(vel.length() / run.bullet_speed, 1.0, 3.0)
 	if run.gold_round and arena.rng.randf() < TuneS.GOLD_CHANCE:
 		b.gold = true
 		b.dmg *= TuneS.GOLD_MULT

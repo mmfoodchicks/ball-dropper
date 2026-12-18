@@ -942,7 +942,8 @@ const ITEMS := [
 		"id": "spiral_barrel",
 		"name": "Spiral Barrel",
 		"quote": "Round and round it goes.",
-		"text": "+2 shots that sweep round you in a spiral, a little further each volley.",
+		"text":
+		"+2 shots at 60% damage that sweep round you in a spiral, a little further each volley.",
 		"stage": "pattern",
 		"weight": 5,
 		"max": 2,
@@ -1036,7 +1037,8 @@ const ITEMS := [
 		"id": "hang_fire",
 		"name": "Hang Fire",
 		"quote": "Wait for it.",
-		"text": "Shots stop after 200 px and hang in the air for 1.5 s.",
+		"text":
+		"Shots stop after 200 px and hang in the air for 1.5 s, hitting everything that walks into them.",
 		"stage": "flight",
 		"weight": 5,
 		"max": 1,
@@ -1046,7 +1048,7 @@ const ITEMS := [
 		"id": "slipstream",
 		"name": "Slipstream",
 		"quote": "Put your back into it.",
-		"text": "Shots carry your movement: run while firing to throw them farther.",
+		"text": "Running while you fire throws your shots faster and farther.",
 		"stage": "flight",
 		"weight": 5,
 		"max": 1,
@@ -1131,7 +1133,8 @@ const ITEMS := [
 		"id": "grab_bag",
 		"name": "Grab Bag",
 		"quote": "Something for everyone.",
-		"text": "Each volley carries one of burn, chill, arc or blast, at random.",
+		"text":
+		"Each volley carries one of burn, chill, arc or blast, at random. Your blasts hurt you too.",
 		"stage": "hit",
 		"weight": 5,
 		"max": 1,

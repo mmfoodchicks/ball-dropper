@@ -620,7 +620,8 @@ func _bullet_hit_pass(b, targets: Array = []) -> void:
 		shots.hit(b, e)
 		if not b.alive:
 			return
-		if b.mode == "orbit" and not b.eggshell:
+		# Orbits and hanging shots (Hang Fire) hit all they touch.
+		if (b.mode == "orbit" or b.hang_t > 0.0) and not b.eggshell:
 			continue
 		if b.pierce_left > 0:
 			b.pierce_left -= 1

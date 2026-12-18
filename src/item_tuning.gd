@@ -162,8 +162,10 @@ const PAL_KEEP_UP := 1.3
 ## Echo Step: the second volley's delay and its share of your damage.
 const ECHO_DELAY := 0.3
 const ECHO_SHARE := 0.5
-## Spiral Barrel: how far the sweeping pair turns each volley (radians).
+## Spiral Barrel: how far the sweeping pair turns each volley (radians),
+## and their share of your damage (unaimed, but all hit when surrounded).
 const SPIRAL_STEP := 0.55
+const SPIRAL_SHARE := 0.6
 ## Burst Trigger: volleys per burst and the gap between them. The pause
 ## refills the burst at your fire rate, so volleys a second don't change.
 const BURST_N := 3
@@ -189,15 +191,14 @@ const SPOTLESS_PER := 0.05
 const SPOTLESS_EVERY := 3.0
 const SPOTLESS_MAX := 0.4
 ## Snake Shot: how far to each side and how long one weave is (px).
-const SNAKE_AMP := 16.0
+const SNAKE_AMP := 10.0
 const SNAKE_WAVE := 120.0
 ## Hang Fire: where a shot stops, and for how long.
 const HANG_AT := 200.0
 const HANG_TIME := 1.5
-## Slipstream: the share of your movement along the shot it carries, and
-## the slowest (and shortest) a shot thrown backwards can be.
+## Slipstream: the share of your movement toward the shot's way that it
+## carries (backing away never slows a shot).
 const SLIP_SHARE := 1.0
-const SLIP_MIN := 0.4
 ## Long Shot: +1% per 10 px flown.
 const LONG_PER := 0.001
 const LONG_MAX := 0.5

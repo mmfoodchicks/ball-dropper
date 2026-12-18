@@ -155,8 +155,8 @@ We plan only what keeps the game working, not the combinations:
   world (Fast as the Wind, Big Game, Straggler) is read when it hits. Each
   new live item says which it is; Crowd Surfer and Red Line are read when
   fired. The live items are Crowd Surfer, Red Line, Ball Feed, Fast as the
-  Wind, Momentum Coil, Anchor, Big Game, Opening Shot, Stare Down,
-  Straggler, Long Shot and Spotless. Multiplied with each other they could
+  Wind, Momentum Coil, Anchor, Big Game, Clean Barrel, Opening Shot, Stare
+  Down, Straggler, Long Shot and Spotless. Multiplied with each other they could
   reach about 6×; summed they stay near 3×.
 - **What stacks:**
   - "×N" items and flight items are one copy each; a second Needle Feed or
@@ -245,7 +245,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Side Cannons | +1 shot to each side. | 1 |
 | Doubling Gate | A ×2 gate floats ahead of you. Shots and regular enemies that pass through it double; copies drop nothing. | 1 |
 | Echo Step | Every volley fires again 0.3 s later from where you stood, at half damage. | 2 |
-| Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
+| Spiral Barrel | +2 shots at 60% damage that sweep round you in a spiral, a little further each volley. | 2 |
 | Burst Trigger | Fire in bursts of three quick volleys, then a pause. +15% damage. | 2 |
 | Shaky Hands | +3 shots, sprayed wide. Each shot −45% damage. | 1b |
 
@@ -262,7 +262,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Red Line | Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss. | 1 |
 | Ball Feed | While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus. | 1 |
 | Clean Barrel | The first 5 volleys of each wave deal triple damage. | 2 |
-| Gold Round | Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops a ball. | 2 |
+| Gold Round | Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops 3 balls. | 2 |
 | Hollow Point | Crits deal +40% more damage. | 1b |
 | Big Shot | Shots are 30% bigger. | 1b |
 | Big Game | +35% damage to elites and the boss. | 1b |
@@ -286,8 +286,8 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Short Fuse | +40% damage. Range −45%. | 1 |
 | Wild Eye | +40% damage. Auto-aim picks a random enemy in reach instead of the nearest. | 1 |
 | Snake Shot | Shots weave side to side. | 2 |
-| Hang Fire | Shots stop after 200 px and hang in the air for 1.5 s. | 2 |
-| Slipstream | Shots carry your movement: run while firing to throw them farther. | 2 |
+| Hang Fire | Shots stop after 200 px and hang in the air for 1.5 s, hitting everything that walks into them. | 2 |
+| Slipstream | Running while you fire throws your shots faster and farther. | 2 |
 | Tunnel Vision | +40% damage. Auto-aim only reaches 260 px (normally 440). | 1b |
 | Long Shot | Hits deal +1% damage for every 10 px the shot flew, up to +50%. | 2 |
 | Swell Shot | Shots grow as they fly, up to twice their size. Shots fly 20% slower. | 2 |
@@ -314,7 +314,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Undertow | Hits pull nearby enemies toward the one you hit (not elites or the boss). | 2 |
 | Wildfire | An enemy that dies burning passes its burns to the nearest enemy. | 2 |
 | Cork | Hits stop an enemy from shooting for 1.5 s, then it can't be corked for 3 s (not the boss). | 2 |
-| Grab Bag | Each volley carries one of burn, chill, arc or blast, at random. | 2 |
+| Grab Bag | Each volley carries one of burn, chill, arc or blast, at random. Your blasts hurt you too. | 2 |
 
 ### Body
 
@@ -649,6 +649,62 @@ phase E gate. The D1 form code is left in, unused.
   - For phase E (second reviewer): three Medics heal about 0.75% of max
     HP a second against the boss until it enrages; three pups block up to
     three shots a second.
+
+- **The shot items of batch 2 as built (D4a-i):**
+  - Numbers are in `item_tuning.gd`. One copy each, except Spiral Barrel
+    and Undertow (two).
+  - Echo Step: the volley's shots (after any stray) fire again 0.3 s later
+    from where you stood, at half damage, with the same Grab Bag draw. An
+    echo never echoes; its live bonus is read when it fires.
+  - Spiral Barrel: two unaimed shots evenly round you at 60% damage,
+    turning about 32° a volley (four with two copies). At full damage it
+    tripled your damage when surrounded (92.7 against Fan Choke's 64.2 in
+    the pair report); at 60% it sits level with Fan Choke.
+  - Burst Trigger: once three volleys are stored they fire 0.07 s apart,
+    so volleys a second don't change. A burst is ready when a target
+    shows.
+  - Clean Barrel: +200% in the live bucket for 5 volleys. They refill when
+    a wave starts after a break, not when one joins by an overrun.
+  - Gold Round: 5% of fired shots (not shards or companion shots) are
+    gold, ×4 their damage outside the live bucket, like a crit. A kill
+    with one drops 3 balls; a doubled enemy drops nothing. The card said
+    "a ball", but only elites drop balls otherwise (5 to 31), so one ball
+    meant nothing.
+  - Read at the hit: Opening Shot (once per enemy; companion shots don't
+    use it up), Stare Down (your shot hits in a row on one enemy: the
+    first plain, each after +5%), Straggler (no other enemy within 90 px,
+    edge to edge) and Long Shot (a straight shot's path, an orbit's arc, a
+    shell's straight line).
+  - Spotless is read when fired: +5% per whole 3 s since a hit landed on
+    you. A blocked or missed hit is not a hit; your own blast that lands
+    is.
+  - Snake Shot: 10 px either side of its line, one weave every 120 px;
+    shots alternate which side they start on.
+  - Hang Fire: a straight shot stops after 200 px for 1.5 s and hits
+    every enemy that walks into it (no pierce spent), like a trap; a
+    boomerang then heads home. Orbit and Lob win over it.
+  - Slipstream: your speed toward the shot's way is added to it, and its
+    reach grows to match. Sideways movement isn't carried, so aim stays
+    true, and backing away never slows a shot: at first it did, and a shot
+    thrown while you kited backwards ran out at 394 px, inside the 440 px
+    aim reach.
+  - Swell Shot: the radius grows evenly to twice its size over 320 px.
+  - Eggshell: no pierce or bounce for any shot, shards included. An orbit
+    shot breaks on its first hit, and a boomerang doesn't come back.
+  - Near Miss: a fired shot that passes within 26 px of an enemy without
+    hitting it bursts once there: 46 px, half its damage with its live
+    bonus, its burn and chill. A shot still closing in doesn't burst.
+  - Undertow: enemies within 110 px of the one hit slide 12 px toward it
+    (24 with two copies), stopping at its edge.
+  - Wildfire: a burning enemy's stacks join the nearest enemy within
+    170 px when it dies (to the cap, at the hotter damage). A frozen
+    enemy doesn't catch.
+  - Cork: any hit by your shots (companions' too) silences a regular
+    enemy for 1.5 s, then it can't be corked for 3 s. Corked enemies show
+    a dull brown.
+  - Grab Bag: each volley draws one of burn, chill, arc or blast, and
+    every shot in it carries one more copy; the shots show its colour. Its
+    blasts hurt you like any, so the card says so.
 
 ## 7. What players have found (log)
 

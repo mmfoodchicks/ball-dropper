@@ -116,6 +116,7 @@ func _test_spiral(spot: Vector2) -> void:
 	var a: Vector2 = arena.bullets[1].vel.normalized()
 	var b: Vector2 = arena.bullets[2].vel.normalized()
 	check(a.dot(b) < -0.99, "the pair fires opposite ways")
+	check(is_equal_approx(arena.bullets[1].dmg, run.dmg * 0.6), "at 60% damage")
 	hero._fire_volley()
 	var c: Vector2 = arena.bullets[4].vel.normalized()
 	check(absf(a.angle_to(c) - TuneS.SPIRAL_STEP) < 0.01, "and turns each volley")
@@ -285,6 +286,11 @@ func _test_flights(spot: Vector2) -> void:
 	_fly(b, 0.5)
 	check(b.alive and b.position == held, "Hang Fire: stops and hangs")
 	check(absf(held.x - spot.x - TuneS.HANG_AT) < 20.0, "about 200 px out")
+	var x1 = foe(held)
+	var x2 = foe(held + Vector2(0, 6))
+	_fly(b, DT)
+	var both: bool = x1.hp < x1.max_hp and x2.hp < x2.max_hp
+	check(both and b.alive, "hitting everything that walks into it")
 	_fly(b, TuneS.HANG_TIME)
 	check(not b.alive, "then is gone")
 	run.hang_fire = false
@@ -303,10 +309,11 @@ func _test_flights(spot: Vector2) -> void:
 	b = arena.bullets.back()
 	check(is_equal_approx(b.vel.x, run.bullet_speed + 200.0), "Slipstream: run with it, faster")
 	check(b.range_left > run.shot_range, "and farther")
-	hero.velocity = Vector2(-2000, 0)
+	hero.velocity = Vector2(-300, 0)
 	hero._shot(Vector2.RIGHT, run.dmg, false, false)
 	b = arena.bullets.back()
-	check(is_equal_approx(b.vel.x, run.bullet_speed * TuneS.SLIP_MIN), "thrown back, slower")
+	check(is_equal_approx(b.vel.x, run.bullet_speed), "backing away never slows it")
+	check(is_equal_approx(b.range_left, run.shot_range), "nor shortens it")
 	hero.velocity = Vector2.ZERO
 	run.slipstream = false
 	clear_field()

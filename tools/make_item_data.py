@@ -114,7 +114,7 @@ it("overclock", "Overclock", "Faster, little friends.", "Your companions act 40%
 # batch 2, D4a-i: the shot items (docs/ITEM_WEB.md section 5, agreed in the
 # D4 review). Numbers are in src/item_tuning.gd.
 it("echo_step", "Echo Step", "Did you hear that?", "Every volley fires again 0.3 s later from where you stood, at half damage.", "pattern", 5, max=1, set={"echo_step": True})
-it("spiral_barrel", "Spiral Barrel", "Round and round it goes.", "+2 shots that sweep round you in a spiral, a little further each volley.", "pattern", 5, max=2, add={"spiral_shots": 2})
+it("spiral_barrel", "Spiral Barrel", "Round and round it goes.", "+2 shots at 60% damage that sweep round you in a spiral, a little further each volley.", "pattern", 5, max=2, add={"spiral_shots": 2})
 it("burst_trigger", "Burst Trigger", "Brrt. Pause. Brrt.", "Fire in bursts of three quick volleys, then a pause. +15% damage.", "pattern", 5, max=1, set={"burst_fire": True}, pct={"dmg": 0.15})
 it("clean_barrel", "Clean Barrel", "Fresh out of the box.", "The first 5 volleys of each wave deal triple damage.", "feed", 5, max=1, set={"clean_barrel": True})
 it("gold_round", "Gold Round", "Worth its weight.", "Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops 3 balls.", "feed", 5, max=1, set={"gold_round": True})
@@ -123,8 +123,8 @@ it("stare_down", "Stare Down", "Don't blink.", "Each hit in a row on the same en
 it("straggler", "Straggler", "Pick off the slow one.", "+40% damage to an enemy with no other enemy close by.", "feed", 5, max=1, set={"straggler": True})
 it("spotless", "Spotless", "Not a scratch.", "+5% damage for every 3 s without being hit, up to +40%. Any hit starts it over, your own blasts too.", "feed", 5, max=1, set={"spotless": True})
 it("snake_shot", "Snake Shot", "Ssss.", "Shots weave side to side.", "flight", 5, max=1, set={"snake": True})
-it("hang_fire", "Hang Fire", "Wait for it.", "Shots stop after 200 px and hang in the air for 1.5 s.", "flight", 5, max=1, set={"hang_fire": True})
-it("slipstream", "Slipstream", "Put your back into it.", "Shots carry your movement: run while firing to throw them farther.", "flight", 5, max=1, set={"slipstream": True})
+it("hang_fire", "Hang Fire", "Wait for it.", "Shots stop after 200 px and hang in the air for 1.5 s, hitting everything that walks into them.", "flight", 5, max=1, set={"hang_fire": True})
+it("slipstream", "Slipstream", "Put your back into it.", "Running while you fire throws your shots faster and farther.", "flight", 5, max=1, set={"slipstream": True})
 it("long_shot", "Long Shot", "From way back.", "Hits deal +1% damage for every 10 px the shot flew, up to +50%.", "flight", 5, max=1, set={"long_shot": True})
 it("swell_shot", "Swell Shot", "It keeps growing.", "Shots grow as they fly, up to twice their size. Shots fly 20% slower.", "flight", 5, max=1, set={"swell": True}, mul={"bullet_speed": 0.8})
 it("eggshell", "Eggshell", "Handle with care. Or don't.", "+50% damage. Shots shatter on anything: no pierce, no bounce.", "hit", 5, max=1, set={"eggshell": True}, pct={"dmg": 0.5})
@@ -132,7 +132,7 @@ it("near_miss", "Near Miss", "Close enough.", "A shot that passes close to an en
 it("undertow", "Undertow", "Come here, you.", "Hits pull nearby enemies toward the one you hit (not elites or the boss).", "hit", 5, max=2, add={"undertow": 1})
 it("wildfire", "Wildfire", "It spreads.", "An enemy that dies burning passes its burns to the nearest enemy.", "hit", 5, max=1, set={"wildfire": True}, needs="burn")
 it("cork", "Cork", "Hush.", "Hits stop an enemy from shooting for 1.5 s, then it can't be corked for 3 s (not the boss).", "hit", 5, max=1, set={"cork": True})
-it("grab_bag", "Grab Bag", "Something for everyone.", "Each volley carries one of burn, chill, arc or blast, at random.", "hit", 5, max=1, set={"grab_bag": True})
+it("grab_bag", "Grab Bag", "Something for everyone.", "Each volley carries one of burn, chill, arc or blast, at random. Your blasts hurt you too.", "hit", 5, max=1, set={"grab_bag": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

@@ -234,7 +234,8 @@ func _fire_volley() -> void:
 		# Spiral Barrel: shots evenly round you, turning a little each volley.
 		_spiral = fmod(_spiral + TuneS.SPIRAL_STEP, TAU)
 		for i in run.spiral_shots:
-			_shot(Vector2.from_angle(_spiral + TAU * i / run.spiral_shots), dmg, false, false)
+			var way := Vector2.from_angle(_spiral + TAU * i / run.spiral_shots)
+			_shot(way, dmg * TuneS.SPIRAL_SHARE, false, false)
 	if run.echo_step:
 		_echoes.append(
 			{
@@ -324,9 +325,8 @@ func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 	_dirs.append(dir)
 	var speed: float = run.bullet_speed
 	if run.slipstream:
-		# Slipstream: your movement along the shot is added to it.
-		var along: float = velocity.dot(dir) * TuneS.SLIP_SHARE
-		speed = maxf(run.bullet_speed * TuneS.SLIP_MIN, speed + along)
+		# Slipstream: your movement toward the shot's way is added to it.
+		speed += maxf(0.0, velocity.dot(dir)) * TuneS.SLIP_SHARE
 	arena.spawn_bullet(
 		position + dir * (radius() - 2.0),
 		dir * speed,
