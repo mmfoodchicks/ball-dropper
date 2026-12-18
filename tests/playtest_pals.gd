@@ -13,6 +13,11 @@ func test_pals() -> void:
 	arena = game.arena
 	run = game.run
 	hero = arena.hero
+	# Waves get the fight music, the shop and the rest the calm loop.
+	check(Sfx._fight_on, "a wave plays the fight music")
+	game.state = "upgrade"
+	check(not Sfx._fight_on, "the shop goes back to the calm loop")
+	game.state = "combat"
 	arena.external_stepping = true
 	arena.state = "fight"
 	arena._spawn_queue.clear()

@@ -51,7 +51,11 @@ const TURBO_STEPS := 8
 var run = null
 var arena = null
 var dropper = null
-var state := "title"
+## Waves get the fight music; everything else the calm loop (Sfx).
+var state := "title":
+	set(value):
+		state = value
+		Sfx.set_fight(value == "combat")
 
 var hud = null
 var screens = null
