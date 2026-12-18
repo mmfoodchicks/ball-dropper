@@ -468,7 +468,22 @@ it wears a pulsing red ring; autoplay logs "boss enraged at Ns".
   - **Bot fix found by the gate:** after a Sieve wave the arena waits for
     every ball on the ground. A person can tap LEAVE; the bot could not,
     and one run in about 350 hung on a ball it could not reach. The bot
-    now leaves after 20 seconds of looting.
+    now leaves after 20 seconds of looting. Gate summaries count its
+    "left N balls on the ground" line: if it shows up often, the bot is
+    under-collecting, the gate reads low, and real players may also be
+    losing balls to awkward spots.
+  - **Same commit:** the ring 5 control ran in a separate copy of the
+    project at d9e4df0's balance (1.51/1.19, step 8), the same as every
+    other cell above.
+  - **Next pass (Fable):**
+    - If device play also finds rings 3-5 easy, raise `AREA_HP_FIRST` and
+      `AREA_DMG_FIRST` a little, not the scale: the scale compounds, and
+      a 4% step moved ring 5 from 81% to 47%.
+    - Ring 6 and the mega run are not yet measured under this economy.
+      Run one 32-run ring 6 cell before players can reach it; the late
+      climb is the likeliest place for a wall.
+    - Ask device testers whether the ring 1 boss turns unfair at the
+      enrage.
 
 ## Phases
 
