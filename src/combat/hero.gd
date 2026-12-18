@@ -55,6 +55,18 @@ var _spiral := 0.0
 var _burst_left := 0
 var _burst_t := 0.0
 var _dirs: Array = []
+## Batch 2 (D4a-ii): block charges held (Kinetic Ward, Pocket Shield and
+## Brimful share them, one charge per item; _no_dmg_t is the ward's
+## clock); Brimful's overflow so far; Long Stride's time on the move;
+## Skittish's time left; Stomp Boots' distance walked; whether Headlong and
+## Back to the Wall pay this step.
+var blocks := 0
+var _brim := 0.0
+var _stride_t := 0.0
+var skittish_t := 0.0
+var _stomp_d := 0.0
+var _headlong := false
+var _walled := false
 var _accent: Color
 
 
@@ -66,7 +78,7 @@ func _ready() -> void:
 
 
 func radius() -> float:
-	return BalanceS.HERO_RADIUS
+	return BalanceS.HERO_RADIUS * run.hero_scale
 
 
 func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
@@ -80,13 +92,18 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	_anim_t += dt
 	_attack_t = maxf(0, _attack_t - dt)
 	_hurt_t = maxf(0, _hurt_t - dt)
+	skittish_t = maxf(0.0, skittish_t - dt)
+	scale = Vector2.ONE * run.hero_scale
 	var before := position
 	if run.regen > 0.0:
 		run.heal(run.regen * dt)
 	if run.coal_heal > 0.0 and run.hp < run.max_hp and _near_burning():
 		run.heal(run.coal_heal * dt)
+	_step_blocks()
 
 	moving = move_dir.length() > 0.05
+	_stride_t = _stride_t + dt if moving else 0.0
+	_headlong = run.headlong and moving and _toward_enemy(move_dir)
 	if moving:
 		last_move = move_dir.normalized()
 		position = arena.terrain.slide(
@@ -96,6 +113,12 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	var distance := position.distance_to(before)
 	velocity = (position - before) / dt if dt > 0.0 else Vector2.ZERO
 	moving = distance > 0.01
+	_walled = run.back_wall and arena.terrain.near_box(position, radius() + TuneS.WALL_GAP)
+	if run.stomp_boots:
+		_stomp_d += distance
+		if _stomp_d >= TuneS.STOMP_EVERY:
+			_stomp_d -= TuneS.STOMP_EVERY
+			arena.shots.stomp(position)
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
 	var target = _pick_target() if arena.state != "loot" else null
 	_aim_dist = position.distance_to(target.position) if target != null else -1.0
@@ -294,17 +317,106 @@ func live_bonus() -> float:
 
 
 func speed() -> float:
-	## Move speed now: Anchor slows the feet while firing.
-	var s: float = run.move_speed
+	## Move speed now: the batch-2 speed items add up and multiply once;
+	## Anchor slows the feet while firing.
+	var s: float = run.move_speed * (1.0 + speed_bonus())
 	if _firing and run.anchor_k > 0:
 		s *= pow(BalanceS.ANCHOR_SLOW, run.anchor_k)
 	return s
 
 
+func speed_bonus() -> float:
+	## Last Gasp, Long Stride, Skittish and Headlong, while they pay.
+	var k := 0.0
+	if gasping():
+		k += TuneS.GASP_SPEED
+	if run.long_stride and _stride_t >= TuneS.STRIDE_AFTER:
+		k += TuneS.STRIDE_SPEED
+	if run.skittish and skittish_t > 0.0:
+		k += TuneS.SKITTISH_SPEED
+	if _headlong:
+		k += TuneS.HEADLONG_SPEED
+	return k
+
+
+func gasping() -> bool:
+	## Last Gasp: under 30% HP.
+	return run.last_gasp and run.hp_frac() < TuneS.GASP_AT
+
+
+func _toward_enemy(move_dir: Vector2) -> bool:
+	## Headlong: moving within 60 degrees of the nearest enemy.
+	var e = arena.nearest_enemy(position, false)
+	if e == null:
+		return false
+	var to_e: Vector2 = e.position - position
+	return (
+		to_e.length() > 0.01 and move_dir.normalized().dot(to_e.normalized()) >= TuneS.HEADLONG_COS
+	)
+
+
 func fire_rate() -> float:
-	## Volleys a second now (Recoil Spring and Hot Barrel; item_tuning.gd).
-	## The shop shows the cold barrel.
-	return TuneS.hot_rate(TuneS.fire_rate(run), run, heat)
+	## Volleys a second now (Recoil Spring, Hot Barrel and Last Gasp;
+	## item_tuning.gd). The shop shows the cold barrel.
+	var rate: float = TuneS.hot_rate(TuneS.fire_rate(run), run, heat)
+	if gasping():
+		rate = minf(maxf(rate, TuneS.HOT_CEIL), rate * (1.0 + TuneS.GASP_RATE))
+	return rate
+
+
+func block_slots() -> int:
+	## One block counter (second reviewer): a charge for each block item.
+	return int(run.kinetic_shield) + int(run.pocket_shield) + int(run.brimful)
+
+
+func add_block() -> void:
+	## Pocket Shield (arena.start_wave, not an overrun's join) and Brimful.
+	blocks = mini(blocks + 1, block_slots())
+
+
+func _step_blocks() -> void:
+	## Brimful: healing past full HP fills a missing charge at 15% of max
+	## HP; while every charge is held it is lost.
+	_ward_fill()
+	if run.brimful and blocks < block_slots():
+		_brim += run.overheal
+		if _brim >= TuneS.BRIM_FILL * run.max_hp:
+			_brim = 0.0
+			add_block()
+	run.overheal = 0.0
+
+
+func _ward_fill() -> void:
+	## Kinetic Ward: a missing charge comes back after shield_recharge s
+	## unhurt (a block or a hit restarts the clock).
+	blocks = mini(blocks, block_slots())
+	if run.kinetic_shield and blocks < block_slots() and _no_dmg_t >= run.shield_recharge:
+		blocks += 1
+		_no_dmg_t = 0.0
+
+
+func _try_block(own_blast := false) -> bool:
+	## Spends a charge on a hit. Your own blasts use one only with Kinetic
+	## Ward: only its card names that cost.
+	_ward_fill()
+	if blocks <= 0 or (own_blast and not run.kinetic_shield):
+		return false
+	blocks -= 1
+	_no_dmg_t = 0.0
+	arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
+	return true
+
+
+func _on_hit() -> void:
+	## A hit that landed: an enemy's, or your own blast. Blocked and missed
+	## hits never get here, nor a hazard's burn (one definition of a hit).
+	if run.skittish:
+		skittish_t = TuneS.SKITTISH_TIME
+	if run.startle:
+		for e in arena.enemies:
+			if e.alive and e.position.distance_to(position) < TuneS.STARTLE_R:
+				e.status.startle_t = TuneS.STARTLE_TIME
+		arena.fx.ring(position, TuneS.STARTLE_R, Color(1.0, 0.95, 0.6, 0.6))
 
 
 func _pick_target():
@@ -364,9 +476,7 @@ func self_hit(amount: float) -> void:
 	## shield you), but a ready ward takes it like any hit.
 	if not alive or god:
 		return
-	if run.kinetic_shield and _no_dmg_t >= run.shield_recharge:
-		_no_dmg_t = 0.0
-		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
+	if _try_block(true):
 		return
 	spotless_t = 0.0
 	run.hp -= amount
@@ -381,26 +491,27 @@ func self_hit(amount: float) -> void:
 		arena.fx.floater(position + Vector2(0, -24), "OWN BLAST", Color(1.0, 0.6, 0.25), 15)
 	if arena.boss != null and run.hp < run.max_hp * 0.5:
 		run.boss_flawless = false
+	_on_hit()
 	_check_down()
 
 
-func take_damage(amount: float, from_hazard := false, from_shot := false) -> void:
+func take_damage(amount: float, from_hazard := false, from_shot := false) -> bool:
 	## `from_shot`: an enemy's bullet (Padded Coat), not a touch or a blast.
+	## True when it landed as a hit: not blocked, missed or in i-frames,
+	## and not a hazard's burn (Return to Sender reads it).
 	if not alive or god:
-		return
+		return false
 	if not from_hazard and iframes > 0.0:
-		return
-	if run.kinetic_shield and not from_hazard and _no_dmg_t >= run.shield_recharge:
-		_no_dmg_t = 0.0
-		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
+		return false
+	if not from_hazard and _try_block():
 		Sfx.play("bounce", 0.1)
-		return
+		return false
 	if run.dodge > 0.0 and not from_hazard and arena.rng.randf() < run.dodge:
 		# Close Shave: the hit misses, and you get the same safe beat a
 		# hit would give, so a miss really replaces a hit.
 		iframes = BalanceS.HERO_IFRAMES + run.iframe_bonus
 		arena.fx.floater(position + Vector2(0, -22), "MISS", Color(0.85, 0.9, 1.0), 14)
-		return
+		return false
 	_no_dmg_t = 0.0
 	spotless_t = 0.0
 	# Damage-taken reductions multiply, then stop at the floor.
@@ -409,6 +520,8 @@ func take_damage(amount: float, from_hazard := false, from_shot := false) -> voi
 		mult *= run.still_taken_mult
 	if from_shot:
 		mult *= run.shot_taken_mult
+	if _walled:
+		mult *= TuneS.WALL_TAKEN
 	var taken: float = amount * maxf(mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
 	run.hp -= taken
 	run.wave_damage += taken
@@ -425,7 +538,9 @@ func take_damage(amount: float, from_hazard := false, from_shot := false) -> voi
 		Sfx.buzz(40)
 		arena.fx.shake(7.0)
 		arena.fx.burst(position, Color(0.45, 0.85, 1.0), 6, 90.0)
+		_on_hit()
 	_check_down()
+	return not from_hazard
 
 
 func _check_down() -> void:
@@ -489,5 +604,13 @@ func _draw() -> void:
 	# Aim tick.
 	var tip := _aim * 27.0
 	draw_line(_aim * 20.0, tip, Color(_accent, a), 2.0)
-	if run.kinetic_shield and _no_dmg_t >= run.shield_recharge:
+	if blocks > 0:
+		# Block charges: the ring, and a pip for each when there are more.
 		draw_arc(Vector2.ZERO, 21.0, 0, TAU, 32, Color("82dbfc"), 1.5)
+		if blocks > 1:
+			for i in blocks:
+				var x := 7.0 * (float(i) - (blocks - 1) * 0.5)
+				draw_circle(Vector2(x, -27.0), 2.2, Color("82dbfc"))
+	if _walled:
+		# Back to the Wall: a stone arc while it pays.
+		draw_arc(Vector2.ZERO, 24.0, PI * 0.15, PI * 0.85, 12, Color(0.75, 0.72, 0.66, 0.8), 2.0)

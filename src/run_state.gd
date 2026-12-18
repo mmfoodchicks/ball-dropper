@@ -164,6 +164,21 @@ var undertow := 0
 var wildfire := false
 var cork := false
 var grab_bag := false
+## D4a-ii, the body items of batch 2 (docs/ITEM_WEB.md section 6): flags,
+## and Small Frame's size.
+var pocket_shield := false
+var hero_scale := 1.0
+var last_gasp := false
+var long_stride := false
+var skittish := false
+var headlong := false
+var back_wall := false
+var brimful := false
+var startle := false
+var return_sender := false
+var stomp_boots := false
+## Healing that went past full HP since the hero last looked (Brimful).
+var overheal := 0.0
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0
@@ -472,6 +487,7 @@ func heal(amount: float) -> float:
 		return 0.0
 	var before := hp
 	hp = minf(max_hp, hp + amount * heal_mult)
+	overheal += amount * heal_mult - (hp - before)
 	return hp - before
 
 

@@ -235,10 +235,13 @@ func blast_radius(dmg: float) -> float:
 	)
 
 
-func blast(pos: Vector2, dmg: float, skip = null, radius := -1.0, burn := -1, chill := -1) -> void:
+func blast(
+	pos: Vector2, dmg: float, skip = null, radius := -1.0, burn := -1, chill := -1, hurts := true
+) -> void:
 	## An explosion: dmg to every enemy in the radius (but `skip`, already
-	## hit) and the hero too, unless blast-proof. A shot's blast passes on
-	## that shot's burn and chill; others use the run's (-1).
+	## hit) and the hero too, unless blast-proof or `hurts` is off (Stomp
+	## Boots). A shot's blast passes on that shot's burn and chill; others
+	## use the run's (-1).
 	if dmg <= 0.0:
 		return
 	if _blasts_left <= 0:
@@ -259,8 +262,53 @@ func blast(pos: Vector2, dmg: float, skip = null, radius := -1.0, burn := -1, ch
 			var mult: float = BalanceS.FROZEN_BLAST_MULT if frozen else 1.0
 			other.take_hit(dmg * mult * other.status.marked_mult(), false)
 			_statuses(other, dmg, true, burn, chill)
+	if not hurts:
+		return
 	if arena.hero.alive and arena.hero.position.distance_to(pos) < r + arena.hero.radius():
 		self_blast()
+
+
+func stomp(pos: Vector2) -> void:
+	## Stomp Boots: a blast at your feet for half your damage with the live
+	## bonus (like Near Miss). A blast like any other (Marked Rounds), but
+	## it never hurts you. With nobody in reach, just dust.
+	var near := false
+	for other in _targets():
+		if other.alive and other.position.distance_to(pos) < TuneS.STOMP_RADIUS + other.radius:
+			near = true
+			break
+	if not near:
+		arena.fx.burst(pos + Vector2(0, 10), Color(0.62, 0.5, 0.38), 5, 60.0)
+		return
+	var dmg: float = run.dmg * maxf(0.0, 1.0 + arena.hero.live_bonus()) * TuneS.STOMP_SHARE
+	blast(pos, dmg, null, TuneS.STOMP_RADIUS, -1, -1, false)
+
+
+func send_back(src) -> void:
+	## Return to Sender: an enemy shot that hit you flies back at whoever
+	## fired it, for your shot damage. A spawned shot (gen 1: no live
+	## bonus, no split, no flight items), so nothing can make it loop.
+	if src == null or not is_instance_valid(src) or not src.alive:
+		return
+	var from: Vector2 = arena.hero.position
+	var to: Vector2 = src.position - from
+	if to.length() < 0.01:
+		return
+	var dir := to.normalized()
+	_carry_live = 0.0
+	var b = spawn(
+		from + dir * (arena.hero.radius() - 2.0),
+		dir * run.bullet_speed,
+		run.dmg,
+		run.bullet_radius,
+		run.pierce,
+		false,
+		false,
+		1
+	)
+	# It reaches the shooter even past your range.
+	b.range_left = maxf(b.range_left, to.length() + 60.0)
+	b.tint = b.tint.lerp(Color(1.0, 0.45, 0.55), 0.45)
 
 
 func self_blast() -> void:

@@ -143,8 +143,11 @@ func start_wave(w: int) -> void:
 	_overran = false
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
-	# Clean Barrel refills after a break, never on an overrun's join.
+	# Clean Barrel and Pocket Shield refill after a break, never on an
+	# overrun's join.
 	hero.clean_left = TuneS.CLEAN_VOLLEYS if run.clean_barrel else 0
+	if run.pocket_shield:
+		hero.add_block()
 	if pals != null:
 		pals.new_wave()
 	state = "banner"
@@ -572,7 +575,8 @@ func _step_bullets(dt: float) -> void:
 			)
 			if near.distance_to(hero.position) < b.radius + hero.radius():
 				b.alive = false
-				hero.take_damage(b.dmg, false, true)
+				if hero.take_damage(b.dmg, false, true) and run.return_sender:
+					shots.send_back(b.shooter)
 
 
 func _live_targets() -> Array:
@@ -761,10 +765,12 @@ func storm_strike() -> void:
 	shots.storm_strike()
 
 
-func spawn_enemy_bullet(pos: Vector2, vel: Vector2, dmg: float) -> void:
+func spawn_enemy_bullet(pos: Vector2, vel: Vector2, dmg: float, src = null) -> void:
+	## `src`: the enemy or boss that fired it.
 	if terrain.blocked(pos - vel.normalized() * 10, pos, 5):
 		return
 	var b := BulletS.new()
+	b.shooter = src
 	b.position = pos
 	b.prev_position = pos
 	b.vel = vel

@@ -114,6 +114,18 @@ func blocked(a: Vector2, b: Vector2, radius: float) -> bool:
 	return false
 
 
+func near_box(pos: Vector2, reach: float) -> bool:
+	## A crate within `reach` of pos (Back to the Wall). Crates stay inside
+	## their own sector, so the 3x3 sectors round pos hold every candidate.
+	var key := Vector2i(pos / SECTOR)
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var k := key + Vector2i(dx, dy)
+			if boxes.has(k) and (boxes[k] as Rect2).grow(reach).has_point(pos):
+				return true
+	return false
+
+
 static func clearance_cells(radius: float) -> int:
 	return maxi(1, ceili(radius / STEP))
 

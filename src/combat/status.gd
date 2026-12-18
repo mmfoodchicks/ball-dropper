@@ -30,6 +30,9 @@ var mark_t := 0.0
 ## cork_guard runs out.
 var cork_t := 0.0
 var cork_guard := 0.0
+## Startle (D4a-ii): slowed for startle_t (enemy.gd reads it with Static
+## Field).
+var startle_t := 0.0
 var freeze_at := BalanceS.CHILL_FREEZE_AT
 var is_boss := false
 var _damped := false
@@ -129,6 +132,7 @@ func step(dt: float) -> float:
 	mark_t = maxf(0.0, mark_t - dt)
 	cork_t = maxf(0.0, cork_t - dt)
 	cork_guard = maxf(0.0, cork_guard - dt)
+	startle_t = maxf(0.0, startle_t - dt)
 	if frozen_t > 0.0:
 		frozen_t -= dt
 		if frozen_t <= 0.0:
@@ -152,7 +156,7 @@ func step(dt: float) -> float:
 
 func tint() -> Color:
 	## The look of the status on the body: frozen ice, chill blue, burn
-	## amber, corked a dull brown.
+	## amber, corked a dull brown, startled a pale yellow.
 	if frozen_t > 0.0:
 		return Color(0.62, 0.86, 1.0)
 	if chill_stacks > 0:
@@ -161,4 +165,6 @@ func tint() -> Color:
 		return Color(1.0, 0.78, 0.55)
 	if corked():
 		return Color(0.8, 0.68, 0.56)
+	if startle_t > 0.0:
+		return Color(1.0, 0.95, 0.7)
 	return Color(1, 1, 1)

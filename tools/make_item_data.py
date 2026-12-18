@@ -132,6 +132,19 @@ it("undertow", "Undertow", "Come here, you.", "Hits pull nearby enemies toward t
 it("wildfire", "Wildfire", "It spreads.", "An enemy that dies burning passes its burns to the nearest enemy.", "hit", 5, max=1, set={"wildfire": True}, needs="burn")
 it("cork", "Cork", "Hush.", "Hits stop an enemy from shooting for 1.5 s, then it can't be corked for 3 s (not the boss).", "hit", 5, max=1, set={"cork": True})
 it("grab_bag", "Grab Bag", "Something for everyone.", "Each volley carries one of burn, chill, arc or blast, at random. Your blasts hurt you too.", "hit", 5, max=1, set={"grab_bag": True})
+# batch 2, D4a-ii: the body items (docs/ITEM_WEB.md section 5). Kinetic Ward,
+# Pocket Shield and Brimful share one block counter, a charge per item.
+it("pocket_shield", "Pocket Shield", "Just in case.", "Block the first hit of every wave.", "body", 5, max=1, set={"pocket_shield": True})
+it("small_frame", "Small Frame", "Hard to hit what you can't see.", "You are 30% smaller. −15% max HP.", "body", 5, max=1, mul={"hero_scale": 0.7}, pct={"max_hp": -0.15})
+it("last_gasp", "Last Gasp", "Not like this.", "Under 30% HP: +40% fire rate and +20% speed.", "body", 5, max=1, set={"last_gasp": True})
+it("long_stride", "Long Stride", "Find the rhythm.", "After 2 s on the move, +20% speed until you stop.", "body", 5, max=1, set={"long_stride": True})
+it("skittish", "Skittish", "Ow! Run!", "Take a hit: +40% speed for 2 s.", "body", 5, max=1, set={"skittish": True})
+it("headlong", "Headlong", "Straight in.", "+20% speed while moving toward the nearest enemy.", "body", 5, max=1, set={"headlong": True})
+it("back_wall", "Back to the Wall", "Nowhere left to go.", "−25% damage taken while you stand next to cover.", "body", 5, max=1, set={"back_wall": True})
+it("brimful", "Brimful", "Full to the brim.", "Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one.", "body", 5, max=1, set={"brimful": True})
+it("startle", "Startle", "Boo!", "Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss).", "body", 5, max=1, set={"startle": True})
+it("return_sender", "Return to Sender", "I think you dropped this.", "Enemy shots that hit you fly back at the shooter for your shot damage.", "body", 5, max=1, set={"return_sender": True})
+it("stomp_boots", "Stomp Boots", "Stomp. Stomp.", "Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you.", "body", 5, max=1, set={"stomp_boots": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

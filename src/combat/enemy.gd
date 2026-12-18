@@ -122,9 +122,14 @@ func step(dt: float) -> void:
 			_flip = hero.position.x < position.x
 		var sf: float = arena.enemy_speed_mult() * status.speed_mult()
 		var run = arena.run
+		# Your slows (Static Field, Startle) multiply, down to a floor.
+		var held := 1.0
 		if run.static_k > 0:
 			if position.distance_to(hero.position) < BalanceS.STATIC_RADIUS:
-				sf *= maxf(0.25, 1.0 - BalanceS.STATIC_SLOW * run.static_k)
+				held *= maxf(0.25, 1.0 - BalanceS.STATIC_SLOW * run.static_k)
+		if status.startle_t > 0.0:
+			held *= 1.0 - TuneS.STARTLE_SLOW
+		sf *= maxf(TuneS.SLOW_FLOOR, held)
 		if def["behavior"] == "shieldcycle":
 			shield_t += dt
 			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
@@ -265,7 +270,8 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 		arena.spawn_enemy_bullet(
 			position + dir * (radius + 4.0),
 			dir * BalanceS.ENEMY_BULLET_SPEED,
-			BalanceS.enemy_shot_dmg(kind, arena.wave)
+			BalanceS.enemy_shot_dmg(kind, arena.wave),
+			self
 		)
 
 

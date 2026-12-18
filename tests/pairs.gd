@@ -233,6 +233,18 @@ func _reset(items: Array, style: String) -> void:
 	arena.shots.grab = ""
 	arena.shots._stare_id = 0
 	arena.shots._stare_n = 0
+	# Batch 2 (D4a-ii): no charges, timers or stomps carried over; Pocket
+	# Shield's charge as a wave starts.
+	hero.blocks = 0
+	hero._brim = 0.0
+	hero._stride_t = 0.0
+	hero.skittish_t = 0.0
+	hero._stomp_d = 0.0
+	hero._headlong = false
+	hero._walled = false
+	run.overheal = 0.0
+	if run.pocket_shield:
+		hero.add_block()
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)

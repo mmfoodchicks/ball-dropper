@@ -58,6 +58,8 @@ var swell := false
 var base_radius := 0.0
 var eggshell := false
 var can_near := false
+## An enemy shot: who fired it (Return to Sender aims back at them).
+var shooter = null
 ## Lob: from, to, time flown; `landed` once it arrives.
 var lob_from := Vector2.ZERO
 var lob_to := Vector2.ZERO

@@ -274,3 +274,32 @@ func _test_batch2() -> void:
 	_report.call(r.spiral_shots == 4, "two spirals: four sweeping shots")
 	for f: String in ["echo_step", "gold_round", "near_miss", "cork", "grab_bag", "undertow"]:
 		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)
+	# D4a-ii, the body items: one copy each.
+	var body := [
+		"pocket_shield",
+		"small_frame",
+		"last_gasp",
+		"long_stride",
+		"skittish",
+		"headlong",
+		"back_wall",
+		"brimful",
+		"startle",
+		"return_sender",
+		"stomp_boots"
+	]
+	for id: String in body:
+		var def: Dictionary = UpgradePoolS.find(id)
+		_report.call(not def.is_empty() and def["stage"] == "body", "%s: body" % id)
+		_report.call(UpgradePoolS.max_stacks(def) == 1, "%s: one copy" % id)
+		var icon := "res://assets/sprites/items/%s.png" % id
+		_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
+		_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
+	_report.call(body.size() == 11, "D4a-ii: 11 items")
+	var s = RunStateS.build("ranger", {}, {})
+	var hp0: float = s.max_hp
+	UpgradePoolS.apply(s, "small_frame")
+	_report.call(is_equal_approx(s.hero_scale, 0.7), "small frame: 30% smaller")
+	_report.call(is_equal_approx(s.max_hp, hp0 * 0.85), "small frame: −15% max HP")
+	for f: String in ["pocket_shield", "hero_scale", "brimful", "startle", "stomp_boots"]:
+		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)

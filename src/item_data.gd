@@ -1130,4 +1130,117 @@ const ITEMS := [
 		"max": 1,
 		"set": {"grab_bag": true}
 	},
+	{
+		"id": "pocket_shield",
+		"name": "Pocket Shield",
+		"quote": "Just in case.",
+		"text": "Block the first hit of every wave.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"pocket_shield": true}
+	},
+	{
+		"id": "small_frame",
+		"name": "Small Frame",
+		"quote": "Hard to hit what you can't see.",
+		"text": "You are 30% smaller. −15% max HP.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"pct": {"max_hp": -0.15},
+		"mul": {"hero_scale": 0.7}
+	},
+	{
+		"id": "last_gasp",
+		"name": "Last Gasp",
+		"quote": "Not like this.",
+		"text": "Under 30% HP: +40% fire rate and +20% speed.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"last_gasp": true}
+	},
+	{
+		"id": "long_stride",
+		"name": "Long Stride",
+		"quote": "Find the rhythm.",
+		"text": "After 2 s on the move, +20% speed until you stop.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"long_stride": true}
+	},
+	{
+		"id": "skittish",
+		"name": "Skittish",
+		"quote": "Ow! Run!",
+		"text": "Take a hit: +40% speed for 2 s.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"skittish": true}
+	},
+	{
+		"id": "headlong",
+		"name": "Headlong",
+		"quote": "Straight in.",
+		"text": "+20% speed while moving toward the nearest enemy.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"headlong": true}
+	},
+	{
+		"id": "back_wall",
+		"name": "Back to the Wall",
+		"quote": "Nowhere left to go.",
+		"text": "−25% damage taken while you stand next to cover.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"back_wall": true}
+	},
+	{
+		"id": "brimful",
+		"name": "Brimful",
+		"quote": "Full to the brim.",
+		"text":
+		"Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"brimful": true}
+	},
+	{
+		"id": "startle",
+		"name": "Startle",
+		"quote": "Boo!",
+		"text": "Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss).",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"startle": true}
+	},
+	{
+		"id": "return_sender",
+		"name": "Return to Sender",
+		"quote": "I think you dropped this.",
+		"text": "Enemy shots that hit you fly back at the shooter for your shot damage.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"return_sender": true}
+	},
+	{
+		"id": "stomp_boots",
+		"name": "Stomp Boots",
+		"quote": "Stomp. Stomp.",
+		"text":
+		"Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"stomp_boots": true}
+	},
 ]

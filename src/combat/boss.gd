@@ -240,7 +240,8 @@ func _shoot(dir: Vector2) -> void:
 	arena.spawn_enemy_bullet(
 		position + dir * (radius + 6.0),
 		dir * BalanceS.ENEMY_BULLET_SPEED,
-		_harder(BalanceS.BOSS_BULLET_DMG)
+		_harder(BalanceS.BOSS_BULLET_DMG),
+		self
 	)
 
 

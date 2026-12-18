@@ -128,6 +128,17 @@ const FIELDS := [
 	"wildfire",
 	"cork",
 	"grab_bag",
+	"pocket_shield",
+	"hero_scale",
+	"last_gasp",
+	"long_stride",
+	"skittish",
+	"headlong",
+	"back_wall",
+	"brimful",
+	"startle",
+	"return_sender",
+	"stomp_boots",
 ]
 
 ## Costs can't stack a stat below this share of its base.

@@ -1239,6 +1239,123 @@ def grab_bag():
     return i
 
 
+# ------------------------------------------------- batch 2, D4a-ii (body)
+
+
+def pocket_shield():
+    i = Icon()
+    i.ellipse(8, 2, 24, 18, "metal")
+    i.ellipse(12, 6, 20, 14, "set")
+    i.poly([(4, 12), (28, 12), (26, 29), (6, 29)], "wood")
+    i.line([(6, 15), (26, 15)], 1, "dark", shade="none", tone=1)
+    i.line([(16, 15), (16, 27)], 1, "dark", shade="none", tone=1)
+    return i
+
+
+def small_frame():
+    i = Icon()
+    i.ellipse(13, 10, 19, 16, "cream")
+    i.poly([(12, 17), (20, 17), (19, 23), (13, 23)], "set")
+    for (x0, y0), (x1, y1) in (((2, 2), (8, 8)), ((30, 2), (24, 8)),
+                               ((2, 30), (8, 24)), ((30, 30), (24, 24))):  # fmt: skip
+        i.line([(x0, y0), (x1, y1)], 1.6, "metal", shade="none", tone=2)
+        i.poly([(x1, y1), (x1 - (x1 - x0) * 0.5, y1), (x1, y1 - (y1 - y0) * 0.5)], "metal")
+    return i
+
+
+def last_gasp():
+    i = Icon()
+    i.ellipse(4, 5, 17, 18, "dark")
+    i.ellipse(15, 5, 28, 18, "dark")
+    i.poly([(4.5, 13), (27.5, 13), (16, 28)], "dark")
+    i.poly([(10, 21), (22, 21), (16, 28)], "set")
+    i.line([(9, 10), (13, 14), (16, 9), (19, 15), (23, 11)], 1.2, "cream", shade="none", tone=2)
+    return i
+
+
+def long_stride():
+    i = Icon()
+    for x, y in ((2, 25), (11, 18), (22, 8)):
+        i.ellipse(x, y, x + 6, y + 6, "set")
+        i.ellipse(x + 1, y - 3, x + 3, y - 1, "set")
+        i.ellipse(x + 4, y - 3, x + 6, y - 1, "set")
+    for y in (6, 10):
+        i.line([(26, y + 14), (31, y + 14)], 1, "cream", shade="none", tone=1)
+    return i
+
+
+def skittish():
+    i = Icon()
+    i.poly([(13, 3), (21, 3), (19, 20), (15, 20)], "set")
+    i.ellipse(14, 23, 20, 29, "set")
+    for y in (8, 14, 20):
+        i.line([(2, y), (9, y)], 1.2, "cream", shade="none", tone=1)
+    i.poly(star(26, 8, 4, 1.4, 4), "glow", shade="none", tone=3)
+    return i
+
+
+def headlong():
+    i = Icon()
+    i.ellipse(18, 10, 30, 22, "dark")
+    i.dot(22, 15, "flame")
+    i.dot(26, 15, "flame")
+    i.line([(2, 16), (13, 16)], 3, "set")
+    i.poly([(11, 9), (18, 16), (11, 23)], "set")
+    return i
+
+
+def back_wall():
+    i = Icon()
+    for row, y in enumerate(range(2, 30, 7)):
+        off = 0 if row % 2 == 0 else 5
+        for x in range(-5 + off, 32, 10):
+            i.rect(max(1, x), y, min(31, x + 8), y + 5, "wood")
+    i.poly([(9, 9), (23, 9), (23, 19), (16, 27), (9, 19)], "set")
+    i.poly([(12, 12), (20, 12), (20, 18), (16, 23), (12, 18)], "metal")
+    return i
+
+
+def brimful():
+    i = Icon()
+    i.poly([(7, 10), (25, 10), (23, 29), (9, 29)], "metal")
+    i.poly([(9, 13), (23, 13), (21.5, 27), (10.5, 27)], "set")
+    i.ellipse(6, 6, 26, 13, "set")
+    for x, y in ((5, 16), (27, 18), (4, 23)):
+        i.ellipse(x - 1.5, y - 1.5, x + 1.5, y + 1.5, "set")
+    hexagon = [(16 + 5 * math.cos(math.radians(30 + 60 * k)),
+                5 + 5 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]  # fmt: skip
+    i.poly(hexagon, "glow", shade="none", tone=2)
+    return i
+
+
+def startle():
+    i = Icon()
+    for r in (14, 10):
+        i.line(arc(16, 16, r, r, 200, 340, 10), 1.4, "set", shade="none", tone=2)
+        i.line(arc(16, 16, r, r, 20, 160, 10), 1.4, "set", shade="none", tone=2)
+    i.poly([(14, 7), (18, 7), (17.5, 19), (14.5, 19)], "cream")
+    i.ellipse(14, 21, 18, 25, "cream")
+    return i
+
+
+def return_sender():
+    i = Icon()
+    i.line(arc(16, 15, 10, 10, 180, 360, 12) + [(26, 22)], 2.6, "set")
+    i.poly([(21, 21), (31, 21), (26, 28)], "set")
+    bullet(i, 13, 26, 10, 3.6, angle=180)
+    return i
+
+
+def stomp_boots():
+    i = Icon()
+    i.poly(star(17, 27, 9, 3.5, points=7), "flame", shade="none", tone=1)
+    i.poly([(9, 2), (18, 2), (18, 14), (27, 17), (28, 23), (7, 23)], "set")
+    i.rect(6, 21, 29, 25, "dark")
+    for x in (3, 31):
+        i.line([(x, 26), (x, 30)], 1, "cream", shade="none", tone=1)
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1346,6 +1463,17 @@ ITEMS = {
     "wildfire": ("hit", wildfire),
     "cork": ("hit", cork),
     "grab_bag": ("hit", grab_bag),
+    "pocket_shield": ("body", pocket_shield),
+    "small_frame": ("body", small_frame),
+    "last_gasp": ("body", last_gasp),
+    "long_stride": ("body", long_stride),
+    "skittish": ("body", skittish),
+    "headlong": ("body", headlong),
+    "back_wall": ("body", back_wall),
+    "brimful": ("body", brimful),
+    "startle": ("body", startle),
+    "return_sender": ("body", return_sender),
+    "stomp_boots": ("body", stomp_boots),
 }
 
 

@@ -217,6 +217,42 @@ const CORK_GUARD := 3.0
 ## Grab Bag: the payloads a volley can carry.
 const GRAB := ["burn", "chill", "chain", "blast"]
 
+# D4a-ii, the body items of batch 2 (docs/ITEM_WEB.md section 6).
+## Brimful: healing past full HP fills a block charge at this share of max
+## HP (second reviewer: regen gear heals every frame, so any overflow at
+## all refilled the block on the next frame).
+const BRIM_FILL := 0.15
+## Small Frame: your size.
+const SMALL_SCALE := 0.7
+## Last Gasp: under this share of max HP, the fire rate and speed it adds.
+const GASP_AT := 0.3
+const GASP_RATE := 0.4
+const GASP_SPEED := 0.2
+## Long Stride: seconds on the move before it pays, and the speed.
+const STRIDE_AFTER := 2.0
+const STRIDE_SPEED := 0.2
+## Skittish: speed after a hit, and for how long.
+const SKITTISH_SPEED := 0.4
+const SKITTISH_TIME := 2.0
+## Headlong: speed while your move is within 60 degrees of the nearest
+## enemy.
+const HEADLONG_SPEED := 0.2
+const HEADLONG_COS := 0.5
+## Back to the Wall: damage taken within this gap of a crate.
+const WALL_TAKEN := 0.75
+const WALL_GAP := 30.0
+## Startle: after a hit, enemies this close slow for a while.
+const STARTLE_R := 250.0
+const STARTLE_SLOW := 0.4
+const STARTLE_TIME := 1.5
+## Static Field and Startle together never slow an enemy below this.
+const SLOW_FLOOR := 0.25
+## Stomp Boots: a blast at your feet every so far walked, at this share of
+## your damage (with the live bonus, like Near Miss), in this radius.
+const STOMP_EVERY := 150.0
+const STOMP_SHARE := 0.5
+const STOMP_RADIUS := 64.0
+
 
 static func medic_heal(copies: int) -> float:
 	## The Medic's heal, as a share of max HP.

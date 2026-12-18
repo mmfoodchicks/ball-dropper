@@ -345,8 +345,8 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Headlong | +20% speed while moving toward the nearest enemy. | 2 |
 | Stomp Boots | Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you. | 2 |
 | Back to the Wall | −25% damage taken while you stand next to cover. | 2 |
-| Brimful | Healing past full HP stores one blocked hit. | 2 |
-| Startle | Take a hit: enemies slow 40% for 1.5 s. | 2 |
+| Brimful | Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one. | 2 |
+| Startle | Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss). | 2 |
 | Return to Sender | Enemy shots that hit you fly back at the shooter for your shot damage. | 2 |
 | Cinder Trail | You leave embers as you move; enemies crossing them catch fire. | 2 |
 | Scorched Earth | Your blasts leave burning ground for 2 s. | 2 |
@@ -713,6 +713,55 @@ phase E gate. The D1 form code is left in, unused.
   - Grab Bag: each volley draws one of burn, chill, arc or blast, and
     every shot in it carries one more copy; the shots show its colour. Its
     blasts hurt you like any, so the card says so.
+
+- **The body items of batch 2 as built (D4a-ii):**
+  - Numbers are in `item_tuning.gd`. One copy each.
+  - One block counter (second reviewer): Kinetic Ward, Pocket Shield and
+    Brimful each add one charge, and one hit spends one, whichever filled
+    it. The ward refills a missing charge after 5 s unhurt (a block or a
+    hit restarts its clock), Pocket Shield fills one when a wave starts
+    after a break (not an overrun's join, like Clean Barrel), Brimful as
+    below. Your own blast uses a charge only with Kinetic Ward, the one
+    card that names that cost. A ring shows a held charge, with a pip each
+    when there are more.
+  - One definition of a hit: an enemy's touch, shot or blast, or your own
+    blast, that lands. A blocked or missed hit is not a hit, and the
+    boss's burning ground is not one either (it burns every frame).
+    Skittish, Startle and Return to Sender read it; Spotless also starts
+    over on the burning ground, as before.
+  - Brimful: healing past full HP fills a missing charge at 15% of max HP
+    of overflow; while every charge is held the overflow is lost. Any
+    overflow at all refilled it the next frame with regen gear (second
+    reviewer).
+  - Small Frame: your radius ×0.7 for every hit test and for walls, and
+    the hero is drawn at that size.
+  - Speed: Last Gasp (+20% under 30% HP), Long Stride (+20% after 2 s of
+    holding a move, turning or not, until you let go), Skittish (+40% for
+    2 s after a hit) and Headlong (+20% while your move is within 60° of
+    the nearest enemy, seen or not) add up and multiply speed once. Last
+    Gasp's +40% fire rate stops at the 12 volleys a second ceiling, like
+    Hot Barrel.
+  - Back to the Wall: −25% damage taken (with the other reductions, above
+    the floor) within 30 px of a crate, edge to edge; a stone arc shows
+    when it pays.
+  - Startle: a hit slows regular enemies within 250 px by 40% for 1.5 s,
+    with a pale ring and a pale tint on them. Static Field and Startle
+    multiply and never slow an enemy below 25%; a chill comes on top, as
+    with Static Field. Not the boss, which Static Field doesn't slow
+    either.
+  - Return to Sender: an enemy or boss shot that lands as a hit sends a
+    shot from you at the shooter, for your shot damage. It is a spawned
+    shot (gen 1: no live bonus, no split, no flight items) with your
+    on-hit payloads, and it reaches the shooter past your range. A blocked
+    or missed shot sends nothing (second reviewer).
+  - Stomp Boots: every 150 px your feet move, a 64 px blast at them for
+    half your damage with the live bonus, like Near Miss: a blast like any
+    other (Marked Rounds, the blast budget), but it never hurts you. With
+    no enemy in reach it only kicks up dust.
+  - The pair report can't see most of these (its crowd only touches, and
+    it stands still or kites in a circle): Startle cut damage taken in
+    contact from 180 to 138 (Static Field 132) and Last Gasp lifted contact
+    damage from 31.4 to 33.5; the rest read as plain.
 
 ## 7. What players have found (log)
 
