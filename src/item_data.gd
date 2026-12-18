@@ -1017,7 +1017,7 @@ const ITEMS := [
 		"name": "Spotless",
 		"quote": "Not a scratch.",
 		"text":
-		"+5% damage for every 3 s without being hit, up to +40%. Any hit starts it over, your own blasts too.",
+		"+5% damage for every 3 s without taking damage, up to +40%. Any damage starts it over, your own blasts too.",
 		"stage": "feed",
 		"weight": 5,
 		"max": 1,
@@ -1195,7 +1195,7 @@ const ITEMS := [
 		"id": "back_wall",
 		"name": "Back to the Wall",
 		"quote": "Nowhere left to go.",
-		"text": "−25% damage taken while you stand next to cover.",
+		"text": "−25% damage taken while you're next to cover.",
 		"stage": "body",
 		"weight": 5,
 		"max": 1,

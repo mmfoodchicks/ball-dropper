@@ -271,7 +271,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Opening Shot | Your first hit on each enemy deals +60%. | 2 |
 | Stare Down | Each hit in a row on the same enemy: +5% damage, up to +40%. A new target starts it over. | 2 |
 | Straggler | +40% damage to an enemy with no other enemy close by. | 2 |
-| Spotless | +5% damage for every 3 s without being hit, up to +40%. Any hit starts it over, your own blasts too. | 2 |
+| Spotless | +5% damage for every 3 s without taking damage, up to +40%. Any damage starts it over, your own blasts too. | 2 |
 
 ### Flight
 
@@ -344,7 +344,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Skittish | Take a hit: +40% speed for 2 s. | 2 |
 | Headlong | +20% speed while moving toward the nearest enemy. | 2 |
 | Stomp Boots | Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you. | 2 |
-| Back to the Wall | −25% damage taken while you stand next to cover. | 2 |
+| Back to the Wall | −25% damage taken while you're next to cover. | 2 |
 | Brimful | Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one. | 2 |
 | Startle | Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss). | 2 |
 | Return to Sender | Enemy shots that hit you fly back at the shooter for your shot damage. | 2 |
@@ -723,12 +723,15 @@ phase E gate. The D1 form code is left in, unused.
     after a break (not an overrun's join, like Clean Barrel), Brimful as
     below. Your own blast uses a charge only with Kinetic Ward, the one
     card that names that cost. A ring shows a held charge, with a pip each
-    when there are more.
+    when there are more. So Pocket Shield with Kinetic Ward holds two
+    charges, and the ward brings back one every 5 s unhurt: the shared rule
+    working as meant.
   - One definition of a hit: an enemy's touch, shot or blast, or your own
     blast, that lands. A blocked or missed hit is not a hit, and the
     boss's burning ground is not one either (it burns every frame).
-    Skittish, Startle and Return to Sender read it; Spotless also starts
-    over on the burning ground, as before.
+    Skittish, Startle and Return to Sender read it. Spotless starts over on
+    any damage, the burning ground too, so its card says "without taking
+    damage" and "hit" keeps one meaning (second reviewer).
   - Brimful: healing past full HP fills a missing charge at 15% of max HP
     of overflow; while every charge is held the overflow is lost. Any
     overflow at all refilled it the next frame with regen gear (second
@@ -740,7 +743,9 @@ phase E gate. The D1 form code is left in, unused.
     2 s after a hit) and Headlong (+20% while your move is within 60° of
     the nearest enemy, seen or not) add up and multiply speed once. Last
     Gasp's +40% fire rate stops at the 12 volleys a second ceiling, like
-    Hot Barrel.
+    Hot Barrel. Companions keep up with your speed now, not your base
+    speed: with all four you run at twice base, and the Fetch Drone fell
+    behind (second reviewer).
   - Back to the Wall: −25% damage taken (with the other reductions, above
     the floor) within 30 px of a crate, edge to edge; a stone arc shows
     when it pays.

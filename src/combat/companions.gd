@@ -250,7 +250,7 @@ func _step_fetch(b: Dictionary, i: int, dt: float, k: float) -> void:
 	## hero can't already reach, brings it in, and lets it go at the hero.
 	## What it brings counts as picked up by the hero (rule 8).
 	var hero = arena.hero
-	var speed: float = TuneS.keep_up(TuneS.FETCH_SPEED, run.move_speed) * k * dt
+	var speed: float = TuneS.keep_up(TuneS.FETCH_SPEED, arena.hero.speed()) * k * dt
 	if not b["carry"].is_empty():
 		b["pos"] = b["pos"].move_toward(hero.position + Vector2(0, -12), speed)
 		for d: Dictionary in b["carry"]:
@@ -386,7 +386,7 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 		# Too far: path back round cover. A freed ball wandered up to
 		# 500 px off, out of sight (second reviewer).
 		vel = arena.terrain.heading(prev, arena.hero.position, r)
-		var step: float = TuneS.keep_up(TuneS.PLINKO_SPEED, run.move_speed) * k * dt
+		var step: float = TuneS.keep_up(TuneS.PLINKO_SPEED, arena.hero.speed()) * k * dt
 		p = arena.terrain.slide(prev, vel * step, r)
 	elif arena.terrain.blocked(prev, p, r):
 		if arena.terrain.blocked(prev, Vector2(p.x, prev.y), r):
@@ -428,7 +428,7 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 			if vel.dot(n) < 0.0:
 				vel = vel.bounce(n)
 			Sfx.play("hit", 0.15, -12.0)
-	var speed: float = TuneS.keep_up(TuneS.PLINKO_SPEED, run.move_speed)
+	var speed: float = TuneS.keep_up(TuneS.PLINKO_SPEED, arena.hero.speed())
 	b["vel"] = vel.normalized() * speed if vel != Vector2.ZERO else vel
 	b["pos"] = p
 
