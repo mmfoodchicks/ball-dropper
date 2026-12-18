@@ -27,7 +27,7 @@ extends Node
 ##                   Without it the hero has its two starter pieces.
 ##   --level=N       the hero starts at hero level N (default 0)
 ##   --items=a,b     the run starts owning these items (for measuring one)
-##   --take=id@N     the bot takes this pact (free) at the Nth shop
+##   --take=id@N,..  the bot takes these items at the Nth shop (pacts free)
 ##   --seed=N        set seeds, for paired runs (same seed, same block 1)
 ##   --old-title     show the pre-redesign title screen instead of the menu
 ##
@@ -90,9 +90,9 @@ var bot_aim := "average"
 var autoplay_mega := false
 ## --items: items the run starts owning (verification only).
 var bot_items: Array = []
-## --take: the pact the bot takes and at which shop (verification only).
-var bot_take := ""
-var bot_take_at := 0
+## --take: items the bot takes and at which shop, as [id, shop] pairs
+## (verification only).
+var bot_takes: Array = []
 var _shops := 0
 ## --seed: seeds every arena and board from one stream (0: random).
 var bot_seed := 0
@@ -137,9 +137,9 @@ func _ready() -> void:
 			if arg.begins_with("--items="):
 				bot_items = Array(arg.trim_prefix("--items=").split(",", false))
 			if arg.begins_with("--take="):
-				var parts := arg.trim_prefix("--take=").split("@")
-				bot_take = parts[0]
-				bot_take_at = int(parts[1]) if parts.size() > 1 else 1
+				for entry in arg.trim_prefix("--take=").split(",", false):
+					var parts: PackedStringArray = entry.split("@")
+					bot_takes.append([parts[0], int(parts[1]) if parts.size() > 1 else 1])
 			if arg.begins_with("--seed="):
 				bot_seed = int(arg.trim_prefix("--seed="))
 				_rng.seed = bot_seed
@@ -504,14 +504,16 @@ func _open_shop() -> void:
 	run.rerolls_this_phase = 0
 	run.pact_shop = false
 	_shops += 1
-	if autoplay and bot_take != "" and _shops == bot_take_at:
-		# The probes: take this pact here, as a player would (an item is
+	var takes: Array = bot_takes if autoplay else []
+	for take in takes:
+		if take[1] != _shops:
+			continue
+		# The probes: take this item here, as a player would (an item is
 		# paid for, to compare a pact with buying it instead).
-		var def: Dictionary = UpgradePoolS.find(bot_take)
-		if not UpgradePoolS.is_pact(def):
+		if not UpgradePoolS.is_pact(UpgradePoolS.find(take[0])):
 			run.spend(run.upgrade_price())
-		UpgradePoolS.apply(run, bot_take)
-		print("AUTOPLAY: took %s at shop %d (bank %d)" % [bot_take, _shops, run.balls])
+		UpgradePoolS.apply(run, take[0])
+		print("AUTOPLAY: took %s at shop %d (bank %d)" % [take[0], _shops, run.balls])
 	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
 	# Nothing affordable: don't make the player tap through an empty shop.
 	# A pact on show is free, so the shop opens for it.
