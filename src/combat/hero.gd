@@ -149,8 +149,11 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 			_windup = clampi(int((_fire_acc - 0.66) * 9.0), 0, 2)
 	else:
 		# Ready to fire the moment a target shows (one volley stored, with
-		# Burst Trigger too: its pause pays the rest back).
-		_fire_acc = minf(_fire_acc + dt * rate, 0.999)
+		# Burst Trigger too). A burst's borrowed volleys are paid back only
+		# while firing: paid with idle time, which a plain hero wastes, they
+		# were extra volleys whenever kiting lost the target.
+		if _fire_acc >= 0.0 or not run.burst_fire:
+			_fire_acc = minf(_fire_acc + dt * rate, 0.999)
 		_burst_left = 0
 	if not _echoes.is_empty():
 		_step_echoes(dt)

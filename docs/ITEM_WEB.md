@@ -663,7 +663,9 @@ phase E gate. The D1 form code is left in, unused.
   - Burst Trigger: once a volley is stored, three fire 0.07 s apart,
     borrowing two that the pause pays back, so volleys a second don't
     change. Idle it stores one volley like any hero: storing three gave
-    it 15% more volleys while kiting (second reviewer).
+    it 15% more volleys while kiting (second reviewer). Its borrowed
+    volleys are paid back only while firing; paid with idle time, which a
+    plain hero wastes, they still came to 19% more while kiting.
   - Clean Barrel: +200% in the live bucket for 5 volleys (the card says
     "+200%", not "triple": live bonuses add). They refill when
     a wave starts after a break, not when one joins by an overrun.
