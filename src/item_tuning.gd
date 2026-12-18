@@ -145,10 +145,15 @@ const PUP_WATCH := 170.0
 const PLINKO_SPEED := 230.0
 const PLINKO_LEASH := 130.0
 const PLINKO_R := 7.0
-const PLINKO_SHARE := 0.35
+const PLINKO_SHARE := 0.45
 const PLINKO_REST := 0.5
 ## How far off straight back at you the ball turns at its leash (radians).
 const PLINKO_SPREAD := 0.45
+## After bouncing off cover the ball ignores its leash this long.
+const PLINKO_FREE := 0.3
+## The ball and the Fetch Drone never fall behind a fast hero: at least
+## this many times your move speed.
+const PAL_KEEP_UP := 1.3
 
 
 static func medic_heal(copies: int) -> float:
@@ -163,3 +168,8 @@ static func courier_chance(copies: int) -> float:
 	if copies <= 0:
 		return 0.0
 	return minf(1.0, COURIER_CHANCE + COURIER_STEP * (copies - 1))
+
+
+static func keep_up(base: float, move_speed: float) -> float:
+	## A companion's speed, kept ahead of yours (second reviewer).
+	return maxf(base, PAL_KEEP_UP * move_speed)

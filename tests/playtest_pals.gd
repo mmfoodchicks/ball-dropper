@@ -34,6 +34,7 @@ func test_pals() -> void:
 	_test_plinko(spot)
 	_test_courier(spot)
 	_test_overclock(spot)
+	_test_shop_cap()
 	_none()
 	check(arena.pals.bodies.is_empty(), "companions go when the run has none")
 	_finished = true
@@ -190,7 +191,7 @@ func _test_plinko(spot: Vector2) -> void:
 	check(not burning, "with plain hits: no payloads")
 	var hit: float = run.dmg * TuneS.PLINKO_SHARE
 	var whole: float = dealt / hit
-	check(absf(whole - roundf(whole)) < 0.01, "each at 35% of your damage")
+	check(absf(whole - roundf(whole)) < 0.01, "each at 45% of your damage")
 	run.burn = 0
 	var b: Dictionary = arena.pals.bodies[0]
 	check(b["pos"].distance_to(hero.position) < TuneS.PLINKO_LEASH + 20.0, "it stays near you")
@@ -241,3 +242,29 @@ func _test_overclock(spot: Vector2) -> void:
 		arena.pals.step(DT)
 	check(absf(float(g["t"]) - (1.0 - 0.5 * TuneS.OVERCLOCK)) < 0.02, "overclock: 40% faster")
 	run.overclock = false
+
+
+func _test_shop_cap() -> void:
+	## Buying a body can't leave a second body card on show past the cap
+	## (second reviewer: the shop checked only the price).
+	_none()
+	for id: String in ["gun_drone", "gun_drone", "ghost", "ghost", "fetch_drone"]:
+		Pool.apply(run, id)
+	check(run.pal_bodies() == 5, "five bodies")
+	var bodies := ["gun_drone", "ghost", "fetch_drone", "guard_pup", "plinko_pal"]
+	game.state = "upgrade"
+	game.current_offer = [Pool.find("guard_pup"), Pool.find("plinko_pal"), Pool.find("whetstone")]
+	run.balls = 100000
+	game._on_upgrade_chosen("guard_pup")
+	check(run.pal_bodies() == 6, "the sixth body")
+	var still := 0
+	for def: Dictionary in game.current_offer:
+		still += 1 if str(def["id"]) in bodies else 0
+	check(still == 0, "no body card left on show past the cap")
+	var before: int = run.pal_bodies()
+	game._on_upgrade_chosen("plinko_pal")
+	check(run.pal_bodies() == before, "and none can be bought")
+	game.screens.hide_all()
+	game.state = "combat"
+	run.picked_upgrades.clear()
+	Pool.recompute(run)

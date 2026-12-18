@@ -130,7 +130,7 @@ const ITEMS := [
 		"name": "Doubling Gate",
 		"quote": "Twice the trouble.",
 		"text":
-		"A ×2 gate floats ahead of you as you move. Your shots, enemy shots and regular enemies that pass through it double (copies drop nothing).",
+		"A ×2 gate floats ahead of you. Shots and regular enemies that pass through it double; copies drop nothing.",
 		"stage": "pattern",
 		"weight": 4,
 		"max": 1,
@@ -836,7 +836,7 @@ const ITEMS := [
 		"name": "Gatekeeper's Oath",
 		"quote": "A promise is a promise.",
 		"text":
-		"Clear a wave in time: the next Sieve gets a ×2 gate (one at most). Run out of time: lose it, or get a −30 gate (two at most).",
+		"Wave cleared in time: next Sieve gets a ×2 gate (one at most). Out of time: lose it, or get a −30 gate.",
 		"stage": "clock",
 		"weight": 4,
 		"max": 1,
@@ -911,7 +911,7 @@ const ITEMS := [
 		"id": "plinko_pal",
 		"name": "Plinko Pal",
 		"quote": "It got out of the Sieve.",
-		"text": "A Sieve ball bounces around near you, hitting enemies for 35% of your damage.",
+		"text": "A Sieve ball bounces around near you, hitting enemies for 45% of your damage.",
 		"stage": "companion",
 		"weight": 5,
 		"max": 3,

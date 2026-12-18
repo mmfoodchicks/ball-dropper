@@ -243,7 +243,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Fan Choke | +2 shots in a wide fan. Each shot −30% damage. | 1 |
 | Rear Guard | +1 shot fires behind you. | 1 |
 | Side Cannons | +1 shot to each side. | 1 |
-| Doubling Gate | A ×2 gate floats ahead of you as you move. Your shots, enemy shots and regular enemies that pass through it double (copies drop nothing). | 1 |
+| Doubling Gate | A ×2 gate floats ahead of you. Shots and regular enemies that pass through it double; copies drop nothing. | 1 |
 | Echo Step | Every volley fires again 0.3 s later from where you were standing. | 2 |
 | Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
 | Burst Trigger | Fire in bursts of three quick volleys, then a pause. +15% damage. | 2 |
@@ -364,7 +364,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Item | Card | Batch |
 |---|---|---|
 | Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
-| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate (one at most). Run out of time: lose it, or get a −30 gate (two at most). | 1 |
+| Gatekeeper's Oath | Wave cleared in time: next Sieve gets a ×2 gate (one at most). Out of time: lose it, or get a −30 gate. | 1 |
 | Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
 | Alarm Bell | When the wave clock runs out: +50% damage for 10 s. | 2 |
 | Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
@@ -425,7 +425,7 @@ Courier Drone get stronger per copy instead.
 | Medic | Heals 3% of max HP every 8 s (+1.5% per extra copy). Stops when the wave clock runs out. | c |
 | Courier Drone | Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end. | c |
 | Guard Pup | A pup circles close and blocks an enemy shot, at most one a second. | c |
-| Plinko Pal | A Sieve ball bounces around near you, hitting enemies for 35% of your damage. | c |
+| Plinko Pal | A Sieve ball bounces around near you, hitting enemies for 45% of your damage. | c |
 | Overclock | Your companions act 40% faster. | c |
 
 ### Pacts (plan section 4f)
@@ -598,7 +598,9 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   - Bodies: one per copy of the Gun Drone, Ghost, Fetch Drone, Guard Pup
     and Plinko Pal, and one Medic however many copies. Six at most: past
     that the shop offers no new body, but still a second Medic, the
-    Courier and Overclock.
+    Courier and Overclock. A buy that reaches the cap swaps any other body
+    card on show for a fresh card (second reviewer: with two on the shelf
+    both could be bought, for seven).
   - Companion shots are spawned shots (gen 1): your burn, chill, blast and
     chain, half-rate chill, can crit, never split (no loops), no live
     bucket at fire or at the hit (Big Game and Fast as the Wind skip
@@ -619,9 +621,16 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
     flying at you within 170 px, and eats it.
   - Plinko Pal: 230 px/s, bounces off cover, the arena's edge and
     enemies, on a 130 px leash round you; the same enemy at most every
-    0.5 s. At the leash it turns back toward you, up to 26° to one side:
-    plain reflections kept it on chords that missed the crowd round you
-    (+1% in the first harness run).
+    0.5 s; 45% of your damage. At the leash it turns back toward you, up
+    to 26° to one side: plain reflections kept it on chords that missed
+    the crowd round you (+1% in the first harness run). After bouncing off
+    cover it ignores the leash for 0.3 s: else it turned straight back
+    into the same crate and froze while you kited (second reviewer: 2.2 s
+    a trial on average, worst 5.4 s; now worst 0.12 s). It bounces off
+    enemies rather than passing through them: through, it only paid when
+    standing in a crowd, and a Sieve ball bounces off pegs.
+  - The Plinko Pal and the Fetch Drone move at least 1.3 times your speed,
+    so a fast hero never outruns them.
   - Overclock speeds up everything they do (fire, flight, the Medic's
     timer, the pup's rest, the ball), but not the Courier's chance.
   - Looks: rotors spin, the ghost and the Medic bob, the Guard Pup hops
@@ -632,9 +641,13 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
     first: the arena stayed "hero_dead" after a trial's death, so they
     stood idle. Singles against plain (31.4 contact, 21.1 kited): Gun
     Drone +11% / +16% (three: +35% / +41%), Ghost +11% / +17% (three:
-    +35% / +51%), Plinko Pal +4% / +18% (three: +17% / +18%). Whetstone
-    is +20% both ways. The Medic, pup, Fetch Drone and Courier don't show
-    in dps.
+    +35% / +51%). Whetstone is +20% both ways. The Plinko Pal, averaged
+    over 8 seeds after the fixes above: +3.5 / +2.1 dps (three: +8.4 /
+    +5.4), against the Gun Drone's +3.9 / +3.2. The Medic, pup, Fetch
+    Drone and Courier don't show in dps.
+  - For phase E (second reviewer): three Medics heal about 0.75% of max
+    HP a second against the boss until it enrages; three pups block up to
+    three shots a second.
 
 ## 7. What players have found (log)
 

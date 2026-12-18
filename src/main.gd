@@ -502,6 +502,8 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 			index = i
 	if index < 0 or run.balls < price:
 		return
+	if not UpgradePoolS.eligible(run, current_offer[index]):
+		return
 	run.spend(price)
 	var triggered: Array = UpgradePoolS.apply(run, upgrade_id)
 	# The bought card is replaced by a fresh one in the same place (the
@@ -521,11 +523,31 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 		current_offer.remove_at(index)
 	else:
 		current_offer[index] = fresh[0]
+	_swap_stale_cards(upgrade_id)
 	run.pending_forms.append_array(triggered)
 	if autoplay:
 		print("AUTOPLAY: bought %s for %d (bank %d)" % [upgrade_id, price, run.balls])
 	Sfx.play("upgrade")
 	_show_shop()
+
+
+func _swap_stale_cards(bought_id: String) -> void:
+	## A buy can make another card on show ineligible (the companions' body
+	## cap, second reviewer): swap each for a fresh card of the same kind,
+	## or drop it if none is left.
+	for i in range(current_offer.size() - 1, -1, -1):
+		var def: Dictionary = current_offer[i]
+		if UpgradePoolS.eligible(run, def):
+			continue
+		var shown: Array = [bought_id]
+		for other: Dictionary in current_offer:
+			shown.append(str(other["id"]))
+		var kind := "staple" if UpgradePoolS.is_staple(def) else "item"
+		var fresh: Array = UpgradePoolS.roll_offer(_rng, run, 1, shown, kind)
+		if fresh.is_empty():
+			current_offer.remove_at(i)
+		else:
+			current_offer[i] = fresh[0]
 
 
 func _on_shop_next_pressed() -> void:

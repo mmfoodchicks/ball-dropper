@@ -98,6 +98,7 @@ func _body(kind: String) -> Dictionary:
 		"goal": null,
 		"hits": {},
 		"hop": 0.0,
+		"free": 0.0,
 	}
 	if kind == "plinko":
 		b["vel"] = Vector2.from_angle(arena.rng.randf() * TAU) * TuneS.PLINKO_SPEED
@@ -248,7 +249,7 @@ func _step_fetch(b: Dictionary, i: int, dt: float, k: float) -> void:
 	## hero can't already reach, brings it in, and lets it go at the hero.
 	## What it brings counts as picked up by the hero (rule 8).
 	var hero = arena.hero
-	var speed: float = TuneS.FETCH_SPEED * k * dt
+	var speed: float = TuneS.keep_up(TuneS.FETCH_SPEED, run.move_speed) * k * dt
 	if not b["carry"].is_empty():
 		b["pos"] = b["pos"].move_toward(hero.position + Vector2(0, -12), speed)
 		for d: Dictionary in b["carry"]:
@@ -374,12 +375,16 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 	var vel: Vector2 = b["vel"]
 	var p: Vector2 = prev + vel * k * dt
 	var r := TuneS.PLINKO_R
+	b["free"] = maxf(0.0, float(b["free"]) - dt)
 	if arena.terrain.blocked(prev, p, r):
 		if arena.terrain.blocked(prev, Vector2(p.x, prev.y), r):
 			vel.x = -vel.x
 		else:
 			vel.y = -vel.y
 		p = prev
+		# Off cover, a moment free of the leash: else it turned straight
+		# back into the same crate and froze there (second reviewer).
+		b["free"] = TuneS.PLINKO_FREE
 	var room: Rect2 = BalanceS.ARENA_RECT.grow(-r)
 	if p.x < room.position.x or p.x > room.end.x:
 		vel.x = -vel.x
@@ -388,7 +393,8 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 		vel.y = -vel.y
 		p.y = clampf(p.y, room.position.y, room.end.y)
 	var off: Vector2 = p - arena.hero.position
-	if off.length() > TuneS.PLINKO_LEASH and vel.dot(off) > 0.0:
+	var leashed: bool = off.length() > TuneS.PLINKO_LEASH and float(b["free"]) <= 0.0
+	if leashed and vel.dot(off) > 0.0:
 		# Back toward you, a little to one side, like a pinball off a
 		# bumper: straight reflections kept to chords that missed the crowd.
 		var spread: float = arena.rng.randf_range(-TuneS.PLINKO_SPREAD, TuneS.PLINKO_SPREAD)
@@ -410,7 +416,8 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 			if vel.dot(n) < 0.0:
 				vel = vel.bounce(n)
 			Sfx.play("hit", 0.15, -12.0)
-	b["vel"] = vel.normalized() * TuneS.PLINKO_SPEED if vel != Vector2.ZERO else vel
+	var speed: float = TuneS.keep_up(TuneS.PLINKO_SPEED, run.move_speed)
+	b["vel"] = vel.normalized() * speed if vel != Vector2.ZERO else vel
 	b["pos"] = p
 
 

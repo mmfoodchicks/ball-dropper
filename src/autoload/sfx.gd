@@ -117,7 +117,7 @@ func set_fight(on: bool) -> void:
 	if on == _fight_on:
 		return
 	_fight_on = on
-	if on and _fight.stream != null:
+	if on and _fight.stream != null and not _fight.playing:
 		_fight.play()
 	elif not on and _music.stream != null:
 		_music.stream_paused = false
@@ -126,7 +126,8 @@ func set_fight(on: bool) -> void:
 
 
 func _fade(delta: float) -> void:
-	var want := 1.0 if _fight_on else 0.0
+	# With no fight loop to fade to, the calm one keeps playing.
+	var want := 1.0 if _fight_on and _fight.stream != null else 0.0
 	_mix = move_toward(_mix, want, delta / MUSIC_FADE)
 	_music.volume_db = linear_to_db(maxf(1.0 - _mix, 0.0001))
 	_fight.volume_db = linear_to_db(maxf(_mix, 0.0001))
