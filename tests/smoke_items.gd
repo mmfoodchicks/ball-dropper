@@ -21,6 +21,7 @@ func run(report: Callable) -> void:
 	_test_oath_gates()
 	_test_pals()
 	_test_batch2()
+	_test_pacts()
 
 
 func _test_numbers() -> void:
@@ -368,3 +369,34 @@ func _test_batch2() -> void:
 	for i in 12:
 		jar.jar_hit()
 	_report.call(jar.jar == 40 and jar.jar_hits == 10, "the jar: 10 hits a block")
+
+
+func _test_pacts() -> void:
+	## D4b-iii's data and rules (live cases in tests/playtest_d4b3.gd).
+	var r = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.snapshot(r)
+	var price: int = r.upgrade_price()
+	for id: String in ["ember_pact", "blood_oath", "debt_pact"]:
+		var def: Dictionary = UpgradePoolS.find(id)
+		_report.call(UpgradePoolS.is_pact(def), "%s: a pact" % id)
+		_report.call(UpgradePoolS.max_stacks(def) == 1, "%s: one copy" % id)
+		_report.call(UpgradePoolS.price_of(r, def) == 0, "%s: free" % id)
+		_report.call(not UpgradePoolS.is_staple(def), "%s: not a staple" % id)
+		var icon := "res://assets/sprites/items/%s.png" % id
+		_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
+		_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
+	_report.call(UpgradePoolS.STAGE_COLORS.has("pact"), "pact cards have a colour")
+	for f: String in ["ember", "blood", "debt", "pact_shop"]:
+		_report.call(not f in UpgradePoolS.FIELDS, "%s is run state, not rebuilt" % f)
+	UpgradePoolS.apply(r, "debt_pact")
+	_report.call(r.upgrade_price() == price, "a pact doesn't raise the price")
+	_report.call(r.balls == TuneS.DEBT_BALLS and r.banked == r.balls, "the loan is banked")
+	_report.call(not UpgradePoolS.eligible(r, UpgradePoolS.find("ember_pact")), "one a shop")
+	r.pact_shop = false
+	_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find("ember_pact")), "the next shop may")
+	r.wave = r.dropper_waves().back()
+	_report.call(not UpgradePoolS.eligible(r, UpgradePoolS.find("ember_pact")), "not the last")
+	_report.call(r.pay_debt(0, 1000) == 500, "Debt Pact: half the gain")
+	_report.call(r.pay_debt(0, 1000) == 0, "paid once")
+	# No farm: the 300 never reach a Sieve (banked), and it is one copy.
+	_report.call(r.sieve_throw() == 0, "the loan is never thrown")

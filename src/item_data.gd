@@ -1432,4 +1432,35 @@ const ITEMS := [
 		"max": 1,
 		"set": {"bruise_jar": true}
 	},
+	{
+		"id": "ember_pact",
+		"name": "Ember Pact",
+		"quote": "Burn now. Blaze later.",
+		"text": "Elites are enraged until the next Sieve. After it: +1 shot per volley for good.",
+		"stage": "pact",
+		"weight": 5,
+		"max": 1,
+		"take": {"pact": true}
+	},
+	{
+		"id": "blood_oath",
+		"name": "Blood Oath",
+		"quote": "Bleed first. Stand taller.",
+		"text":
+		"−50% max HP until the next Sieve. After it: +50% max HP for good, and heal the gain.",
+		"stage": "pact",
+		"weight": 5,
+		"max": 1,
+		"take": {"pact": true}
+	},
+	{
+		"id": "debt_pact",
+		"name": "Debt Pact",
+		"quote": "Borrowed against the board.",
+		"text": "Get 300 balls now. The next Sieve's gain is halved.",
+		"stage": "pact",
+		"weight": 5,
+		"max": 1,
+		"take": {"pact": true}
+	},
 ]

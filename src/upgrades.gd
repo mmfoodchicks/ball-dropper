@@ -175,7 +175,9 @@ const CEILS := {"fire_rate": 12.0}
 ## Items the gate's bot never buys on their own: they ask the player to
 ## change how they move (Orbit Ring wants you close), which the bot can't.
 ## Seeker Eye is here until its low kiting damage is understood (section 7).
-const BOT_AVOID_ALONE := ["orbit_ring", "seeker_eye"]
+## The average bot never takes a pact (autoplay baselines stay put; the
+## probes grant them with --items).
+const BOT_AVOID_ALONE := ["orbit_ring", "seeker_eye", "ember_pact", "blood_oath", "debt_pact"]
 const BOT_AVOID := [
 	["lob_shell", "orbit_ring"],
 	["ember_rounds", "frost_rounds"],
@@ -197,6 +199,7 @@ const STAGE_COLORS := {
 	"shop": Color("e8d24a"),
 	"clock": Color("b8c4d8"),
 	"companion": Color("5cc8b0"),
+	"pact": Color("e0405a"),
 }
 
 
@@ -213,6 +216,15 @@ static func max_stacks(def: Dictionary) -> int:
 
 static func is_staple(def: Dictionary) -> bool:
 	return bool(def.get("staple", false))
+
+
+static func is_pact(def: Dictionary) -> bool:
+	return str(def.get("stage", "")) == "pact"
+
+
+static func price_of(run, def: Dictionary) -> int:
+	## What a card costs: a pact is free (its curse is the price).
+	return 0 if is_pact(def) else run.upgrade_price()
 
 
 static func stacks_of(run, id: String) -> int:
@@ -245,11 +257,15 @@ static func eligible(run, def: Dictionary) -> bool:
 	# Feed to eat.
 	if run.wave >= run.dropper_waves().back():
 		var dead: bool = def["id"] in ["red_line", "ball_feed"]
-		if def["stage"] in ["balls", "shop", "clock"] or dead:
+		if def["stage"] in ["balls", "shop", "clock", "pact"] or dead:
 			var keep := ["golden", "hoarder", "scoop", "deep_pockets", "ball_armour", "sieve_echo"]
 			if def["id"] not in keep:
 				return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
+		return false
+	# Pacts: one a shop. (Not after the last Sieve, above: no Sieve would
+	# come to keep it.)
+	if def["stage"] == "pact" and run.pact_shop:
 		return false
 	# Companion bodies stop at TuneS.PAL_BODY_MAX on the field (a Medic
 	# after the first only grows stronger; the Courier only visits).
@@ -273,7 +289,13 @@ static func roll_offer(
 	## that keeps the staple slot a staple.
 	var staples: Array = []
 	var items: Array = []
+	# One pact on show at most: none if one already is (a refill).
+	var pact_shown := false
+	for id in exclude:
+		pact_shown = pact_shown or is_pact(find(str(id)))
 	for def: Dictionary in POOL:
+		if pact_shown and is_pact(def):
+			continue
 		if eligible(run, def) and def["id"] not in exclude:
 			(staples if is_staple(def) else items).append(def)
 	if kind == "staple":
@@ -300,6 +322,10 @@ static func _draw(rng: RandomNumberGenerator, from: Array, count: int) -> Array:
 			if roll <= 0:
 				out.append(candidates[i])
 				candidates.remove_at(i)
+				if is_pact(out.back()):
+					candidates = candidates.filter(
+						func(d: Dictionary) -> bool: return not is_pact(d)
+					)
 				break
 	return out
 
@@ -340,8 +366,10 @@ static func bot_avoids(run, id: String) -> bool:
 
 static func _take(run, id: String) -> void:
 	var before: float = run.max_hp
-	recompute(run)
 	var take: Dictionary = find(id).get("take", {})
+	if take.has("pact"):
+		run.take_pact(id)
+	recompute(run)
 	if take.has("heal"):
 		run.heal(float(take["heal"]))
 	if take.has("heal_gain"):
@@ -406,6 +434,15 @@ static func compute(run, extra := "") -> Dictionary:
 	# Sieve Echo: the last Sieve's growth, "+X%" damage like a staple's.
 	if bool(sets.get("sieve_echo", false)):
 		pct["dmg"] = float(pct.get("dmg", 0.0)) + float(run.echo)
+	# Pacts: Ember Pact's shot once kept; Blood Oath's max HP, owed or kept.
+	# A shop card shows the pact as just taken (owed).
+	var ember: int = TuneS.PACT_OWED if extra == "ember_pact" else int(run.ember)
+	if ember == TuneS.PACT_KEPT:
+		add["projectiles"] = float(add.get("projectiles", 0.0)) + 1.0
+	var blood: int = TuneS.PACT_OWED if extra == "blood_oath" else int(run.blood)
+	if blood != TuneS.PACT_NONE:
+		var share := TuneS.BLOOD_KEPT if blood == TuneS.PACT_KEPT else TuneS.BLOOD_OWED
+		pct["max_hp"] = float(pct.get("max_hp", 0.0)) + share
 	for f: String in FIELDS:
 		var b = run.base[f]
 		var v = sets.get(f, b)

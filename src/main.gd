@@ -27,6 +27,8 @@ extends Node
 ##                   Without it the hero has its two starter pieces.
 ##   --level=N       the hero starts at hero level N (default 0)
 ##   --items=a,b     the run starts owning these items (for measuring one)
+##   --take=id@N     the bot takes this pact (free) at the Nth shop
+##   --seed=N        set seeds, for paired runs (same seed, same block 1)
 ##   --old-title     show the pre-redesign title screen instead of the menu
 ##
 ## Screen fit (docs/MENU_PLAN.md): the window uses the EXPAND aspect. The
@@ -88,6 +90,12 @@ var bot_aim := "average"
 var autoplay_mega := false
 ## --items: items the run starts owning (verification only).
 var bot_items: Array = []
+## --take: the pact the bot takes and at which shop (verification only).
+var bot_take := ""
+var bot_take_at := 0
+var _shops := 0
+## --seed: seeds every arena and board from one stream (0: random).
+var bot_seed := 0
 
 ## Gear found at the end of the last run (for the result screen and bot).
 var new_gear: Array = []
@@ -128,6 +136,15 @@ func _ready() -> void:
 				bot_aim = arg.trim_prefix("--aim=")
 			if arg.begins_with("--items="):
 				bot_items = Array(arg.trim_prefix("--items=").split(",", false))
+			if arg.begins_with("--take="):
+				var parts := arg.trim_prefix("--take=").split("@")
+				bot_take = parts[0]
+				bot_take_at = int(parts[1]) if parts.size() > 1 else 1
+			if arg.begins_with("--seed="):
+				bot_seed = int(arg.trim_prefix("--seed="))
+				_rng.seed = bot_seed
+				# The biome order shuffles with the global generator.
+				seed(bot_seed)
 			if arg.begins_with("--area="):
 				Meta.area = maxi(1, int(arg.trim_prefix("--area=")))
 			if arg == "--mega":
@@ -341,6 +358,7 @@ func _set_joysticks(shown: bool) -> void:
 
 
 func start_run(character_id: String, mega := false) -> void:
+	_shops = 0
 	run = RunStateS.build(
 		character_id,
 		Meta.snapshot_levels(),
@@ -376,6 +394,8 @@ func _enter_combat(wave: int) -> void:
 	screens.hide_all()
 	arena = ArenaS.new()
 	arena.run = run
+	if bot_seed != 0:
+		arena.fixed_seed = _rng.randi() | 1
 	arena.joy_move = joy_move
 	arena.joy_aim = joy_aim
 	arena.external_stepping = turbo
@@ -398,11 +418,13 @@ func _on_dropper_ready(_wave: int) -> void:
 	# Jar's balls join this throw.
 	var interest: int = run.bank_interest()
 	var jarred: int = run.empty_jar()
+	var kept: Array = run.keep_pacts()
 	if run.sieve_throw() <= 0:
 		# Nothing earned since the last Sieve: there is nothing to drop, so
 		# skip the board (it would only show DROP 0 and an x0.00 result).
 		# Gatekeeper's Oath gates were for this board, so they go too.
 		run.oath = 0
+		run.pay_debt(0, 0)
 		state = "result"
 		_open_shop()
 		return
@@ -410,6 +432,8 @@ func _on_dropper_ready(_wave: int) -> void:
 	_set_joysticks(false)
 	dropper = DropperS.new()
 	dropper.run = run
+	if bot_seed != 0:
+		dropper.fixed_seed = _rng.randi() | 1
 	dropper.external_stepping = turbo
 	dropper.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_world.add_child(dropper)
@@ -421,6 +445,8 @@ func _on_dropper_ready(_wave: int) -> void:
 		dropper.fx.floater(Vector2(240, 150), "BALL BANK  +%d" % interest, Color("ffda61"), 18)
 	if jarred > 0:
 		dropper.fx.floater(Vector2(240, 178), "BRUISE JAR  +%d" % jarred, Color("c98bd9"), 18)
+	for i in kept.size():
+		dropper.fx.floater(Vector2(240, 206 + 28 * i), str(kept[i]), Color("e0405a"), 18)
 
 
 func _on_drop_pressed() -> void:
@@ -429,7 +455,14 @@ func _on_drop_pressed() -> void:
 
 
 func _on_dropper_finished(result: Dictionary) -> void:
-	run.bank_sieve(int(result["start"]), int(result["final"]))
+	# Debt Pact: this Sieve keeps half its gain (shown on the result).
+	var start := int(result["start"])
+	var owed: int = run.pay_debt(start, int(result["final"]))
+	if owed > 0:
+		result["debt"] = owed
+		result["final"] = int(result["final"]) - owed
+		result["mult"] = int(result["final"]) / float(maxi(1, start))
+	run.bank_sieve(start, int(result["final"]))
 	if autoplay:
 		print(
 			(
@@ -469,9 +502,21 @@ func _offer_size() -> int:
 
 func _open_shop() -> void:
 	run.rerolls_this_phase = 0
+	run.pact_shop = false
+	_shops += 1
+	if autoplay and bot_take != "" and _shops == bot_take_at:
+		# The probes: take this pact here, as a player would (an item is
+		# paid for, to compare a pact with buying it instead).
+		var def: Dictionary = UpgradePoolS.find(bot_take)
+		if not UpgradePoolS.is_pact(def):
+			run.spend(run.upgrade_price())
+		UpgradePoolS.apply(run, bot_take)
+		print("AUTOPLAY: took %s at shop %d (bank %d)" % [bot_take, _shops, run.balls])
 	current_offer = UpgradePoolS.roll_offer(_rng, run, _offer_size())
 	# Nothing affordable: don't make the player tap through an empty shop.
-	if current_offer.is_empty() or run.balls < run.upgrade_price():
+	# A pact on show is free, so the shop opens for it.
+	var free := current_offer.any(func(d: Dictionary) -> bool: return UpgradePoolS.is_pact(d))
+	if current_offer.is_empty() or (run.balls < run.upgrade_price() and not free):
 		if arena != null:
 			arena.fx.floater(
 				arena.hero.position + Vector2(0, -70),
@@ -506,12 +551,14 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 	## Buy one upgrade. The shop stays open: keep buying while affordable.
 	if state != "upgrade":
 		return
-	var price: int = run.upgrade_price()
 	var index := -1
 	for i in current_offer.size():
 		if str(current_offer[i]["id"]) == upgrade_id:
 			index = i
-	if index < 0 or run.balls < price:
+	if index < 0:
+		return
+	var price: int = UpgradePoolS.price_of(run, current_offer[index])
+	if run.balls < price:
 		return
 	if not UpgradePoolS.eligible(run, current_offer[index]):
 		return

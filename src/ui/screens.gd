@@ -466,7 +466,11 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 		var change := _change_line(run_ref, id)
 		if change != "":
 			lines.append(change)
-		lines.append("[%s]   BUY %s BALLS" % [tag, BalanceS.fmt(price)])
+		var cost: int = 0 if UpgradePoolS.is_pact(def) else price
+		if cost == 0:
+			lines.append("[%s]   FREE — TAKE IT" % tag)
+		else:
+			lines.append("[%s]   BUY %s BALLS" % [tag, BalanceS.fmt(cost)])
 		var b := _button("\n".join(lines), 13, color)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -476,7 +480,7 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 			b.icon = load(icon_path)
 			b.expand_icon = true
 			b.add_theme_constant_override("icon_max_width", 48)
-		b.disabled = balls < price
+		b.disabled = balls < cost
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(id))
 		box.add_child(b)
 	_spacer(box, 4)
@@ -509,6 +513,9 @@ func show_result(result: Dictionary) -> void:
 	_spacer(box, 4)
 	box.add_child(_label("thrown  %s" % BalanceS.fmt(result["start"]), 16))
 	box.add_child(_label("returned  %s" % BalanceS.fmt(result["final"]), 26, Color(1.0, 0.84, 0.3)))
+	if int(result.get("debt", 0)) > 0:
+		var debt := "DEBT PACT  −%s  (half the gain)" % BalanceS.fmt(result["debt"])
+		box.add_child(_label(debt, 14, Color("e0405a")))
 	var mult: float = result["mult"]
 	var mult_color := Color(0.45, 0.95, 0.55) if mult >= 1.0 else Color(1.0, 0.5, 0.4)
 	box.add_child(_label("overall  x%.2f" % mult, 18, mult_color))

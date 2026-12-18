@@ -80,10 +80,15 @@ var _gate_tex: Texture2D = null
 var _art: Node2D = null
 ## Split Peg: what the split pegs have added this pour.
 var split_gain := 0
+## --seed: a set seed for paired bot runs (0: random).
+var fixed_seed := 0
 
 
 func _ready() -> void:
-	rng.randomize()
+	if fixed_seed != 0:
+		rng.seed = fixed_seed
+	else:
+		rng.randomize()
 	if board.is_empty():
 		var waves: Array = run.dropper_waves()
 		sieve_index = maxi(0, waves.find(run.wave))
@@ -650,6 +655,19 @@ func _draw() -> void:
 			-1,
 			13,
 			Color(1.0, 0.84, 0.3, 0.8)
+		)
+
+	# Debt Pact's curse can't be seen on the board, so say it (reviewer).
+	if run.debt == TuneS.PACT_OWED and phase in ["aim", "dropping"]:
+		var left := BalanceS.BOARD_LEFT
+		draw_string(
+			font,
+			Vector2(left, top + 16.0),
+			"DEBT: GAIN HALVED",
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			BalanceS.BOARD_RIGHT - left - 8.0,
+			13,
+			Color("e0405a")
 		)
 
 	var big := maxf(1.5, unit * 1.5)

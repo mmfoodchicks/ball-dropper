@@ -207,6 +207,13 @@ var echo := 0.0
 ## Bruise Jar: balls jarred this block and the hits that filled it.
 var jar := 0
 var jar_hits := 0
+## Pacts (TuneS.PACT_*): none, owed (the curse is on) or kept (the reward).
+## A pact is taken in a shop and kept as the next Sieve's board opens.
+var ember := 0
+var blood := 0
+var debt := 0
+## A pact was taken in this shop: no second one until the next.
+var pact_shop := false
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0
@@ -423,10 +430,11 @@ func dropper_waves() -> Array:
 func upgrade_price() -> int:
 	## Every upgrade bought this run raises the price of the next one,
 	## except the shop's own items (Haggler, Extra Shelf, Second Look), so
-	## buying them is never a hidden loss. Haggler takes a share off.
+	## buying them is never a hidden loss, and the pacts (free: the curse is
+	## their price). Haggler takes a share off.
 	var bought := 0
 	for id: String in picked_upgrades:
-		if str(UpgradesS.find(id).get("stage", "")) != "shop":
+		if str(UpgradesS.find(id).get("stage", "")) not in ["shop", "pact"]:
 			bought += 1
 	return maxi(1, int(round(BalanceS.upgrade_cost(bought) * price_mult)))
 
@@ -499,6 +507,51 @@ func empty_jar() -> int:
 	jar = 0
 	jar_hits = 0
 	return got
+
+
+func take_pact(id: String) -> void:
+	## The curse starts at once (Blood Oath's in the stats, rebuilt next).
+	pact_shop = true
+	match id:
+		"ember_pact":
+			ember = TuneS.PACT_OWED
+		"blood_oath":
+			blood = TuneS.PACT_OWED
+		"debt_pact":
+			debt = TuneS.PACT_OWED
+			balls += TuneS.DEBT_BALLS
+			banked += TuneS.DEBT_BALLS
+
+
+func keep_pacts() -> Array:
+	## As the next Sieve's board opens: Ember Pact and Blood Oath pay (the
+	## max HP gained is healed). Debt Pact is paid by this Sieve's result.
+	## Returns the floater lines.
+	var lines: Array = []
+	if ember == TuneS.PACT_OWED:
+		ember = TuneS.PACT_KEPT
+		lines.append("EMBER PACT KEPT  +1 SHOT")
+	if blood == TuneS.PACT_OWED:
+		blood = TuneS.PACT_KEPT
+		lines.append("BLOOD OATH KEPT  +50% MAX HP")
+	if not lines.is_empty():
+		var before := max_hp
+		UpgradesS.recompute(self)
+		heal(maxf(0.0, max_hp - before))
+	return lines
+
+
+func pay_debt(thrown: int, returned: int) -> int:
+	## Debt Pact: the Sieve after it keeps only DEBT_KEEP of its gain (a
+	## losing pour is unchanged). Returns the balls taken off `returned`;
+	## a skipped board (nothing thrown) settles it for nothing.
+	if debt != TuneS.PACT_OWED:
+		return 0
+	debt = TuneS.PACT_KEPT
+	var gain := returned - thrown
+	if gain <= 0:
+		return 0
+	return gain - int(floor(gain * TuneS.DEBT_KEEP))
 
 
 func pal_bodies() -> int:

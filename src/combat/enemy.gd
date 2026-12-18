@@ -22,6 +22,9 @@ var speed := 60.0
 var contact_dmg := 6.0
 var radius := 10.0
 var ball_drop := 0
+## Ember Pact's curse: an enraged elite (more HP, faster, harder hits).
+var enraged := false
+var hit_mult := 1.0
 var alive := true
 var shape := "circle"
 var body_color := Color(1.0, 0.45, 0.3)
@@ -82,6 +85,8 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	body_color = def["color"]
 	if is_elite:
 		ball_drop = BalanceS.elite_ball_drop(wave, arena.run.elite_ball_mult)
+		if arena.run.ember == TuneS.PACT_OWED:
+			enrage()
 	var rng: RandomNumberGenerator = arena.rng
 	_speed_jitter = rng.randf_range(0.9, 1.1)
 	orbit_dir = 1.0 if rng.randf() < 0.5 else -1.0
@@ -93,6 +98,16 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	spawn_timer = rng.randf_range(2.0, float(def.get("spawn_interval", 5.0)))
 	shield_t = rng.randf_range(0.0, 3.0)
 	weave_seed = rng.randf() * TAU
+
+
+func enrage() -> void:
+	## Ember Pact's curse, on an elite as it spawns.
+	enraged = true
+	hp *= TuneS.EMBER_HP
+	max_hp = hp
+	speed *= TuneS.EMBER_SPEED
+	hit_mult = TuneS.EMBER_DMG
+	contact_dmg *= TuneS.EMBER_DMG
 
 
 func step(dt: float) -> void:
@@ -278,7 +293,7 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 		arena.spawn_enemy_bullet(
 			position + dir * (radius + 4.0),
 			dir * BalanceS.ENEMY_BULLET_SPEED,
-			BalanceS.enemy_shot_dmg(kind, arena.wave),
+			BalanceS.enemy_shot_dmg(kind, arena.wave) * hit_mult,
 			self
 		)
 
@@ -458,6 +473,14 @@ func _draw() -> void:
 			1.5
 		)
 
+	if enraged:
+		# Ember Pact: a flickering ember glow under the elite.
+		var flick := 0.5 + 0.5 * sin(_anim_t * 9.0 + weave_seed)
+		draw_circle(Vector2.ZERO, radius + 8.0, Color(1.0, 0.28, 0.12, (0.12 + 0.1 * flick) * a))
+		for i in 3:
+			var ang := _anim_t * 2.2 + TAU * i / 3.0
+			var at := Vector2.from_angle(ang) * (radius + 6.0) + Vector2(0, -3.0 * flick)
+			draw_circle(at, 1.8, Color(1.0, 0.55, 0.2, 0.85 * a))
 	if _tex != null:
 		var side := _side()
 		var pose := _pose()
@@ -504,7 +527,8 @@ func _draw() -> void:
 	if shielded:
 		draw_arc(Vector2.ZERO, radius + 6.0, 0, TAU, 24, Color(0.5, 0.9, 1.0, 0.9), 3.0)
 	if is_elite:
-		draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 24, Color(1.0, 0.82, 0.24, 0.9 * a), 2.0)
+		var ring := Color(1.0, 0.38, 0.18, 0.95 * a) if enraged else Color(1.0, 0.82, 0.24, 0.9 * a)
+		draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 24, ring, 2.0)
 	if flash_t > 0.0 and _tex == null:
 		draw_circle(Vector2.ZERO, radius, Color(1, 1, 1, 0.65))
 	if is_elite and hp < max_hp:

@@ -418,9 +418,12 @@ Courier Drone get stronger per copy instead.
 
 | Item | Card | Batch |
 |---|---|---|
-| Ember Pact | The next block's elites are enraged; after the next Sieve, +1 shot forever. | 2 |
-| Blood Oath | Lose 30% max HP now; after the next Sieve, get it back plus 50%. | 2 |
-| Debt Pact | Get 300 balls now; the next Sieve's multipliers are halved. | 2 |
+| Ember Pact | Elites are enraged until the next Sieve. After it: +1 shot per volley for good. | 2 |
+| Blood Oath | −50% max HP until the next Sieve. After it: +50% max HP for good, and heal the gain. | 2 |
+| Debt Pact | Get 300 balls now. The next Sieve's gain is halved. | 2 |
+
+The pacts are free (the curse is their price) and don't raise the next
+price; at most one a shop, never in the last (section 6, D4b-iii).
 
 That is 138 items:
 
@@ -878,6 +881,54 @@ phase E gate. The D1 form code is left in, unused.
     board opens (so the DROP count shows it, and a jar alone opens a
     board), then a new block starts. After the last Sieve (the boss wave)
     hits jar nothing: no board is left to empty it (second reviewer).
+- **The pacts as built (D4b-iii, agreed with the second reviewer):**
+  - A new stage, "pact" (red cards), one copy each, weight 5. A pact is
+    free and doesn't raise the next price, like the shop's own items: a
+    pact pays late and curses a block, so at a price it would lose to a
+    plain card (Twin Barrel gives +1 shot now). The card reads "FREE —
+    TAKE IT", and a shop with a pact on show opens even when nothing
+    else is affordable.
+  - One a shop: once a pact is drawn no other is (refills and rerolls
+    included), and once one is taken none is offered until the next shop
+    (`run.pact_shop`, reset as a shop opens). Never after the last Sieve,
+    where no Sieve would come to keep it. So a run sees at most two (three
+    in the mega run), and they never overlap: each is kept at the next
+    Sieve, before the next shop.
+  - The curse starts when the pact is taken; the reward comes as the next
+    Sieve's board opens (beside Bruise Jar), with a floater, even when
+    that board is skipped. Dying in the cursed block forfeits it.
+  - **Ember Pact:** elites spawned while it is owed are enraged: ×1.5 HP,
+    ×1.2 speed, ×1.3 damage (contact, shots and blasts), the usual balls,
+    an ember glow and a red ring. Kept: +1 shot per volley, no damage
+    cost (the strongest reward in the game, so the curse is what gets
+    tuned, never the reward).
+  - **Blood Oath:** −50% max HP while owed, then +50% for good (both "+X%"
+    like the items'), and the max HP gained is healed. Planned at −30%,
+    but that block cost the bot almost nothing, so the curse deepened
+    (not the reward), as agreed.
+  - **Debt Pact:** +300 balls at once, banked so the next Sieve doesn't
+    throw them (no farm: one copy, a fixed amount, never thrown). That
+    Sieve keeps half its gain (the half taken rounds against you; a
+    losing pour is unchanged); the board says "DEBT: GAIN HALVED" and the
+    result shows "DEBT PACT −N". Against a ×3.1 mean Sieve on a 650-ball
+    throw, the half costs about 500–700 balls: power now for less later.
+  - The average bot never takes a pact. The probes take one at shop 1
+    (`--take=id@1`, block 2 cursed) on paired seeds (`--seed=N`, which
+    seeds every arena and board and the biome order). 60 seeds each:
+
+    | Taken at shop 1 | Wins | Died in block 2 | Block-2 damage |
+    |---|---|---|---|
+    | Nothing | 8 | 5 | 48 |
+    | Ember Pact | 19 | 15 | 77 |
+    | Blood Oath (−50%) | 14 | 18 | 42 (of less HP) |
+    | Debt Pact | 12 | 4 | 51 |
+
+    Ember Pact and Blood Oath are real gambles: about a quarter of runs
+    fall in the cursed block (plain: one in twelve), for far more wins.
+    Debt Pact costs about 230 balls over the run (Sieve 2 gained 797 on
+    average against plain's 1,261) for an easier next block: a timing
+    trade, the safe pact. Twin Barrel bought at shop 1 (20 seeds): 6 wins,
+    none fell in block 2.
 
 ## 7. What players have found (log)
 

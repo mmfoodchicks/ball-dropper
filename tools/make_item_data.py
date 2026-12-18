@@ -164,6 +164,10 @@ it("pick_me_up", "Pick-Me-Up", "Just what I needed.", "Every 4 balls you pick up
 it("fools_gold", "Fool's Gold", "It glitters.", "Elites and clean clears give 50% more balls. Enemies move 15% faster.", "balls", 4, max=1, add={"elite_ball_mult": 0.5}, set={"fools_gold": True})
 it("sieve_echo", "Sieve Echo", "Still ringing.", "+1% damage for every 10% your last Sieve grew your balls, up to +30%.", "balls", 5, max=1, set={"sieve_echo": True})
 it("bruise_jar", "Bruise Jar", "Every bruise counts.", "Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve.", "balls", 5, max=1, set={"bruise_jar": True})
+# pacts (D4b-iii): free, curse first, reward at the next Sieve; one a shop, never in the last
+it("ember_pact", "Ember Pact", "Burn now. Blaze later.", "Elites are enraged until the next Sieve. After it: +1 shot per volley for good.", "pact", 5, max=1, take={"pact": True})
+it("blood_oath", "Blood Oath", "Bleed first. Stand taller.", "−50% max HP until the next Sieve. After it: +50% max HP for good, and heal the gain.", "pact", 5, max=1, take={"pact": True})
+it("debt_pact", "Debt Pact", "Borrowed against the board.", "Get 300 balls now. The next Sieve's gain is halved.", "pact", 5, max=1, take={"pact": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

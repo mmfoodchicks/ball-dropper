@@ -234,21 +234,27 @@ func _ready() -> void:
 	)
 	bank = game.run.balls
 	var price: int = game.run.upgrade_price()
-	var bought_id := str(game.current_offer[0]["id"])
+	# The first card with a price (a pact on show is free).
+	var k := 0
+	while Pool.is_pact(game.current_offer[k]):
+		k += 1
+	var bought_id := str(game.current_offer[k]["id"])
 	var others: Array = []
-	for i in range(1, 5):
-		others.append(str(game.current_offer[i]["id"]))
-	tap(game.current_offer[0]["name"])
+	for i in 5:
+		if i != k:
+			others.append(str(game.current_offer[i]["id"]))
+	tap(game.current_offer[k]["name"])
 	await settle()
 	check(
 		game.run.balls == bank - price and game.run.balls_spent == reroll_cost + price,
 		"upgrade costs balls"
 	)
 	check(game.state == "upgrade" and game.current_offer.size() == 5, "shop stays open")
-	var refill := str(game.current_offer[0]["id"])
+	var refill := str(game.current_offer[k]["id"])
 	var kept: Array = []
-	for i in range(1, 5):
-		kept.append(str(game.current_offer[i]["id"]))
+	for i in 5:
+		if i != k:
+			kept.append(str(game.current_offer[i]["id"]))
 	check(
 		kept == others and refill not in others and refill != bought_id,
 		"a bought card is replaced in place by a different card"
@@ -258,7 +264,10 @@ func _ready() -> void:
 		"next upgrade costs more"
 	)
 	check(game.run.upgrade_price() > price, "and it is dearer")
-	tap(game.current_offer[0]["name"])
+	k = 0
+	while Pool.is_pact(game.current_offer[k]):
+		k += 1
+	tap(game.current_offer[k]["name"])
 	await settle()
 	check(game.run.picked_upgrades.size() == 2, "no purchase limit")
 	tap("NEXT")
@@ -336,8 +345,8 @@ func _ready() -> void:
 	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
 	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
 	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
-	# playtest_body2.gd, playtest_d4b.gd and playtest_d4b2.gd, which extend
-	# this file.
+	# playtest_body2.gd, playtest_d4b.gd, playtest_d4b2.gd and
+	# playtest_d4b3.gd, which extend this file.
 	for t_name: String in [
 		"test_menu",
 		"test_frame",
@@ -351,7 +360,8 @@ func _ready() -> void:
 		"test_batch2",
 		"test_body2",
 		"test_systems",
-		"test_balls"
+		"test_balls",
+		"test_pacts"
 	]:
 		var t := Callable(self, t_name)
 		_finished = false

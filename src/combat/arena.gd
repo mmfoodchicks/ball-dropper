@@ -87,11 +87,16 @@ var _tick_at := 0.0
 var _stall_report_at := 45.0
 var _biome_banner := ""
 var _bot_think_t := 0.0
+## --seed: a set seed for paired bot runs (0: random).
+var fixed_seed := 0
 var _bot_last_move := Vector2.ZERO
 
 
 func _ready() -> void:
-	rng.randomize()
+	if fixed_seed != 0:
+		rng.seed = fixed_seed
+	else:
+		rng.randomize()
 	var floor_art := preload("res://src/combat/floor.gd").new()
 	floor_art.biome_id = run.biomes[BalanceS.biome_index(run.biomes.size(), run.wave)]
 	terrain.build(rng.randi())

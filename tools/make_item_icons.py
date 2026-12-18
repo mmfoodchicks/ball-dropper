@@ -35,6 +35,7 @@ STAGE_TINT = {
     "shop": "e8d24a",
     "clock": "b8c4d8",
     "companion": "5cc8b0",
+    "pact": "e0405a",
 }
 
 
@@ -1548,6 +1549,41 @@ def bruise_jar():
     i.ellipse(7, 11, 13, 16, "set", shade="none", tone=1)
     return i
 
+def _scroll(i):
+    """The pacts' shared contract: a paper sheet between two rolls."""
+    i.poly([(7, 9), (25, 9), (25, 27), (7, 27)], "cream")
+    i.rect(5, 6, 27, 10, "wood")
+    i.rect(5, 26, 27, 30, "wood")
+    for y in (14, 18):
+        i.line([(10, y), (22, y)], 1.0, "dark", shade="none")
+
+
+def ember_pact():
+    i = Icon()
+    _scroll(i)
+    i.poly([(16, 3), (23, 13), (24, 21), (16, 28), (8, 21), (9, 13), (12, 16)], "set")
+    i.poly([(16, 11), (20, 17), (20, 22), (16, 26), (12, 22), (12, 17)], "flame")
+    return i
+
+
+def blood_oath():
+    i = Icon()
+    _scroll(i)
+    i.poly([(16, 6), (22, 16), (23, 21), (20, 26), (12, 26), (9, 21), (10, 16)], "set")
+    i.ellipse(12, 18, 15, 22, "set", shade="none", tone=3)
+    return i
+
+
+def debt_pact():
+    i = Icon()
+    _scroll(i)
+    for x, y in ((11, 21), (17, 22), (22, 20), (14, 16), (20, 15)):
+        _ball(i, x, y, 3.0)
+    i.ellipse(21, 2, 31, 12, "set")
+    i.line([(24, 7), (28, 7)], 1.4, "cream", shade="none")
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1684,6 +1720,9 @@ ITEMS = {
     "fools_gold": ("balls", fools_gold),
     "sieve_echo": ("balls", sieve_echo),
     "bruise_jar": ("balls", bruise_jar),
+    "ember_pact": ("pact", ember_pact),
+    "blood_oath": ("pact", blood_oath),
+    "debt_pact": ("pact", debt_pact),
 }
 
 

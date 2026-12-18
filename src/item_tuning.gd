@@ -330,6 +330,30 @@ const ECHO_MAX := 0.3
 ## Bruise Jar: hits a block that fill the jar (the wave number each).
 const JAR_HITS := 10
 
+# ---------------------------------------------------------------- pacts
+# D4b-iii (docs/ITEM_WEB.md section 6). A pact is free and doesn't raise
+# the next price: its curse is the price. The curse starts when it is
+# taken; the reward comes when the next Sieve's board opens.
+
+## Ember Pact: elites spawned before the next Sieve are enraged.
+const EMBER_HP := 1.5
+const EMBER_SPEED := 1.2
+const EMBER_DMG := 1.3
+## Blood Oath: max HP while owed, then for good (a "+X%" like the items').
+## At −30% the cursed block cost the bot almost nothing (2 deaths in it of
+## 20, as plain); at −50% it is a real gamble (18 of 60 against 5, for 14
+## wins against 8), like Ember Pact's (D4b-iii probes).
+const BLOOD_OWED := -0.5
+const BLOOD_KEPT := 0.5
+## Debt Pact: balls now (banked, so the next Sieve doesn't throw them); the
+## next Sieve keeps only this share of its gain.
+const DEBT_BALLS := 300
+const DEBT_KEEP := 0.5
+## Pact states (run.ember, run.blood, run.debt).
+const PACT_NONE := 0
+const PACT_OWED := 1
+const PACT_KEPT := 2
+
 
 static func armour(banked: int) -> float:
 	## Ball Armour's share of damage taken off for the balls kept back.

@@ -421,6 +421,8 @@ ballistic":
   plus 50%.
 - At most one pact per shop. They are bought before an easy block.
 - Never offered in the last shop, where no Sieve follows (Fable).
+- As built (D4b-iii): pacts are free and don't raise the next price, and
+  Debt Pact joined them. Details in docs/ITEM_WEB.md section 6.
 
 ### 4g. Presentation (point 8)
 
