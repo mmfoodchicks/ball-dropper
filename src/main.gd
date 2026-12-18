@@ -26,6 +26,7 @@ extends Node
 ##                   its sets; --gear=0 none).
 ##                   Without it the hero has its two starter pieces.
 ##   --level=N       the hero starts at hero level N (default 0)
+##   --items=a,b     the run starts owning these items (for measuring one)
 ##   --old-title     show the pre-redesign title screen instead of the menu
 ##
 ## Screen fit (docs/MENU_PLAN.md): the window uses the EXPAND aspect. The
@@ -85,6 +86,8 @@ var bot_reaction := 0.0
 var bot_aim := "average"
 ## Autoplay plays the mega run instead of a normal run.
 var autoplay_mega := false
+## --items: items the run starts owning (verification only).
+var bot_items: Array = []
 
 ## Gear found at the end of the last run (for the result screen and bot).
 var new_gear: Array = []
@@ -123,6 +126,8 @@ func _ready() -> void:
 				bot_reaction = maxf(0.0, float(arg.trim_prefix("--reaction=")))
 			if arg.begins_with("--aim="):
 				bot_aim = arg.trim_prefix("--aim=")
+			if arg.begins_with("--items="):
+				bot_items = Array(arg.trim_prefix("--items=").split(",", false))
 			if arg.begins_with("--area="):
 				Meta.area = maxi(1, int(arg.trim_prefix("--area=")))
 			if arg == "--mega":
@@ -349,6 +354,8 @@ func start_run(character_id: String, mega := false) -> void:
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
 	run.bot_aim = bot_aim
+	for id: String in bot_items:
+		UpgradePoolS.grant(run, id)
 	_elapsed = 0.0
 	menu.visible = false
 	_bands.visible = true
@@ -387,8 +394,10 @@ func _enter_combat(wave: int) -> void:
 
 func _on_dropper_ready(_wave: int) -> void:
 	_free_arena()
-	# Ball Bank pays on the balls kept back since the last Sieve.
+	# Ball Bank pays on the balls kept back since the last Sieve; Bruise
+	# Jar's balls join this throw.
 	var interest: int = run.bank_interest()
+	var jarred: int = run.empty_jar()
 	if run.sieve_throw() <= 0:
 		# Nothing earned since the last Sieve: there is nothing to drop, so
 		# skip the board (it would only show DROP 0 and an x0.00 result).
@@ -410,6 +419,8 @@ func _on_dropper_ready(_wave: int) -> void:
 	dropper.aim_block = hud.drop_button_rect()
 	if interest > 0:
 		dropper.fx.floater(Vector2(240, 150), "BALL BANK  +%d" % interest, Color("ffda61"), 18)
+	if jarred > 0:
+		dropper.fx.floater(Vector2(240, 178), "BRUISE JAR  +%d" % jarred, Color("c98bd9"), 18)
 
 
 func _on_drop_pressed() -> void:

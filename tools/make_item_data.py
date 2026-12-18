@@ -146,7 +146,7 @@ it("startle", "Startle", "Boo!", "Take a hit: enemies within 250 px slow 40% for
 it("return_sender", "Return to Sender", "I think you dropped this.", "Enemy shots that hit you fly back at the shooter for your shot damage.", "body", 5, max=1, set={"return_sender": True})
 it("stomp_boots", "Stomp Boots", "Stomp. Stomp.", "Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you.", "body", 5, max=1, set={"stomp_boots": True})
 # batch 2, D4b-i: the new combat systems (docs/ITEM_WEB.md section 5).
-it("blight", "Blight", "It spreads from the inside.", "Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss).", "hit", 5, max=1, set={"blight": True})
+it("blight", "Blight", "It spreads from the inside.", "Hits stack blight; at 3 an enemy loses 3% of its max HP a second (not the boss).", "hit", 5, max=1, set={"blight": True})
 it("static_charge", "Static Charge", "Building up to something.", "Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage.", "hit", 5, max=1, set={"static_charge": True})
 it("cinder_trail", "Cinder Trail", "Mind your step.", "You leave embers as you walk; enemies standing in them catch fire.", "body", 5, max=1, set={"cinder_trail": True})
 it("scorched_earth", "Scorched Earth", "Nothing grows back.", "Your blasts leave burning ground for 2 s.", "body", 5, max=1, set={"scorched": True}, needs="blast")
@@ -154,6 +154,16 @@ it("afterimage", "Afterimage", "Over here. No, here.", "Every 4 s you leave an a
 it("masons_trowel", "Mason's Trowel", "Built on the fallen.", "Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies.", "body", 5, max=1, set={"trowel": True})
 it("second_hand", "Second Hand", "Time stands still. Nearly.", "The wave clock runs 25% slower while you stand still.", "clock", 5, max=1, set={"second_hand": True})
 it("snooze", "Snooze", "Five more minutes.", "Once a block, the first overrun waits 10 s before the next wave joins. You're still out of time.", "clock", 4, max=1, set={"snooze": True})
+it("split_peg", "Split Peg", "Two for one.", "The Sieve gets green pegs that split a ball in two the first time it touches one, up to +20% a pour.", "balls", 5, max=1, set={"split_peg": True})
+it("tight_gate", "Tight Gate", "Thread the needle.", "The Sieve's best × gate is half as wide and worth 50% more (rounded up).", "balls", 5, max=1, set={"tight_gate": True})
+it("ball_armour", "Ball Armour", "Wear your savings.", "Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%.", "balls", 5, max=1, set={"ball_armour": True})
+it("ball_rush", "Ball Rush", "Sugar rush.", "Each ball pile you pick up: +5% fire rate for 12 s, up to +40%.", "balls", 5, max=1, set={"ball_rush": True})
+it("ripe_balls", "Ripe Balls", "Worth the wait.", "Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain.", "balls", 5, max=1, set={"ripe_balls": True})
+it("ball_mines", "Ball Mines", "Watch your step. And theirs.", "Enemies set off ball piles they step on: a blast for 2× your damage. The balls are lost; it hurts you too.", "balls", 4, max=1, set={"ball_mines": True})
+it("pick_me_up", "Pick-Me-Up", "Just what I needed.", "Every 4 balls you pick up heals 1 HP.", "balls", 5, max=1, set={"pick_me_up": True})
+it("fools_gold", "Fool's Gold", "It glitters.", "Elites and clean clears give 50% more balls. Enemies move 15% faster.", "balls", 4, max=1, add={"elite_ball_mult": 0.5}, set={"fools_gold": True})
+it("sieve_echo", "Sieve Echo", "Still ringing.", "+1% damage for every 10% your last Sieve grew your balls, up to +30%.", "balls", 5, max=1, set={"sieve_echo": True})
+it("bruise_jar", "Bruise Jar", "Every bruise counts.", "Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve.", "balls", 5, max=1, set={"bruise_jar": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

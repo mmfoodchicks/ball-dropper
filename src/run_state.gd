@@ -190,6 +190,23 @@ var second_hand := false
 var snooze := false
 ## Snooze: the block (the next Sieve's index) whose snooze is spent.
 var snooze_block := -1
+## D4b-ii, balls and the Sieve (docs/ITEM_WEB.md section 6).
+var split_peg := false
+var tight_gate := false
+var ball_armour := false
+var ball_rush := false
+var ripe_balls := false
+var ball_mines := false
+var pick_me_up := false
+var fools_gold := false
+var sieve_echo := false
+var bruise_jar := false
+## Sieve Echo: the damage share the last Sieve's growth is worth (set at
+## every Sieve, owned or not, so buying it after one pays at once).
+var echo := 0.0
+## Bruise Jar: balls jarred this block and the hits that filled it.
+var jar := 0
+var jar_hits := 0
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0
@@ -452,10 +469,33 @@ func spend(amount: int) -> void:
 
 func bank_sieve(thrown: int, returned: int) -> void:
 	## A Sieve threw `thrown` (already out of the bank) and returned
-	## `returned`. Everything in the bank is now banked.
+	## `returned`. Everything in the bank is now banked. Sieve Echo reads
+	## the growth, in the "+X%" tier (second reviewer), so the stats are
+	## rebuilt.
 	balls += returned
 	sieve_gain += returned - thrown
 	banked = balls
+	if thrown > 0:
+		echo = TuneS.echo_share(returned / float(thrown) - 1.0)
+		UpgradesS.recompute(self)
+
+
+func jar_hit() -> void:
+	## Bruise Jar: a hit that landed jars as many balls as the wave number,
+	## for the first JAR_HITS hits of a block.
+	if bruise_jar and jar_hits < TuneS.JAR_HITS:
+		jar_hits += 1
+		jar += wave
+
+
+func empty_jar() -> int:
+	## As the Sieve opens, the jar joins the throw (earned since the last
+	## one, so it is thrown and counts for gold), and a new block starts.
+	var got := jar
+	balls += got
+	jar = 0
+	jar_hits = 0
+	return got
 
 
 func pal_bodies() -> int:

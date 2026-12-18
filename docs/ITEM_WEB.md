@@ -132,7 +132,7 @@ We plan only what keeps the game working, not the combinations:
   floor (Iron Plating, Dig In, Padded Coat, Back to the Wall, Ball Armour,
   gear).
 - **Caps on new money:**
-  - Ping Pegs at +20% a pour;
+  - Split Peg at +20% a pour (the cut Ping Pegs' cap);
   - Ripe Balls at +30% a pile, only on balls you pick up yourself (the
     wave-end sweep pays base value);
   - Deep Pockets on pickups only, never on balls it made, with a
@@ -304,7 +304,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Ricochet Lining | Shots bounce off walls twice. Shots fly 10% slower. | 1 |
 | Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
 | Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
-| Blight | Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss). | 2 |
+| Blight | Hits stack blight; at 3 an enemy loses 3% of its max HP a second (not the boss). | 2 |
 | Eggshell | +40% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
 | Static Charge | Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage. | 2 |
 | Copper Wire | Arcs reach 60% farther and jump to one more enemy. | 1b |
@@ -373,20 +373,20 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Rubber Balls | Sieve balls bounce wildly off everything. | 1 |
 | Magnet Gates | Sieve gates pull nearby balls toward them. | 1 |
 | Ball Bank | Balls you kept from the last Sieve earn 10% at the next one. | 1 |
-| Split Peg | The Sieve gets pegs that split a ball in two the first time it touches one. | 2 |
-| Ball Armour | −1% damage taken for every 50 balls you hold (up to −30%). | 2 |
+| Split Peg | The Sieve gets green pegs that split a ball in two the first time it touches one, up to +20% a pour. | 2 |
+| Ball Armour | Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%. | 2 |
 | Sieve Echo | +1% damage for every 10% your last Sieve grew your balls, up to +30%. | 2 |
-| Bruise Jar | Each hit you take drops 4 balls in a jar (up to 40 a block); they join your next Sieve. | 2 |
+| Bruise Jar | Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve. | 2 |
 | Mason's Trowel | Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies. | 2 |
 | Scoop | Pick up balls from 50% farther away. | 1b |
 | Deep Pockets | +10% balls from everything you pick up. | 1b |
 | Feather Balls | Sieve balls fall slower. | 1b |
-| Ball Rush | Each pile of balls you pick up: +3% fire rate for 4 s, up to +30%. | 2 |
-| Ripe Balls | Balls on the ground grow 10% every 2 s, up to +30%, when you or a companion pick them up. | 2 |
-| Ball Mines | An enemy that steps on a pile of balls sets it off: the pile bursts and is lost. Your blasts hurt you too. | 2 |
-| Pick-Me-Up | Every 20 balls you pick up heals 1 HP. | 2 |
-| Fool's Gold | +50% balls. Enemies move 15% faster. | 2 |
-| Tight Gate | The Sieve's best × gate is half as wide and one step higher. | 2 |
+| Ball Rush | Each ball pile you pick up: +5% fire rate for 12 s, up to +40%. | 2 |
+| Ripe Balls | Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain. | 2 |
+| Ball Mines | Enemies set off ball piles they step on: a blast for 2× your damage. The balls are lost; it hurts you too. | 2 |
+| Pick-Me-Up | Every 4 balls you pick up heals 1 HP. | 2 |
+| Fool's Gold | Elites and clean clears give 50% more balls. Enemies move 15% faster. | 2 |
+| Tight Gate | The Sieve's best × gate is half as wide and worth 50% more (rounded up). | 2 |
 
 ### The shop
 
@@ -774,11 +774,15 @@ phase E gate. The D1 form code is left in, unused.
     `src/combat/ground.gd`, drawn under the bodies. The shots' stepping
     moved from arena.gd to shots.gd to make room (unchanged).
   - Blight: a stack per shot hit (yours, shards, companions'; not blasts
-    or arcs), to 5, never fading. At 5 the enemy loses a share of its max
-    HP a second through the burn path (no flash, through shields; Marked
-    Rounds doesn't touch it). Never the boss: its HP grows with the ring,
-    not your build, and 0.5% of a ring-1 boss was twice a plain hero's
-    damage (second reviewer). A blighted enemy shows a sickly green.
+    or arcs), to 3, never fading. At 3 the enemy loses 3% of its max HP a
+    second through the burn path (no flash, through shields; Marked
+    Rounds doesn't touch it), elites alike. Never the boss: its HP grows
+    with the ring, not your build, and 0.5% of a ring-1 boss was twice a
+    plain hero's damage (second reviewer). A blighted enemy shows a
+    sickly green. As first built it took 5 stacks and 0.5% on elites, so
+    it did next to nothing: regulars die in 1–4 hits, and a wave-15
+    crusher lost 4.5 HP a second. Now it is the elite melter (a wave-10
+    crusher loses 11 HP a second, a third of a plain hero's damage).
   - Static Charge: a charge per shot hit; the hit that makes 5 discharges
     as Chain Coil arcs to the 3 nearest others (Copper Wire's extra jump
     and reach too), each half that hit's damage, on the chain budget, with
@@ -811,6 +815,68 @@ phase E gate. The D1 form code is left in, unused.
     31.4 / 21.1. Static Charge 40.7 / 23.4 (Chain Coil 46.4 / 29.6). The
     rest need movement, blasts, shooters or a clock the harness doesn't
     have.
+- **The ball and Sieve items of batch 2 as built (D4b-ii):**
+  - Numbers are in `item_tuning.gd`. One copy each, all "balls" cards.
+    The economy set the numbers: an elite drops 3 + 2×wave balls in about
+    4 piles, about 2 elites a wave; the clean-clear bonus is paid, never
+    picked up; block 1 earns about 270 balls and a Sieve returns about
+    ×2.8 on average. So several first cards did next to nothing (20 balls
+    an HP healed 4 HP in five waves; 50 balls per 1% armour gave 2–6%).
+  - Not offered after the last Sieve (no piles or board left): all but
+    Ball Armour and Sieve Echo, which still work at the boss.
+  - Split Peg: the boards are built of rails and have almost no pegs, so
+    the item adds five green pegs of its own, in the open band under the
+    moving gate's track and above the first roofs (y 220–260), evenly
+    across, each slid to the nearest spot clear of rails, lanes, movers,
+    pads and portals (all 102 boards get five). A ball touching one for
+    the first time splits in two (the twin is born split: no loops), up
+    to +20% of the throw a pour; then the pegs go grey. Aiming the pour at
+    a green peg is the skill. In tests/payouts.tscn (612 pours of 300, the
+    average bot, which aims at gates, not pegs) it split 15% of the throw
+    and the mean pour went from ×3.15 to ×3.47 (+10%); with three pegs it
+    split 10% (+6%), since most pours missed them.
+  - Tight Gate: the best × gate on show (moving and Oath gates count, a
+    "?" doesn't; a tie goes to the highest) is half as wide, with pinch
+    marks, and worth half as much again, rounded up (×2 → ×3, ×3 → ×5,
+    ×4 → ×6, ×5 → ×8). Measured on the same pours: doubling took the
+    mean from ×3.15 to ×4.33 (+37%, jackpots 0.8% → 4.1%); +1 gave +8%
+    (the bot's aim makes the narrow gate cost less than an even flow
+    would); ×1.5 gives +16%, beside Lucky Gates' +14%.
+  - Ball Armour counts `banked`, the balls kept back from the shop
+    (second reviewer: the whole bank fills with pickups every block, so it
+    would have reached −25% whatever you spent). Nothing in block 1. It
+    multiplies into damage taken above the 0.35 floor.
+  - Ball Rush: each pile picked up (yours and the Fetch Drone's) is a
+    +5% fire-rate stack, all lasting 12 s from the last pile, up to +40%.
+    It sums with Last Gasp, then stops at the same ceiling. Tuned in an
+    autoplay run that owned it from the start (`--items=ball_rush`): at
+    +4% for 8 s it averaged +7% over fight time, at +5% for 12 s +12–13%
+    (the agreed target was 12–15%; a plain staple is +20% always).
+  - Ripe Balls: a pile grows 10% every 2 s after it lands, up to +30%,
+    paid when you (or the Fetch Drone, which hands piles to you) pick it
+    up, with the fraction carried; the wave-end sweep pays plain. Deep
+    Pockets counts only the plain part. Ripe piles swell and glow orange.
+  - Ball Mines: a landed pile on the ground (not one a drone carries) goes
+    off when any enemy's body comes within 8 px: the balls are lost and
+    it blasts for 2× your damage with the live bonus, as your own blast
+    (it hurts you; Kinetic Ward and Spotless read it; the blast budget
+    holds).
+  - Pick-Me-Up heals 1 HP for every 4 balls a pickup pays, Ripe's growth
+    included and Deep Pockets' not (second reviewer), through the one heal
+    function.
+  - Fool's Gold: +50% on elite drops (summed with Hoarder) and on the
+    clean-clear bonus; enemies move 15% faster through the frenzy's
+    multiplier.
+  - Sieve Echo: each Sieve sets the run's echo (+1% for every whole 10%
+    the throw grew, 0 to +30%, 0 after a losing one) and rebuilds the
+    stats, so it is "+X%" damage like a staple's (second reviewer) and
+    companions, shards and Stomp Boots read it. Set whether owned or not,
+    so buying it pays for the last Sieve at once.
+  - Bruise Jar: a hit that lands (not blocked, missed or a hazard's burn;
+    your own blasts count) jars the wave number in balls, for 10 hits a
+    block, shown as "+N JAR". The jar empties into the bank as the next
+    board opens (so the DROP count shows it, and a jar alone opens a
+    board), then a new block starts.
 
 ## 7. What players have found (log)
 

@@ -1247,8 +1247,7 @@ const ITEMS := [
 		"id": "blight",
 		"name": "Blight",
 		"quote": "It spreads from the inside.",
-		"text":
-		"Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss).",
+		"text": "Hits stack blight; at 3 an enemy loses 3% of its max HP a second (not the boss).",
 		"stage": "hit",
 		"weight": 5,
 		"max": 1,
@@ -1327,5 +1326,110 @@ const ITEMS := [
 		"weight": 4,
 		"max": 1,
 		"set": {"snooze": true}
+	},
+	{
+		"id": "split_peg",
+		"name": "Split Peg",
+		"quote": "Two for one.",
+		"text":
+		"The Sieve gets green pegs that split a ball in two the first time it touches one, up to +20% a pour.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"split_peg": true}
+	},
+	{
+		"id": "tight_gate",
+		"name": "Tight Gate",
+		"quote": "Thread the needle.",
+		"text": "The Sieve's best × gate is half as wide and worth 50% more (rounded up).",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"tight_gate": true}
+	},
+	{
+		"id": "ball_armour",
+		"name": "Ball Armour",
+		"quote": "Wear your savings.",
+		"text": "Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"ball_armour": true}
+	},
+	{
+		"id": "ball_rush",
+		"name": "Ball Rush",
+		"quote": "Sugar rush.",
+		"text": "Each ball pile you pick up: +5% fire rate for 12 s, up to +40%.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"ball_rush": true}
+	},
+	{
+		"id": "ripe_balls",
+		"name": "Ripe Balls",
+		"quote": "Worth the wait.",
+		"text":
+		"Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"ripe_balls": true}
+	},
+	{
+		"id": "ball_mines",
+		"name": "Ball Mines",
+		"quote": "Watch your step. And theirs.",
+		"text":
+		"Enemies set off ball piles they step on: a blast for 2× your damage. The balls are lost; it hurts you too.",
+		"stage": "balls",
+		"weight": 4,
+		"max": 1,
+		"set": {"ball_mines": true}
+	},
+	{
+		"id": "pick_me_up",
+		"name": "Pick-Me-Up",
+		"quote": "Just what I needed.",
+		"text": "Every 4 balls you pick up heals 1 HP.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"pick_me_up": true}
+	},
+	{
+		"id": "fools_gold",
+		"name": "Fool's Gold",
+		"quote": "It glitters.",
+		"text": "Elites and clean clears give 50% more balls. Enemies move 15% faster.",
+		"stage": "balls",
+		"weight": 4,
+		"max": 1,
+		"add": {"elite_ball_mult": 0.5},
+		"set": {"fools_gold": true}
+	},
+	{
+		"id": "sieve_echo",
+		"name": "Sieve Echo",
+		"quote": "Still ringing.",
+		"text": "+1% damage for every 10% your last Sieve grew your balls, up to +30%.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"sieve_echo": true}
+	},
+	{
+		"id": "bruise_jar",
+		"name": "Bruise Jar",
+		"quote": "Every bruise counts.",
+		"text":
+		"Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve.",
+		"stage": "balls",
+		"weight": 5,
+		"max": 1,
+		"set": {"bruise_jar": true}
 	},
 ]

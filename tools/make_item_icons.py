@@ -1447,6 +1447,107 @@ def snooze():
     return i
 
 
+
+def _ball(i, x, y, r=3.5, mat="gold"):
+    i.ellipse(x - r, y - r, x + r, y + r, mat)
+
+
+def split_peg():
+    i = Icon()
+    _ball(i, 16, 6)
+    i.ellipse(12, 12, 20, 20, "metal")
+    i.line([(13, 21), (8, 25)], 1.4, "set", shade="none", tone=2)
+    i.line([(19, 21), (24, 25)], 1.4, "set", shade="none", tone=2)
+    _ball(i, 6, 27)
+    _ball(i, 26, 27)
+    return i
+
+
+def tight_gate():
+    i = Icon()
+    i.rect(11, 10, 21, 22, "set")
+    i.rect(13, 12, 19, 20, "dark", shade="none", tone=0)
+    i.poly([(2, 10), (9, 16), (2, 22)], "metal")
+    i.poly([(30, 10), (23, 16), (30, 22)], "metal")
+    _ball(i, 16, 4, 3)
+    _ball(i, 16, 27, 3)
+    return i
+
+
+def ball_armour():
+    i = Icon()
+    i.poly([(4, 5), (28, 5), (27, 17), (16, 30), (5, 17)], "metal")
+    i.poly([(7, 8), (25, 8), (24, 16), (16, 26), (8, 16)], "set")
+    for x, y in ((12, 12), (20, 12), (16, 19)):
+        _ball(i, x, y, 2.6)
+    return i
+
+
+def ball_rush():
+    i = Icon()
+    _ball(i, 20, 16, 8)
+    for y, x0 in ((9, 3), (16, 1), (23, 3)):
+        i.line([(x0, y), (x0 + 8, y)], 1.6, "flame", shade="none", tone=2)
+    i.ellipse(16, 11, 20, 15, "glow", shade="none", tone=3)
+    return i
+
+
+def ripe_balls():
+    i = Icon()
+    _ball(i, 16, 19, 10)
+    i.line([(16, 9), (17, 4)], 1.6, "wood")
+    i.poly([(17, 5), (25, 1), (28, 5), (21, 8)], "set")
+    i.ellipse(10, 13, 15, 18, "glow", shade="none", tone=3)
+    return i
+
+
+def ball_mines():
+    i = Icon()
+    _ball(i, 14, 19, 10)
+    i.rect(19, 7, 24, 11, "metal")
+    i.line([(22, 7), (25, 3)], 1.2, "wood", shade="none", tone=1)
+    i.poly(star(26, 3, 3.5, 1.5, points=4, rot=0), "flame", shade="none", tone=3)
+    i.ellipse(8, 13, 13, 18, "glow", shade="none", tone=3)
+    return i
+
+
+def pick_me_up():
+    i = Icon()
+    _ball(i, 12, 20, 9)
+    i.ellipse(17, 3, 24, 10, "flame")
+    i.ellipse(23, 3, 30, 10, "flame")
+    i.poly([(17, 7), (30, 7), (23.5, 15)], "flame")
+    i.ellipse(7, 15, 11, 19, "glow", shade="none", tone=3)
+    return i
+
+
+def fools_gold():
+    i = Icon()
+    i.poly([(5, 18), (10, 8), (20, 5), (28, 12), (26, 24), (14, 28)], "gold")
+    i.poly([(10, 12), (18, 9), (22, 16), (14, 20)], "gold", shade="none", tone=3)
+    i.line([(18, 14), (14, 22), (19, 25)], 1, "dark", shade="none", tone=0)
+    i.poly(star(26, 5, 4, 1.5, points=4, rot=0), "glow", shade="none", tone=3)
+    return i
+
+
+def sieve_echo():
+    i = Icon()
+    for r in (14, 10):
+        i.line(arc(16, 16, r, r, 200, 340, 9), 1.6, "set", shade="none", tone=2)
+        i.line(arc(16, 16, r, r, 20, 160, 9), 1.6, "set", shade="none", tone=2)
+    _ball(i, 16, 16, 5)
+    return i
+
+
+def bruise_jar():
+    i = Icon()
+    i.rect(10, 3, 22, 7, "wood")
+    i.poly([(8, 8), (24, 8), (27, 13), (27, 29), (5, 29), (5, 13)], "cream")
+    for x, y in ((11, 24), (17, 25), (22, 23), (14, 19), (20, 18)):
+        _ball(i, x, y, 2.8)
+    i.ellipse(7, 11, 13, 16, "set", shade="none", tone=1)
+    return i
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1573,6 +1674,16 @@ ITEMS = {
     "masons_trowel": ("body", masons_trowel),
     "second_hand": ("clock", second_hand),
     "snooze": ("clock", snooze),
+    "split_peg": ("balls", split_peg),
+    "tight_gate": ("balls", tight_gate),
+    "ball_armour": ("balls", ball_armour),
+    "ball_rush": ("balls", ball_rush),
+    "ripe_balls": ("balls", ripe_balls),
+    "ball_mines": ("balls", ball_mines),
+    "pick_me_up": ("balls", pick_me_up),
+    "fools_gold": ("balls", fools_gold),
+    "sieve_echo": ("balls", sieve_echo),
+    "bruise_jar": ("balls", bruise_jar),
 }
 
 

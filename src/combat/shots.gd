@@ -299,6 +299,28 @@ func _shove(b, e) -> void:
 	)
 
 
+func step_mines() -> void:
+	## Ball Mines: an enemy (the boss and copies too) that steps on a
+	## landed pile on the ground sets it off. The balls are lost; it goes
+	## off as your own blast (it hurts you, and the budget holds).
+	var p = arena.pickups
+	if p.drops.is_empty():
+		return
+	var targets: Array = _targets()
+	var dmg: float = run.dmg * maxf(0.0, 1.0 + arena.hero.live_bonus()) * TuneS.MINE_SHARE
+	for i in range(p.drops.size() - 1, -1, -1):
+		var d: Dictionary = p.drops[i]
+		if d.get("carried", false) or float(d["age"]) < p.LAND_TIME:
+			continue
+		for e in targets:
+			if e.alive and e.position.distance_to(d["pos"]) < e.radius + TuneS.MINE_REACH:
+				p.drops.remove_at(i)
+				p.remaining -= int(d["value"])
+				p.queue_redraw()
+				blast(d["pos"], dmg)
+				break
+
+
 func _targets() -> Array:
 	## Enemies past their spawn-in, and the boss.
 	return arena._live_targets()

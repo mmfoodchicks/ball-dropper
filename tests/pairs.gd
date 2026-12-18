@@ -254,6 +254,9 @@ func _reset(items: Array, style: String) -> void:
 	arena.ground._trail_d = 0.0
 	arena.ground._last = Vector2.INF
 	arena.snooze_t = 0.0
+	# D4b-ii: no Ball Rush stacks.
+	arena.hero.rush_piles = 0
+	arena.hero.rush_t = 0.0
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)

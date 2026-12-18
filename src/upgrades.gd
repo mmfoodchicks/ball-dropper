@@ -147,6 +147,16 @@ const FIELDS := [
 	"trowel",
 	"second_hand",
 	"snooze",
+	"split_peg",
+	"tight_gate",
+	"ball_armour",
+	"ball_rush",
+	"ripe_balls",
+	"ball_mines",
+	"pick_me_up",
+	"fools_gold",
+	"sieve_echo",
+	"bruise_jar",
 ]
 
 ## Costs can't stack a stat below this share of its base.
@@ -236,7 +246,8 @@ static func eligible(run, def: Dictionary) -> bool:
 	if run.wave >= run.dropper_waves().back():
 		var dead: bool = def["id"] in ["red_line", "ball_feed"]
 		if def["stage"] in ["balls", "shop", "clock"] or dead:
-			if def["id"] not in ["golden", "hoarder", "scoop", "deep_pockets"]:
+			var keep := ["golden", "hoarder", "scoop", "deep_pockets", "ball_armour", "sieve_echo"]
+			if def["id"] not in keep:
 				return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
 		return false
@@ -392,6 +403,9 @@ static func compute(run, extra := "") -> Dictionary:
 	# Courier parcels are "+X%" like the items' (rule 8), each capped.
 	for k: String in run.parcels:
 		pct[k] = float(pct.get(k, 0.0)) + float(run.parcels[k])
+	# Sieve Echo: the last Sieve's growth, "+X%" damage like a staple's.
+	if bool(sets.get("sieve_echo", false)):
+		pct["dmg"] = float(pct.get("dmg", 0.0)) + float(run.echo)
 	for f: String in FIELDS:
 		var b = run.base[f]
 		var v = sets.get(f, b)

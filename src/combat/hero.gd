@@ -67,6 +67,9 @@ var skittish_t := 0.0
 var _stomp_d := 0.0
 var _headlong := false
 var _walled := false
+## D4b-ii: Ball Rush's piles counted and the time they last.
+var rush_piles := 0
+var rush_t := 0.0
 var _accent: Color
 
 
@@ -93,6 +96,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	_attack_t = maxf(0, _attack_t - dt)
 	_hurt_t = maxf(0, _hurt_t - dt)
 	skittish_t = maxf(0.0, skittish_t - dt)
+	rush_t = maxf(0.0, rush_t - dt)
+	if rush_t <= 0.0:
+		rush_piles = 0
 	scale = Vector2.ONE * run.hero_scale
 	var before := position
 	if run.regen > 0.0:
@@ -359,9 +365,25 @@ func fire_rate() -> float:
 	## Volleys a second now (Recoil Spring, Hot Barrel and Last Gasp;
 	## item_tuning.gd). The shop shows the cold barrel.
 	var rate: float = TuneS.hot_rate(TuneS.fire_rate(run), run, heat)
+	# The live fire-rate bonuses sum, then stop at the same ceiling.
+	var live := rush_bonus()
 	if gasping():
-		rate = minf(maxf(rate, TuneS.HOT_CEIL), rate * (1.0 + TuneS.GASP_RATE))
+		live += TuneS.GASP_RATE
+	if live > 0.0:
+		rate = minf(maxf(rate, TuneS.HOT_CEIL), rate * (1.0 + live))
 	return rate
+
+
+func rush(piles: int) -> void:
+	## Ball Rush: each pile picked up is a stack; the time starts over.
+	if piles <= 0:
+		return
+	rush_piles += piles
+	rush_t = TuneS.RUSH_TIME
+
+
+func rush_bonus() -> float:
+	return minf(TuneS.RUSH_MAX, rush_piles * TuneS.RUSH_PER) if rush_t > 0.0 else 0.0
 
 
 func block_slots() -> int:
@@ -410,6 +432,12 @@ func _try_block(own_blast := false) -> bool:
 func _on_hit() -> void:
 	## A hit that landed: an enemy's, or your own blast. Blocked and missed
 	## hits never get here, nor a hazard's burn (one definition of a hit).
+	var jarred: int = run.jar
+	run.jar_hit()
+	if run.jar > jarred:
+		# Bruise Jar: what this hit put by for the next Sieve.
+		var note := "+%d JAR" % (run.jar - jarred)
+		arena.fx.floater(position + Vector2(16, -36), note, Color("c98bd9"), 13)
 	if run.skittish:
 		skittish_t = TuneS.SKITTISH_TIME
 	if run.startle:
@@ -522,6 +550,8 @@ func take_damage(amount: float, from_hazard := false, from_shot := false) -> boo
 		mult *= run.shot_taken_mult
 	if _walled:
 		mult *= TuneS.WALL_TAKEN
+	if run.ball_armour:
+		mult *= 1.0 - TuneS.armour(run.banked)
 	var taken: float = amount * maxf(mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
 	run.hp -= taken
 	run.wave_damage += taken

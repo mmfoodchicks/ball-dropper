@@ -254,11 +254,11 @@ const STOMP_SHARE := 0.5
 const STOMP_RADIUS := 64.0
 
 # D4b-i, the new combat systems of batch 2 (docs/ITEM_WEB.md section 6).
-## Blight: stacks to BLIGHT_AT; then a share of max HP a second (elites
-## less; never the boss, whose HP grows with the ring, not your build).
-const BLIGHT_AT := 5
+## Blight: stacks to BLIGHT_AT; then a share of max HP a second, elites
+## alike (second reviewer: regulars die before 5 hits, and elites are what
+## it is for); never the boss, whose HP grows with the ring, not your build.
+const BLIGHT_AT := 3
 const BLIGHT_RATE := 0.03
-const BLIGHT_ELITE := 0.005
 ## Static Charge: the hit that brings the charges to STATIC_AT discharges
 ## as arcs to STATIC_ARCS others, each a share of that hit's damage.
 const STATIC_AT := 5
@@ -290,6 +290,62 @@ const TROWEL_MAX := 4
 const SECOND_HAND := 0.75
 ## Snooze: how long the overrun's join waits, once a block.
 const SNOOZE_TIME := 10.0
+
+# D4b-ii, balls and the Sieve (docs/ITEM_WEB.md section 6).
+## Split Peg: green pegs added across a board, and the most they add a
+## pour (a share of the throw).
+const SPLIT_PEGS := 5
+const SPLIT_CAP := 0.2
+## Tight Gate: the best × gate's width share, and its value times this,
+## rounded up (×2 → ×3, ×3 → ×5, ×4 → ×6, ×5 → ×8). Doubling added 37% to
+## the average pour; this adds 15%, like Lucky Gates' 14%.
+const TIGHT_WIDTH := 0.5
+const TIGHT_MULT := 1.5
+## Ball Armour: balls kept back from the shop per 1% damage taken off, and
+## the most off.
+const ARMOUR_PER := 10
+const ARMOUR_STEP := 0.01
+const ARMOUR_MAX := 0.25
+## Ball Rush: fire rate a pile, the most, and how long after the last pile.
+const RUSH_PER := 0.05
+const RUSH_MAX := 0.4
+const RUSH_TIME := 12.0
+## Ripe Balls: a pile's growth a step, the step, and the most.
+const RIPE_STEP := 0.1
+const RIPE_EVERY := 2.0
+const RIPE_MAX := 0.3
+## Ball Mines: a pile's blast in hits of your damage, and how far past an
+## enemy's body it feels a pile.
+const MINE_SHARE := 2.0
+const MINE_REACH := 8.0
+## Pick-Me-Up: balls picked up for each HP healed.
+const PICK_PER_HP := 4.0
+## Fool's Gold: more balls from elites and clean clears; enemies' speed.
+const FOOL_BALLS := 0.5
+const FOOL_SPEED := 1.15
+## Sieve Echo: damage for every 10% the last Sieve grew the throw, and the
+## most.
+const ECHO_PER := 0.01
+const ECHO_MAX := 0.3
+## Bruise Jar: hits a block that fill the jar (the wave number each).
+const JAR_HITS := 10
+
+
+static func armour(banked: int) -> float:
+	## Ball Armour's share of damage taken off for the balls kept back.
+	return minf(ARMOUR_MAX, floori(maxi(0, banked) / float(ARMOUR_PER)) * ARMOUR_STEP)
+
+
+static func ripe_share(landed_for: float) -> float:
+	## Ripe Balls: a pile's growth after lying this long since it landed.
+	if landed_for <= 0.0:
+		return 0.0
+	return minf(RIPE_MAX, floorf(landed_for / RIPE_EVERY) * RIPE_STEP)
+
+
+static func echo_share(growth: float) -> float:
+	## Sieve Echo: +1% for every whole 10% of growth, never below 0.
+	return clampf(floorf(growth * 10.0 + 0.0001) * ECHO_PER, 0.0, ECHO_MAX)
 
 
 static func medic_heal(copies: int) -> float:

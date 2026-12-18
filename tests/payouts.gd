@@ -4,7 +4,7 @@ extends Node
 ##     godot --headless --fixed-fps 60 --path . tests/payouts.tscn \
 ##         -- [--runs=N] [--throw=N] [--sieve=N] [--area=N] [--boards=A-B]
 ##            [--aim=careless|average|skilled] [--lucky=N] [--hacker]
-##            [--oath=N]
+##            [--oath=N] [--split] [--tight]
 ##
 ## Prints one line per board and a summary: the median, 1 in 10 and 1 in 50
 ## payouts, how often a Sieve loses balls or pays nothing, the jackpot rate
@@ -13,7 +13,8 @@ extends Node
 ## whose median is outside x1.5-x4.5 (Fable). --aim picks the player
 ## (src/dropper/sieve_bot.gd); the default is the average one. --oath puts
 ## Gatekeeper's Oath gates on each board (2: two ×2 gates, -2: two −30
-## gates; docs/ITEM_WEB.md section 6). Also reports
+## gates; docs/ITEM_WEB.md section 6). --split and --tight own Split Peg
+## and Tight Gate (D4b-ii). Also reports
 ## the physics time per frame: the worst, and the mean above 400 balls.
 const Run := preload("res://src/run_state.gd")
 const BoardGen := preload("res://src/dropper/board_gen.gd")
@@ -43,6 +44,8 @@ func _ready() -> void:
 		first = int(span[0])
 		last = mini(last, int(span[1]) if span.size() > 1 else first)
 	var all: Array = []
+	## Split Peg's share of each throw it added (--split).
+	var split_share := 0.0
 	var losses := 0
 	var zeros := 0
 	var jackpots := 0
@@ -63,6 +66,7 @@ func _ready() -> void:
 			d.run.balls = throw
 			d.run.area = area
 			d.run.bot_aim = str(args.get("aim", "average"))
+			d.run.split_peg = args.has("split")
 			d.rng.seed = 45000 + bi * 101 + i
 			d.board = (
 				BoardGen
@@ -75,6 +79,7 @@ func _ready() -> void:
 						"lucky": int(args.get("lucky", "0")),
 						"hacker": args.has("hacker"),
 						"oath": int(args.get("oath", "0")),
+						"tight": args.has("tight"),
 					}
 				)
 			)
@@ -113,6 +118,7 @@ func _ready() -> void:
 			for gate: Dictionary in d.board["moving_gates"]:
 				chase = maxi(chase, int(gate["type"] == "mult"))
 			print("VISIT %s %d x%.3f moving_mult=%d" % [def["id"], i, m, chase])
+			split_share += d.split_gain / float(throw)
 			all.append(m)
 			losses += int(m < 1.0)
 			zeros += int(d.collected == 0)
@@ -138,13 +144,14 @@ func _ready() -> void:
 		print(
 			(
 				(
-					"PAYOUT_SUMMARY runs=%d median=x%.2f p90=x%.2f p98=x%.2f below1=%.0f%% zero=%.1f%%"
-					+ " jackpot=%.1f%% max_on_screen=%d slowest=%.1fs"
-					+ " frame_ms worst=%.1f busy_mean=%.2f"
+					"PAYOUT_SUMMARY runs=%d median=x%.2f mean=x%.3f p90=x%.2f p98=x%.2f"
+					+ " below1=%.0f%% zero=%.1f%% jackpot=%.1f%% max_on_screen=%d slowest=%.1fs"
+					+ " frame_ms worst=%.1f busy_mean=%.2f split=+%.1f%%"
 				)
 				% [
 					n,
 					all[n / 2],
+					all.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / n,
 					all[mini(n - 1, int(n * 0.9))],
 					all[mini(n - 1, int(n * 0.98))],
 					100.0 * losses / n,
@@ -154,6 +161,7 @@ func _ready() -> void:
 					slowest,
 					worst_ms,
 					busy_ms / maxf(1.0, busy_frames),
+					100.0 * split_share / n,
 				]
 			)
 		)

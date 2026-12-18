@@ -107,7 +107,7 @@ func step(dt: float) -> void:
 	var burn := status.step(dt)
 	if status.blighted():
 		# Blight: a share of max HP a second, like a burn (no mark).
-		burn += max_hp * (TuneS.BLIGHT_ELITE if is_elite else TuneS.BLIGHT_RATE) * dt
+		burn += max_hp * TuneS.BLIGHT_RATE * dt
 	if burn > 0.0:
 		take_dot(burn)
 		if not alive:

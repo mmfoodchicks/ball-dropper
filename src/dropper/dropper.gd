@@ -18,12 +18,14 @@ const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const FxS := preload("res://src/fx/fx.gd")
 const SieveBotS := preload("res://src/dropper/sieve_bot.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 const MULT_COLOR := Color(0.32, 0.92, 0.52)
 const ADD_COLOR := Color(0.42, 0.72, 1.0)
 const SUB_COLOR := Color(1.0, 0.4, 0.4)
 const MYST_COLOR := Color(1.0, 0.82, 0.3)
 const JUMP_COLOR := Color(0.74, 0.5, 1.0)
+const SPLIT_COLOR := Color(0.55, 1.0, 0.6)
 const PORTAL_COLORS := [Color(0.35, 0.95, 1.0), Color(1.0, 0.45, 0.85)]
 
 var run = null
@@ -76,6 +78,8 @@ var _pending: Array = []
 var _ball_tex: Texture2D = null
 var _gate_tex: Texture2D = null
 var _art: Node2D = null
+## Split Peg: what the split pegs have added this pour.
+var split_gain := 0
 
 
 func _ready() -> void:
@@ -95,12 +99,18 @@ func _ready() -> void:
 					"hacker": run.gate_hacker,
 					"mystery": run.mystery_guaranteed,
 					"oath": run.oath,
+					"tight": run.tight_gate,
 				}
 			)
 		)
 		# Gatekeeper's Oath: the stored gates are on this board now.
 		run.oath = 0
 	run.sieve_boards.append(board["base"])
+	# Split Peg: its green pegs, lit until the pour's split cap is reached.
+	board["split"] = BoardGenS.add_split_pegs(board) if run.split_peg else PackedInt32Array()
+	board["split_flash"] = []
+	board["split_flash"].resize(board["split"].size())
+	board["split_flash"].fill(0.0)
 	# Upgrade-driven physics (Heavy and Rubber Balls).
 	board["phys"] = {
 		"g": BalanceS.GRAVITY * run.ball_gravity_mult,
@@ -167,6 +177,8 @@ func step(dt: float) -> void:
 			gate["fade"] = maxf(0.0, gate["fade"] - dt * 2.0)
 	for jump: Dictionary in board["jumps"]:
 		jump["flash"] = maxf(0.0, jump["flash"] - dt * 4.0)
+	for k in board["split_flash"].size():
+		board["split_flash"][k] = maxf(0.0, board["split_flash"][k] - dt * 4.0)
 	for pair: Dictionary in board["portals"]:
 		pair["flash"] = maxf(0.0, pair["flash"] - dt * 3.0)
 	if run.autoplay and bot == null and phase == "aim":
@@ -297,6 +309,8 @@ func _apply_magnet(ball: BoardGenS.Ball, dt: float) -> void:
 
 
 func _sensors(ball: BoardGenS.Ball) -> void:
+	if not ball.split and not board["split"].is_empty():
+		_split_check(ball)
 	for gate: Dictionary in board["moving_gates"]:
 		if gate["active"] and absf(ball.pos.y - float(gate["y"])) < 16.0:
 			if BoardGenS.gate_rect(gate).grow(4.0).has_point(ball.pos):
@@ -323,6 +337,31 @@ func _sensors(ball: BoardGenS.Ball) -> void:
 					hit_portal(ball, int(s[1]), int(s[2]))
 		if ball.dead:
 			return
+
+
+func split_room() -> int:
+	## Split Peg: what the pegs may still add this pour.
+	return int(started_bank * TuneS.SPLIT_CAP) - split_gain
+
+
+func _split_check(ball: BoardGenS.Ball) -> void:
+	## Split Peg: a ball touching a marked peg for the first time splits in
+	## two (the twin is born split: no loops), while the pour's cap lasts.
+	var pegs: PackedVector2Array = board["pegs"]
+	var reach := BoardGenS.PEG_RADIUS + BalanceS.BALL_RADIUS + 1.5
+	var split: PackedInt32Array = board["split"]
+	for k in split.size():
+		if ball.pos.distance_squared_to(pegs[split[k]]) > reach * reach:
+			continue
+		ball.split = true
+		var room := split_room()
+		if room <= 0:
+			return
+		split_gain += _grant(ball, 1, mini(ball.val, room))
+		board["split_flash"][k] = 1.0
+		_evt["split"] = true
+		fx.burst(pegs[split[k]], SPLIT_COLOR, 4, 70.0)
+		return
 
 
 func hit_gate(ball: BoardGenS.Ball, gate: Dictionary) -> void:
@@ -492,6 +531,8 @@ func _play_events() -> void:
 		Sfx.play("gate_sub", 0.05, -6.0)
 	if _evt.has("jump"):
 		Sfx.play("bounce", 0.1, -6.0)
+	if _evt.has("split"):
+		Sfx.play("ball_tick", 0.1, -4.0)
 	if _evt.has("portal") or _evt.has("myst"):
 		Sfx.play("mystery")
 	if _evt.has("tick"):
@@ -568,6 +609,7 @@ func _draw() -> void:
 	for jump: Dictionary in board["jumps"]:
 		_draw_jump(jump)
 	_draw_movers()
+	_draw_split_pegs()
 	for gate: Dictionary in board["moving_gates"]:
 		# The track a moving gate slides along.
 		var y: float = gate["y"]
@@ -629,6 +671,22 @@ func _draw() -> void:
 			_draw_gate_label(font, gate)
 
 
+func _draw_split_pegs() -> void:
+	## Split Peg: green rings while the pour's cap lasts, grey after.
+	var split: PackedInt32Array = board["split"]
+	if split.is_empty():
+		return
+	var lit := phase == "aim" or split_room() > 0
+	var col := SPLIT_COLOR if lit else Color(0.55, 0.58, 0.62)
+	var pegs: PackedVector2Array = board["pegs"]
+	for k in split.size():
+		var p := pegs[split[k]]
+		var flash: float = board["split_flash"][k]
+		draw_circle(p, BoardGenS.PEG_RADIUS + 5.0 + 3.0 * flash, Color(col, 0.22 + 0.4 * flash))
+		draw_circle(p, BoardGenS.PEG_RADIUS + 1.0, col)
+		draw_line(p - Vector2(0, 3), p + Vector2(0, 3), Color(0.1, 0.25, 0.12), 1.5)
+
+
 func _gate_label(gate: Dictionary) -> String:
 	match str(gate["type"]):
 		"mult":
@@ -674,6 +732,16 @@ func _draw_gate(gate: Dictionary) -> void:
 			var on := i < int(gate["uses"])
 			var pip := Rect2(x0 + i * (w + 2.0), rect.end.y + 5.0, w, 4.0)
 			draw_rect(pip, col if on else Color(0.2, 0.22, 0.3, col.a))
+	if bool(gate.get("tight", false)):
+		# Tight Gate: pinch marks at both ends say it was squeezed.
+		var c := rect.get_center()
+		var hw := rect.size.x * 0.5 + 7.0
+		for side in [-1.0, 1.0]:
+			var tip := Vector2(c.x + side * (hw - 6.0), c.y)
+			var tri := PackedVector2Array(
+				[tip, Vector2(c.x + side * hw, c.y - 6.0), Vector2(c.x + side * hw, c.y + 6.0)]
+			)
+			draw_colored_polygon(tri, Color(col, 0.9))
 	if bool(gate.get("oath", false)):
 		# Gatekeeper's Oath: its gates wear a gold frame, so the player sees
 		# what keeping (or breaking) the oath put on the board.

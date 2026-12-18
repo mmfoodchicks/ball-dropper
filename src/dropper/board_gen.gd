@@ -53,6 +53,8 @@ class Ball:
 	## After repeated nudges a ball falls through pegs and rails.
 	var ghost := false
 	var dead := false
+	## Split Peg: this ball has split (its twin is born split too).
+	var split := false
 
 	func copy() -> Ball:
 		var b := Ball.new()
@@ -63,6 +65,7 @@ class Ball:
 		b.used_add = used_add
 		b.used_jump = used_jump
 		b.used_port = used_port
+		b.split = split
 		return b
 
 
@@ -403,6 +406,8 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 				gate["counter"] = counter
 				gate["value"] = counter
 		gates.append(gate)
+	if bool(opts.get("tight", false)):
+		_tighten(gates)
 	board["gates"] = gates
 	var sliding: Array = []
 	for gate: Dictionary in gates:
@@ -465,6 +470,111 @@ static func _place_oath(
 			plan[at[best]][1] = kind_new
 		else:
 			plan.append([best, kind_new])
+
+
+static func _tighten(gates: Array) -> void:
+	## Tight Gate: the best × gate on show (moving and Oath gates count, a
+	## "?" doesn't; a tie goes to the highest) is half as wide and worth
+	## half as much again, rounded up.
+	var best = null
+	for gate: Dictionary in gates:
+		if gate["type"] != "mult" or gate["hidden"]:
+			continue
+		if best == null or int(gate["value"]) > int(best["value"]):
+			best = gate
+		elif int(gate["value"]) == int(best["value"]) and float(gate["y"]) < float(best["y"]):
+			best = gate
+	if best == null:
+		return
+	best["w"] = float(best["w"]) * TuneS.TIGHT_WIDTH
+	best["value"] = int(ceil(int(best["value"]) * TuneS.TIGHT_MULT))
+	best["tight"] = true
+
+
+static func add_split_pegs(board: Dictionary) -> PackedInt32Array:
+	## Split Peg: green pegs added in the open band under the moving gate's
+	## track and above the first roofs, evenly across (five, so a pour
+	## anywhere passes one), each slid to the nearest spot clear of rails,
+	## lanes, movers, pads, portals and pegs (the boards are built of rails
+	## and have almost no pegs of their own). Fixed for each board (no
+	## dice, so payouts compare like with like); the grid is rebuilt. A
+	## crowded board may get fewer.
+	var left := BalanceS.BOARD_LEFT
+	var w := BalanceS.BOARD_RIGHT - left
+	var out := PackedInt32Array()
+	for k in TuneS.SPLIT_PEGS:
+		var at := _split_spot(board, left + w * (k + 1) / float(TuneS.SPLIT_PEGS + 1))
+		if at.x < 0.0:
+			continue
+		var pegs: PackedVector2Array = board["pegs"]
+		var radii: PackedFloat32Array = board["radii"]
+		pegs.append(at)
+		radii.append(PEG_RADIUS)
+		board["pegs"] = pegs
+		board["radii"] = radii
+		out.append(pegs.size() - 1)
+	if not out.is_empty():
+		index(board)
+	return out
+
+
+static func _split_spot(board: Dictionary, x0: float) -> Vector2:
+	## The first clear spot near (x0, SPLIT_Y), trying a little higher and
+	## lower, then farther to each side. (-1, -1) if there is none.
+	for dx: float in [0, -6, 6, -12, 12, -18, 18, -24, 24]:
+		for y: float in [240.0, 230.0, 250.0, 220.0, 260.0]:
+			var p := Vector2(x0 + dx, y)
+			if _split_clear(board, p):
+				return p
+	return Vector2(-1, -1)
+
+
+static func _split_clear(board: Dictionary, p: Vector2) -> bool:
+	## Room for a ball to pass a peg at p on every side.
+	var gap := PEG_RADIUS + BalanceS.BALL_RADIUS * 2.0 + 2.0
+	if p.x < BalanceS.BOARD_LEFT + gap or p.x > BalanceS.BOARD_RIGHT - gap:
+		return false
+	for seg: Dictionary in board["rails"]:
+		var q := Geometry2D.get_closest_point_to_segment(p, seg["a"], seg["b"])
+		if p.distance_to(q) < gap + RAIL_HALF:
+			return false
+	for i in board["slots"].size():
+		var sw: float = float(board["slot_w"][i]) + 2.0 * (board["slot_motion"][i] as Vector3).x
+		if slot_rect(board["slots"][i], sw).grow(gap).has_point(p):
+			return false
+	for j: Dictionary in board["jumps"]:
+		if jump_rect(j).grow(gap).has_point(p):
+			return false
+	for t: Dictionary in board["portals"]:
+		for c: Vector2 in [t["a"], t["b"]]:
+			if p.distance_to(c) < PORTAL_R + gap:
+				return false
+	for m: Dictionary in board["movers"]:
+		if _near_mover(m, p, gap):
+			return false
+	var pegs: PackedVector2Array = board["pegs"]
+	for i in pegs.size():
+		if p.distance_to(pegs[i]) < board["radii"][i] + gap + 30.0:
+			return false
+	return true
+
+
+static func _near_mover(m: Dictionary, p: Vector2, gap: float) -> bool:
+	## Whether p is within gap of anywhere a mover sweeps.
+	var amp: float = m["amp"]
+	match str(m["kind"]):
+		"spin":
+			return p.distance_to(m["c"]) < float(m["len"]) + gap + RAIL_HALF
+		"bumper":
+			var c: Vector2 = m["c"]
+			var q := Geometry2D.get_closest_point_to_segment(
+				p, c - Vector2(amp, 0), c + Vector2(amp, 0)
+			)
+			return p.distance_to(q) < float(m["r"]) + gap
+	var a: Vector2 = m.get("a", Vector2.ZERO)
+	var b: Vector2 = m.get("b", Vector2.ZERO)
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow_individual(amp, 0, amp, 0)
+	return box.grow(gap + RAIL_HALF).has_point(p)
 
 
 static func roll_mult(rng: RandomNumberGenerator, limit: int, lucky: int) -> int:

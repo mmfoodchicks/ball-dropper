@@ -336,7 +336,8 @@ func _ready() -> void:
 	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
 	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
 	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
-	# playtest_body2.gd and playtest_d4b.gd, which extend this file.
+	# playtest_body2.gd, playtest_d4b.gd and playtest_d4b2.gd, which extend
+	# this file.
 	for t_name: String in [
 		"test_menu",
 		"test_frame",
@@ -349,7 +350,8 @@ func _ready() -> void:
 		"test_pals",
 		"test_batch2",
 		"test_body2",
-		"test_systems"
+		"test_systems",
+		"test_balls"
 	]:
 		var t := Callable(self, t_name)
 		_finished = false

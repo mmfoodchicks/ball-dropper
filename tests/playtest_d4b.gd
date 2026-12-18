@@ -61,13 +61,13 @@ func _test_blight(spot: Vector2) -> void:
 	run.blight = true
 	var e = foe(spot + Vector2(150, 0))
 	e.max_hp = 1000.0
-	for i in 4:
+	for i in 2:
 		_dealt(e)
-	check(e.status.blight == 4 and not e.status.blighted(), "Blight: a stack a hit")
+	check(e.status.blight == 2 and not e.status.blighted(), "Blight: a stack a hit")
 	_dealt(e)
-	check(e.status.blighted(), "at 5 it takes hold")
+	check(e.status.blighted(), "at 3 it takes hold")
 	_dealt(e)
-	check(e.status.blight == 5, "and stops there")
+	check(e.status.blight == 3, "and stops there")
 	var hp: float = e.hp
 	for i in int(1.0 / DT):
 		e.status.step(DT)
@@ -76,12 +76,12 @@ func _test_blight(spot: Vector2) -> void:
 	var elite = foe(spot + Vector2(150, 60))
 	elite.is_elite = true
 	elite.max_hp = 1000.0
-	for i in 5:
+	for i in 3:
 		_dealt(elite)
 	hp = elite.hp
 	for i in int(1.0 / DT):
 		elite.step(DT)
-	check(absf(hp - elite.hp - 5.0) < 0.5, "0.5%% on an elite (%.1f)" % (hp - elite.hp))
+	check(absf(hp - elite.hp - 30.0) < 1.0, "elites alike (%.1f)" % (hp - elite.hp))
 	_sys_plain()
 
 

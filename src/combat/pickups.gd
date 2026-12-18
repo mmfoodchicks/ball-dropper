@@ -1,13 +1,23 @@
 extends Node2D
 ## Keep large rewards cheap by scattering a few weighted balls per elite.
 const BALL := preload("res://assets/sprites/ball.png")
+const TuneS := preload("res://src/item_tuning.gd")
 const GOLD := Color("ffda61")
+const RIPE := Color("ff9a3c")
 const REACH := 44.0
 const LAND_TIME := 0.42
 var terrain
 var drops: Array = []
 var remaining := 0
 var clock := 0.0
+## Ripe Balls (the run's flag, set by collect): piles grow while they lie.
+var ripe := false
+## The last collect(): piles taken (Ball Rush) and the part of the pay that
+## was Ripe's growth (Deep Pockets counts the rest), with the fraction
+## carried so small piles still grow.
+var last_piles := 0
+var last_ripe := 0
+var _ripe_carry := 0.0
 
 
 func scatter(origin: Vector2, value: int) -> void:
@@ -33,13 +43,17 @@ func closest(pos: Vector2) -> Vector2:
 	return best
 
 
-func collect(dt: float, hero, reach_mult := 1.0) -> int:
+func collect(dt: float, hero, reach_mult := 1.0, ripe_on := false) -> int:
 	## Balls within REACH (times Scoop's share) of the hero, not behind
-	## cover.
+	## cover, with Ripe Balls' growth (last_ripe says how much of it).
+	ripe = ripe_on
+	last_piles = 0
+	last_ripe = 0
 	if drops.is_empty():
 		return 0
 	clock += dt
 	var total := 0
+	var grown := 0.0
 	for i in range(drops.size() - 1, -1, -1):
 		var drop: Dictionary = drops[i]
 		drop.age += dt
@@ -51,10 +65,17 @@ func collect(dt: float, hero, reach_mult := 1.0) -> int:
 		if terrain.blocked(p, hero.position, 2):
 			continue
 		total += int(drop.value)
+		last_piles += 1
+		if ripe:
+			grown += drop.value * TuneS.ripe_share(drop.age - LAND_TIME)
 		drops.remove_at(i)
 	remaining -= total
+	if grown > 0.0:
+		_ripe_carry += grown
+		last_ripe = int(_ripe_carry)
+		_ripe_carry -= last_ripe
 	queue_redraw()
-	return total
+	return total + last_ripe
 
 
 func collect_all() -> int:
@@ -73,8 +94,13 @@ func _draw() -> void:
 		var h := 24.0 * sin(t * PI) if t < 1 else absf(sin(drop.age * 3)) * 2
 		draw_circle(p + Vector2(0, 4), 5, Color(0, 0, 0, 0.45))
 		p.y -= h
-		draw_circle(p, 11, Color(GOLD, 0.16))
-		draw_texture_rect(BALL, Rect2(p.round() - Vector2(8, 8), Vector2(16, 16)), false)
+		# Ripe Balls: each step of growth swells the pile and warms its glow.
+		var grown: float = TuneS.ripe_share(drop.age - LAND_TIME) if ripe else 0.0
+		var half := 8.0 + grown * 10.0
+		draw_circle(p, 11 + grown * 14.0, Color(GOLD.lerp(RIPE, grown / TuneS.RIPE_MAX), 0.16))
+		draw_texture_rect(
+			BALL, Rect2(p.round() - Vector2(half, half), Vector2(half, half) * 2), false
+		)
 		if sin(clock * 4 + p.x) > 0.75:
 			draw_line(p - Vector2(8, 9), p - Vector2(2, 9), Color.WHITE, 1.5)
 			draw_line(p - Vector2(5, 12), p - Vector2(5, 6), Color.WHITE, 1.5)

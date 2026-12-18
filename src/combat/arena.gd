@@ -268,6 +268,8 @@ func step(dt: float) -> void:
 	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
 		ground.step(dt)
+		if run.ball_mines:
+			shots.step_mines()
 		_check_cleared()
 	if hero.alive and state in ["banner", "fight", "cleared", "loot"]:
 		pals.step(dt)
@@ -275,16 +277,27 @@ func step(dt: float) -> void:
 		var move := BotS.move(self) if run.autoplay else _move_input()
 		hero.step(dt, move, Vector2.ZERO)
 	if hero.alive and state != "idle":
-		var amount: int = run.pocket(pickups.collect(dt, hero, run.pickup_reach))
-		if amount > 0:
-			run.balls += amount
-			fx.floater(
-				hero.position - Vector2(0, 30), "+%s" % BalanceS.fmt(amount), Color("ffda61"), 18
-			)
-			Sfx.play("ball_tick", 0.15)
+		_pick_up(dt)
 	fx.step(dt)
 	_follow()
 	queue_redraw()
+
+
+func _pick_up(dt: float) -> void:
+	## Balls off the floor, yours and the Fetch Drone's (rule 8): Deep
+	## Pockets on the plain part, Ripe Balls' growth on top. Pick-Me-Up
+	## heals on what was paid; Ball Rush stacks on the piles.
+	var paid: int = pickups.collect(dt, hero, run.pickup_reach, run.ripe_balls)
+	if paid <= 0:
+		return
+	var amount: int = run.pocket(paid - pickups.last_ripe) + pickups.last_ripe
+	run.balls += amount
+	fx.floater(hero.position - Vector2(0, 30), "+%s" % BalanceS.fmt(amount), Color("ffda61"), 18)
+	Sfx.play("ball_tick", 0.15)
+	if run.pick_me_up and run.heal(paid / TuneS.PICK_PER_HP) > 0.0:
+		fx.burst(hero.position, Color("70ffc2"), 4, 60.0)
+	if run.ball_rush:
+		hero.rush(pickups.last_piles)
 
 
 func _start_clock(w: int) -> void:
@@ -393,7 +406,10 @@ func enemy_dmg_mult() -> float:
 
 
 func enemy_speed_mult() -> float:
-	return BalanceS.FRANTIC_SPEED if frantic else 1.0
+	## The frenzy's, and Fool's Gold's (the same multiplier, so Fast as the
+	## Wind and Static Field read it).
+	var m: float = BalanceS.FRANTIC_SPEED if frantic else 1.0
+	return m * TuneS.FOOL_SPEED if run.fools_gold else m
 
 
 func next_wave() -> void:
@@ -515,6 +531,8 @@ func _check_cleared() -> void:
 		fx.floater(hero.position + Vector2(0, -26), "WAVE CLEAR  +HP", Color(0.5, 1.0, 0.7), 17)
 		# Skill reward: the cleaner the wave, the bigger the ball bonus.
 		var bonus := BalanceS.clean_clear_bonus(wave, run.wave_damage, run.max_hp)
+		if run.fools_gold:
+			bonus = int(round(bonus * (1.0 + TuneS.FOOL_BALLS)))
 		if bonus > 0:
 			run.balls += bonus
 			run.clean_bonus_total += bonus

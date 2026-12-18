@@ -326,3 +326,45 @@ func _test_batch2() -> void:
 	for f: String in ["blight", "static_charge", "scorched", "trowel", "snooze"]:
 		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)
 	_report.call(not "snooze_block" in UpgradePoolS.FIELDS, "the spent snooze isn't rebuilt")
+	# D4b-ii, balls and the Sieve: one copy each, ball items.
+	var balls := [
+		"split_peg",
+		"tight_gate",
+		"ball_armour",
+		"ball_rush",
+		"ripe_balls",
+		"ball_mines",
+		"pick_me_up",
+		"fools_gold",
+		"sieve_echo",
+		"bruise_jar"
+	]
+	for id: String in balls:
+		var def: Dictionary = UpgradePoolS.find(id)
+		_report.call(not def.is_empty() and def["stage"] == "balls", "%s: balls" % id)
+		_report.call(UpgradePoolS.max_stacks(def) == 1, "%s: one copy" % id)
+		_report.call(def.get("needs", "") == "", "%s: needs nothing" % id)
+		var icon := "res://assets/sprites/items/%s.png" % id
+		_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
+		_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
+		_report.call(id in UpgradePoolS.FIELDS, "%s is a rebuilt field" % id)
+	_report.call(balls.size() == 10, "D4b-ii: 10 items")
+	for f: String in ["echo", "jar", "jar_hits"]:
+		_report.call(not f in UpgradePoolS.FIELDS, "%s is run state, not rebuilt" % f)
+	# The helpers.
+	_report.call(TuneS.armour(0) == 0.0 and is_equal_approx(TuneS.armour(99), 0.09), "armour")
+	_report.call(is_equal_approx(TuneS.armour(100000), 0.25), "armour: up to −25%")
+	_report.call(
+		TuneS.ripe_share(1.99) == 0.0 and is_equal_approx(TuneS.ripe_share(2.0), 0.1), "ripe"
+	)
+	_report.call(is_equal_approx(TuneS.ripe_share(60.0), 0.3), "ripe: up to +30%")
+	_report.call(is_equal_approx(TuneS.echo_share(0.3), 0.03), "echo: a whole 10% counts")
+	_report.call(TuneS.echo_share(-0.5) == 0.0, "echo: never below 0")
+	var jar = RunStateS.build("ranger", {}, {})
+	jar.wave = 4
+	jar.jar_hit()
+	_report.call(jar.jar == 0, "no jar, no balls")
+	jar.bruise_jar = true
+	for i in 12:
+		jar.jar_hit()
+	_report.call(jar.jar == 40 and jar.jar_hits == 10, "the jar: 10 hits a block")
