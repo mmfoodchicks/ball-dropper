@@ -248,6 +248,18 @@ func _board_gates(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
 		_report.call(int(per_level[t]) <= BalanceS.LEVEL_MULTS, "%s: one multiplier a level" % tag)
 	_report.call(mult_n >= 1, "%s: at least one multiplier" % tag)
 	_report.call(hidden_n <= 1, "%s: at most one ?" % tag)
+	# A level of one lane, which every ball passes, is never a plain
+	# subtract (Fable): an add or a "?".
+	var lanes := {}
+	for i in n_slots:
+		var t := int(board["slot_tier"][i])
+		lanes[t] = int(lanes.get(t, 0)) + 1
+	for gate: Dictionary in gates:
+		var t := int(board["slot_tier"][int(gate["slot"])])
+		if t > 0 and int(lanes[t]) == 1:
+			_report.call(
+				gate["hidden"] or gate["type"] == "add", "%s: a one-lane level is + or ?" % tag
+			)
 	if bool(opts.get("mystery", false)):
 		_report.call(hidden_n == 1, "%s: Mystery Magnet guarantees a ?" % tag)
 

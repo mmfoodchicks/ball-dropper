@@ -301,7 +301,8 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 		by_tier[t].append(si)
 	var tier_keys: Array = by_tier.keys()
 	tier_keys.sort()
-	# A level of one lane (a final gate every ball passes) gets none.
+	# A level of one lane (a final gate every ball passes) gets none: it is
+	# an add or a "?".
 	var mult_levels: Array = tier_keys.filter(
 		func(t: int) -> bool: return t > 0 and by_tier[t].size() >= 2
 	)
@@ -319,7 +320,8 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 			if t == 0:
 				kind = "mult" if rng.randf() < BalanceS.MOVING_MULT_CHANCE else "sub"
 			elif group.size() == 1:
-				kind = "sub" if rng.randf() < 0.5 else "add"
+				# Every ball passes it, so never a plain subtract (Fable).
+				kind = "add" if rng.randf() < 0.5 else "myst"
 			elif j < mults:
 				kind = "mult"
 			elif (j - mults) % 2 == 0:
@@ -340,7 +342,7 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 			plan.remove_at(i)
 	# The "?" replaces one lane's subtract or add.
 	var mystery := bool(opts.get("mystery", false)) or rng.randf() < BalanceS.MYSTERY_CHANCE
-	if mystery:
+	if mystery and not plan.any(func(e: Array) -> bool: return e[1] == "myst"):
 		var spots: Array = []
 		for i in plan.size():
 			if plan[i][1] != "mult" and int(board["slot_tier"][plan[i][0]]) > 0:
@@ -673,7 +675,7 @@ static func portal_exit(pair: Dictionary, side: int, vel: Vector2) -> Array:
 
 
 static func phantom_run(
-	board: Dictionary, x: float, rng: RandomNumberGenerator, limit_s := 12.0
+	board: Dictionary, x: float, rng: RandomNumberGenerator, limit_s := 12.0, t_start := -1.0
 ) -> Dictionary:
 	## One ball with no gate effects, but jump pads and portals on, as a
 	## validation and aiming probe. Returns the gate slots it passed (in
@@ -681,6 +683,8 @@ static func phantom_run(
 	## portals used (counts and bitmasks), and how it ended: "exit",
 	## "timeout" or "stuck" (held within 20 px for 2 s). board["phys"] may
 	## hold "magnet": a pull toward slots within 80 px (Magnet Gates).
+	## t_start >= 0 runs the moving parts from that board time (a forecast,
+	## for the steering bot); otherwise from a random phase.
 	var ball := make_ball(
 		Vector2(x + rng.randf_range(-6.0, 6.0), BalanceS.DROP_Y),
 		Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(20.0, 60.0)),
@@ -701,7 +705,7 @@ static func phantom_run(
 	# Moving parts run on the probe's own clock, from a random phase; the
 	# board's clock is put back afterwards.
 	var saved_t := float(board["t"])
-	var t0 := rng.randf_range(0.0, 30.0)
+	var t0 := t_start if t_start >= 0.0 else rng.randf_range(0.0, 30.0)
 	var has_motion: bool = not board["movers"].is_empty()
 	for m: Vector3 in board["slot_motion"]:
 		has_motion = has_motion or m.x > 0.0
@@ -794,15 +798,23 @@ static func preview(board: Dictionary, x: float, max_y: float) -> PackedVector2A
 	return pts
 
 
-static func aim_score(board: Dictionary, x: float, rng: RandomNumberGenerator, balls := 8) -> float:
+static func aim_score(
+	board: Dictionary,
+	x: float,
+	rng: RandomNumberGenerator,
+	balls := 8,
+	t_start := -1.0,
+	limit_s := 8.0
+) -> float:
 	## Expected multiplier of a ball aimed at x, from phantom runs against
-	## this visit's gates: the bot's aim (and a hint for tuning).
+	## this visit's gates: the bot's aim (and a hint for tuning). t_start
+	## forecasts from that board time instead of a random one.
 	var by_slot := {}
 	for gate: Dictionary in board["gates"]:
 		by_slot[int(gate.get("slot", gate["id"]))] = gate
 	var total := 0.0
 	for i in balls:
-		var run := phantom_run(board, x, rng, 8.0)
+		var run := phantom_run(board, x, rng, limit_s, t_start)
 		var value := 1.0
 		var seen := {}
 		for idx: int in run["passed"]:

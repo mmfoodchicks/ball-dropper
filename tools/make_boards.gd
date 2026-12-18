@@ -971,22 +971,6 @@ func _deflect(c: Dictionary, lane: Dictionary, dir: float) -> bool:
 	return _add_rail(c, start, end)
 
 
-func _ramp(c: Dictionary, lane: Dictionary, dir: float) -> bool:
-	## A long bar from under a lane's exit carrying its stream, and any it
-	## catches on the way, across the board. Unused for now: on a lane
-	## board a long ramp also catches the lanes it passes under and starves
-	## the lane below its start (no family passed the share checks with it).
-	var cx: float = lane["cx"]
-	var hw: float = lane["hw"]
-	var start := Vector2(cx - dir * hw, lane["y_bot"])
-	var end_x := clampf(start.x + dir * _rf(170.0, 240.0), L + 34.0, R - 34.0)
-	var run := absf(end_x - start.x)
-	if run < 130.0:
-		return false
-	var end := start + Vector2(dir * run, run * tan(deg_to_rad(_rf(21.0, 25.0))))
-	return _add_rail(c, start, end)
-
-
 func _splitter(c: Dictionary, x: float, y: float) -> bool:
 	## A free-standing peak that splits a stream in two.
 	var s := _rf(22.0, 30.0)
@@ -1078,8 +1062,6 @@ func _transfer(c: Dictionary, kind: String, lane: Dictionary, gap: float) -> boo
 		match kind:
 			"deflect":
 				ok = _deflect(c, lane, dir)
-			"ramp":
-				ok = _ramp(c, lane, dir)
 			"splitter":
 				ok = _splitter(c, cx + _rf(-10.0, 10.0), y_bot + _rf(24.0, 32.0))
 			"slide":

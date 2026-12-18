@@ -58,6 +58,9 @@ var _bot_aim := -1.0
 ## a finger is on the board. The waits of one Sieve add up to at most
 ## POUR_PAUSE_MAX; when that runs out the pour carries on by itself.
 var _pouring := false
+## Fingers down on the board, by touch index: lifting one of two keeps
+## the pour going (Fable).
+var _touches := {}
 var _pause_left := 0.0
 var _drop_rate := 38.0
 ## Where a ball dropped at the aim goes first (shown while aiming).
@@ -550,8 +553,12 @@ func _unhandled_input(raw: InputEvent) -> void:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and touch.position.y > 92.0:
 			set_aim(touch.position.x)
+		if touch.pressed:
+			_touches[touch.index] = true
+		else:
+			_touches.erase(touch.index)
 		if phase == "dropping":
-			hold(touch.pressed)
+			hold(not _touches.is_empty())
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.position.y > 92.0:

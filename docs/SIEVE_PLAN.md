@@ -182,12 +182,14 @@ So every board is now a **route map made of bars**:
   ring with an arrow, and poured balls fall past it. (Two-way, a pour that
   hit the top end skipped every gate.)
 - **Hold to pour, lift to wait.** After DROP the pour waits for a finger
-  ("HOLD TO POUR" with a draining wait bar); lifting pauses it; when the
-  Sieve's 10 seconds of waiting are used up, it pours on its own.
+  ("HOLD TO POUR" with a draining wait bar); lifting the last finger
+  pauses it; when the Sieve's 10 seconds of waiting are used up, it pours
+  on its own.
 - **Validator:** every lane gate sees 15-70% of all balls (a moving gate at
   least 5%; a level of one lane is exempt). Long ramps across the board
-  were tried and dropped: on a lane board they also catch the lanes they
-  pass under and starve the lane below their start.
+  were tried and dropped (the helper was removed): on a lane board they
+  also catch the lanes they pass under and starve the lane below their
+  start.
 - **No board a good player farms:** tests/payouts.gd measures every board,
   and bases whose best-aim median is over x4.5 are left out at merge
   (`--drop`; this set: crossfire_2, drift_5). The generator's own
@@ -242,7 +244,8 @@ Sieve); adds +2 to +5 with 2-5 uses.
 Measured with `tests/payouts.gd`: see revision 4c above. Pads lift a
 board's best-aim median from about x3.1 to x3.9, so about a third of the
 boards have one. A level of one lane (merge's final gate) never gets a
-multiplier: it is a subtract or an add, half and half.
+multiplier: it is an add or a "?", half and half, never a plain subtract,
+since every ball passes it (Fable).
 
 - **Multiplier, xN** (never runs out):
   - A ball that passes becomes N balls: it keeps going and N-1 copies spawn
