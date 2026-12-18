@@ -15,8 +15,8 @@ with changes (revision 2, below); they are folded into the sections.
 - Pacts are never offered in the last shop.
 - Loose balls stay down through an overrun.
 - Clock targets are set per block, and elites count for more time.
-- The last wave of a block turns frantic when its clock ends (a default
-  the owner is asked about).
+- The last wave of a block turns frantic when its clock ends (the owner
+  chose to keep it).
 - Lucky Gates gets a real cost.
 - Gear merging and selling go into the pacing model.
 - There is a performance check.
@@ -507,7 +507,8 @@ re-tunes all of it from scratch once D2b and D2c are in.
 5. **41 items:** too many for one review step. It is now two cuts. Pacts
    were my addition, not the owner's, so they can slip.
 6. **For the owner:** should the last wave of a block turn frantic when
-   its clock ends? (It is on by default.)
+   its clock ends? **Answered: keep it on** (after playing the round-2
+   APK).
 
 ## 7. Research summary (roguelite items)
 
