@@ -325,6 +325,15 @@ func _ready() -> void:
 	game.run.balls = 0
 	game._on_dropper_ready(7)
 	await settle()
+	if game.state == "upgrade":
+		# A free pact on show keeps the shop open with an empty bank (the
+		# offer is random); that is the only reason it may open.
+		check(
+			game.current_offer.any(func(d: Dictionary) -> bool: return Pool.is_pact(d)),
+			"an empty bank opens the shop only for a free pact"
+		)
+		game._on_shop_continue()
+		await settle()
 	check(
 		game.dropper == null and game.state == "combat" and game.run.wave == 8,
 		"empty bank skips dropper"
