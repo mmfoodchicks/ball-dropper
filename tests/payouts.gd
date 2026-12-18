@@ -3,18 +3,19 @@ extends Node
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/payouts.tscn \
 ##         -- [--runs=N] [--throw=N] [--sieve=N] [--area=N] [--boards=A-B]
-##            [--aim=random] [--lucky=N] [--hacker]
+##            [--aim=careless|average|skilled] [--lucky=N] [--hacker]
 ##
 ## Prints one line per board and a summary: the median, 1 in 10 and 1 in 50
 ## payouts, how often a Sieve loses balls or pays nothing, the jackpot rate
 ## and the most balls on screen. Fails if a Sieve does not settle, pays past
 ## the jackpot cap or loses track of a ball; flags (BOARD_OUTLIER) a board
-## whose median is outside x1.5-x4.5 (Fable). --aim=random aims anywhere,
-## like a careless player; the default is the bot's best aim. Also reports
+## whose median is outside x1.5-x4.5 (Fable). --aim picks the player
+## (src/dropper/sieve_bot.gd); the default is the average one. Also reports
 ## the physics time per frame: the worst, and the mean above 400 balls.
 const Run := preload("res://src/run_state.gd")
 const BoardGen := preload("res://src/dropper/board_gen.gd")
 const Dropper := preload("res://src/dropper/dropper.gd")
+const SieveBot := preload("res://src/dropper/sieve_bot.gd")
 const Bank := preload("res://src/balance.gd")
 
 var failed := false
@@ -58,7 +59,7 @@ func _ready() -> void:
 			d.run = Run.build("ranger", {}, {})
 			d.run.balls = throw
 			d.run.area = area
-			d.run.bot_aim = str(args.get("aim", "best"))
+			d.run.bot_aim = str(args.get("aim", "average"))
 			d.rng.seed = 45000 + bi * 101 + i
 			d.board = (
 				BoardGen
@@ -74,9 +75,9 @@ func _ready() -> void:
 				)
 			)
 			add_child(d)
-			d.set_aim(d.auto_aim_x())
-			d.begin_drop()
-			d.hold(true)
+			# The bot aims, drops, steers and holds or lifts by itself.
+			d.bot = SieveBot.new()
+			d.bot.start(d, d.run.bot_aim)
 			var t := 0.0
 			for tick in 3600:
 				var t0 := Time.get_ticks_usec()
@@ -102,6 +103,12 @@ func _ready() -> void:
 				push_error("board %s run %d paid past the cap" % [def["id"], i])
 			var m: float = d.collected / float(throw)
 			mults.append(m)
+			# Per visit, for comparing players on the same gates (Fable:
+			# steering is judged on visits with a moving multiplier).
+			var chase := 0
+			for gate: Dictionary in d.board["moving_gates"]:
+				chase = maxi(chase, int(gate["type"] == "mult"))
+			print("VISIT %s %d x%.3f moving_mult=%d" % [def["id"], i, m, chase])
 			all.append(m)
 			losses += int(m < 1.0)
 			zeros += int(d.collected == 0)

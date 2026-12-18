@@ -301,24 +301,32 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 		by_tier[t].append(si)
 	var tier_keys: Array = by_tier.keys()
 	tier_keys.sort()
+	# Moving gates first: a multiplier to chase or a subtract to dodge.
+	var moving_kind := {}
+	var moving_mult := false
+	for si: int in by_tier.get(0, []):
+		var k := "mult" if rng.randf() < BalanceS.MOVING_MULT_CHANCE else "sub"
+		moving_kind[si] = k
+		moving_mult = moving_mult or k == "mult"
 	# A level of one lane (a final gate every ball passes) gets none: it is
-	# an add or a "?".
+	# an add or a "?". A moving multiplier takes one level's away.
 	var mult_levels: Array = tier_keys.filter(
 		func(t: int) -> bool: return t > 0 and by_tier[t].size() >= 2
 	)
 	_shuffle(rng, mult_levels)
-	mult_levels = mult_levels.slice(0, BalanceS.MULT_LEVELS_MAX)
+	mult_levels = mult_levels.slice(0, BalanceS.MULT_LEVELS_MAX - (1 if moving_mult else 0))
 	var plan: Array = []
 	for t: int in tier_keys:
 		var group: Array = by_tier[t]
 		_shuffle(rng, group)
 		var mults := BalanceS.LEVEL_MULTS if mult_levels.has(t) else 0
-		if group.size() <= 2 and rng.randf() >= BalanceS.TWO_LANE_MULT_CHANCE:
+		var two_lane_drop := rng.randf() >= BalanceS.TWO_LANE_MULT_CHANCE
+		if group.size() <= 2 and two_lane_drop and not moving_mult:
 			mults = 0
 		for j in group.size():
 			var kind := "add"
 			if t == 0:
-				kind = "mult" if rng.randf() < BalanceS.MOVING_MULT_CHANCE else "sub"
+				kind = moving_kind[group[j]]
 			elif group.size() == 1:
 				# Every ball passes it, so never a plain subtract (Fable).
 				kind = "add" if rng.randf() < 0.5 else "myst"
@@ -380,6 +388,8 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 				gate["max_uses"] = gate["uses"]
 			"sub":
 				var span := BalanceS.sub_range(area, sieve)
+				if motion.x > 0.0:
+					span = BalanceS.moving_sub_range(area, sieve)
 				var counter := rng.randi_range(span.x, span.y)
 				if bool(opts.get("hacker", false)):
 					counter = maxi(1, int(ceil(counter / 2.0)))
@@ -675,7 +685,7 @@ static func portal_exit(pair: Dictionary, side: int, vel: Vector2) -> Array:
 
 
 static func phantom_run(
-	board: Dictionary, x: float, rng: RandomNumberGenerator, limit_s := 12.0, t_start := -1.0
+	board: Dictionary, x: float, rng: RandomNumberGenerator, limit_s := 12.0
 ) -> Dictionary:
 	## One ball with no gate effects, but jump pads and portals on, as a
 	## validation and aiming probe. Returns the gate slots it passed (in
@@ -683,8 +693,6 @@ static func phantom_run(
 	## portals used (counts and bitmasks), and how it ended: "exit",
 	## "timeout" or "stuck" (held within 20 px for 2 s). board["phys"] may
 	## hold "magnet": a pull toward slots within 80 px (Magnet Gates).
-	## t_start >= 0 runs the moving parts from that board time (a forecast,
-	## for the steering bot); otherwise from a random phase.
 	var ball := make_ball(
 		Vector2(x + rng.randf_range(-6.0, 6.0), BalanceS.DROP_Y),
 		Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(20.0, 60.0)),
@@ -705,7 +713,7 @@ static func phantom_run(
 	# Moving parts run on the probe's own clock, from a random phase; the
 	# board's clock is put back afterwards.
 	var saved_t := float(board["t"])
-	var t0 := t_start if t_start >= 0.0 else rng.randf_range(0.0, 30.0)
+	var t0 := rng.randf_range(0.0, 30.0)
 	var has_motion: bool = not board["movers"].is_empty()
 	for m: Vector3 in board["slot_motion"]:
 		has_motion = has_motion or m.x > 0.0
@@ -796,44 +804,3 @@ static func preview(board: Dictionary, x: float, max_y: float) -> PackedVector2A
 		if ball.pos.y > max_y:
 			break
 	return pts
-
-
-static func aim_score(
-	board: Dictionary,
-	x: float,
-	rng: RandomNumberGenerator,
-	balls := 8,
-	t_start := -1.0,
-	limit_s := 8.0
-) -> float:
-	## Expected multiplier of a ball aimed at x, from phantom runs against
-	## this visit's gates: the bot's aim (and a hint for tuning). t_start
-	## forecasts from that board time instead of a random one.
-	var by_slot := {}
-	for gate: Dictionary in board["gates"]:
-		by_slot[int(gate.get("slot", gate["id"]))] = gate
-	var total := 0.0
-	for i in balls:
-		var run := phantom_run(board, x, rng, limit_s, t_start)
-		var value := 1.0
-		var seen := {}
-		for idx: int in run["passed"]:
-			if idx < 0:
-				seen = {}
-				continue
-			if seen.has(idx):
-				continue
-			seen[idx] = true
-			var gate: Dictionary = by_slot.get(idx, {})
-			# A hidden "?" is unknown to the bot too (Fable).
-			if gate.is_empty() or not gate["active"] or gate["hidden"]:
-				continue
-			match str(gate["type"]):
-				"mult":
-					value *= float(gate["value"])
-				"add":
-					value += 0.5
-				"sub":
-					value *= 0.4
-		total += value
-	return total / balls

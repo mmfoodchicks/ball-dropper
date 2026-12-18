@@ -533,6 +533,16 @@ const SUB_PER_SIEVE := 4
 const SUB_PER_RING := 3
 const SUB_SPREAD := 4
 const SUB_MAX := 35
+## A moving subtract, the one to dodge, takes twice as many (Fable: a
+## threat worth steering around), still at most SUB_MAX.
+const MOVING_SUB_SCALE := 2
+
+
+static func moving_sub_range(area: int, sieve_index: int) -> Vector2i:
+	var span := sub_range(area, sieve_index)
+	return Vector2i(
+		mini(span.x * MOVING_SUB_SCALE, SUB_MAX), mini(span.y * MOVING_SUB_SCALE, SUB_MAX)
+	)
 
 
 static func sub_range(area: int, sieve_index: int) -> Vector2i:
@@ -545,8 +555,10 @@ static func sub_range(area: int, sieve_index: int) -> Vector2i:
 ## each level of lanes gets one multiplier (on a board of three levels, two
 ## of them do; a level of two lanes, half the time, as its multiplier is
 ## too easy to find); its other lanes get a subtract, then an add, in turn.
-## A moving gate is a multiplier to chase or a subtract to dodge. A "?"
-## takes the place of one lane's subtract or add.
+## A moving gate is a multiplier to chase or a subtract to dodge. A moving
+## multiplier takes one level's multiplier away (Fable: following it earns
+## value rather than adding it), and the level left keeps its multiplier
+## even with two lanes. A "?" takes the place of one lane's subtract or add.
 const LEVEL_MULTS := 1
 const MULT_LEVELS_MAX := 2
 const TWO_LANE_MULT_CHANCE := 0.5
@@ -566,7 +578,7 @@ const MYSTERY_WEIGHTS := [["mult", 50], ["add", 30], ["sub", 20]]
 ## of balls earned: slower than proportional, but far less compressed than
 ## a geometric price curve (where they grow only logarithmically).
 const UPGRADE_BASE_COST := 10
-const UPGRADE_COST_STEP := 4
+const UPGRADE_COST_STEP := 8
 
 
 static func upgrade_cost(bought: int) -> int:

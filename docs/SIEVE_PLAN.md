@@ -232,7 +232,11 @@ best aim, because a route through two multipliers was always there):
   only two of them do, and a level of only two lanes gets one half the
   time (its multiplier is too easy to find);
 - the level's other lanes get a **subtract**, then an **add**, in turn;
-- a **moving gate** is a multiplier to chase (40%) or a subtract to dodge;
+- a **moving gate** is a multiplier to chase (40%) or a subtract to dodge.
+  A moving multiplier takes one level's multiplier away, and the level
+  left keeps its own even with two lanes (Fable: following it earns value
+  instead of adding it). A moving subtract counts twice the lane range,
+  at most 35, so dodging it matters;
 - a **"?"** takes the place of one lane's subtract or add, with today's
   chance (or always, with the "???" upgrade);
 - at most **8 gates** (Fable); past that, adds and then subtracts are left
@@ -367,7 +371,43 @@ it wears a pulsing red ring; autoplay logs "boss enraged at Ns".
   - and the frame budget: the busiest Sieve stays under 600 balls on
     screen.
 - **The bot** logs the board and the payout of each Sieve, and uses the
-  new aim (Fable).
+  new aim (Fable). **Built** as `src/dropper/sieve_bot.gd`, with a
+  person's limits (Fable): it knows the gates it can see (never a hidden
+  "?") and how the board shares balls between lanes from each drop point
+  (learned once per board from gate-less balls, as a player learns it by
+  watching), not where this visit's balls will go. It sees moving gates
+  0.3 s late, decides again every 0.2-0.25 s, drags the aim at most
+  400 px/s, misses by about 12 px and waits at most 6 s of the 10. Three
+  players (`--aim=` for the bot and `tests/payouts.gd`):
+  - careless: aims anywhere, never steers or waits;
+  - average (the default): picks the drop point that works out best over
+    the top lane and the level under it, stays there, and follows a
+    moving multiplier only while it is over that lane;
+  - skilled: works out the whole board again and again (so it moves on
+    when an add runs out), leads moving multipliers by the fall time,
+    lifts while a moving subtract is under the pour, and lifts while a
+    moving multiplier whose track crosses its spot is away from it.
+  First measurement, before the moving-gate change above: careless x2.0,
+  average x3.2, skilled x3.4, and skilled beat average by only 1.05 on
+  the median board. Steering added about 5%, too little for a feature
+  the owner asked for by name (Fable). Measured after it, over the 102
+  boards (16 drops each, throw 120):
+
+  | Player | Median | 1 in 10 | 1 in 50 | Below x1 | Jackpot |
+  | --- | --- | --- | --- | --- | --- |
+  | careless | x1.7 | x3.5 | x5.8 | 13.3% | 0.2% |
+  | average | x2.5 | x5.0 | x8.4 | 0.4% | 0.7% |
+  | skilled | x2.9 | x5.6 | x9.3 | 0.1% | 0.8% |
+
+  - On the same visits (seeds match across players), where a moving
+    multiplier rolled: careless x1.78, average x2.28, skilled x2.83, so
+    following it is worth 1.24 times (Fable's target 1.15-1.25). Where
+    none rolled: skilled 1.05 times average.
+  - Fairness (Fable: skilled at most about 1.5 times average on any
+    board, or the bot reads what a person cannot): median board 1.10,
+    highest 1.47 (drift_4), none over 1.5.
+  - Choosing the lane still pays most: average gets 1.56 times careless
+    on the median board.
 - **The balance gate is re-run** after this lands: the shop change and the
   new Sieve both change how much power a run builds. Ring entry cells are
   re-measured against the 60–80% band and the ring curve or upgrade price

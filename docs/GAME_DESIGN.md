@@ -16,8 +16,8 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 ## Core Game Loop
 
 1. Combat Phase (Waves)
-2. Ball Dropper Phase (Every 5 Waves)
-3. Upgrade Selection Phase
+2. Ball Dropper Phase, the Sieve (after waves 5, 10 and 14)
+3. Upgrade Shop (after each Sieve)
 4. Repeat with Increased Difficulty
 5. Boss Fight (Wave 15)
 6. Meta Progression & Restart
@@ -88,59 +88,48 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 ---
 
-## Dropper Phase (Every 5 Waves)
+## Dropper Phase: the Sieve (after waves 5, 10 and 14)
+
+The full design and the owner's decisions are in
+[SIEVE_PLAN.md](SIEVE_PLAN.md).
 
 ### Player Interaction
 
-- Player chooses exact drop position
-- Tap or drag horizontally to aim
-- Balls drop from the top of the board
-- No pegs; only gates and guiding physics lines
+- Each Sieve throws only the balls earned since the last one
+- Tap or drag horizontally to aim, then DROP
+- Hold the board to pour and drag to steer; lift to wait (up to 10
+  seconds a Sieve), for example until a moving multiplier comes back
 
-### Gate Types
+### Boards
 
-**Multiplier Gates**
+- About 50 fixed layouts, each also mirrored, picked at random and never
+  the same one twice in a run
+- Few pegs: lanes, bars and hoppers lead somewhere, so the player picks a
+  path and works out which one gives more balls
+- Moving parts: sliding bars, spinners and drifting bumpers
+- Jump pads and one-way teleports sit at fixed places on some boards
 
-- Values range from ×2 to ×4 on wave 5 and ×2 to ×6 on wave 10.
-- Only one gate can exceed ×3. A meter shows how much charge remains.
-- Each ball uses its highest multiplier, even after a bounce or split. Crossing ×2 then ×3 pays ×3 in total.
-- Higher multipliers are rarer and riskier to reach
+### Gates
 
-**Subtractor Gates**
+The gate slots are fixed on each board; what is in them is rolled each
+visit.
 
-- Counters scale with the starting bank. Gate Hacker reduces the loss.
-- Each subtractor has a counter
-- Deletes balls one by one until the counter reaches zero
-- Gate becomes inactive afterward
-
-**Bounceback Gate**
-
-- Launches balls upward in random directions
-- Balls can pass through gates again after bouncing
-- Each ball can only be bounced once
-- Prevents infinite loops and exploits
-
-**??? Gate**
-
-- Rare spawn per board
-- Randomized effect on activation, such as:
-  - Acts as a random multiplier or subtractor
-  - Splits balls into multiple paths
-  - Teleports balls to another area of the board
-  - Converts some balls into bonus currency
-  - Temporarily alters other gate values
-
-### Guiding Physics Lines
-
-- Randomly generated angled physics bars
-- Redirect balls toward or away from gates
-- Create soft funnels and risk/reward paths
+- **Multipliers** (x2 to x5) never run out. Each ball passes each
+  multiplier once; a jump pad resets that.
+- **Adds** give balls and run out after a few uses.
+- **Subtracts** start at 5 balls and grow to 35 over the campaign. They
+  take balls until the counter reaches 0, then switch off.
+- **"?"** is one of those, rolled once and hidden until a ball hits it.
+- **Moving gates** slide across the open field: a multiplier to chase or a
+  subtract (a bigger one) to dodge.
+- There are no dividers. A Sieve pays at most x12 its throw (jackpot).
 
 ### Fairness Rules
 
-- Never block all exits
-- Always at least one valid resolution path
-- Board generation validates solvability before play
+- Every board is checked in the game's own physics: every lane is
+  reached, no lane is starved or takes most of the balls, and no ball can
+  get stuck
+- Boards that pay too much for a good aim are left out
 
 ---
 
@@ -148,13 +137,14 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 ### Upgrade Selection
 
-- Player is offered 3 random upgrades
-- Player chooses 1 upgrade
+- The shop opens after each Sieve, not after regular waves
+- Player is offered 3 random upgrades (4 with Wider Choice)
+- Upgrades cost balls; buy any number, and each one raises the next price
 
 ### Reroll System
 
 - Rerolling costs balls
-- Cost increases per reroll
+- Cost doubles with each reroll in a shop
 - Rerolls are optional and strategic
 
 ### Upgrade Categories
@@ -173,8 +163,8 @@ Fight through escalating enemy waves, collect large quantities of balls as curre
 
 - 15 waves per run
 - Difficulty increases every wave
-- Dropper phase after waves 5 and 10
-- Boss encounter at wave 15
+- Sieve after waves 5, 10 and 14 (the 20-wave mega run: 5, 10, 15 and 19)
+- Boss encounter at wave 15; the boss enrages after 3 minutes
 
 ---
 

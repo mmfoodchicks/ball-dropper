@@ -221,8 +221,12 @@ func _board_gates(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
 				_report.call(uses == int(gate["max_uses"]), "%s: add starts full" % tag)
 			"sub":
 				var c := int(gate["counter"])
-				var low := span.x
-				var high := span.y
+				var moving := gate.has("amp")
+				var range_now := (
+					BalanceS.moving_sub_range(int(opts.get("area", 1)), sieve) if moving else span
+				)
+				var low := range_now.x
+				var high := range_now.y
 				if bool(opts.get("hacker", false)):
 					low = int(ceil(low / 2.0))
 					high = int(ceil(high / 2.0))
@@ -241,8 +245,13 @@ func _board_gates(board: Dictionary, opts: Dictionary, seed_i: int) -> void:
 		if gate["type"] == "mult" and not gate["hidden"] and t > 0:
 			per_level[t] = int(per_level.get(t, 0)) + 1
 	_report.call(per_level.size() >= 1, "%s: a multiplier on some level" % tag)
+	var moving_mult := false
+	for gate: Dictionary in board["moving_gates"]:
+		moving_mult = moving_mult or (gate["type"] == "mult" and not gate["hidden"])
+	var max_levels := BalanceS.MULT_LEVELS_MAX - (1 if moving_mult else 0)
 	_report.call(
-		per_level.size() <= BalanceS.MULT_LEVELS_MAX, "%s: multipliers on at most two levels" % tag
+		per_level.size() <= max_levels,
+		"%s: multipliers on at most two levels, one less with a moving one" % tag
 	)
 	for t: int in per_level:
 		_report.call(int(per_level[t]) <= BalanceS.LEVEL_MULTS, "%s: one multiplier a level" % tag)

@@ -17,7 +17,8 @@ extends Node
 ##                   it opens at its cap (--statues=N sets the statues to
 ##                   level N instead; --no-statues leaves them out)
 ##   --reaction=S    bot re-decides movement every S seconds (human-like)
-##   --aim=random    the bot aims anywhere in the Sieve (default: its best)
+##   --aim=P         the bot's Sieve player: careless, average (default) or
+##                   skilled (src/dropper/sieve_bot.gd)
 ##   --area=N        autoplay starts in campaign area N
 ##   --mega          autoplay plays the 20-wave mega run (unlocks it)
 ##   --gear=N        the hero's signature set, all four pieces at N stars,
@@ -77,7 +78,7 @@ var shop_policy := "greedy"
 ## Autoplay bot reaction time in seconds; 0 = frame-perfect.
 var bot_reaction := 0.0
 ## Autoplay bot's Sieve aim: "best" or "random".
-var bot_aim := "best"
+var bot_aim := "average"
 ## Autoplay plays the mega run instead of a normal run.
 var autoplay_mega := false
 
@@ -735,11 +736,21 @@ func _autoplay_screens(delta: float) -> void:
 		"result":
 			_on_result_continue()
 		"upgrade":
-			# Greedy shopper: buy a random card while affordable, then go on.
+			# Greedy shopper, like a player who wants every upgrade (kept
+			# balls only buy dearer upgrades later, and spending costs no
+			# end-of-run gold):
+			# buy a random card while affordable; with the cards gone,
+			# reroll while a reroll and the next upgrade are affordable.
 			var buying := shop_policy != "none"
-			if buying and not current_offer.is_empty() and run.balls >= run.upgrade_price():
+			var price: int = run.upgrade_price()
+			var reroll := BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
+			if buying and not current_offer.is_empty() and run.balls >= price:
 				var pick: Dictionary = current_offer[_rng.randi_range(0, current_offer.size() - 1)]
 				_on_upgrade_chosen(str(pick["id"]))
+			elif buying and current_offer.is_empty() and run.balls >= reroll + price:
+				if autoplay:
+					print("AUTOPLAY: reroll for %d (bank %d)" % [reroll, run.balls])
+				_on_reroll()
 			else:
 				_on_shop_continue()
 		"victory":

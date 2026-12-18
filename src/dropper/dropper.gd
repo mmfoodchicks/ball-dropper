@@ -17,6 +17,7 @@ signal finished(result)
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const FxS := preload("res://src/fx/fx.gd")
+const SieveBotS := preload("res://src/dropper/sieve_bot.gd")
 
 const MULT_COLOR := Color(0.32, 0.92, 0.52)
 const ADD_COLOR := Color(0.42, 0.72, 1.0)
@@ -52,8 +53,8 @@ var sieve_index := 0
 var _spawn_acc := 0.0
 var _timeout := 0.0
 var _settle_t := 0.0
-var _auto_t := 0.0
-var _bot_aim := -1.0
+## The autoplay player (sieve_bot.gd); a test harness may set its own.
+var bot = null
 ## Hold to pour, lift to wait (Fable): after DROP the pour runs only while
 ## a finger is on the board. The waits of one Sieve add up to at most
 ## POUR_PAUSE_MAX; when that runs out the pour carries on by itself.
@@ -159,7 +160,7 @@ func pour_waiting() -> bool:
 
 
 func _is_pouring() -> bool:
-	return _pouring or _pause_left <= 0.0 or run.autoplay
+	return _pouring or _pause_left <= 0.0
 
 
 # ---------------------------------------------------------------- stepping
@@ -181,11 +182,11 @@ func step(dt: float) -> void:
 		jump["flash"] = maxf(0.0, jump["flash"] - dt * 4.0)
 	for pair: Dictionary in board["portals"]:
 		pair["flash"] = maxf(0.0, pair["flash"] - dt * 3.0)
-	if run.autoplay and phase == "aim":
-		_auto_t += dt
-		set_aim(auto_aim_x())
-		if _auto_t > 0.4:
-			begin_drop()
+	if run.autoplay and bot == null and phase == "aim":
+		bot = SieveBotS.new()
+		bot.start(self, run.bot_aim)
+	if bot != null:
+		bot.step(self, dt)
 	if phase == "dropping":
 		_spawn_tick(dt)
 		_physics_tick(dt)
@@ -494,31 +495,6 @@ func _hit_jackpot(pos: Vector2) -> void:
 	jackpot = true
 	fx.floater(pos + Vector2(0, -30), "JACKPOT  x%d!" % BalanceS.JACKPOT_MULT, MYST_COLOR, 24)
 	_evt["myst"] = true
-
-
-# ---------------------------------------------------------------- the bot
-
-
-func auto_aim_x() -> float:
-	## The bot's aim: the drop point with the best expected multiplier from
-	## a few phantom balls against this visit's gates, worked out once.
-	## With --aim=random it aims anywhere, like a careless player (Fable).
-	if _bot_aim >= 0.0:
-		return _bot_aim
-	if run.bot_aim == "random":
-		_bot_aim = rng.randf_range(40.0, 440.0)
-		return _bot_aim
-	var probe := RandomNumberGenerator.new()
-	probe.seed = rng.randi()
-	var best := -1.0
-	_bot_aim = 240.0
-	for i in 11:
-		var x := 40.0 + 40.0 * i
-		var score := BoardGenS.aim_score(board, x, probe, 6)
-		if score > best:
-			best = score
-			_bot_aim = x
-	return _bot_aim
 
 
 # ---------------------------------------------------------------- feedback
