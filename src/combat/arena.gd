@@ -16,6 +16,7 @@ signal dropper_ready(wave)
 signal boss_defeated
 signal hero_down
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const HeroS := preload("res://src/combat/hero.gd")
 const EnemyS := preload("res://src/combat/enemy.gd")
@@ -292,11 +293,14 @@ func _pick_up(dt: float) -> void:
 	## Balls off the floor, yours and the Fetch Drone's (rule 8): Deep
 	## Pockets on the plain part, Ripe Balls' growth on top. Pick-Me-Up
 	## heals on what was paid; Ball Rush stacks on the piles.
+	pickups.show_mines = run.ball_mines
 	var paid: int = pickups.collect(dt, hero, run.pickup_reach, run.ripe_balls)
 	if paid <= 0:
 		return
 	var amount: int = run.pocket(paid - pickups.last_ripe) + pickups.last_ripe
 	run.balls += amount
+	if run.pickup_reach > 1 or amount > paid:
+		fx.accent(hero.position + Vector2(-14, 0), Vector2(14, -17), ItemFX.Cue.GEM)
 	fx.floater(hero.position - Vector2(0, 30), "+%s" % BalanceS.fmt(amount), Color("ffda61"), 18)
 	Sfx.play("ball_tick", 0.15)
 	if run.pick_me_up and run.heal(paid / TuneS.PICK_PER_HP) > 0.0:
@@ -852,6 +856,8 @@ func on_enemy_died(e) -> void:
 	ground.on_kill(e)
 	if run.borrowed_time and has_clock():
 		# Borrowed Time: each kill buys a little more clock.
+		if clock_left < clock_total:
+			fx.accent(e.position, Vector2(0, -19), ItemFX.Cue.HOURGLASS)
 		clock_left = minf(clock_total, clock_left + TuneS.BORROW_PER_KILL)
 	if run.kiln_bursts and e.status.burning():
 		# Kilnborn: the burning burst when they fall.

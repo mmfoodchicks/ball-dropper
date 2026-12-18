@@ -3,6 +3,8 @@ extends Node2D
 ## shake. Owned by the arena / dropper; stepped explicitly by its owner so
 ## turbo mode and pausing stay deterministic.
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
+var accents: Array[Dictionary] = []
 var floaters: Array = []
 var particles: Array = []
 var falls: Array = []
@@ -96,7 +98,15 @@ func offset() -> Vector2:
 	return Vector2(_rng.randf_range(-shake_mag, shake_mag), _rng.randf_range(-shake_mag, shake_mag))
 
 
+func accent(pos: Vector2, motion: Vector2, glyph: ItemFX.Cue) -> void:
+	if accents.size() < 24:
+		accents.append({"pos": pos, "motion": motion, "glyph": glyph, "t": 0.0, "life": 0.22})
+
+
 func step(dt: float) -> void:
+	for i in range(accents.size() - 1, -1, -1):
+		if not _age(accents[i], dt):
+			accents.remove_at(i)
 	_step_falls(dt)
 	shake_mag = maxf(0.0, shake_mag - 26.0 * dt)
 	var keep_f: Array = []
@@ -128,6 +138,7 @@ func clear() -> void:
 	for item: Dictionary in falls:
 		item.node.queue_free()
 	falls.clear()
+	accents.clear()
 	floaters.clear()
 	particles.clear()
 	rings.clear()
@@ -138,10 +149,14 @@ func clear() -> void:
 
 func _draw() -> void:
 	var font := preload("res://assets/font/DMSans_700Bold.ttf")
+	for accent_fx: Dictionary in accents:
+		var t: float = accent_fx.t / accent_fx.life
+		ItemFX.cue(self, accent_fx.glyph, accent_fx.pos + accent_fx.motion * t, 1 - t * t)
 	for r: Dictionary in rings:
 		var u: float = r["t"] / r["life"]
 		var rc: Color = r["color"]
 		var rad: float = r["r"] * (0.55 + 0.45 * u)
+		draw_arc(r["pos"], r["r"], 0, TAU, 40, Color(rc, 0.5 * (1 - u)), 1.5)
 		draw_circle(r["pos"], rad, Color(rc.r, rc.g, rc.b, 0.18 * (1.0 - u)))
 		draw_arc(r["pos"], rad, 0.0, TAU, 28, Color(rc.r, rc.g, rc.b, 0.85 * (1.0 - u)), 3.0)
 	for z: Dictionary in zaps:

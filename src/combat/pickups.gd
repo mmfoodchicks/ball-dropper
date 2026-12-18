@@ -1,11 +1,13 @@
 extends Node2D
 ## Keep large rewards cheap by scattering a few weighted balls per elite.
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BALL := preload("res://assets/sprites/ball.png")
 const TuneS := preload("res://src/item_tuning.gd")
 const GOLD := Color("ffda61")
 const RIPE := Color("ff9a3c")
 const REACH := 44.0
 const LAND_TIME := 0.42
+var show_mines := false
 var terrain
 var drops: Array = []
 var remaining := 0
@@ -101,6 +103,12 @@ func _draw() -> void:
 		draw_texture_rect(
 			BALL, Rect2(p.round() - Vector2(half, half), Vector2(half, half) * 2), false
 		)
+		if grown > 0:
+			var n := roundi(3 * grown / TuneS.RIPE_MAX)
+			for i in n:
+				draw_rect(Rect2(p.round() + Vector2(i * 4 - 5, half + 1), Vector2(3, 2)), RIPE)
+		if show_mines and t >= 1 and not drop.get("carried", false):
+			ItemFX.cue(self, ItemFX.Cue.MINE, p + Vector2(8, -7), 0.85 + 0.15 * sin(clock * 9))
 		if sin(clock * 4 + p.x) > 0.75:
 			draw_line(p - Vector2(8, 9), p - Vector2(2, 9), Color.WHITE, 1.5)
 			draw_line(p - Vector2(5, 12), p - Vector2(5, 6), Color.WHITE, 1.5)

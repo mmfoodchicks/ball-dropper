@@ -360,6 +360,7 @@ func _try_contact(hero) -> void:
 		_strike_t = 0.4
 		var thorns: float = arena.run.thorns_damage()
 		if thorns > 0.0:
+			arena.fx.accent(position, Vector2(0, -16), ItemFX.Cue.THORN)
 			take_hit(thorns * status.marked_mult(), false)
 		if arena.run.juggernaut and alive:
 			position = arena.terrain.slide(
@@ -481,7 +482,7 @@ func _draw() -> void:
 		for i in 3:
 			var ang := _anim_t * 2.2 + TAU * i / 3.0
 			var at := Vector2.from_angle(ang) * (radius + 6.0) + Vector2(0, -3.0 * flick)
-			draw_circle(at, 1.8, Color(1.0, 0.55, 0.2, 0.85 * a))
+			ItemFX.stamp(self, ItemFX.FIRE, at, _anim_t + i * 0.22, 0.85 * a)
 	if _tex != null:
 		var side := _side()
 		var pose := _pose()

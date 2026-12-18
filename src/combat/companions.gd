@@ -589,7 +589,7 @@ func _sprite(kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.W
 	var h: float = tex.get_height()
 	if frame < 0:
 		var fps := 16 if kind in ["gun", "fetch"] else 10
-		frame = int(_clock * fps) % frames
+		frame = int(_clock * fps * (TuneS.OVERCLOCK if run.overclock else 1.0)) % frames
 	var src := Rect2(w * mini(frame, frames - 1), 0, w, h)
 	var size := Vector2(w, h)
 	draw_set_transform(at.round(), 0.0, Vector2(face if face != 0.0 else 1.0, 1))

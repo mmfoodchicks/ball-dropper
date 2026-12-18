@@ -125,6 +125,11 @@ func _draw() -> void:
 		draw_texture_rect(_tex, rect.grow(2.0), false, Color(COLOR, a))
 	else:
 		draw_rect(rect, Color(COLOR, a), false, 2.0)
+	for side in [-1, 1]:
+		var x: float = side * (TuneS.GATE_W * 0.5 - 3)
+		draw_rect(Rect2(x - 2, -6, 4, 12), Color(1, 0.95, 0.7, a))
+		if flash > 0:
+			draw_rect(Rect2(x - 1, 7 + 7 * (1 - flash), 3, 3), Color(1, 1, 1, flash))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var font := ThemeDB.fallback_font
 	var label := at - facing * 16.0 + Vector2(-8, 5)

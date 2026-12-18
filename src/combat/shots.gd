@@ -6,6 +6,7 @@ extends RefCounted
 ## half strength, and each step has a budget of blasts and arcs, so no item
 ## mix can run away (section 4c, rule 5).
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
@@ -103,6 +104,7 @@ func step_bullets(dt: float) -> void:
 	for b in arena.bullets.duplicate():
 		if not b.alive:
 			continue
+		var prior_bounces: int = b.bounces_left
 		b.step(dt)
 		if b.mode == "lob" or b.mode == "lob_orbit":
 			if b.landed:
@@ -115,8 +117,13 @@ func step_bullets(dt: float) -> void:
 					b.reflect(arena.terrain.blocked(b.prev_position, step_x, b.radius))
 				else:
 					b.alive = false
+		if b.bounces_left < prior_bounces:
+			arena.fx.accent(b.position, b.vel.normalized() * 10, ItemFX.Cue.SHARD)
 		if b.alive:
 			hit_pass(b, _hit_targets)
+		if b.eggshell and not b.alive and b.range_left > 0:
+			arena.fx.accent(b.position, Vector2(9, -8), ItemFX.Cue.SHARD)
+			arena.fx.accent(b.position, Vector2(-9, -5), ItemFX.Cue.SHARD)
 	_hit_targets = []
 	for b in arena.enemy_bullets.duplicate():
 		if not b.alive:
@@ -189,11 +196,14 @@ func target_bonus(b, e) -> float:
 	var bonus := 0.0
 	if run.opening_shot and not e.has_meta("opened"):
 		e.set_meta("opened", true)
+		arena.fx.accent(e.position, Vector2(0, -14), ItemFX.Cue.MARK)
 		bonus += TuneS.OPENING
 	if run.stare_down:
 		var id: int = e.get_instance_id()
 		_stare_n = _stare_n + 1 if id == _stare_id else 1
 		_stare_id = id
+		if _stare_n == 1 + roundi(TuneS.STARE_MAX / TuneS.STARE_PER):
+			arena.fx.accent(e.position, Vector2(0, -20), ItemFX.Cue.MARK)
 		bonus += minf(TuneS.STARE_MAX, TuneS.STARE_PER * (_stare_n - 1))
 	if run.straggler and _alone(e):
 		bonus += TuneS.STRAGGLER
@@ -223,10 +233,13 @@ func _pull(e) -> void:
 		var room: float = d - o.radius - e.radius
 		if d >= TuneS.UNDERTOW_R or room <= 0.0:
 			continue
+		var before: Vector2 = o.position
 		var pull: float = minf(TuneS.UNDERTOW_PULL * run.undertow, room)
 		o.position = arena.terrain.slide(
 			o.position, (e.position - o.position).normalized() * pull, o.radius
 		)
+		if before != o.position:
+			arena.fx.accent(before, o.position - before, ItemFX.Cue.SHARD)
 
 
 func near_miss(b, at: Vector2) -> void:
@@ -294,9 +307,12 @@ func _shove(b, e) -> void:
 	var dir: Vector2 = b.vel.normalized() if b.vel.length() > 1.0 else Vector2.ZERO
 	if dir == Vector2.ZERO:
 		dir = (e.position - arena.hero.position).normalized()
+	var before: Vector2 = e.position
 	e.position = arena.terrain.slide(
 		e.position, dir * TuneS.KNOCKBACK_PUSH * run.knockback, e.radius
 	)
+	if before != e.position:
+		arena.fx.accent(before, e.position - before, ItemFX.Cue.SHARD)
 
 
 func step_mines() -> void:
@@ -432,7 +448,8 @@ func send_back(src) -> void:
 	)
 	# It reaches the shooter even past your range.
 	b.range_left = maxf(b.range_left, to.length() + 60.0)
-	b.tint = b.tint.lerp(Color(1.0, 0.45, 0.55), 0.45)
+	b.tint = b.tint.lerp(Color("8ceaff"), 0.45)
+	arena.fx.accent(from, dir * 18, ItemFX.Cue.SHIELD)
 
 
 func self_blast() -> void:

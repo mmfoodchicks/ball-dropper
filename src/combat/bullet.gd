@@ -118,6 +118,11 @@ func twin() -> Node2D:
 func step(dt: float) -> void:
 	prev_position = position
 	_age += dt
+	if (
+		not hostile
+		and (swell or hang or boomerang or homing > 0 or mode == "orbit" or bounces_left > 0)
+	):
+		queue_redraw()
 	match mode:
 		"orbit":
 			_step_orbit(dt)
@@ -292,7 +297,43 @@ func _draw() -> void:
 		return
 	var glow := Color(tint.r, tint.g, tint.b, 0.22 if not phasing else 0.12)
 	draw_circle(at, radius + 3.0, glow)
+	if hang_t > 0:
+		var tick := Vector2.from_angle(TAU * hang_t / TuneS.HANG_TIME) * (radius + 5)
+		draw_rect(Rect2(at + tick - Vector2(1, 1), Vector2(3, 3)), Color.WHITE)
+	elif mode == "orbit" or mode == "lob_orbit":
+		var tangent := Vector2.from_angle(orbit_angle).orthogonal()
+		draw_line(at, at - tangent * radius * 3, Color(tint, 0.55), 2)
+	elif (
+		vel.length_squared() > 0
+		and (
+			gen > 0
+			or boomerang
+			or homing > 0
+			or phasing
+			or pierce_left > 0
+			or bounces_left > 0
+			or doubled
+			or eggshell
+			or pay_blast > 0
+			or pay_chain > 0
+			or pay_burn > 0
+			or pay_chill > 0
+		)
+	):
+		var dir := vel.normalized()
+		var tail := at - dir * radius
+		var ink := Color(tint, 0.33 if phasing else 0.72)
+		if boomerang or homing > 0:
+			var wing := dir.orthogonal() * radius
+			draw_line(at, tail - dir * radius + wing, ink, 2)
+			draw_line(at, tail - dir * radius - wing, ink, 2)
+		elif gen > 0 or pierce_left > 0:
+			draw_line(at + dir * radius, tail - dir * radius * 2, ink, 2)
+		else:
+			draw_rect(Rect2((tail - dir * 3).round() - Vector2.ONE, Vector2(2, 2)), ink)
+			draw_rect(Rect2((tail - dir * 6).round(), Vector2.ONE), ink)
 	if gold:
+		draw_line(at - Vector2(radius + 3, 0), at + Vector2(radius + 3, 0), Color("fff2ad"), 1)
 		draw_circle(at, radius + 2.0, Color(1.0, 0.95, 0.6))
 		draw_circle(at, radius, TuneS.GOLD_TINT)
 		draw_circle(at + Vector2(-1, -1) * radius * 0.35, radius * 0.3, Color(1, 1, 1, 0.9))

@@ -3,6 +3,7 @@ extends Node2D
 ## and persistence). Fires automatically at the aim direction: manual right
 ## stick if held, otherwise auto-aim at the nearest enemy (GDD accessibility).
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 
@@ -20,6 +21,8 @@ var _aim := Vector2.RIGHT
 var _aim_dist := -1.0
 var _no_dmg_t := 99.0
 var _tex: Texture2D = null
+var _last_hp := -1.0
+var _heal_flash := 0.0
 var _anim_t := 0.0
 var _flip := false
 var _stride := 0.0
@@ -93,6 +96,10 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	_no_dmg_t += dt
 	spotless_t += dt
 	_anim_t += dt
+	_heal_flash = maxf(0, _heal_flash - dt)
+	if _last_hp >= 0 and run.hp > _last_hp and _heal_flash <= 0:
+		_heal_flash = 0.48
+	_last_hp = run.hp
 	_attack_t = maxf(0, _attack_t - dt)
 	_hurt_t = maxf(0, _hurt_t - dt)
 	skittish_t = maxf(0.0, skittish_t - dt)
@@ -424,6 +431,7 @@ func _try_block(own_blast := false) -> bool:
 	if blocks <= 0 or (own_blast and not run.kinetic_shield):
 		return false
 	blocks -= 1
+	arena.fx.accent(position, Vector2(0, -18), ItemFX.Cue.SHIELD)
 	_no_dmg_t = 0.0
 	arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
 	return true
@@ -436,6 +444,7 @@ func _on_hit() -> void:
 	run.jar_hit()
 	if run.jar > jarred:
 		# Bruise Jar: what this hit put by for the next Sieve.
+		arena.fx.accent(position, Vector2(16, -24), ItemFX.Cue.GEM)
 		var note := "+%d JAR" % (run.jar - jarred)
 		arena.fx.floater(position + Vector2(16, -36), note, Color("c98bd9"), 13)
 	if run.skittish:
@@ -607,7 +616,57 @@ func _pose() -> Vector2i:
 	return Vector2i(int(_anim_t * 10) % 8, 0)
 
 
+func _draw_item_cues() -> void:
+	if run == null:
+		return
+	if run.snooze and arena.snooze_t > 0:
+		ItemFX.cue(self, ItemFX.Cue.HOURGLASS, Vector2(0, -34 + sin(_anim_t * 5) * 2))
+	if run.brimful and _brim > 0 and blocks < block_slots():
+		var fill := clampf(_brim / (TuneS.BRIM_FILL * run.max_hp), 0, 1)
+		draw_arc(Vector2.ZERO, 23, PI / 2, PI / 2 + fill * TAU, 24, Color("66ffe1"), 2)
+	if run.ball_armour and run.banked >= 10:
+		draw_arc(Vector2.ZERO, 18, PI * 0.25, PI * 0.75, 12, Color(1, 0.8, 0.34, 0.72), 2)
+	if clean_left > 0:
+		for i in clean_left:
+			draw_rect(Rect2(i * 4 - 9, 21, 3, 2), Color("fff5bb"))
+	if run.static_k > 0:
+		for i in 12:
+			var ang := TAU * i / 12 + _anim_t * 0.18
+			draw_arc(
+				Vector2.ZERO,
+				BalanceS.STATIC_RADIUS,
+				ang,
+				ang + 0.16,
+				5,
+				Color(0.42, 0.87, 1, 0.38),
+				1.5
+			)
+	if not _echoes.is_empty():
+		var echo: Dictionary = _echoes[0]
+		ItemFX.cue(self, ItemFX.Cue.ECHO, echo["pos"] - position, 0.75)
+	if _heal_flash > 0:
+		ItemFX.cue(
+			self, ItemFX.Cue.HEAL, Vector2(15, -34 + _heal_flash * 36), minf(1, _heal_flash * 6)
+		)
+	if heat > 0:
+		ItemFX.stamp(self, ItemFX.FIRE, _aim * 24, _anim_t, heat)
+	if run.ball_feed and _firing and run.sieve_throw() > 0:
+		ItemFX.cue(self, ItemFX.Cue.GEM, _aim.rotated(1.2) * lerpf(30, 15, _feed_acc))
+	if moving and (speed_bonus() > 0 or run.momentum_k > 0 or run.slipstream):
+		ItemFX.cue(self, ItemFX.Cue.WING, Vector2(18 if _flip else -18, 11 + sin(_anim_t * 22) * 2))
+	if not moving and (run.anchor_k > 0 or run.still_taken_mult < 1):
+		for i in range(-2, 3):
+			draw_rect(Rect2(i * 7 - 3, 16 - abs(i), 6, 3), Color("c8ad86"))
+	if not moving and run.second_hand:
+		ItemFX.cue(self, ItemFX.Cue.HOURGLASS, Vector2(-20, -17))
+	if rush_t > 0:
+		ItemFX.cue(self, ItemFX.Cue.GEM, Vector2(19, -15), minf(1, rush_t))
+	if blocks > 0:
+		ItemFX.cue(self, ItemFX.Cue.SHIELD, Vector2.from_angle(_anim_t * 1.9) * 21)
+
+
 func _draw() -> void:
+	_draw_item_cues()
 	var a := 1.0
 	if iframes > 0.0:
 		a = 0.78 + 0.22 * sin(iframes * 40.0)
@@ -640,7 +699,9 @@ func _draw() -> void:
 		if blocks > 1:
 			for i in blocks:
 				var x := 7.0 * (float(i) - (blocks - 1) * 0.5)
-				draw_circle(Vector2(x, -27.0), 2.2, Color("82dbfc"))
+				draw_rect(Rect2(x - 2, -29, 4, 4), Color("82dbfc"))
 	if _walled:
-		# Back to the Wall: a stone arc while it pays.
+		for i in 5:
+			var brick := Vector2.from_angle(PI * (0.19 + 0.155 * i)) * 24
+			draw_rect(Rect2(brick.round() - Vector2(3, 2), Vector2(6, 4)), Color("938475"))
 		draw_arc(Vector2.ZERO, 24.0, PI * 0.15, PI * 0.85, 12, Color(0.75, 0.72, 0.66, 0.8), 2.0)

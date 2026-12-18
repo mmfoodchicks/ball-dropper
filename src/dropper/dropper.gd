@@ -53,6 +53,7 @@ var jackpot := false
 var sieve_index := 0
 
 var _spawn_acc := 0.0
+var _cue_clock := 0.0
 var _timeout := 0.0
 var _settle_t := 0.0
 ## The autoplay player (sieve_bot.gd); a test harness may set its own.
@@ -176,6 +177,7 @@ func step(dt: float) -> void:
 	# the physics advances them every substep instead.
 	if phase != "dropping":
 		BoardGenS.advance(board, dt)
+	_cue_clock += dt
 	for gate: Dictionary in board["gates"]:
 		gate["flash"] = maxf(0.0, gate["flash"] - dt * 4.0)
 		if not gate["active"]:
@@ -675,6 +677,11 @@ func _draw() -> void:
 		var r := BalanceS.BALL_RADIUS
 		if ball.val > big:
 			r += minf(4.0, log(ball.val / maxf(1.0, unit)) * 0.9)
+		if run.ball_gravity_mult != 1.0 or run.ball_restitution_mult != 1.0:
+			var trail := Color("98eaff") if run.ball_gravity_mult < 1 else Color("ffa45d")
+			if run.ball_restitution_mult > 1:
+				trail = Color("89ffb1")
+			draw_line(ball.pos, ball.pos - ball.vel.limit_length(480) * 0.026, Color(trail, 0.7), 2)
 		if _ball_tex != null:
 			var side := (r + 2.0) * 2.0
 			draw_texture_rect(
@@ -702,7 +709,14 @@ func _draw_split_pegs() -> void:
 		var flash: float = board["split_flash"][k]
 		draw_circle(p, BoardGenS.PEG_RADIUS + 5.0 + 3.0 * flash, Color(col, 0.22 + 0.4 * flash))
 		draw_circle(p, BoardGenS.PEG_RADIUS + 1.0, col)
-		draw_line(p - Vector2(0, 3), p + Vector2(0, 3), Color(0.1, 0.25, 0.12), 1.5)
+		for side in [-1, 1]:
+			draw_line(p, p + Vector2(3 * side, -3), Color("163829"), 1.5)
+			if flash > 0:
+				draw_rect(
+					Rect2(p + Vector2(side * 8, -9) * (1 - flash), Vector2(3, 3)),
+					Color(SPLIT_COLOR, flash)
+				)
+		draw_line(p, p + Vector2(0, 3), Color("163829"), 1.5)
 
 
 func _gate_label(gate: Dictionary) -> String:
@@ -728,6 +742,29 @@ func _gate_color(gate: Dictionary) -> Color:
 	return SUB_COLOR
 
 
+func _gate_cues(gate: Dictionary, rect: Rect2, col: Color) -> void:
+	if not gate["active"]:
+		return
+	var mid := rect.get_center()
+	for side in [-1, 1]:
+		var edge := mid + Vector2(side * rect.size.x * 0.5, 0)
+		if run.magnet_strength > 0:
+			var t := fposmod(_cue_clock * 1.8, 1)
+			var tip := edge + Vector2(side * (13 - 10 * t), 0)
+			for dy in [-3, 3]:
+				draw_line(
+					tip, tip + Vector2(side * 3, dy), Color(0.56, 0.89, 1, sin(t * PI) * col.a), 2
+				)
+		if gate["hidden"]:
+			draw_rect(Rect2(edge + Vector2(-1, -2), Vector2(3, 4)), Color(1, 1, 1, col.a))
+		elif gate.get("tight", false):
+			draw_rect(Rect2(edge + Vector2(-2, -6), Vector2(4, 12)), Color(1, 0.83, 0.28, col.a))
+		elif gate["type"] == "sub" and run.gate_hacker:
+			draw_line(edge + Vector2(-2, 4), edge + Vector2(2, -4), Color(0.5, 1, 0.8, col.a), 2)
+		elif gate["type"] == "mult" and run.lucky_gates > 0:
+			draw_rect(Rect2(edge + Vector2(-1, -2), Vector2(3, 4)), Color(1, 0.9, 0.45, col.a))
+
+
 func _draw_gate(gate: Dictionary) -> void:
 	## The gate's frame and pips; its number is drawn over the balls.
 	var rect := BoardGenS.gate_rect(gate)
@@ -741,6 +778,7 @@ func _draw_gate(gate: Dictionary) -> void:
 		draw_rect(rect, col, false, 2.0)
 	if flash > 0.0:
 		draw_rect(rect, Color(1, 1, 1, 0.3 * flash * col.a))
+	_gate_cues(gate, rect, col)
 	if gate["type"] == "add" and not gate["hidden"] and int(gate["max_uses"]) > 0:
 		# One pip per use left.
 		var n := int(gate["max_uses"])
