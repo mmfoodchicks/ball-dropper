@@ -23,8 +23,13 @@ const TEX := {
 	"courier": preload("res://assets/sprites/pal_courier.png"),
 	"parcel": preload("res://assets/sprites/pal_parcel.png"),
 }
-## Sprites with two frames side by side (spinning rotors, a wagging tail).
-const FRAMES := {"gun": 2, "fetch": 2, "courier": 2, "pup": 2}
+## Sprites with two frames side by side (spinning rotors).
+const FRAMES := {"gun": 2, "fetch": 2, "courier": 2}
+## Guard Pup: it hops instead of walking (the owner's ask): hops a second
+## while it moves, how high, and how much it squashes on landing.
+const HOP_RATE := 11.0
+const HOP_HIGH := 8.0
+const HOP_SQUASH := 0.16
 ## The run field that counts each kind of body.
 const KINDS := {
 	"gun": "gun_drones",
@@ -92,6 +97,7 @@ func _body(kind: String) -> Dictionary:
 		"carry": [],
 		"goal": null,
 		"hits": {},
+		"hop": 0.0,
 	}
 	if kind == "plinko":
 		b["vel"] = Vector2.from_angle(arena.rng.randf() * TAU) * TuneS.PLINKO_SPEED
@@ -147,6 +153,11 @@ func step(dt: float) -> void:
 		var dx: float = b["pos"].x - was.x
 		if absf(dx) > 0.05:
 			b["face"] = signf(dx)
+		if kind == "pup":
+			# Hop while moving; when it stops, finish the hop and sit.
+			var moving: bool = b["pos"].distance_to(was) > 12.0 * dt
+			if moving or absf(sin(float(b["hop"]))) > 0.08:
+				b["hop"] = fposmod(float(b["hop"]) + dt * HOP_RATE, PI)
 	_step_medic(dt, k, fighting)
 	_step_courier(dt, k, fighting)
 	_step_parcels(dt)
@@ -378,7 +389,10 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 		p.y = clampf(p.y, room.position.y, room.end.y)
 	var off: Vector2 = p - arena.hero.position
 	if off.length() > TuneS.PLINKO_LEASH and vel.dot(off) > 0.0:
-		vel = vel.bounce(off.normalized())
+		# Back toward you, a little to one side, like a pinball off a
+		# bumper: straight reflections kept to chords that missed the crowd.
+		var spread: float = arena.rng.randf_range(-TuneS.PLINKO_SPREAD, TuneS.PLINKO_SPREAD)
+		vel = (-off).rotated(spread)
 	var hits: Dictionary = b["hits"]
 	for id in hits.keys():
 		hits[id] = float(hits[id]) - dt
@@ -538,10 +552,15 @@ func _draw_body(b: Dictionary) -> void:
 				)
 			_sprite(kind, at)
 		"pup":
-			draw_circle(at + Vector2(0, 7), 5.0, Color(0, 0, 0, 0.3))
+			# A hop: up and down, a squash as it lands, and a shadow that
+			# shrinks while it is in the air.
+			var up := absf(sin(float(b["hop"])))
+			var land := 1.0 - clampf(up * 4.0, 0.0, 1.0)
+			var squash := Vector2(1.0 + HOP_SQUASH * land, 1.0 - HOP_SQUASH * land)
+			draw_circle(at + Vector2(0, 7), 5.0 * (1.0 - 0.3 * up), Color(0, 0, 0, 0.3 - 0.12 * up))
 			if flash > 0.0:
 				draw_arc(at, 11.0, 0, TAU, 16, Color(0.75, 0.95, 1.0, flash * 3.0), 2)
-			_sprite(kind, at, b["face"])
+			_sprite(kind, at - Vector2(0, HOP_HIGH * up), b["face"], 0, Color.WHITE, squash)
 		"plinko":
 			draw_circle(at, 11.0, Color(1, 0.85, 0.4, 0.18 + flash))
 			draw_texture_rect(
@@ -549,9 +568,12 @@ func _draw_body(b: Dictionary) -> void:
 			)
 
 
-func _sprite(kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.WHITE) -> void:
-	## A sprite centred on `at`, flipped to face left when face < 0; sheets
-	## with two frames flick between them unless `frame` picks one.
+func _sprite(
+	kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.WHITE, squash := Vector2.ONE
+) -> void:
+	## A sprite centred on `at`, flipped to face left when face < 0, and
+	## squashed from its feet; sheets with two frames flick between them
+	## unless `frame` picks one.
 	var tex: Texture2D = TEX[kind]
 	var frames: int = FRAMES.get(kind, 1)
 	var w: float = tex.get_width() / float(frames)
@@ -560,6 +582,7 @@ func _sprite(kind: String, at: Vector2, face := 1.0, frame := -1, mod := Color.W
 		frame = int(_clock * 14.0) % frames
 	var src := Rect2(w * mini(frame, frames - 1), 0, w, h)
 	var size := Vector2(w, h) * ART
-	draw_set_transform(at.round(), 0.0, Vector2(face if face != 0.0 else 1.0, 1.0))
-	draw_texture_rect_region(tex, Rect2(-size * 0.5, size), src, mod)
+	var feet: Vector2 = (at + Vector2(0, size.y * 0.5)).round()
+	draw_set_transform(feet, 0.0, Vector2((face if face != 0.0 else 1.0) * squash.x, squash.y))
+	draw_texture_rect_region(tex, Rect2(Vector2(-size.x * 0.5, -size.y), size), src, mod)
 	draw_set_transform(Vector2.ZERO)

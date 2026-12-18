@@ -3,7 +3,7 @@
 
 Small pixel sprites from text grids, outlined like the other sprites and
 baked at 4x into assets/sprites/pal_<name>.png. Sheets with two frames sit
-side by side (spinning rotors, a wagging tail). The courier is a plain
+side by side (spinning rotors). The courier is a plain
 grey quadcopter with a taped brown box: no logo, no brand.
 
     python3 tools/make_companions.py
@@ -106,7 +106,7 @@ MEDIC = [
     "....kkkk....",
 ]
 
-PUP_A = [
+PUP = [
     "........ppppp..",
     ".......pPPPPPp.",
     "pp....dpPnPPnPp",
@@ -119,20 +119,6 @@ PUP_A = [
     "..pp.pp..pp.pp.",
     "..kk.kk..kk.kk.",
 ]
-PUP_B = [
-    "........ppppp..",
-    ".......pPPPPPp.",
-    "......dpPnPPnPp",
-    "p.....dpPPPPPnn",
-    "pp....ddPPPPPp.",
-    ".ppPPPPpPPPPp..",
-    "..pPPPPPqqqqp..",
-    "..pPPPPPPPPPp..",
-    "..pppppppppp...",
-    "...pp.pp..pp.pp",
-    "...kk.kk..kk.kk",
-]
-
 COURIER_TOP_A = [
     "mmmm..........mmmm",
     "..k............k..",
@@ -219,7 +205,7 @@ def main():
     sheet("fetch_drone", [frame(ROTOR_A + FETCH_BODY, 16), frame(ROTOR_B + FETCH_BODY, 16)])
     sheet("ghost", [frame(GHOST_A, 12)])
     sheet("medic", [frame(MEDIC, 12)])
-    sheet("guard_pup", [frame(PUP_A, 15), frame(PUP_B, 15)])
+    sheet("guard_pup", [frame(PUP, 15)])
     # The courier: frame 0 carries the box, frame 1 has dropped it.
     sheet(
         "courier",

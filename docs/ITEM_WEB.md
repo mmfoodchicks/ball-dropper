@@ -592,6 +592,49 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
     a plain quadcopter with a taped brown box: no logo, no brand.
   - Plinko Pal's hits are plain damage with no payloads, which keeps it
     apart from the Gun Drone.
+- **The companions as built (D2c):**
+  - One node, `src/combat/companions.gd`, steps and draws them all.
+    Stage "companion" (teal cards). Numbers are in `item_tuning.gd`.
+  - Bodies: one per copy of the Gun Drone, Ghost, Fetch Drone, Guard Pup
+    and Plinko Pal, and one Medic however many copies. Six at most: past
+    that the shop offers no new body, but still a second Medic, the
+    Courier and Overclock.
+  - Companion shots are spawned shots (gen 1): your burn, chill, blast and
+    chain, half-rate chill, can crit, never split (no loops), no live
+    bucket at fire or at the hit (Big Game and Fast as the Wind skip
+    them). They count toward the shot cap, and the Doubling Gate doubles
+    them like any shot of yours.
+  - Gun Drone: circles 34 px out; aims with your reach and sight.
+  - Ghost: hangs 50 px off the enemy farthest from you, 120 px/s, and
+    fires at whatever is within 170 px of it.
+  - Fetch Drone: goes only for piles past your own reach. One pile is the
+    balls within 34 px of the one it was sent for (an elite's scatter),
+    or one parcel. It lets them go at your feet, so they count as yours.
+  - Medic: timer runs only in a fight with the clock running; no heal
+    above full HP.
+  - Courier: decides as the wave starts, comes 4–10 s into the fight and
+    drops 90–170 px from you. A parcel names a stat still under +10%; with
+    all four there, it doesn't come.
+  - Guard Pup: when rested, steps between you and the nearest enemy shot
+    flying at you within 170 px, and eats it.
+  - Plinko Pal: 230 px/s, bounces off cover, the arena's edge and
+    enemies, on a 130 px leash round you; the same enemy at most every
+    0.5 s. At the leash it turns back toward you, up to 26° to one side:
+    plain reflections kept it on chords that missed the crowd round you
+    (+1% in the first harness run).
+  - Overclock speeds up everything they do (fire, flight, the Medic's
+    timer, the pup's rest, the ball), but not the Courier's chance.
+  - Looks: rotors spin, the ghost and the Medic bob, the Guard Pup hops
+    (the owner's ask) with a squash as it lands, the gun turns to its
+    target and flashes, the Medic pulses when it heals, the pup rings when
+    it blocks, parcels drop in and bob.
+  - The pair report now steps the companions. Two harness bugs hid them at
+    first: the arena stayed "hero_dead" after a trial's death, so they
+    stood idle. Singles against plain (31.4 contact, 21.1 kited): Gun
+    Drone +11% / +16% (three: +35% / +41%), Ghost +11% / +17% (three:
+    +35% / +51%), Plinko Pal +4% / +18% (three: +17% / +18%). Whetstone
+    is +20% both ways. The Medic, pup, Fetch Drone and Courier don't show
+    in dps.
 
 ## 7. What players have found (log)
 

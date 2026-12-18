@@ -24,7 +24,7 @@ const CROWD := 8
 const CROWD_HP := 1000000.0
 const KITE_RADIUS := 220.0
 ## Stages that act in the arena (Sieve items do nothing here).
-const STAGES := ["pattern", "feed", "flight", "hit", "body"]
+const STAGES := ["pattern", "feed", "flight", "hit", "body", "companion"]
 const TERRAIN_SEED := 20261218
 
 var game
@@ -118,6 +118,7 @@ func _trial(items: Array, style: String) -> Dictionary:
 		hero.step(DT, move, Vector2.ZERO)
 		if run.doubling_gate:
 			arena.step_gate(DT)
+		arena.pals.step(DT)
 		for e in arena.enemies.duplicate():
 			if e.alive:
 				e.step(DT)
@@ -130,6 +131,7 @@ func _trial(items: Array, style: String) -> Dictionary:
 			refills += 1
 			hero.alive = true
 			run.hp = run.max_hp
+			arena.state = "fight"
 	var dealt := 0.0
 	for e in arena.enemies:
 		# A Doubling Gate copy starts as hurt as its original: count only
@@ -183,6 +185,14 @@ func _reset(items: Array, style: String) -> void:
 		arena.gate = null
 	arena.shots._self_blast_t = 0.0
 	_start_hp.clear()
+	arena.pals.bodies.clear()
+	arena.pals.parcels.clear()
+	arena.pals.courier = {}
+	arena.pals._courier_in = -1.0
+	arena.pals._medic_t = 0.0
+	# A death in the trial before leaves the arena "hero_dead", and the
+	# companions only act in a fight.
+	arena.state = "fight"
 	run.picked_upgrades = []
 	run.granted_upgrades = []
 	run.second_wind_ready = false

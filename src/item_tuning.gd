@@ -143,10 +143,12 @@ const PUP_WATCH := 170.0
 ## Plinko Pal: speed, its leash round the hero, a hit's share of your
 ## damage, and the rest before it can hit the same enemy again.
 const PLINKO_SPEED := 230.0
-const PLINKO_LEASH := 190.0
+const PLINKO_LEASH := 130.0
 const PLINKO_R := 7.0
 const PLINKO_SHARE := 0.35
 const PLINKO_REST := 0.5
+## How far off straight back at you the ball turns at its leash (radians).
+const PLINKO_SPREAD := 0.45
 
 
 static func medic_heal(copies: int) -> float:
