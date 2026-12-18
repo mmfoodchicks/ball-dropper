@@ -1,6 +1,5 @@
 """Bake 8 poses per strip using the same pixel grid as the heroes."""
 
-from math import cos, radians, sin
 from pathlib import Path
 from PIL import Image
 from pixel_art import Cell, WAVE
@@ -10,16 +9,19 @@ TEAL = "183342 1b6066 219596 48dbbc acffea ff9556"
 
 
 def dog(p, f):
-    # The paired paws stay straight. Rock the whole pup from heels to toes.
-    wag = [0, -1, 1, 2, 0, -2, -3, -2][f]
+    # Hold the spine level. Paws fan out on launch and meet under the belly.
+    wag = [0, -2, 0, 2, 1, -1, -3, -2][f]
     p.line(-6, 2, -10, wag, "t", 3)
     p.stamp(-12, wag - 3, "iw. iii .Fo")
+    spread = [0, 0, 3, 3, 1, -2, -3, -1][f]
+    foot = [8, 8, 7, 7, 8, 7, 7, 8][f]
+    for x, side in [(-7, -1), (2, 1)]:
+        tip = x + side * spread
+        p.line(x, 3, tip, foot - 1, "t", 3)
+        p.stamp(tip - 1, foot - 1, "FFF. iiiF")
     p.disc(-3, 2, 6, 4, "t")
     p.disc(-3, 1, 5, 3, "o")
     p.stamp(-1, 2, ".iii iiFF iFF.")
-    for x in (-7, 2):
-        p.line(x, 4, x, 7, "t", 3)
-        p.stamp(x - 1, 7, "FFF. iiiF")
     # Aqua bandana, brass tag, and a big cream blaze.
     p.at(3, 0)
     p.stamp(-6, 1, "ahHHHHHHa .aaahhGo. .....oG..")
@@ -33,30 +35,26 @@ def dog(p, f):
     ..tFFikkkki. ...bFFirrF.. ....bbFRF...
     """.replace("n", "k").replace("K", "w"),
     )
-    if f == 4:
-        p.box(-3, -4, 2, 2, "o")
-        p.box(3, -4, 2, 2, "o")
-        p.box(-3, -3, 2, 1, "k")
-        p.box(3, -3, 2, 1, "k")
-    ear = [0, 1, 2, 1, -2, -4, -3, -2][f]
+    ear = [0, -2, 1, 2, 1, -1, -3, -4][f]
     p.line(-5, -7, -7 + min(0, ear), -3 + ear, "B", 4)
     p.line(-5, -8, -7 + min(0, ear), -4 + ear, "t", 2)
     p.line(3, -8, 6, -6 + ear // 2, "B", 2)
     p.dot(4, -8, "o")
 
-    # Rotate as one piece and anchor the supporting paw. Sample backwards to keep the coat solid.
-    angle = radians([0, -12, -24, -14, 0, 14, 24, 12][f])
-    pivot = -2
-    c, s = cos(angle), sin(angle)
-    pose = {}
-    for x in range(-15, 16):
-        for y in range(-15, 15):
-            u = pivot + round((x - pivot) * c + y * s)
-            v = round(y * c - (x - pivot) * s)
-            if (u, v) in p.data:
-                pose[x, y] = p.data[u, v]
-    offset = 8 - max(y for x, y in pose)
-    p.data = {(x, y + offset): ink for (x, y), ink in pose.items()}
+    # A short, wide contact pose and a lighter compression on the way out.
+    if f in (1, 2, 7):
+        height = {1: 0.68, 2: 0.86, 7: 0.91}[f]
+        width = 1.16 if f == 1 else 1.06
+        pose = {}
+        for x in range(-15, 16):
+            for y in range(-15, 10):
+                src = (round((x + 2) / width) - 2, round(8 + (y - 8) / height))
+                if src in p.data:
+                    pose[x, y] = p.data[src]
+        p.data = pose
+        if f == 1:
+            p.at(0, 0)
+            p.stamp(-1, 0, "kkk....kk")
 
 
 def drone(p, f, kind):

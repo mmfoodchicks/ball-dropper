@@ -26,7 +26,7 @@ const TEX := {
 ## Courier has separate loaded and empty loops.
 const FRAMES := {"gun": 8, "fetch": 8, "ghost": 8, "medic": 8, "pup": 8, "plinko": 8, "courier": 16}
 const HOP_PERIOD := 0.52
-const HOP_HIGH := 5.0
+const HOP_HIGH := 8.0
 ## The run field that counts each kind of body.
 const KINDS := {
 	"gun": "gun_drones",
@@ -567,9 +567,9 @@ func _draw_body(b: Dictionary) -> void:
 				)
 			_sprite(kind, at)
 		"pup":
-			# Back paws launch the hop and front paws catch it.
+			# Leave two beats for contact, then spring straight up.
 			var phase: float = b["hop"]
-			var flight := clampf((phase - 0.29) / 0.54, 0, 1)
+			var flight := clampf((phase - 0.25) / 0.69, 0, 1)
 			var up := 4.0 * flight * (1.0 - flight)
 			draw_set_transform(at + Vector2(0, 9), 0, Vector2(1, 0.4))
 			draw_circle(Vector2.ZERO, 7.0 - 3.0 * up, Color(0, 0, 0, 0.35 - 0.14 * up))
