@@ -1084,14 +1084,20 @@ Done in 3d; Fable reviewed the data and the curve.
 
   | Ring | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | Enemy health | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |
-  | Enemy damage | 1 | 1.85 | 2.20 | 2.62 | 3.12 | 3.34 | 3.57 | 3.82 |
+  | Enemy health (phase E) | 1 | 2.0 | 3.14 | 4.93 | 7.74 | 8.90 | 10.2 | 11.8 |
+  | Damage the hero takes, with `ENEMY_DMG_SCALE` 0.7 (phase E) | 0.7 | 1.19 | 1.38 | 1.60 | 1.86 | 1.99 | 2.13 | 2.28 |
+  | Enemy health (3d) | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |
+  | Enemy damage (3d) | 1 | 1.85 | 2.20 | 2.62 | 3.12 | 3.34 | 3.57 | 3.82 |
   | Old (health only) | 1 | 1.7 | 2.89 | 4.91 | 8.35 | 14.2 | 24.1 | 41.0 |
 
-  `AREA_HP_FIRST` 2.25 and `AREA_DMG_FIRST` 1.85 set ring 2; each ring up
-  to ring 5 multiplies by `AREA_HP_SCALE` 1.51 and `AREA_DMG_SCALE` 1.19;
+  `AREA_HP_FIRST` 2.0 and `AREA_DMG_FIRST` 1.70 set ring 2; each ring up
+  to ring 5 multiplies by `AREA_HP_SCALE` 1.57 and `AREA_DMG_SCALE` 1.16;
   from `AREA_LATE_RING` (6) on, by `AREA_HP_LATE` 1.15 and
-  `AREA_DMG_LATE` 1.07.
+  `AREA_DMG_LATE` 1.07. Phase E (docs/PLAYTEST2_PLAN.md, section 5) also
+  scales all damage the hero takes by `ENEMY_DMG_SCALE` 0.7 in every
+  ring, so ring 5 hits 40% softer than the 3d curve. The bot gate supports
+  it: under the 3d numbers, with the item overhaul's pool and the wave
+  clock, rings 2–6 won 1–2 of 32.
 - **Why the first step is the biggest.** Clearing ring 1 is the biggest
   jump in kept power (the Town fills out from Lantern 3 to 5, and gear
   goes from the starter pieces to a set). A single compounding scale
