@@ -363,6 +363,39 @@ static func bot_avoids(run, id: String) -> bool:
 	return false
 
 
+static func bot_pick(run, offer: Array, policy: String, rng: RandomNumberGenerator) -> String:
+	## The card the shop bot buys from `offer`, or "" when it wants none.
+	## careless: any card. greedy: any but the few a player learns to avoid.
+	## expert: as greedy, but a card that adds to its build (an item it
+	## holds, or its most-held stage) over the rest.
+	var wanted: Array = []
+	for def: Dictionary in offer:
+		if policy == "careless" or not bot_avoids(run, str(def["id"])):
+			wanted.append(def)
+	if wanted.is_empty():
+		return ""
+	if policy == "expert":
+		var stages := {}
+		var top := ""
+		for id: String in run.picked_upgrades:
+			var st := str(find(id).get("stage", ""))
+			stages[st] = int(stages.get(st, 0)) + 1
+			if top == "" or int(stages[st]) > int(stages[top]):
+				top = st
+		var best: Array = []
+		var best_score := -1
+		for def: Dictionary in wanted:
+			var score := 2 if has_upgrade(run, str(def["id"])) else 0
+			score += 1 if top != "" and str(def.get("stage", "")) == top else 0
+			if score > best_score:
+				best = []
+				best_score = score
+			if score == best_score:
+				best.append(def)
+		wanted = best
+	return str(wanted[rng.randi_range(0, wanted.size() - 1)]["id"])
+
+
 static func _take(run, id: String) -> void:
 	var before: float = run.max_hp
 	var take: Dictionary = find(id).get("take", {})

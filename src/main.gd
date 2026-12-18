@@ -12,6 +12,7 @@ extends Node
 ##   --turbo         steps the sim 8x per frame
 ##   --quit-on-end   print AUTOPLAY_RESULT json and quit when the run ends
 ##   --shop=none     autoplay buys no upgrades (balance check: should lose)
+##   --career=FILE   one run of a career on its own save (tools/career_bot.gd)
 ##   --meta=N        autoplay starts with every permanent upgrade at level N
 ##   --town=N        a Town with the Lantern at N, every building and statue
 ##                   it opens at its cap (--statues=N sets the statues to
@@ -88,6 +89,8 @@ var bot_reaction := 0.0
 var bot_aim := "average"
 ## Autoplay plays the mega run instead of a normal run.
 var autoplay_mega := false
+## The career bot (tools/career_bot.gd) when playing a career, else null.
+var career: RefCounted = null
 ## --items: items the run starts owning (verification only).
 var bot_items: Array = []
 ## --take: items the bot takes and at which shop, as [id, shop] pairs
@@ -124,15 +127,26 @@ func _ready() -> void:
 	args.append_array(OS.get_cmdline_user_args())
 	autoplay = "--autoplay" in args
 	if autoplay:
-		# A verification run must never spend or award the player's save.
-		Meta.save_path = "user://orbfall_autoplay.json"
-		Meta.wipe()
+		# A verification run must never spend or award the player's save. A
+		# career (--career=<file>) plays on its own save, kept between runs.
+		var path := ""
+		for arg: String in args:
+			path = arg.trim_prefix("--career=") if arg.begins_with("--career=") else path
+		var fresh := path == "" or not FileAccess.file_exists(path)
+		Meta.save_path = path if path != "" else "user://orbfall_autoplay.json"
+		if fresh:
+			Meta.run_log = []
+			Meta.wipe()
+		else:
+			Meta.load_save()
 		for arg in args:
 			if arg.begins_with("--shop="):
 				shop_policy = arg.trim_prefix("--shop=")
-				if shop_policy not in ["greedy", "careless", "none"]:
+				if shop_policy not in ["greedy", "careless", "expert", "none"]:
 					# A typo must not silently run a different balance check.
-					push_error("Unknown --shop=%s (use greedy, careless or none)" % shop_policy)
+					push_error(
+						"Unknown --shop=%s (use greedy, careless, expert or none)" % shop_policy
+					)
 					get_tree().quit(2)
 					return
 			if arg.begins_with("--reaction="):
@@ -150,6 +164,8 @@ func _ready() -> void:
 				_rng.seed = bot_seed
 				# The biome order shuffles with the global generator.
 				seed(bot_seed)
+			if path != "":
+				continue
 			if arg.begins_with("--area="):
 				Meta.area = maxi(1, int(arg.trim_prefix("--area=")))
 			if arg == "--mega":
@@ -185,10 +201,16 @@ func _ready() -> void:
 				var id := arg.trim_prefix("--hero=")
 				if id in BalanceS.CHARACTERS:
 					Meta.selected_character = id
-		if not _bot_gear(args):
+		if path != "":
+			career = load("res://tools/career_bot.gd").new()
+			if not career.begin(args, fresh):
+				get_tree().quit(2)
+				return
+			autoplay_mega = career.mega
+		elif not _bot_gear(args):
 			return
 		for arg: String in args:
-			if arg.begins_with("--level="):
+			if path == "" and arg.begins_with("--level="):
 				var lvl := clampi(int(arg.trim_prefix("--level=")), 0, BalanceS.HERO_LEVEL_MAX)
 				Meta.hero_levels[Meta.selected_character] = lvl
 	Meta.town = TownS.validate(Meta.town, Meta.upgrade_levels)
@@ -760,6 +782,8 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 			true
 		)
 	)
+	if career != null:
+		e.merge(career.row_extra(), true)
 	Meta.log_run(e)
 
 
@@ -910,17 +934,16 @@ func _autoplay_screens(delta: float) -> void:
 			# reroll while a reroll and the next upgrade are affordable.
 			# "greedy" is the average player: it skips the few pairs a player
 			# learns to avoid in a run or two. "careless" buys anything.
+			# "expert" also prefers cards that add to its build.
 			var buying := shop_policy != "none"
 			var price: int = run.upgrade_price()
 			var reroll: int = run.reroll_cost()
-			var wanted: Array = []
-			for def: Dictionary in current_offer:
-				if shop_policy == "careless" or not UpgradePoolS.bot_avoids(run, str(def["id"])):
-					wanted.append(def)
-			if buying and not wanted.is_empty() and run.balls >= price:
-				var pick: Dictionary = wanted[_rng.randi_range(0, wanted.size() - 1)]
-				_on_upgrade_chosen(str(pick["id"]))
-			elif buying and wanted.is_empty() and run.balls >= reroll + price:
+			var pick := ""
+			if buying and run.balls >= price:
+				pick = UpgradePoolS.bot_pick(run, current_offer, shop_policy, _rng)
+			if pick != "":
+				_on_upgrade_chosen(pick)
+			elif buying and run.balls >= reroll + price:
 				if autoplay:
 					print("AUTOPLAY: reroll for %d (bank %d)" % [reroll, run.balls])
 				_on_reroll()
@@ -968,6 +991,8 @@ func _finish_autoplay(won: bool) -> void:
 			summary["boss_left"] = snappedf(_boss_left, 0.01)
 			summary["boss_time"] = snappedf(_boss_time, 0.1)
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
+		if career != null and not Meta.run_log.is_empty():
+			print("CAREER_ROW %s" % JSON.stringify(Meta.run_log.back()))
 		get_tree().quit(0 if won else 1)
 	else:
 		_go_title()

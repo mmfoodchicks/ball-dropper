@@ -59,12 +59,9 @@ godot --headless --path . -- --autoplay --turbo --quit-on-end \
   a permanent purchase every 1–2 runs. It takes free pacts, which are
   worth about +25 points today, so its pact runs are reported
   separately: the F5 pact retune must not quietly move the floor.
-- The **experienced** bot's shop:
-  - takes a card that adds to what it already has (the same tag or
-    item) over a random one;
-  - rerolls once for a staple.
-
-  It is a better player, not a cheat: the same cards and prices. If it
+- The **experienced** bot's shop (`--shop=expert`) takes a card that
+  adds to its build over a random one: an item it already holds, or its
+  most-held stage. It is a better player, not a cheat: the same cards and prices. If it
   beats the average bot by less than about 10 points at r1 fresh, its
   shop gets sharper.
 
@@ -151,15 +148,14 @@ The report gives mega attempts per ring for both.
 - A career on a locked hero starts with that hero unlocked, as if the
   player chose to unlock it first. The report says so.
 - **Cost:**
-  - About 100–150 s of wall time per run on one core.
-  - At today's tuning a career is probably 60–120 runs. After F3 it
-    should be 150–250.
-  - So 10 careers on 4 cores take about 6–8 hours now and 15–20 hours
-    after F3.
+  - About 10 s of wall time per run on one core (measured, with
+    `--fixed-fps 60`).
+  - After F3 a career should be 150–250 runs, about 25–45 minutes.
+  - So 10 careers on 4 cores take about 2 hours.
 - **When they run:**
   - now, as the before picture and to calibrate the model;
+  - after each F3 price change that the model likes;
   - again at the end of F5, as the final check.
-  - Between those two, a few spot careers.
 
 ## F2b: the fast model (for the bulk)
 
