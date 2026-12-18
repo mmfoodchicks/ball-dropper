@@ -187,6 +187,18 @@ We plan only what keeps the game working, not the combinations:
   the owner's "ahh poo". Everything else stays as found.
 - The gate reports each item's pick rate against win rate, so items that
   are simply too strong or too weak show up there.
+- Run it with `godot --headless --fixed-fps 60 --path . tests/pairs.tscn --
+  --pairs=singles|sample|full|<item id> --out=<csv>`. Sieve items are left
+  out (they do nothing in the arena). The full run takes about five
+  minutes.
+- **First full run (end of D2a, 43 arena items, 1,948 trials):**
+  - no script errors;
+  - no load (24 shots at most, no dropped blasts);
+  - 46 suicides, every one with Blast Caps or Lob Shell fired at enemies
+    in contact;
+  - two runaways in contact (Lob Shell with Orbit Ring or Seeker Eye, about
+    4.4× the better single).
+  All are on the cards ("your blasts hurt you too"), so all stay as found.
 
 ## 5. The catalog
 
@@ -511,6 +523,16 @@ record, not a requirement. Known from the rules so far:
 - Ember Rounds + Frost Rounds: the chill puts the fire out.
 - Recoil Spring + Needle Feed: the cost never applies.
 - Colossal + Fast as the Wind: the bonus falls to nothing.
+- From the first full pair report (contact unless noted):
+  - Lob Shell + Orbit Ring, Seeker Eye or Boomerang Fins: shells land among
+    the crowd at your feet, for about 4× the damage and a lot of
+    self-damage.
+  - Blast Caps alone, fought in contact, costs about half your health in
+    20 s; kited, it doesn't.
+  - Cannon Bore + Thornhide: thorns use your shot damage, so big shots
+    make big thorns (about 2.6×).
+  - Side Cannons + Blast Caps, and Blast Caps + Drill Tip: more hits, more
+    blasts (about 2.5×, also 2.2× kited).
 
 ## 8. The outside list (revision 5)
 
