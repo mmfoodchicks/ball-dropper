@@ -1,5 +1,6 @@
 """Bake 8 poses per strip using the same pixel grid as the heroes."""
 
+from math import cos, radians, sin
 from pathlib import Path
 from PIL import Image
 from pixel_art import Cell, WAVE
@@ -9,21 +10,18 @@ TEAL = "183342 1b6066 219596 48dbbc acffea ff9556"
 
 
 def dog(p, f):
-    # Gather, push off, float with paws tucked, reach and land.
-    y = [0, 2, 0, -1, -1, -1, 0, 2][f]
-    wag = [0, -2, -3, 0, 2, 1, -2, -3][f]
-    p.line(-6, 2 + y, -10, y + wag, "t", 3)
-    p.stamp(-12, y + wag - 3, "iw. iii .Fo")
-    p.disc(-3, 2 + y, 6, 4 if y < 2 else 3, "t")
-    p.disc(-3, 1 + y, 5, 3, "o")
-    p.stamp(-1, 2 + y, ".iii iiFF iFF.")
-    for x, s in [(-6, -1), (1, 1)]:
-        reach = [0, 1, 1, 3, 0, 0, 2, 1][f] * s
-        foot = [8, 8, 8, 6, 5, 5, 8, 8][f]
-        p.line(x, 4 + y, x + reach, foot - 1, "t", 3)
-        p.stamp(x + reach - 1, foot - 1, "FFF. iiiF")
+    # The paired paws stay straight. Rock the whole pup from heels to toes.
+    wag = [0, -1, 1, 2, 0, -2, -3, -2][f]
+    p.line(-6, 2, -10, wag, "t", 3)
+    p.stamp(-12, wag - 3, "iw. iii .Fo")
+    p.disc(-3, 2, 6, 4, "t")
+    p.disc(-3, 1, 5, 3, "o")
+    p.stamp(-1, 2, ".iii iiFF iFF.")
+    for x in (-7, 2):
+        p.line(x, 4, x, 7, "t", 3)
+        p.stamp(x - 1, 7, "FFF. iiiF")
     # Aqua bandana, brass tag, and a big cream blaze.
-    p.at(3, y + [0, 0, -1, -1, 0, 1, 0, 0][f])
+    p.at(3, 0)
     p.stamp(-6, 1, "ahHHHHHHa .aaahhGo. .....oG..")
     p.stamp(
         -6,
@@ -45,6 +43,20 @@ def dog(p, f):
     p.line(-5, -8, -7 + min(0, ear), -4 + ear, "t", 2)
     p.line(3, -8, 6, -6 + ear // 2, "B", 2)
     p.dot(4, -8, "o")
+
+    # Rotate as one piece and anchor the supporting paw. Sample backwards to keep the coat solid.
+    angle = radians([0, -12, -24, -14, 0, 14, 24, 12][f])
+    pivot = -2
+    c, s = cos(angle), sin(angle)
+    pose = {}
+    for x in range(-15, 16):
+        for y in range(-15, 15):
+            u = pivot + round((x - pivot) * c + y * s)
+            v = round(y * c - (x - pivot) * s)
+            if (u, v) in p.data:
+                pose[x, y] = p.data[u, v]
+    offset = 8 - max(y for x, y in pose)
+    p.data = {(x, y + offset): ink for (x, y), ink in pose.items()}
 
 
 def drone(p, f, kind):
