@@ -108,6 +108,7 @@ func log_run(entry: Dictionary) -> void:
 ## The log's columns, in the order Settings copies them out.
 const RUN_LOG_COLUMNS := [
 	"t",
+	"t0",
 	"n",
 	"v",
 	"result",
@@ -133,6 +134,7 @@ const RUN_LOG_COLUMNS := [
 	"statues",
 	"gear_stars",
 	"hero_lvl",
+	"sieves",
 	"items"
 ]
 

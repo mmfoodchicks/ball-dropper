@@ -107,6 +107,9 @@ var _auto_t := 0.0
 var _elapsed := 0.0
 ## When the run started (wall clock, for the run log).
 var _run_started_ms := 0
+## Unix time the run started, and each Sieve's × this run, for the run log.
+var _run_started_unix := 0
+var _sieve_mults: Array = []
 ## Boss health left (fraction) and fight time when the hero fell, for the
 ## bot's summary; -1 when no boss was up.
 var _boss_left := -1.0
@@ -378,6 +381,8 @@ func start_run(character_id: String, mega := false) -> void:
 		UpgradePoolS.grant(run, id)
 	_elapsed = 0.0
 	_run_started_ms = Time.get_ticks_msec()
+	_run_started_unix = int(Time.get_unix_time_from_system())
+	_sieve_mults = []
 	menu.visible = false
 	_bands.visible = true
 	Sfx.set_in_run(true)
@@ -466,6 +471,7 @@ func _on_dropper_finished(result: Dictionary) -> void:
 		result["final"] = int(result["final"]) - owed
 		result["mult"] = int(result["final"]) / float(maxi(1, start))
 	run.bank_sieve(start, int(result["final"]))
+	_sieve_mults.append("%.2f" % float(result["mult"]))
 	if autoplay:
 		print(
 			(
@@ -748,6 +754,8 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"gold": gold,
 				"hero_lvl": Meta.hero_level(run.character_id),
 				"items": "+".join(run.picked_upgrades),
+				"t0": _run_started_unix,
+				"sieves": "/".join(_sieve_mults),
 			},
 			true
 		)
