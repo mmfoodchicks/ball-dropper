@@ -9,6 +9,7 @@ extends Node2D
 ## After BOSS_ENRAGE_AFTER seconds (twice that for the mega boss) it
 ## enrages: faster attacks and harder hits, ramping every 15 seconds.
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const StatusS := preload("res://src/combat/status.gd")
 
@@ -329,3 +330,4 @@ func _draw() -> void:
 	draw_texture_rect_region(
 		_tex, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(pose * 64, Vector2i(64, 64)), tint
 	)
+	ItemFX.ailments(self, status, aura, elapsed)

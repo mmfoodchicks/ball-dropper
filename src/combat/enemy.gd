@@ -4,6 +4,7 @@ extends Node2D
 ## Behaviors: chase, weave, hop, turret, blink, charge, orbit_ranged,
 ## burst_ranged, spawner, shieldcycle, exploder.
 
+const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const StatusS := preload("res://src/combat/status.gd")
@@ -457,7 +458,7 @@ func _draw() -> void:
 		# Static Charge: a spark for each charge held.
 		for i in status.charges:
 			var at := Vector2.from_angle(TAU * i / TuneS.STATIC_AT - PI * 0.5) * (radius + 6.0)
-			draw_circle(at, 2.0, Color(1.0, 0.97, 0.5, a))
+			ItemFX.stamp(self, ItemFX.SPARK, at, _anim_t + i * 0.17, a)
 	if fuse_t >= 0.0:
 		var fpulse := 0.5 + 0.5 * sin(fuse_t * 50.0)
 		var blast := float(def["blast_radius"])
@@ -524,6 +525,7 @@ func _draw() -> void:
 				draw_circle(Vector2.ZERO, radius * 0.45, core)
 
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	ItemFX.ailments(self, status, radius, _anim_t + weave_seed)
 	if shielded:
 		draw_arc(Vector2.ZERO, radius + 6.0, 0, TAU, 24, Color(0.5, 0.9, 1.0, 0.9), 3.0)
 	if is_elite:
