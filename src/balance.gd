@@ -424,7 +424,7 @@ const BLAST_RADIUS_PER_ROOT := 2.2
 const BLAST_RADIUS_MAX := 84.0
 const BLASTS_PER_FRAME := 10
 const SELF_BLAST_FRAC := 0.04
-const SELF_BLAST_GAP := 0.5
+const SELF_BLAST_GAP := 1.0
 ## "OWN BLAST" floats up this many times a run.
 const SELF_BLAST_NOTES := 3
 ## Burn: per stack, this share of the hit's damage each second.

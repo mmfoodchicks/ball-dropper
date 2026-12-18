@@ -83,7 +83,7 @@ them, never against another item.
    - Seeker bends whatever flight wins.
    Overrides are a normal source of "these two do nothing" (Phase Rounds
    and Lob Shell, for instance).
-3. **Your own blasts hurt you** (4% of max HP, at most twice a second),
+3. **Your own blasts hurt you** (4% of max HP, at most once a second),
    unless something makes you blast-proof.
 4. **Cold puts out fire.** Frozen enemies take double from blasts.
 5. **Hits made by other hits are damped.** Blasts, arcs and shards never
@@ -188,9 +188,10 @@ We plan only what keeps the game working, not the combinations:
 - The gate reports each item's pick rate against win rate, so items that
   are simply too strong or too weak show up there.
 - Run it with `godot --headless --fixed-fps 60 --path . tests/pairs.tscn --
-  --pairs=singles|sample|full|<item id> --out=<csv>`. Sieve items are left
-  out (they do nothing in the arena). The full run takes about five
-  minutes.
+  --pairs=full|singles|<item id> --out=<csv>`. Sieve items are left out
+  (they do nothing in the arena). The full run is the default and takes
+  about five minutes; it is run in full after every item change (there is
+  no sampled run).
 - **First full run (end of D2a, 43 arena items, 1,948 trials):**
   - no script errors;
   - no load (24 shots at most, no dropped blasts);

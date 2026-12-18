@@ -22,3 +22,14 @@ const MARK_BONUS := 0.3
 const KNOCKBACK_PUSH := 12.0
 ## Blast Plate: exploders deal this share of their blast.
 const EXPLODER_GUARD := 0.5
+
+
+static func fire_rate(run) -> float:
+	## Volleys a second now: Recoil Spring loses 1% for every 2% the damage
+	## stands above where the run started, down to its floor. Needs only
+	## the run, so the shop (opened after the arena is freed) can show it.
+	var rate: float = run.fire_rate
+	if run.recoil:
+		var over: float = maxf(0.0, run.dmg / maxf(0.01, run.start_dmg) - 1.0)
+		rate *= maxf(1.0 - RECOIL_FLOOR, 1.0 - RECOIL_PER * over)
+	return rate

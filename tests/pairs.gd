@@ -8,10 +8,10 @@ extends Node
 ## suicides and unkillable builds. Script errors show in the log.
 ##
 ## godot --headless --fixed-fps 60 --path . tests/pairs.tscn -- --pairs=MODE
-##   MODE: singles (each item alone, at one copy and at its most copies),
-##         sample (singles plus 60 seeded random pairs; the per-change run),
-##         full (every pair; the milestone run), or an item id (that item
-##         against every other).
+##   MODE: full (every pair; the default, and the run to do after any item
+##         change: about five minutes), singles (each item alone, at one copy
+##         and at its most copies), or an item id (that item against every
+##         other).
 ##   --out=PATH for the CSV (default user://pairs.csv).
 
 const Game := preload("res://main.tscn")
@@ -25,7 +25,6 @@ const CROWD_HP := 1000000.0
 const KITE_RADIUS := 220.0
 ## Stages that act in the arena (Sieve items do nothing here).
 const STAGES := ["pattern", "feed", "flight", "hit", "body"]
-const SAMPLE_PAIRS := 60
 
 var game
 var arena
@@ -37,7 +36,7 @@ var _single_dps := {}
 
 
 func _ready() -> void:
-	var mode := "sample"
+	var mode := "full"
 	var out := "user://pairs.csv"
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pairs="):
@@ -84,16 +83,9 @@ func _pairs(mode: String, ids: Array) -> Array:
 	var all: Array = []
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
-			if mode == "full" or mode == "sample" or mode in [ids[i], ids[j]]:
+			if mode == "full" or mode in [ids[i], ids[j]]:
 				all.append([ids[i], ids[j]])
-	if mode != "sample":
-		return all
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var picked: Array = []
-	while picked.size() < SAMPLE_PAIRS and not all.is_empty():
-		picked.append(all.pop_at(rng.randi_range(0, all.size() - 1)))
-	return picked
+	return all
 
 
 func _trial_both(items: Array) -> void:

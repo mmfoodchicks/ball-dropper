@@ -312,6 +312,29 @@ func _test_items() -> void:
 		is_equal_approx(geared.fire_rate, 3.0 * 1.2), "both copies apply (%.2f)" % geared.fire_rate
 	)
 
+	# A shop card's preview (compute with one extra copy) touches nothing
+	# and matches what buying it does.
+	var shop = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.apply(shop, "heavy_slug")
+	var same := UpgradePoolS.compute(shop)
+	var settled := true
+	for f: String in same:
+		settled = settled and is_equal_approx(float(same[f]), float(shop.get(f)))
+	_check(settled, "compute() matches the fields recompute() set")
+	var dmg_before: float = shop.dmg
+	var owned_before: int = shop.picked_upgrades.size()
+	var preview := UpgradePoolS.compute(shop, "colossal")
+	_check(
+		shop.dmg == dmg_before and shop.picked_upgrades.size() == owned_before,
+		"the preview changes nothing"
+	)
+	UpgradePoolS.apply(shop, "colossal")
+	for f: String in ["dmg", "move_speed", "max_hp", "fire_rate"]:
+		_check(
+			is_equal_approx(float(preview[f]), float(shop.get(f))),
+			"the preview matches the buy: %s" % f
+		)
+
 	# The average bot skips the pairs a player learns; the careless one doesn't.
 	var lob = RunStateS.build("ranger", {}, {})
 	UpgradePoolS.apply(lob, "lob_shell")

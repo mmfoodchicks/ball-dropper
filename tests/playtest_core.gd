@@ -203,6 +203,27 @@ func _ready() -> void:
 	Meta.unlocks["fourth"] = true
 	tap("CONTINUE")
 	await screen("upgrade")
+	# The shop opens after the arena is freed, yet its stats line still
+	# shows the live fire rate: Recoil Spring with Whetstone reads lower
+	# than the rebuilt rate.
+	for id: String in ["recoil_spring", "whetstone"]:
+		Pool.apply(game.run, id)
+	game._show_shop()
+	await settle()
+	var shown := -1.0
+	for l in game.screens._boxes["upgrade"].find_children("*", "Label", true, false):
+		var at: int = l.text.find("RATE ")
+		if l.text.begins_with("DMG ") and at >= 0:
+			shown = float(l.text.substr(at + 5).get_slice("/", 0))
+	check(
+		game.arena == null and shown > 0.0 and shown < game.run.fire_rate - 0.05,
+		"shop shows the live rate (%.2f, rebuilt %.2f)" % [shown, game.run.fire_rate]
+	)
+	for id: String in ["recoil_spring", "whetstone"]:
+		game.run.picked_upgrades.erase(id)
+	Pool.recompute(game.run)
+	game._show_shop()
+	await settle()
 	var bank: int = game.run.balls
 	var reroll_cost := Bank.reroll_cost(game.run.upgrade_price(), 0)
 	tap("REROLL")
@@ -259,9 +280,11 @@ func _ready() -> void:
 	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
 	check(game.run.picked_upgrades.size() == picks_before, "no upgrade bought between waves")
 	# Five cards (four items with the unlock, plus the staple) with the
-	# longest text must still fit the phone screen.
+	# longest text and stat lines must still fit the phone screen.
 	var longest: Array = Pool.POOL.duplicate()
-	longest.sort_custom(func(x, y): return str(x["text"]).length() > str(y["text"]).length())
+	var card_len := func(d: Dictionary) -> int:
+		return str(d["text"]).length() + game.screens._change_line(game.run, str(d["id"])).length()
+	longest.sort_custom(func(x, y): return card_len.call(x) > card_len.call(y))
 	game.screens.show_upgrades(longest.slice(0, 5), game.run, 99, 9)
 	await screen("upgrade")
 	var bottom := 0.0

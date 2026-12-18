@@ -504,6 +504,54 @@ def colossal():
     i.dot(12, 15, "L")
     return i
 
+
+def side_cannons():
+    i = Icon()
+    # A gun body with shots leaving to both sides.
+    i.rect(12, 10, 20, 26, "set")
+    i.rect(14, 4, 18, 11, "metal")
+    bullet(i, 11, 18, 10, 6, "gold", "metal", angle=180)
+    bullet(i, 21, 18, 10, 6, "gold", "metal", angle=0)
+    i.rect(11, 25, 21, 29, "dark")
+    return i
+
+
+def knockback_slug():
+    i = Icon()
+    # A fat slug striking, and the push it gives.
+    bullet(i, 2, 16, 16, 10, "gold", "metal")
+    for x in (21, 25, 29):
+        i.line([(x - 3, 9), (x, 16), (x - 3, 23)], 1.6, "cream", shade="none", tone=2)
+    return i
+
+
+def marked_rounds():
+    i = Icon()
+    # A target ring with a mark in it.
+    i.line(arc(16, 16, 12, 12, 0, 360, 24), 2, "set")
+    i.line(arc(16, 16, 6, 6, 0, 360, 16), 1.6, "set")
+    i.line([(16, 1), (16, 8)], 1.4, "metal")
+    i.line([(16, 24), (16, 31)], 1.4, "metal")
+    i.line([(1, 16), (8, 16)], 1.4, "metal")
+    i.line([(24, 16), (31, 16)], 1.4, "metal")
+    i.line([(13, 13), (19, 19)], 1.6, "glow", shade="none", tone=3)
+    i.line([(19, 13), (13, 19)], 1.6, "glow", shade="none", tone=3)
+    return i
+
+
+def wild_eye():
+    i = Icon()
+    # An eye that won't settle: a rolled pupil and arrows going round.
+    i.poly([(2, 16), (9, 9), (16, 7), (23, 9), (30, 16), (23, 23), (16, 25), (9, 23)], "cream")
+    i.ellipse(14, 9, 24, 19, "set")
+    i.ellipse(17, 11, 21, 15, "dark")
+    i.dot(18, 12, "L")
+    i.line(arc(16, 16, 14, 14, 200, 290, 8), 1.4, "glow", shade="none", tone=3)
+    i.poly([(15, 1), (20, 3), (15, 5)], "glow", shade="none", tone=3)
+    i.line(arc(16, 16, 14, 14, 20, 110, 8), 1.4, "glow", shade="none", tone=3)
+    i.poly([(17, 31), (12, 29), (17, 27)], "glow", shade="none", tone=3)
+    return i
+
 # ------------------------------------------------------------- balls
 
 
@@ -617,7 +665,7 @@ ITEMS = {
     "sprint_boots": ("body", sprint_boots),
     "momentum_coil": ("body", momentum_coil),
     "anchor": ("body", anchor),
-    "keen_edge": ("body", keen_edge),
+    "keen_edge": ("feed", keen_edge),
     "hoarder": ("balls", hoarder),
     "lucky": ("balls", lucky),
     "hacker": ("balls", hacker),
@@ -632,6 +680,10 @@ ITEMS = {
     "recoil_spring": ("feed", recoil_spring),
     "fast_wind": ("body", fast_wind),
     "colossal": ("body", colossal),
+    "side_cannons": ("pattern", side_cannons),
+    "knockback_slug": ("hit", knockback_slug),
+    "marked_rounds": ("hit", marked_rounds),
+    "wild_eye": ("flight", wild_eye),
 }
 
 

@@ -249,11 +249,34 @@ static func recompute(run) -> void:
 	## Rebuilds every item-driven field from the base and the copies owned.
 	if run.base.is_empty():
 		return
+	var vals := compute(run)
+	for f: String in vals:
+		run.set(f, vals[f])
+	run.hp = minf(run.hp, run.max_hp)
+
+
+static func compute(run, extra := "") -> Dictionary:
+	## The item-driven fields as recompute() would set them, with one more
+	## copy of `extra` if given. Touches nothing, so a shop card can show
+	## what buying it would change (no heals, no Second Wind, no live
+	## effects).
+	var out := {}
+	if run.base.is_empty():
+		return out
+	var counts: Array = owned(run)
+	if extra != "":
+		var found := false
+		for pair: Array in counts:
+			if pair[0] == extra:
+				pair[1] = int(pair[1]) + 1
+				found = true
+		if not found:
+			counts.append([extra, 1])
 	var add := {}
 	var pct := {}
 	var mul := {}
 	var sets := {}
-	for pair: Array in owned(run):
+	for pair: Array in counts:
 		var def := find(str(pair[0]))
 		var n := int(pair[1])
 		for k: String in def.get("add", {}):
@@ -268,7 +291,7 @@ static func recompute(run) -> void:
 		var b = run.base[f]
 		var v = sets.get(f, b)
 		if typeof(b) == TYPE_BOOL:
-			run.set(f, bool(v))
+			out[f] = bool(v)
 			continue
 		var x: float = (float(v) + float(add.get(f, 0.0))) * (1.0 + float(pct.get(f, 0.0)))
 		x *= float(mul.get(f, 1.0))
@@ -279,8 +302,5 @@ static func recompute(run) -> void:
 			x = maxf(x, float(b) * GENERAL_FLOOR)
 		if CEILS.has(f):
 			x = minf(x, maxf(float(b), float(CEILS[f])))
-		if typeof(b) == TYPE_INT:
-			run.set(f, roundi(x))
-		else:
-			run.set(f, x)
-	run.hp = minf(run.hp, run.max_hp)
+		out[f] = roundi(x) if typeof(b) == TYPE_INT else x
+	return out

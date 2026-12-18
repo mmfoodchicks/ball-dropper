@@ -170,13 +170,8 @@ func speed() -> float:
 
 
 func fire_rate() -> float:
-	## Volleys a second now: Recoil Spring loses 1% for every 2% the damage
-	## stands above where the run started, down to its floor.
-	var rate: float = run.fire_rate
-	if run.recoil:
-		var over: float = maxf(0.0, run.dmg / maxf(0.01, run.start_dmg) - 1.0)
-		rate *= maxf(1.0 - TuneS.RECOIL_FLOOR, 1.0 - TuneS.RECOIL_PER * over)
-	return rate
+	## Volleys a second now (Recoil Spring; item_tuning.gd).
+	return TuneS.fire_rate(run)
 
 
 func _pick_target():

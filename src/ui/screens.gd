@@ -18,11 +18,17 @@ signal quit_pressed
 
 const BalanceS := preload("res://src/balance.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 const StoryS := preload("res://src/story.gd")
 const GearS := preload("res://src/gear.gd")
 const GearArtS := preload("res://src/ui/menu/gear_art.gd")
 
 const Stage := preload("res://src/ui/hero_stage.gd")
+
+## The four stats a shop card shows its change to.
+const CARD_STATS := [
+	["dmg", "DMG"], ["fire_rate", "RATE"], ["move_speed", "SPEED"], ["max_hp", "HP"]
+]
 
 var _panels := {}
 var _boxes := {}
@@ -416,6 +422,8 @@ func _on_wipe_pressed(btn: Button) -> void:
 func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	## Between-wave shop: buy any number of the offered upgrades with balls.
 	## Every purchase raises the next price; CONTINUE starts the next wave.
+	## The stats line shows the live fire rate (Recoil Spring); each card
+	## shows only its own change to the four rebuilt stats.
 	var balls: int = run_ref.balls
 	var box: VBoxContainer = _boxes["upgrade"]
 	_clear(box)
@@ -427,27 +435,49 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 			Color(1.0, 0.84, 0.3)
 		)
 	)
-	_spacer(box, 4)
+	var rate: float = TuneS.fire_rate(run_ref)
+	box.add_child(
+		_label(
+			(
+				"DMG %s  ·  RATE %s/s  ·  SPEED %d  ·  HP %d/%d"
+				% [
+					_stat_num(run_ref.dmg),
+					_stat_num(rate),
+					roundi(run_ref.move_speed),
+					ceili(run_ref.hp),
+					roundi(run_ref.max_hp)
+				]
+			),
+			13,
+			Color(0.78, 0.84, 0.95)
+		)
+	)
+	_spacer(box, 2)
 	if offer.is_empty():
 		box.add_child(_label("Nothing left to offer.", 15, Color(0.55, 0.6, 0.75)))
 	for def: Dictionary in offer:
+		var id := str(def["id"])
 		var stage := str(def["stage"])
 		var color: Color = UpgradePoolS.STAGE_COLORS.get(stage, Color.WHITE)
 		var tag := "STAPLE" if UpgradePoolS.is_staple(def) else stage.to_upper()
-		var copies: int = UpgradePoolS.stacks_of(run_ref, str(def["id"]))
+		var copies: int = UpgradePoolS.stacks_of(run_ref, id)
 		var held := "   (have %d)" % copies if copies > 0 else ""
-		var b := _button(
-			(
-				"%s%s\n%s\n[%s]   BUY %s BALLS"
-				% [def["name"], held, def["text"], tag, BalanceS.fmt(price)]
-			),
-			14,
-			color
-		)
+		var lines: Array = ["%s%s" % [def["name"], held], str(def["text"])]
+		var change := _change_line(run_ref, id)
+		if change != "":
+			lines.append(change)
+		lines.append("[%s]   BUY %s BALLS" % [tag, BalanceS.fmt(price)])
+		var b := _button("\n".join(lines), 13, color)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(380, 88)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(380, 84)
+		var icon_path := "res://assets/sprites/items/%s.png" % id
+		if ResourceLoader.exists(icon_path):
+			b.icon = load(icon_path)
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 48)
 		b.disabled = balls < price
-		b.pressed.connect(func() -> void: upgrade_chosen.emit(str(def["id"])))
+		b.pressed.connect(func() -> void: upgrade_chosen.emit(id))
 		box.add_child(b)
 	_spacer(box, 4)
 	var reroll := _button("REROLL  (-%s balls)" % BalanceS.fmt(reroll_cost), 15)
@@ -462,7 +492,6 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	go.pressed.connect(func() -> void: shop_continue.emit())
 	box.add_child(go)
 	var tip := "A bought card is replaced at once. Each buy raises the next price."
-	tip += "\nTake less damage for bigger ball bonuses."
 	box.add_child(_label(tip, 11, Color(0.55, 0.6, 0.75)))
 	show_only("upgrade")
 
@@ -668,3 +697,26 @@ func show_pause() -> void:
 
 func hide_all() -> void:
 	show_only("")
+
+
+func _change_line(run_ref, id: String) -> String:
+	## What buying one more copy does to the four stats, from the rebuilt
+	## stats alone (no live effects: what two items do together is never on
+	## a card). Empty when none of them move.
+	var after: Dictionary = UpgradePoolS.compute(run_ref, id)
+	var parts: Array = []
+	for pair: Array in CARD_STATS:
+		var f: String = pair[0]
+		if not after.has(f):
+			continue
+		var was := float(run_ref.get(f))
+		var now := float(after[f])
+		if absf(now - was) > 0.0005 * maxf(1.0, absf(was)):
+			parts.append("%s %s → %s" % [pair[1], _stat_num(was), _stat_num(now)])
+	return "  ·  ".join(parts)
+
+
+func _stat_num(x: float) -> String:
+	if absf(x - roundf(x)) < 0.05 or absf(x) >= 100.0:
+		return str(int(roundf(x)))
+	return "%.1f" % x

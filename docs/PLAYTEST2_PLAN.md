@@ -336,8 +336,10 @@ Fable's changes (agreed):
 
 1. **Your own blasts hurt you.**
    - Any explosion from your shots that reaches you costs 4% of max HP
-     (Fable; the gate tunes it), at most twice a second, and armour does
-     not reduce it.
+     (Fable; the gate tunes it), at most once a second (twice at first;
+     halved after the pair report, because auto-aim always picks the
+     nearest enemy, the one inside your blast), and armour does not reduce
+     it.
    - The hero auto-fires and the clock surrounds them, so it must read
      clearly: the blast radius is drawn, the hero flashes its own colour
      with its own sound, and "OWN BLAST" floats up the first few times.
