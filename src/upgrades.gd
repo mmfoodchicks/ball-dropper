@@ -139,6 +139,14 @@ const FIELDS := [
 	"startle",
 	"return_sender",
 	"stomp_boots",
+	"blight",
+	"static_charge",
+	"cinder_trail",
+	"scorched",
+	"afterimage",
+	"trowel",
+	"second_hand",
+	"snooze",
 ]
 
 ## Costs can't stack a stat below this share of its base.

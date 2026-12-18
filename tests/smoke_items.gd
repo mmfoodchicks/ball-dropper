@@ -303,3 +303,26 @@ func _test_batch2() -> void:
 	_report.call(is_equal_approx(s.max_hp, hp0 * 0.85), "small frame: −15% max HP")
 	for f: String in ["pocket_shield", "hero_scale", "brimful", "startle", "stomp_boots"]:
 		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)
+	# D4b-i, the new combat systems: one copy each.
+	var systems := {
+		"blight": "hit",
+		"static_charge": "hit",
+		"cinder_trail": "body",
+		"scorched_earth": "body",
+		"afterimage": "body",
+		"masons_trowel": "body",
+		"second_hand": "clock",
+		"snooze": "clock"
+	}
+	for id: String in systems:
+		var def: Dictionary = UpgradePoolS.find(id)
+		_report.call(not def.is_empty() and def["stage"] == systems[id], "%s: stage" % id)
+		_report.call(UpgradePoolS.max_stacks(def) == 1, "%s: one copy" % id)
+		var icon := "res://assets/sprites/items/%s.png" % id
+		_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
+		_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
+	_report.call(systems.size() == 8, "D4b-i: 8 items")
+	_report.call(UpgradePoolS.find("scorched_earth").get("needs", "") == "blast", "scorch: blasts")
+	for f: String in ["blight", "static_charge", "scorched", "trowel", "snooze"]:
+		_report.call(f in UpgradePoolS.FIELDS, "%s is a rebuilt field" % f)
+	_report.call(not "snooze_block" in UpgradePoolS.FIELDS, "the spent snooze isn't rebuilt")

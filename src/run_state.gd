@@ -179,6 +179,17 @@ var return_sender := false
 var stomp_boots := false
 ## Healing that went past full HP since the hero last looked (Brimful).
 var overheal := 0.0
+## D4b-i, the new combat systems of batch 2 (docs/ITEM_WEB.md section 6).
+var blight := false
+var static_charge := false
+var cinder_trail := false
+var scorched := false
+var afterimage := false
+var trowel := false
+var second_hand := false
+var snooze := false
+## Snooze: the block (the next Sieve's index) whose snooze is spent.
+var snooze_block := -1
 ## Gatekeeper's Oath: gates stored for the next Sieve (above 0, that many
 ## ×2 gates; below, that many −30 gates).
 var oath := 0

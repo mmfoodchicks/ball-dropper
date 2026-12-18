@@ -24,6 +24,7 @@ const BulletS := preload("res://src/combat/bullet.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const DoublingGateS := preload("res://src/combat/doubling_gate.gd")
 const PalsS := preload("res://src/combat/companions.gd")
+const GroundS := preload("res://src/combat/ground.gd")
 const BotS := preload("res://src/combat/arena_bot.gd")
 const HazardS := preload("res://src/combat/hazard.gd")
 const FxS := preload("res://src/fx/fx.gd")
@@ -40,7 +41,6 @@ var terrain := preload("res://src/combat/terrain.gd").new()
 ## The shot pipeline: payloads, blasts, chains, lobs (shots.gd).
 var shots := preload("res://src/combat/shots.gd").new()
 ## The targets of this step's shots (_step_bullets).
-var _hit_targets: Array = []
 var pickups := preload("res://src/combat/pickups.gd").new()
 var rng := RandomNumberGenerator.new()
 var wave := 1
@@ -57,6 +57,8 @@ var hazards: Array = []
 var gate = null
 ## The companions (companions.gd).
 var pals
+## Batch 2 (D4b-i): fire patches, Trowel walls and the afterimage.
+var ground
 
 var _banner_text := ""
 var _banner_t := 0.0
@@ -74,6 +76,8 @@ var _wave_t := 0.0
 ## block, which turns frantic instead, and on the boss).
 var clock_left := 0.0
 var clock_total := 0.0
+## Snooze: time left before the overrun's join comes in.
+var snooze_t := 0.0
 var clock_pushes := false
 var frantic := false
 ## The clock ran out on this wave and the next one joined it, so it can no
@@ -109,6 +113,11 @@ func _ready() -> void:
 	hero.position = BalanceS.ARENA_RECT.get_center()
 	_follow()
 	add_child(hero)
+	ground = GroundS.new()
+	ground.arena = self
+	ground.run = run
+	ground.z_index = 1
+	add_child(ground)
 	pals = PalsS.new()
 	pals.setup(self)
 	pals.z_index = 6
@@ -141,6 +150,7 @@ func start_wave(w: int) -> void:
 	_start_clock(w)
 	frantic = false
 	_overran = false
+	snooze_t = 0.0
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
 	# Clean Barrel and Pocket Shield refill after a break, never on an
@@ -257,6 +267,7 @@ func step(dt: float) -> void:
 				hero_down.emit()
 	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
+		ground.step(dt)
 		_check_cleared()
 	if hero.alive and state in ["banner", "fight", "cleared", "loot"]:
 		pals.step(dt)
@@ -297,8 +308,17 @@ func clock_frac() -> float:
 
 
 func _step_clock(dt: float) -> void:
+	if snooze_t > 0.0:
+		# Snooze: out of time all the same; only the join waits.
+		snooze_t -= dt
+		if snooze_t <= 0.0:
+			_join()
+		return
 	if not has_clock():
 		return
+	if run.second_hand and not hero.moving:
+		# Second Hand: the clock runs slower while you stand still.
+		dt *= TuneS.SECOND_HAND
 	clock_left -= dt
 	if clock_left <= _tick_at and clock_left > 0.0:
 		_tick_at -= 1.0
@@ -317,10 +337,25 @@ func _overrun() -> void:
 	## the newest wave (its heal and clean-clear bonus).
 	run.overruns += 1
 	_overran = true
+	_oath(false)
+	var block := 0
+	for d: int in run.dropper_waves():
+		block += 1 if d < wave else 0
+	if run.snooze and run.snooze_block != block:
+		# Snooze, once a block (up to the next Sieve): the wave is out of
+		# time (no Oath, heal or clean clear), but the next one waits.
+		run.snooze_block = block
+		snooze_t = TuneS.SNOOZE_TIME
+		fx.floater(hero.position + Vector2(0, -60), "SNOOZE", Color("b8c4d8"), 19)
+		return
+	_join()
+
+
+func _join() -> void:
+	## The next wave joins this one (an overrun, or a snooze run out).
 	var joining := wave + 1
 	if run.autoplay:
 		print("AUTOPLAY: wave %d overran at %.1fs, wave %d joins" % [wave, _wave_t, joining])
-	_oath(false)
 	wave = joining
 	run.wave = joining
 	var added := _build_queue(joining)
@@ -544,39 +579,8 @@ func _move_input() -> Vector2:
 
 
 func _step_bullets(dt: float) -> void:
-	_hit_targets = _live_targets()
-	for b in bullets.duplicate():
-		if not b.alive:
-			continue
-		b.step(dt)
-		if b.mode == "lob" or b.mode == "lob_orbit":
-			if b.landed:
-				shots.lob_burst(b)
-			continue
-		if b.alive and b.mode == "straight" and not b.phasing:
-			if terrain.blocked(b.prev_position, b.position, b.radius):
-				if b.bounces_left > 0:
-					var step_x := Vector2(b.position.x, b.prev_position.y)
-					b.reflect(terrain.blocked(b.prev_position, step_x, b.radius))
-				else:
-					b.alive = false
-		if b.alive:
-			_bullet_hit_pass(b, _hit_targets)
-	_hit_targets = []
-	for b in enemy_bullets.duplicate():
-		if not b.alive:
-			continue
-		b.step(dt)
-		if b.alive and terrain.blocked(b.prev_position, b.position, b.radius):
-			b.alive = false
-		if b.alive and hero.alive:
-			var near := Geometry2D.get_closest_point_to_segment(
-				hero.position, b.prev_position, b.position
-			)
-			if near.distance_to(hero.position) < b.radius + hero.radius():
-				b.alive = false
-				if hero.take_damage(b.dmg, false, true) and run.return_sender:
-					shots.send_back(b.shooter)
+	## Player and enemy shots: flight, cover and hits (shots.gd).
+	shots.step_bullets(dt)
 
 
 func _live_targets() -> Array:
@@ -592,49 +596,7 @@ func _live_targets() -> Array:
 
 
 func _bullet_hit_pass(b, targets: Array = []) -> void:
-	## Also runs once at spawn: bullets spawn ahead of the muzzle, so a
-	## point-blank enemy would otherwise sit in a dead zone between the hero
-	## and the first post-move collision check and never get hit.
-	if targets.is_empty():
-		targets = _hit_targets if not _hit_targets.is_empty() else _live_targets()
-	var mid: Vector2 = (b.prev_position + b.position) * 0.5
-	# Near Miss looks a little wider, for shots that pass by.
-	var gap: float = TuneS.NEAR_GAP if b.can_near else 0.0
-	var reach: float = b.prev_position.distance_to(b.position) * 0.5 + b.radius + gap
-	for e in targets:
-		if not e.alive or not b.alive:
-			continue
-		# Cheap reject before the swept test.
-		if mid.distance_squared_to(e.position) > (reach + e.radius) * (reach + e.radius):
-			continue
-		var id: int = e.get_instance_id()
-		if b.already_hit(id):
-			continue
-		# Swept test: fast bullets cross more than a small enemy's diameter
-		# in one fixed tick, so check the whole segment travelled this step.
-		var near := Geometry2D.get_closest_point_to_segment(e.position, b.prev_position, b.position)
-		var dist: float = near.distance_to(e.position)
-		if dist >= b.radius + e.radius:
-			# Passing by (closest before the end of this step), not closing in.
-			var passing: bool = near.distance_to(b.position) > 0.5
-			if b.can_near and passing and dist < b.radius + e.radius + gap:
-				shots.near_miss(b, near)
-			continue
-		b.mark_hit(id)
-		shots.hit(b, e)
-		if not b.alive:
-			return
-		# Orbits and hanging shots (Hang Fire) hit all they touch.
-		if (b.mode == "orbit" or b.hang_t > 0.0) and not b.eggshell:
-			continue
-		if b.pierce_left > 0:
-			b.pierce_left -= 1
-		elif b.boomerang and not b.returning and not b.eggshell:
-			# A boomerang that can't pierce turns for home at its first hit.
-			b.turn_back()
-			b.mark_hit(id)
-		else:
-			b.alive = false
+	shots.hit_pass(b, targets)
 
 
 func _cleanup() -> void:
@@ -864,6 +826,7 @@ func on_enemy_died(e) -> void:
 		fx.burst(e.position, e.body_color, 5, 90.0)
 		return
 	run.kills += 1
+	ground.on_kill(e)
 	if run.borrowed_time and has_clock():
 		# Borrowed Time: each kill buys a little more clock.
 		clock_left = minf(clock_total, clock_left + TuneS.BORROW_PER_KILL)

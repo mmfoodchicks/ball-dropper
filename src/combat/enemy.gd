@@ -105,6 +105,9 @@ func step(dt: float) -> void:
 		queue_redraw()
 		return
 	var burn := status.step(dt)
+	if status.blighted():
+		# Blight: a share of max HP a second, like a burn (no mark).
+		burn += max_hp * (TuneS.BLIGHT_ELITE if is_elite else TuneS.BLIGHT_RATE) * dt
 	if burn > 0.0:
 		take_dot(burn)
 		if not alive:
@@ -118,8 +121,13 @@ func step(dt: float) -> void:
 	var pre := position
 	var hero = arena.hero
 	if hero != null and hero.alive:
-		if absf(hero.position.x - position.x) > 4 and charge_state != "charge":
-			_flip = hero.position.x < position.x
+		# Afterimage: a regular enemy near it moves and aims at it instead
+		# (touches still find the real you).
+		var goal = arena.ground.lure(self)
+		if goal == null:
+			goal = hero
+		if absf(goal.position.x - position.x) > 4 and charge_state != "charge":
+			_flip = goal.position.x < position.x
 		var sf: float = arena.enemy_speed_mult() * status.speed_mult()
 		var run = arena.run
 		# Your slows (Static Field, Startle) multiply, down to a floor.
@@ -134,15 +142,15 @@ func step(dt: float) -> void:
 			shield_t += dt
 			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
 			shielded = fmod(shield_t, cycle) < float(def.get("shield_on", 1.8))
-		var far := position.distance_squared_to(hero.position) > 390 * 390
+		var far := position.distance_squared_to(goal.position) > 390 * 390
 		var chasing := charge_state == "approach" and fuse_t < 0
-		if chasing and (far or arena.terrain.blocked(position, hero.position, radius)):
+		if chasing and (far or arena.terrain.blocked(position, goal.position, radius)):
 			# Approach the last corner before resuming special movement.
-			var dir: Vector2 = arena.terrain.heading(position, hero.position, radius)
+			var dir: Vector2 = arena.terrain.heading(position, goal.position, radius)
 			var pace := maxf(speed, 135.0 if far else 72.0)
 			position += (dir * pace * sf + _separation()) * dt
 		else:
-			_behave(dt, hero, sf)
+			_behave(dt, goal, sf)
 		position = arena.terrain.slide(pre, position - pre, radius)
 		if def["behavior"] != "exploder":
 			_try_contact(hero)
@@ -299,9 +307,11 @@ func _step_exploder(dt: float, hero, sf: float) -> void:
 	fuse_t -= dt
 	if fuse_t <= 0.0:
 		var blast := float(def.get("blast_radius", 90.0))
-		if hero.position.distance_to(position) < blast:
+		# The real you, even if it chased the afterimage here.
+		var you = arena.hero
+		if you.position.distance_to(position) < blast:
 			var guard: float = TuneS.EXPLODER_GUARD if arena.run.exploder_guard else 1.0
-			hero.take_damage(contact_dmg * arena.enemy_dmg_mult() * guard)
+			you.take_damage(contact_dmg * arena.enemy_dmg_mult() * guard)
 		arena.fx.burst(position, body_color, 26, 240.0)
 		arena.fx.shake(8.0)
 		Sfx.play("elite_die", 0.1)
@@ -428,6 +438,11 @@ func _draw() -> void:
 		var pulse := 0.5 + 0.5 * sin(charge_t * 40.0)
 		draw_circle(Vector2.ZERO, radius + 5.0, Color(1.0, 0.3, 0.2, 0.35 * pulse))
 		draw_line(Vector2.ZERO, charge_dir * 209.0, Color(1, 0.44, 0.18, 0.55), 3)
+	if status.charges > 0:
+		# Static Charge: a spark for each charge held.
+		for i in status.charges:
+			var at := Vector2.from_angle(TAU * i / TuneS.STATIC_AT - PI * 0.5) * (radius + 6.0)
+			draw_circle(at, 2.0, Color(1.0, 0.97, 0.5, a))
 	if fuse_t >= 0.0:
 		var fpulse := 0.5 + 0.5 * sin(fuse_t * 50.0)
 		var blast := float(def["blast_radius"])

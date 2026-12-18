@@ -1243,4 +1243,89 @@ const ITEMS := [
 		"max": 1,
 		"set": {"stomp_boots": true}
 	},
+	{
+		"id": "blight",
+		"name": "Blight",
+		"quote": "It spreads from the inside.",
+		"text":
+		"Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss).",
+		"stage": "hit",
+		"weight": 5,
+		"max": 1,
+		"set": {"blight": true}
+	},
+	{
+		"id": "static_charge",
+		"name": "Static Charge",
+		"quote": "Building up to something.",
+		"text":
+		"Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage.",
+		"stage": "hit",
+		"weight": 5,
+		"max": 1,
+		"set": {"static_charge": true}
+	},
+	{
+		"id": "cinder_trail",
+		"name": "Cinder Trail",
+		"quote": "Mind your step.",
+		"text": "You leave embers as you walk; enemies standing in them catch fire.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"cinder_trail": true}
+	},
+	{
+		"id": "scorched_earth",
+		"name": "Scorched Earth",
+		"quote": "Nothing grows back.",
+		"text": "Your blasts leave burning ground for 2 s.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"needs": "blast",
+		"set": {"scorched": true}
+	},
+	{
+		"id": "afterimage",
+		"name": "Afterimage",
+		"quote": "Over here. No, here.",
+		"text": "Every 4 s you leave an afterimage; regular enemies near it chase it for 1 s.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"afterimage": true}
+	},
+	{
+		"id": "masons_trowel",
+		"name": "Mason's Trowel",
+		"quote": "Built on the fallen.",
+		"text":
+		"Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies.",
+		"stage": "body",
+		"weight": 5,
+		"max": 1,
+		"set": {"trowel": true}
+	},
+	{
+		"id": "second_hand",
+		"name": "Second Hand",
+		"quote": "Time stands still. Nearly.",
+		"text": "The wave clock runs 25% slower while you stand still.",
+		"stage": "clock",
+		"weight": 5,
+		"max": 1,
+		"set": {"second_hand": true}
+	},
+	{
+		"id": "snooze",
+		"name": "Snooze",
+		"quote": "Five more minutes.",
+		"text":
+		"Once a block, the first overrun waits 10 s before the next wave joins. You're still out of time.",
+		"stage": "clock",
+		"weight": 4,
+		"max": 1,
+		"set": {"snooze": true}
+	},
 ]

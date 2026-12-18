@@ -1356,6 +1356,97 @@ def stomp_boots():
     return i
 
 
+# ------------------------------------------- batch 2, D4b-i (new systems)
+
+
+def blight():
+    i = Icon()
+    i.ellipse(6, 4, 26, 22, "set")
+    i.ellipse(10, 9, 15, 14, "dark", shade="none", tone=1)
+    i.ellipse(17, 9, 22, 14, "dark", shade="none", tone=1)
+    i.poly([(14, 16), (18, 16), (16, 19)], "dark", shade="none", tone=1)
+    for x, h in ((9, 7), (16, 10), (23, 6)):
+        i.poly([(x - 2, 20), (x + 2, 20), (x, 20 + h)], "set")
+    return i
+
+
+def static_charge():
+    i = Icon()
+    i.ellipse(9, 9, 23, 23, "set")
+    i.line([(17, 11), (13, 17), (18, 17), (14, 23)], 1.6, "glow", shade="none", tone=3)
+    for ang in (-60, 30, 150, 240):
+        a = math.radians(ang)
+        x, y = 16 + 12 * math.cos(a), 16 + 12 * math.sin(a)
+        i.line([(x, y), (x + 3 * math.cos(a + 1.2), y + 3 * math.sin(a + 1.2)),
+                (x + 6 * math.cos(a), y + 6 * math.sin(a))], 1.2, "glow", shade="none", tone=3)  # fmt: skip
+    return i
+
+
+def cinder_trail():
+    i = Icon()
+    for x, y in ((3, 24), (13, 17), (23, 9)):
+        i.ellipse(x, y, x + 6, y + 6, "dark")
+        i.ellipse(x + 1, y + 1, x + 4, y + 4, "flame", shade="none", tone=2)
+    i.poly([(22, 30), (25, 22), (27, 26), (29, 20), (31, 30)], "flame")
+    return i
+
+
+def scorched_earth():
+    i = Icon()
+    i.ellipse(2, 18, 30, 30, "dark")
+    i.line([(8, 24), (13, 22), (16, 26), (21, 23), (25, 25)], 1, "flame", shade="none", tone=2)
+    i.poly([(9, 22), (12, 12), (14, 16), (16, 6), (19, 15), (21, 11), (23, 22)], "flame")
+    i.poly([(13, 22), (15, 15), (17, 19), (19, 22)], "gold")
+    return i
+
+
+def afterimage():
+    i = Icon()
+    i.ellipse(5, 6, 13, 14, "glow", shade="none", tone=1)
+    i.poly([(4, 15), (14, 15), (13, 27), (5, 27)], "glow", shade="none", tone=1)
+    i.ellipse(17, 5, 26, 14, "cream")
+    i.poly([(16, 15), (27, 15), (26, 28), (17, 28)], "set")
+    for y in (12, 18, 24):
+        i.line([(10, y), (15, y)], 1, "cream", shade="none", tone=1)
+    return i
+
+
+def masons_trowel():
+    i = Icon()
+    for row, y in enumerate((20, 25)):
+        off = 0 if row % 2 == 0 else 5
+        for x in range(1 + off, 30, 10):
+            i.rect(x, y, min(31, x + 8), y + 4, "wood")
+    i.poly([(5, 15), (20, 4), (27, 9), (14, 17)], "metal")
+    i.line([(20, 10), (25, 15)], 2, "set")
+    i.rect(24, 14, 30, 18, "set")
+    return i
+
+
+def second_hand():
+    i = Icon()
+    i.ellipse(3, 3, 29, 29, "set")
+    i.ellipse(6, 6, 26, 26, "cream")
+    i.line([(16, 16), (16, 8)], 1.6, "dark", shade="none", tone=0)
+    i.line([(16, 16), (21, 19)], 1.6, "dark", shade="none", tone=0)
+    i.dot(16, 16, "dark")
+    for ang in range(0, 360, 90):
+        a = math.radians(ang)
+        i.dot(round(16 + 8.5 * math.cos(a)), round(16 + 8.5 * math.sin(a)), "dark")
+    return i
+
+
+def snooze():
+    i = Icon()
+    i.ellipse(2, 9, 22, 29, "set")
+    i.ellipse(5, 12, 19, 26, "cream")
+    i.line([(12, 19), (12, 14)], 1.4, "dark", shade="none", tone=0)
+    i.line([(12, 19), (15, 21)], 1.4, "dark", shade="none", tone=0)
+    i.line([(20, 3), (26, 3), (20, 9), (26, 9)], 1.4, "glow", shade="none", tone=3)
+    i.line([(26, 11), (30, 11), (26, 15), (30, 15)], 1.2, "glow", shade="none", tone=3)
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -1474,6 +1565,14 @@ ITEMS = {
     "startle": ("body", startle),
     "return_sender": ("body", return_sender),
     "stomp_boots": ("body", stomp_boots),
+    "blight": ("hit", blight),
+    "static_charge": ("hit", static_charge),
+    "cinder_trail": ("body", cinder_trail),
+    "scorched_earth": ("body", scorched_earth),
+    "afterimage": ("body", afterimage),
+    "masons_trowel": ("body", masons_trowel),
+    "second_hand": ("clock", second_hand),
+    "snooze": ("clock", snooze),
 }
 
 

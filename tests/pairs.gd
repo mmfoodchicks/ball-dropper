@@ -245,14 +245,24 @@ func _reset(items: Array, style: String) -> void:
 	run.overheal = 0.0
 	if run.pocket_shield:
 		hero.add_block()
+	# D4b-i: an empty ground (no fire, walls or afterimage).
+	arena.ground.fires.clear()
+	arena.ground.walls.clear()
+	arena.ground.decoy = null
+	arena.ground._image_t = 0.0
+	arena.ground._kills = 0
+	arena.ground._trail_d = 0.0
+	arena.ground._last = Vector2.INF
+	arena.snooze_t = 0.0
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)
 		var e = arena.enemies.back()
 		e.position = at
 		e.spawn_t = 0.0
+		# Max HP stays the enemy's own: Blight reads it (a share a second),
+		# and at the crowd's padding it ran away (second reviewer).
 		e.hp = CROWD_HP
-		e.max_hp = CROWD_HP
 		_start_hp[e.get_instance_id()] = CROWD_HP
 
 

@@ -304,9 +304,9 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Ricochet Lining | Shots bounce off walls twice. Shots fly 10% slower. | 1 |
 | Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
 | Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
-| Blight | Hits stack blight; at 5 an enemy loses 3% of its max health a second (0.5% for elites and the boss). | 2 |
+| Blight | Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss). | 2 |
 | Eggshell | +40% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
-| Static Charge | Hits charge an enemy; at 5 charges it discharges into 3 others. | 2 |
+| Static Charge | Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage. | 2 |
 | Copper Wire | Arcs reach 60% farther and jump to one more enemy. | 1b |
 | Deep Freeze | Freezes last twice as long. | 1b |
 | Near Miss | A shot that passes close to an enemy bursts once, for half damage. Your blasts hurt you too. | 2 |
@@ -331,7 +331,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Anchor | +30% damage while standing still. −30% speed while firing. | 1 |
 | Colossal | +60% max HP and heal it. −25% speed. | 1 |
 | Fast as the Wind | +12% speed. Deal more damage the faster you are than the enemy you hit, up to +60%. | 1 |
-| Afterimage | Every 4 s you leave an afterimage that enemies chase for 1 s. | 2 |
+| Afterimage | Every 4 s you leave an afterimage; regular enemies near it chase it for 1 s. | 2 |
 | Pocket Shield | Block the first hit of every wave. | 2 |
 | Small Frame | You are 30% smaller. −15% max HP. | 2 |
 | Last Gasp | Under 30% HP: +40% fire rate and +20% speed. | 2 |
@@ -348,7 +348,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Brimful | Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one. | 2 |
 | Startle | Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss). | 2 |
 | Return to Sender | Enemy shots that hit you fly back at the shooter for your shot damage. | 2 |
-| Cinder Trail | You leave embers as you move; enemies crossing them catch fire. | 2 |
+| Cinder Trail | You leave embers as you walk; enemies standing in them catch fire. | 2 |
 | Scorched Earth | Your blasts leave burning ground for 2 s. | 2 |
 
 ### The clock
@@ -358,7 +358,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
 | Gatekeeper's Oath | Wave cleared in time: next Sieve gets a ×2 gate (one at most). Out of time: lose it, or get a −30 gate. | 1 |
 | Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
-| Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
+| Snooze | Once a block, the first overrun waits 10 s before the next wave joins. You're still out of time. | 2 |
 
 ### Balls and the Sieve
 
@@ -767,6 +767,50 @@ phase E gate. The D1 form code is left in, unused.
     it stands still or kites in a circle): Startle cut damage taken in
     contact from 180 to 138 (Static Field 132) and Last Gasp lifted contact
     damage from 31.4 to 33.5; the rest read as plain.
+
+- **The new combat systems of batch 2 as built (D4b-i):**
+  - Numbers are in `item_tuning.gd`. One copy each. Ground fire, the
+    Trowel's walls and the afterimage live in one node,
+    `src/combat/ground.gd`, drawn under the bodies. The shots' stepping
+    moved from arena.gd to shots.gd to make room (unchanged).
+  - Blight: a stack per shot hit (yours, shards, companions'; not blasts
+    or arcs), to 5, never fading. At 5 the enemy loses a share of its max
+    HP a second through the burn path (no flash, through shields; Marked
+    Rounds doesn't touch it). Never the boss: its HP grows with the ring,
+    not your build, and 0.5% of a ring-1 boss was twice a plain hero's
+    damage (second reviewer). A blighted enemy shows a sickly green.
+  - Static Charge: a charge per shot hit; the hit that makes 5 discharges
+    as Chain Coil arcs to the 3 nearest others (Copper Wire's extra jump
+    and reach too), each half that hit's damage, on the chain budget, with
+    Marked Rounds. Arcs add no charges. Charges show as sparks round the
+    enemy.
+  - Ground fire (Cinder Trail, Scorched Earth): a patch gives an enemy in
+    it one burn stack at the burn share of your damage, at most every
+    0.5 s; frozen enemies don't catch; it never burns you. 48 patches at
+    most (the oldest goes). Cinder Trail drops a 22 px patch every 40 px
+    you walk, for 3 s; Scorched Earth leaves a patch of 60% a blast's
+    radius for 2 s (Stomp Boots' too). A probe with six chasers following
+    you round a circle: Cinder Trail dealt 12 dps at 200 px across and
+    5 at 320 px at base damage (a plain hero kites at 21).
+  - Afterimage: every 4 s in a fight a still copy of you, for 1 s. A
+    regular enemy within 300 px of it moves, paths and aims at it (an
+    exploder fuses there and hurts only the real you, if you're in its
+    blast); touches still find the real you. Elites and the boss ignore it.
+  - Mason's Trowel: every 8th kill (copies don't count, as for kill
+    credit) leaves a 64 px wall across the line to you, for 8 s, 4 at
+    most. Enemy shots that cross it break; nothing else does, and enemies'
+    line-of-fire checks don't see it.
+  - Second Hand: the wave clock runs at 75% while you aren't moving.
+  - Snooze: once a block (up to the next Sieve), the first overrun is out
+    of time all the same (no Oath, no heal, no clean clear; the Medic
+    stops), but the joining wave waits 10 s. The clock line says
+    "SNOOZE 10" counting down (second reviewer: adding 10 s to the clock
+    would have stretched every in-time reward).
+  - The pair report measures Blight against each enemy's own max HP (its
+    crowd's 1,000,000 HP made 3% a runaway): 31.9 / 21.5 against plain
+    31.4 / 21.1. Static Charge 40.7 / 23.4 (Chain Coil 46.4 / 29.6). The
+    rest need movement, blasts, shooters or a clock the harness doesn't
+    have.
 
 ## 7. What players have found (log)
 

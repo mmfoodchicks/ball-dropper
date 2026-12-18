@@ -225,9 +225,14 @@ func _show_clock() -> void:
 	var shown: bool = fighting and arena.has_clock()
 	_clock_bg.visible = shown
 	_clock_fill.visible = shown
-	_clock_note.visible = fighting and (arena.frantic or (shown and not arena.clock_pushes))
+	var snoozing: bool = arena != null and arena.snooze_t > 0.0
+	_clock_note.visible = (
+		fighting and (arena.frantic or snoozing or (shown and not arena.clock_pushes))
+	)
 	if arena != null and arena.frantic:
 		_clock_note.text = "FRENZY!"
+	elif snoozing:
+		_clock_note.text = "SNOOZE %d" % ceili(arena.snooze_t)
 	elif shown and not arena.clock_pushes:
 		_clock_note.text = "FRENZY IN"
 	if not shown:

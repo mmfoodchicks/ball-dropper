@@ -33,6 +33,11 @@ var cork_guard := 0.0
 ## Startle (D4a-ii): slowed for startle_t (enemy.gd reads it with Static
 ## Field).
 var startle_t := 0.0
+## D4b-i: Blight's stacks (they never fade), Static Charge's charges, and
+## the time before ground fire can set another burn.
+var blight := 0
+var charges := 0
+var fire_guard := 0.0
 var freeze_at := BalanceS.CHILL_FREEZE_AT
 var is_boss := false
 var _damped := false
@@ -109,6 +114,10 @@ func frozen() -> bool:
 	return frozen_t > 0.0
 
 
+func blighted() -> bool:
+	return blight >= TuneS.BLIGHT_AT
+
+
 func mark(t: float) -> void:
 	mark_t = maxf(mark_t, t)
 
@@ -133,6 +142,7 @@ func step(dt: float) -> float:
 	cork_t = maxf(0.0, cork_t - dt)
 	cork_guard = maxf(0.0, cork_guard - dt)
 	startle_t = maxf(0.0, startle_t - dt)
+	fire_guard = maxf(0.0, fire_guard - dt)
 	if frozen_t > 0.0:
 		frozen_t -= dt
 		if frozen_t <= 0.0:
@@ -156,13 +166,16 @@ func step(dt: float) -> float:
 
 func tint() -> Color:
 	## The look of the status on the body: frozen ice, chill blue, burn
-	## amber, corked a dull brown, startled a pale yellow.
+	## amber, blighted a sickly green, corked a dull brown, startled a pale
+	## yellow.
 	if frozen_t > 0.0:
 		return Color(0.62, 0.86, 1.0)
 	if chill_stacks > 0:
 		return Color(0.8, 0.92, 1.0)
 	if burning():
 		return Color(1.0, 0.78, 0.55)
+	if blighted():
+		return Color(0.74, 0.92, 0.5)
 	if corked():
 		return Color(0.8, 0.68, 0.56)
 	if startle_t > 0.0:

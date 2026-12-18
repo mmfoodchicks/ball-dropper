@@ -26,6 +26,8 @@ var _carry_live := 0.0
 var grab := ""
 var _stare_id := 0
 var _stare_n := 0
+## What player shots can hit this step (set in step_bullets).
+var _hit_targets: Array = []
 
 
 func begin_step(dt: float) -> void:
@@ -71,6 +73,17 @@ func hit(b, e) -> void:
 		_pull(e)
 	if run.cork and e.alive and not e.is_boss and e.status.cork():
 		arena.fx.floater(e.position + Vector2(0, -18), "CORKED", Color(0.85, 0.65, 0.4), 12)
+	if run.blight and e.alive and not e.is_boss:
+		# Blight: a stack a hit, to the full; never the boss.
+		e.status.blight = mini(TuneS.BLIGHT_AT, e.status.blight + 1)
+	if run.static_charge:
+		# Static Charge: the 5th charge discharges as arcs (Chain Coil's
+		# rule: the chain budget, Marked Rounds, Copper Wire). Arcs add no
+		# charges.
+		e.status.charges += 1
+		if e.status.charges >= TuneS.STATIC_AT:
+			e.status.charges = 0
+			_chain(e, dmg * TuneS.STATIC_SHARE, TuneS.STATIC_ARCS)
 	if run.coal_ignite > 0.0 and e.alive and arena.rng.randf() < run.coal_ignite:
 		# Coal Heart: some hits set a burn (before the chill, which puts it out).
 		e.status.add_burn(dmg * BalanceS.BURN_SHARE)
@@ -82,6 +95,92 @@ func hit(b, e) -> void:
 		_chain(e, dmg * BalanceS.CHAIN_SHARE, b.pay_chain, b.pay_burn, b.pay_chill)
 	if b.gen == 0 and b.pay_split > 0:
 		_spawn_shards(b, e)
+
+
+func step_bullets(dt: float) -> void:
+	## Moved from arena.gd (D4b-i), unchanged.
+	_hit_targets = arena._live_targets()
+	for b in arena.bullets.duplicate():
+		if not b.alive:
+			continue
+		b.step(dt)
+		if b.mode == "lob" or b.mode == "lob_orbit":
+			if b.landed:
+				lob_burst(b)
+			continue
+		if b.alive and b.mode == "straight" and not b.phasing:
+			if arena.terrain.blocked(b.prev_position, b.position, b.radius):
+				if b.bounces_left > 0:
+					var step_x := Vector2(b.position.x, b.prev_position.y)
+					b.reflect(arena.terrain.blocked(b.prev_position, step_x, b.radius))
+				else:
+					b.alive = false
+		if b.alive:
+			hit_pass(b, _hit_targets)
+	_hit_targets = []
+	for b in arena.enemy_bullets.duplicate():
+		if not b.alive:
+			continue
+		b.step(dt)
+		if b.alive and arena.terrain.blocked(b.prev_position, b.position, b.radius):
+			b.alive = false
+		if b.alive and arena.ground.stops(b.prev_position, b.position, b.radius):
+			# Mason's Trowel: a low wall stops enemy shots.
+			b.alive = false
+		if b.alive and arena.hero.alive:
+			var near := Geometry2D.get_closest_point_to_segment(
+				arena.hero.position, b.prev_position, b.position
+			)
+			if near.distance_to(arena.hero.position) < b.radius + arena.hero.radius():
+				b.alive = false
+				if arena.hero.take_damage(b.dmg, false, true) and run.return_sender:
+					send_back(b.shooter)
+
+
+func hit_pass(b, targets: Array = []) -> void:
+	## Also runs once at spawn: bullets spawn ahead of the muzzle, so a
+	## point-blank enemy would otherwise sit in a dead zone between the hero
+	## and the first post-move collision check and never get hit.
+	if targets.is_empty():
+		targets = _hit_targets if not _hit_targets.is_empty() else arena._live_targets()
+	var mid: Vector2 = (b.prev_position + b.position) * 0.5
+	# Near Miss looks a little wider, for shots that pass by.
+	var gap: float = TuneS.NEAR_GAP if b.can_near else 0.0
+	var reach: float = b.prev_position.distance_to(b.position) * 0.5 + b.radius + gap
+	for e in targets:
+		if not e.alive or not b.alive:
+			continue
+		# Cheap reject before the swept test.
+		if mid.distance_squared_to(e.position) > (reach + e.radius) * (reach + e.radius):
+			continue
+		var id: int = e.get_instance_id()
+		if b.already_hit(id):
+			continue
+		# Swept test: fast bullets cross more than a small enemy's diameter
+		# in one fixed tick, so check the whole segment travelled this step.
+		var near := Geometry2D.get_closest_point_to_segment(e.position, b.prev_position, b.position)
+		var dist: float = near.distance_to(e.position)
+		if dist >= b.radius + e.radius:
+			# Passing by (closest before the end of this step), not closing in.
+			var passing: bool = near.distance_to(b.position) > 0.5
+			if b.can_near and passing and dist < b.radius + e.radius + gap:
+				near_miss(b, near)
+			continue
+		b.mark_hit(id)
+		hit(b, e)
+		if not b.alive:
+			return
+		# Orbits and hanging shots (Hang Fire) hit all they touch.
+		if (b.mode == "orbit" or b.hang_t > 0.0) and not b.eggshell:
+			continue
+		if b.pierce_left > 0:
+			b.pierce_left -= 1
+		elif b.boomerang and not b.returning and not b.eggshell:
+			# A boomerang that can't pierce turns for home at its first hit.
+			b.turn_back()
+			b.mark_hit(id)
+		else:
+			b.alive = false
 
 
 func target_bonus(b, e) -> float:
@@ -262,6 +361,9 @@ func blast(
 			var mult: float = BalanceS.FROZEN_BLAST_MULT if frozen else 1.0
 			other.take_hit(dmg * mult * other.status.marked_mult(), false)
 			_statuses(other, dmg, true, burn, chill)
+	if run.scorched:
+		# Scorched Earth: the blast leaves burning ground.
+		arena.ground.add_fire(pos, r * TuneS.SCORCH_SHARE, TuneS.SCORCH_TIME)
 	if not hurts:
 		return
 	if arena.hero.alive and arena.hero.position.distance_to(pos) < r + arena.hero.radius():
@@ -507,7 +609,7 @@ func spawn(
 	if from_hero and arena.terrain.blocked(arena.hero.position, pos, radius):
 		b.alive = false
 	else:
-		arena._bullet_hit_pass(b)
+		hit_pass(b)
 	return b
 
 
@@ -550,7 +652,7 @@ func spawn_pal(pos: Vector2, vel: Vector2, dmg: float, phasing: bool) -> Node2D:
 	b.tint = shot_tint(b).lerp(Color(0.6, 1.0, 0.9), 0.35)
 	b.z_index = 4
 	arena.add_shot(b)
-	arena._bullet_hit_pass(b)
+	hit_pass(b)
 	return b
 
 

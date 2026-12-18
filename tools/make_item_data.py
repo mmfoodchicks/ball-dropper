@@ -145,6 +145,15 @@ it("brimful", "Brimful", "Full to the brim.", "Healing past full HP charges a bl
 it("startle", "Startle", "Boo!", "Take a hit: enemies within 250 px slow 40% for 1.5 s (not the boss).", "body", 5, max=1, set={"startle": True})
 it("return_sender", "Return to Sender", "I think you dropped this.", "Enemy shots that hit you fly back at the shooter for your shot damage.", "body", 5, max=1, set={"return_sender": True})
 it("stomp_boots", "Stomp Boots", "Stomp. Stomp.", "Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you.", "body", 5, max=1, set={"stomp_boots": True})
+# batch 2, D4b-i: the new combat systems (docs/ITEM_WEB.md section 5).
+it("blight", "Blight", "It spreads from the inside.", "Hits stack blight; at 5 an enemy loses 3% of its max HP a second (0.5% for elites, not the boss).", "hit", 5, max=1, set={"blight": True})
+it("static_charge", "Static Charge", "Building up to something.", "Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage.", "hit", 5, max=1, set={"static_charge": True})
+it("cinder_trail", "Cinder Trail", "Mind your step.", "You leave embers as you walk; enemies standing in them catch fire.", "body", 5, max=1, set={"cinder_trail": True})
+it("scorched_earth", "Scorched Earth", "Nothing grows back.", "Your blasts leave burning ground for 2 s.", "body", 5, max=1, set={"scorched": True}, needs="blast")
+it("afterimage", "Afterimage", "Over here. No, here.", "Every 4 s you leave an afterimage; regular enemies near it chase it for 1 s.", "body", 5, max=1, set={"afterimage": True})
+it("masons_trowel", "Mason's Trowel", "Built on the fallen.", "Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies.", "body", 5, max=1, set={"trowel": True})
+it("second_hand", "Second Hand", "Time stands still. Nearly.", "The wave clock runs 25% slower while you stand still.", "clock", 5, max=1, set={"second_hand": True})
+it("snooze", "Snooze", "Five more minutes.", "Once a block, the first overrun waits 10 s before the next wave joins. You're still out of time.", "clock", 4, max=1, set={"snooze": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"

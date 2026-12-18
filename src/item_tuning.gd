@@ -253,6 +253,44 @@ const STOMP_EVERY := 150.0
 const STOMP_SHARE := 0.5
 const STOMP_RADIUS := 64.0
 
+# D4b-i, the new combat systems of batch 2 (docs/ITEM_WEB.md section 6).
+## Blight: stacks to BLIGHT_AT; then a share of max HP a second (elites
+## less; never the boss, whose HP grows with the ring, not your build).
+const BLIGHT_AT := 5
+const BLIGHT_RATE := 0.03
+const BLIGHT_ELITE := 0.005
+## Static Charge: the hit that brings the charges to STATIC_AT discharges
+## as arcs to STATIC_ARCS others, each a share of that hit's damage.
+const STATIC_AT := 5
+const STATIC_ARCS := 3
+const STATIC_SHARE := 0.5
+## Ground fire: patches on the field at most; an enemy in one gets a burn
+## stack this often.
+const FIRE_CAP := 48
+const FIRE_GUARD := 0.5
+## Cinder Trail: a patch every so far you walk, its radius and life.
+const CINDER_EVERY := 40.0
+const CINDER_R := 22.0
+const CINDER_TIME := 3.0
+## Scorched Earth: a blast's patch, as a share of its radius, and its life.
+const SCORCH_SHARE := 0.6
+const SCORCH_TIME := 2.0
+## Afterimage: how often, how long, and how near a regular enemy must be
+## to chase it.
+const IMAGE_EVERY := 4.0
+const IMAGE_TIME := 1.0
+const IMAGE_R := 300.0
+## Mason's Trowel: a wall every so many kills, its size, life and count.
+const TROWEL_EVERY := 8
+const TROWEL_LEN := 64.0
+const TROWEL_THICK := 12.0
+const TROWEL_TIME := 8.0
+const TROWEL_MAX := 4
+## Second Hand: the clock's pace while you stand still.
+const SECOND_HAND := 0.75
+## Snooze: how long the overrun's join waits, once a block.
+const SNOOZE_TIME := 10.0
+
 
 static func medic_heal(copies: int) -> float:
 	## The Medic's heal, as a share of max HP.
