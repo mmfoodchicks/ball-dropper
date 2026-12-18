@@ -876,7 +876,8 @@ phase E gate. The D1 form code is left in, unused.
     your own blasts count) jars the wave number in balls, for 10 hits a
     block, shown as "+N JAR". The jar empties into the bank as the next
     board opens (so the DROP count shows it, and a jar alone opens a
-    board), then a new block starts.
+    board), then a new block starts. After the last Sieve (the boss wave)
+    hits jar nothing: no board is left to empty it (second reviewer).
 
 ## 7. What players have found (log)
 

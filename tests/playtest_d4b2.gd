@@ -277,6 +277,14 @@ func _test_jar() -> void:
 	var before: int = run.balls
 	check(run.empty_jar() == 70 and run.balls == before + 70, "the jar joins the bank")
 	check(run.jar == 0 and run.jar_hits == 0, "and a new block starts")
+	run.wave = run.dropper_waves().back()
+	run.jar_hit()
+	check(run.jar == run.wave, "the last Sieve's own wave still jars")
+	run.wave += 1
+	run.jar_hit()
+	check(run.jar == run.wave - 1, "but not after it: no board is left to empty it")
+	run.jar = 0
+	run.jar_hits = 0
 	run.balls = before
 	run.wave = wave
 	_balls_plain()

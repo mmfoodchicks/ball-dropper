@@ -482,7 +482,10 @@ func bank_sieve(thrown: int, returned: int) -> void:
 
 func jar_hit() -> void:
 	## Bruise Jar: a hit that landed jars as many balls as the wave number,
-	## for the first JAR_HITS hits of a block.
+	## for the first JAR_HITS hits of a block. Not after the last Sieve,
+	## when no board is left to empty it (the boss wave).
+	if wave > dropper_waves().back():
+		return
 	if bruise_jar and jar_hits < TuneS.JAR_HITS:
 		jar_hits += 1
 		jar += wave
