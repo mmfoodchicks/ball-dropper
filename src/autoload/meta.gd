@@ -96,6 +96,7 @@ func log_run(entry: Dictionary) -> void:
 	var e := entry.duplicate()
 	e["t"] = int(Time.get_unix_time_from_system())
 	e["n"] = runs_played
+	e["v"] = str(ProjectSettings.get_setting("application/config/version", ""))
 	run_log.append(e)
 	if run_log.size() > RUN_LOG_MAX:
 		run_log = run_log.slice(run_log.size() - RUN_LOG_MAX)
@@ -108,6 +109,7 @@ func log_run(entry: Dictionary) -> void:
 const RUN_LOG_COLUMNS := [
 	"t",
 	"n",
+	"v",
 	"result",
 	"hero",
 	"ring",

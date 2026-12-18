@@ -805,6 +805,23 @@ func _settings_page() -> Control:
 			UiTheme.CREAM
 		)
 	)
+	var copy := UiTheme.button("COPY", "", 13)
+	copy.name = "CopyRunLog"
+	copy.custom_minimum_size = Vector2(84, 40)
+	copy.disabled = Meta.run_log.is_empty()
+	copy.pressed.connect(
+		func() -> void:
+			DisplayServer.clipboard_set(Meta.run_log_text())
+			copy.text = "COPIED"
+	)
+	records.add_child(
+		_row(
+			"",
+			"Run log",
+			"%d runs on this device · copy to send to the developer" % Meta.run_log.size(),
+			copy
+		)
+	)
 
 	var legal := _section(list, "LEGAL")
 	for item: Array in [["privacy", "Privacy"], ["terms", "Terms"], ["credits", "Credits"]]:

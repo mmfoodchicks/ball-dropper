@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Orbfall Arena"
+config/version="0.5.0"
 config/quit_on_go_back=false
 config/description="Top-down roguelite wave arena + physics ball-dropper multiplier board."
 run/main_scene="res://main.tscn"
