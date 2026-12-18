@@ -104,7 +104,7 @@ func _double_enemy(e) -> void:
 	var c = arena.spawn_copy(e, e.position + side)
 	if c == null:
 		return
-	e.position -= side * 0.5
+	e.position = arena.terrain.slide(e.position, -side * 0.5, e.radius)
 	flash = 1.0
 	if _pop_t <= 0.0:
 		_pop_t = 0.25

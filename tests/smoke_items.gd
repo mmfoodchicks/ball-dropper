@@ -38,6 +38,7 @@ func _test_numbers() -> void:
 	_report.call(is_equal_approx(TuneS.hot_rate(3.0, r, 1.0), 3.9), "hot barrel: +30% hot")
 	_report.call(is_equal_approx(TuneS.hot_rate(3.0, r, 0.5), 3.45), "hot barrel: +15% warm")
 	_report.call(TuneS.hot_rate(3.0, r, 0.0) == 3.0, "hot barrel: nothing cold")
+	_report.call(TuneS.hot_rate(11.0, r, 1.0) == 12.0, "hot barrel: never past the ceiling")
 	# One copy each, but Ball Bank (two).
 	for id: String in [
 		"doubling_gate",
@@ -62,12 +63,12 @@ func _test_oath_and_bank() -> void:
 	UpgradePoolS.apply(r, "gatekeepers_oath")
 	for i in 3:
 		r.oath_step(true)
-	_report.call(r.oath == TuneS.OATH_MAX, "oath: at most two ×2 gates")
+	_report.call(r.oath == 1 and TuneS.OATH_MAX_X2 == 1, "oath: one ×2 gate at most")
 	r.oath_step(false)
-	_report.call(r.oath == 1, "oath: running out of time loses one")
+	_report.call(r.oath == 0, "oath: running out of time loses it")
 	for i in 4:
 		r.oath_step(false)
-	_report.call(r.oath == -TuneS.OATH_MAX, "oath: at most two −30 gates (Fable)")
+	_report.call(r.oath == -TuneS.OATH_MAX_MINUS, "oath: at most two −30 gates (Fable)")
 	r.oath_step(true)
 	_report.call(r.oath == -1, "oath: a clear in time takes a −30 back")
 	# Ball Bank: the balls kept back since the last Sieve earn 10%.
@@ -90,12 +91,13 @@ func _test_late_shop() -> void:
 	# After the last Sieve only the boss is left: no clock, no board.
 	var r = RunStateS.build("ranger", {}, {})
 	r.wave = r.dropper_waves().back()
-	for id: String in ["red_line", "borrowed_time", "gatekeepers_oath", "ball_bank"]:
+	var late_dead := ["red_line", "borrowed_time", "gatekeepers_oath", "ball_bank", "ball_feed"]
+	for id: String in late_dead:
 		_report.call(not UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: not at the end" % id)
-	for id: String in ["hot_barrel", "crowd_surfer", "ball_feed", "doubling_gate"]:
+	for id: String in ["hot_barrel", "crowd_surfer", "doubling_gate"]:
 		_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: still at the end" % id)
 	r.wave = 1
-	for id: String in ["red_line", "borrowed_time", "gatekeepers_oath", "ball_bank"]:
+	for id: String in late_dead:
 		_report.call(UpgradePoolS.eligible(r, UpgradePoolS.find(id)), "%s: offered early" % id)
 
 

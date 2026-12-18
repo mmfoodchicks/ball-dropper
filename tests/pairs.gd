@@ -34,6 +34,7 @@ var run
 var _spot := Vector2.ZERO
 var _rows: Array = []
 var _single_dps := {}
+var _start_hp := {}
 
 
 func _ready() -> void:
@@ -115,10 +116,13 @@ func _trial(items: Array, style: String) -> Dictionary:
 			move = (tangent + off.normalized() * (KITE_RADIUS - off.length()) / 60.0).normalized()
 		arena.shots.begin_step(DT)
 		hero.step(DT, move, Vector2.ZERO)
+		if run.doubling_gate:
+			arena.step_gate(DT)
 		for e in arena.enemies.duplicate():
 			if e.alive:
 				e.step(DT)
 		arena._step_bullets(DT)
+		_note_copies()
 		arena._cleanup()
 		peak = maxi(peak, arena.bullets.size())
 		if not hero.alive or run.hp < 1.0:
@@ -128,7 +132,9 @@ func _trial(items: Array, style: String) -> Dictionary:
 			run.hp = run.max_hp
 	var dealt := 0.0
 	for e in arena.enemies:
-		dealt += CROWD_HP - e.hp
+		# A Doubling Gate copy starts as hurt as its original: count only
+		# what it took after that (second reviewer).
+		dealt += float(_start_hp.get(e.get_instance_id(), CROWD_HP)) - e.hp
 	var key := "+".join(items)
 	var dps := dealt / TIME
 	if items.size() == 1 or (items.size() > 1 and items.count(items[0]) == items.size()):
@@ -172,6 +178,11 @@ func _reset(items: Array, style: String) -> void:
 	for b in arena.enemy_bullets:
 		b.alive = false
 	arena._cleanup()
+	if arena.gate != null:
+		arena.gate.queue_free()
+		arena.gate = null
+	arena.shots._self_blast_t = 0.0
+	_start_hp.clear()
 	run.picked_upgrades = []
 	run.granted_upgrades = []
 	run.second_wind_ready = false
@@ -208,6 +219,15 @@ func _reset(items: Array, style: String) -> void:
 		e.spawn_t = 0.0
 		e.hp = CROWD_HP
 		e.max_hp = CROWD_HP
+		_start_hp[e.get_instance_id()] = CROWD_HP
+
+
+func _note_copies() -> void:
+	## Each new Doubling Gate copy's starting hp, the step it appears.
+	for e in arena.enemies:
+		var k: int = e.get_instance_id()
+		if not _start_hp.has(k):
+			_start_hp[k] = e.hp
 
 
 func _open_spot() -> Vector2:

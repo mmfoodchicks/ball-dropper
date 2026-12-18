@@ -130,7 +130,7 @@ const ITEMS := [
 		"name": "Doubling Gate",
 		"quote": "Twice the trouble.",
 		"text":
-		"A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing).",
+		"A ×2 gate floats ahead of you as you move. Your shots, enemy shots and regular enemies that pass through it double (copies drop nothing).",
 		"stage": "pattern",
 		"weight": 4,
 		"max": 1,
@@ -836,7 +836,7 @@ const ITEMS := [
 		"name": "Gatekeeper's Oath",
 		"quote": "A promise is a promise.",
 		"text":
-		"Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way.",
+		"Clear a wave in time: the next Sieve gets a ×2 gate (one at most). Run out of time: lose it, or get a −30 gate (two at most).",
 		"stage": "clock",
 		"weight": 4,
 		"max": 1,

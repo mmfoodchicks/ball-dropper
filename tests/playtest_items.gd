@@ -343,6 +343,15 @@ func _test_clock(spot: Vector2) -> void:
 	arena.state = "fight"
 	arena._check_cleared()
 	check(run.oath == 1, "oath: a wave that overran stores nothing")
+	# Frenzy is running out of time too: the stored ×2 goes (second reviewer).
+	arena.state = "fight"
+	arena._overran = false
+	arena._go_frantic()
+	check(run.oath == 0, "oath: a wave that turned frantic loses the ×2 gate")
+	arena._go_frantic()
+	check(run.oath == -1, "oath: and a second frenzy adds a −30 gate")
+	arena.frantic = false
+	run.oath = 0
 	arena._overran = false
 	arena.state = "fight"
 	arena.clock_total = total
@@ -444,7 +453,7 @@ func _test_sieve() -> void:
 	var d = preload("res://src/dropper/dropper.gd").new()
 	d.external_stepping = true
 	d.run = run
-	run.oath = 2
+	run.oath = 1
 	add_child(d)
 	var sworn := 0
 	for gate: Dictionary in d.board["gates"]:
@@ -454,7 +463,7 @@ func _test_sieve() -> void:
 	run.bank_rate = 0.1
 	run.balls = 400
 	run.banked = 400
-	run.oath = 2
+	run.oath = 1
 	game._on_dropper_ready(run.wave)
 	await settle()
 	check(game.dropper == null, "a throw of zero skips the board")

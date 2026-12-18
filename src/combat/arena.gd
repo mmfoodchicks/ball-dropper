@@ -329,6 +329,7 @@ func _go_frantic() -> void:
 	## turns frantic (faster and harder-hitting) instead.
 	frantic = true
 	run.frantic_waves += 1
+	_oath(false)
 	if run.autoplay:
 		print("AUTOPLAY: wave %d frantic at %.1fs" % [wave, _wave_t])
 	Sfx.play("wave_sting")

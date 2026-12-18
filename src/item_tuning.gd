@@ -41,6 +41,8 @@ static func fire_rate(run) -> float:
 const HOT_RISE := 15.0
 const HOT_FALL := 3.0
 const HOT_MAX := 0.3
+## The fire-rate ceiling (upgrades.gd CEILS): heat never pushes past it.
+const HOT_CEIL := 12.0
 ## Crowd Surfer: +CROWD_PER damage for every enemy on the field, up to
 ## CROWD_MAX (read when fired).
 const CROWD_PER := 0.03
@@ -58,9 +60,11 @@ const FEED_BONUS := 0.5
 ## Borrowed Time: each kill adds this many seconds to the wave clock (never
 ## past its start).
 const BORROW_PER_KILL := 0.3
-## Gatekeeper's Oath: stored gates for the next Sieve, -OATH_MAX..OATH_MAX
-## (a ×2 gate each above zero, a −OATH_MINUS gate each below).
-const OATH_MAX := 2
+## Gatekeeper's Oath: stored gates for the next Sieve, -OATH_MAX_MINUS..
+## OATH_MAX_X2 (a ×2 gate above zero, a −OATH_MINUS gate each below). One
+## ×2 at most: two put half the boards past ×4.5 (second reviewer).
+const OATH_MAX_X2 := 1
+const OATH_MAX_MINUS := 2
 const OATH_MINUS := 30
 ## Ball Bank: balls held back from the last Sieve earn this share at the
 ## next one.
@@ -82,7 +86,8 @@ static func hot_rate(rate: float, run, heat: float) -> float:
 	## Hot Barrel's share on top of the volleys a second.
 	if not run.hot_barrel:
 		return rate
-	return rate * (1.0 + HOT_MAX * clampf(heat, 0.0, 1.0))
+	var ceil_rate: float = maxf(rate, HOT_CEIL)
+	return minf(ceil_rate, rate * (1.0 + HOT_MAX * clampf(heat, 0.0, 1.0)))
 
 
 static func red_line(frac: float, frantic: bool, has_clock: bool) -> float:

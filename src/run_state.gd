@@ -399,11 +399,11 @@ func bank_sieve(thrown: int, returned: int) -> void:
 
 func oath_step(in_time: bool) -> void:
 	## Gatekeeper's Oath: a wave cleared in time stores a ×2 gate for the
-	## next Sieve; running out of time takes one back, or stores a −30 gate.
-	## At most OATH_MAX either way.
+	## next Sieve; running out of time takes it back, or stores a −30 gate.
+	## One ×2 at most, two −30s at most.
 	if not oath_keeper:
 		return
-	oath = clampi(oath + (1 if in_time else -1), -TuneS.OATH_MAX, TuneS.OATH_MAX)
+	oath = clampi(oath + (1 if in_time else -1), -TuneS.OATH_MAX_MINUS, TuneS.OATH_MAX_X2)
 
 
 func bank_interest() -> int:

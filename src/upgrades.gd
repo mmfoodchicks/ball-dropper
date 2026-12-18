@@ -182,9 +182,11 @@ static func eligible(run, def: Dictionary) -> bool:
 	if stacks_of(run, str(def["id"])) >= max_stacks(def):
 		return false
 	# No more boards (or shops) after the last Sieve; ball income still
-	# pays out. Only the boss is left, and it has no clock.
+	# pays out. Only the boss is left: no clock, and no new balls for Ball
+	# Feed to eat.
 	if run.wave >= run.dropper_waves().back():
-		if def["stage"] in ["balls", "shop", "clock"] or def["id"] == "red_line":
+		var dead: bool = def["id"] in ["red_line", "ball_feed"]
+		if def["stage"] in ["balls", "shop", "clock"] or dead:
 			if def["id"] not in ["golden", "hoarder", "scoop", "deep_pockets"]:
 				return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:

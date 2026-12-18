@@ -243,7 +243,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Fan Choke | +2 shots in a wide fan. Each shot −30% damage. | 1 |
 | Rear Guard | +1 shot fires behind you. | 1 |
 | Side Cannons | +1 shot to each side. | 1 |
-| Doubling Gate | A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing). | 1 |
+| Doubling Gate | A ×2 gate floats ahead of you as you move. Your shots, enemy shots and regular enemies that pass through it double (copies drop nothing). | 1 |
 | Echo Step | Every volley fires again 0.3 s later from where you were standing. | 2 |
 | Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
 | Burst Trigger | Fire in bursts of three quick volleys, then a pause. +15% damage. | 2 |
@@ -364,7 +364,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Item | Card | Batch |
 |---|---|---|
 | Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
-| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way. | 1 |
+| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate (one at most). Run out of time: lose it, or get a −30 gate (two at most). | 1 |
 | Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
 | Alarm Bell | When the wave clock runs out: +50% damage for 10 s. | 2 |
 | Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
@@ -482,13 +482,18 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   - Before the clock ends; on a block's last wave, before the frenzy.
   - A wave that overran, or one stacked by an overrun, is never in time.
 - **Gatekeeper's gates:**
-  - Placed by the Sieve generator's lane rules, at most two a Sieve, and
-    checked by the payouts harness (`--oath=N`).
-  - An overrun removes a stored ×2 gate first, then adds a −30 gate.
-  - As built, one counter from −2 to 2: a clear in time adds one, running
+  - Placed by the Sieve generator's lane rules, and checked by the
+    payouts harness (`--oath=N`).
+  - An overrun or a frenzy removes the stored ×2 gate first, then adds a
+    −30 gate.
+  - As built, one counter from −2 to 1: a clear in time adds one, running
     out of time (an overrun or a frenzy) takes one away. So a clear in time
     takes a −30 back before it stores a ×2, and −30s stop at two (Fable:
     four on a small throw would be ruin).
+  - One ×2 at most (second reviewer). On the second Sieve (throw 200, 612
+    visits each) one ×2 moved the median from ×2.60 to ×3.62; two moved it
+    to ×4.13 (p90 ×7.78) and put 49 boards past the outlier line, against
+    7 with none. Two −30s: median ×2.38, 1% of throws below ×1.
   - The gates go only on levels of two or more lanes that hold still. A ×2
     takes an empty lane, then an add's, then a subtract's, on a level with
     no multiplier if it can, one a level. A −30 takes an add's or a
@@ -550,8 +555,9 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   - Copies: one each, but Ball Bank (two).
   - Borrowed Time and Gatekeeper's Oath are a new stage, "the clock"
     (silver cards). After the last Sieve only the boss is left, with no
-    clock and no board, so clock items, Red Line and Ball Bank are not
-    offered then.
+    clock and no board, so clock items, Red Line, Ball Bank and Ball Feed
+    are not offered then (Ball Feed: no balls come in after it, so there is
+    nothing for it to eat; second reviewer).
   - Hot Barrel's heat belongs to the hero: it rises while there is a
     target and cools without one. The shop's stats line shows the cold
     barrel.
@@ -622,11 +628,19 @@ record, not a requirement. Known from the rules so far:
   - plain is 31.4 dps in contact and 21.1 kited. Crowd Surfer gives about
     +24% both ways against the 8-enemy crowd. Hot Barrel gives +18% in
     contact but +5% kited, since the kiter keeps losing its target and the
-    barrel cools;
-  - the Doubling Gate does nothing here (the stander doesn't move, and the
-    kiter circles with its shots pointing inward), and Red Line and Ball
-    Feed need a clock and balls the harness doesn't have. These three are
-    judged by the playtest checks and by the owner's play.
+    barrel cools. Its heat never lifts the fire rate past the ceiling
+    (12 a second);
+  - the Doubling Gate reads as plain here. The first report never stepped
+    the gate at all (second reviewer); the harness now steps it, and
+    counts a copy's damage from the hp it was made with. It still reads
+    plain, because the stander never shows the gate and the kiter's gate
+    points along its circle, away from the crowd. Walking into the crowd
+    (the reviewer's run), it gave +13% (8 of 8 enemies copied), and +31%
+    beside Crowd Surfer;
+  - Red Line and Ball Feed need a clock and balls the harness doesn't
+    have. These are judged by the playtest checks and the owner's play;
+  - Borrowed Time can't be farmed: a copy buys no time, the clock never
+    goes past its start, and the overrun elite comes with it.
 
 ## 8. The outside list (revision 5)
 

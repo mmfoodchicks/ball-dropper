@@ -25,7 +25,7 @@ it("twin_barrel", "Twin Barrel", "Two mouths, one appetite.", "+1 shot per volle
 it("fan_choke", "Fan Choke", "Spread the word.", "+2 shots in a wide fan. Each shot −30% damage.", "pattern", 7, add={"projectiles": 2, "spread": 0.12}, mul={"dmg": 0.7})
 it("rear_guard", "Rear Guard", "Eyes in the back of your head.", "+1 shot fires behind you.", "pattern", 7, add={"rear_shots": 1})
 it("side_cannons", "Side Cannons", "Broadside!", "+1 shot to each side.", "pattern", 6, max=2, add={"side_shots": 1})
-it("doubling_gate", "Doubling Gate", "Twice the trouble.", "A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing).", "pattern", 4, max=1, set={"doubling_gate": True})
+it("doubling_gate", "Doubling Gate", "Twice the trouble.", "A ×2 gate floats ahead of you as you move. Your shots, enemy shots and regular enemies that pass through it double (copies drop nothing).", "pattern", 4, max=1, set={"doubling_gate": True})
 it("shaky_hands", "Shaky Hands", "Spray and pray.", "+3 shots, sprayed wide. Each shot −45% damage.", "pattern", 5, max=1, add={"projectiles": 3, "jitter": 0.22}, mul={"dmg": 0.55})
 # feed
 it("needle_feed", "Needle Feed", "A thousand little reasons.", "Fire rate ×2.5. Damage ×0.5, small shots.", "feed", 6, max=1, mul={"fire_rate": 2.5, "dmg": 0.5, "bullet_radius": 0.7})
@@ -100,7 +100,7 @@ it("extra_shelf", "Extra Shelf", "Something out back.", "+1 card in the shop.", 
 it("second_look", "Second Look", "Let me see that again.", "Your first reroll in each shop is free.", "shop", 4, max=1, add={"free_rerolls": 1})
 # the clock
 it("borrowed_time", "Borrowed Time", "Pay it back later.", "Kills add 0.3 s to the wave clock. An overrun brings one more elite.", "clock", 5, max=1, set={"borrowed_time": True})
-it("gatekeepers_oath", "Gatekeeper's Oath", "A promise is a promise.", "Clear a wave in time: the next Sieve gets a ×2 gate. Run out of time: lose one, or get a −30 gate. At most 2 either way.", "clock", 4, max=1, set={"oath_keeper": True})
+it("gatekeepers_oath", "Gatekeeper's Oath", "A promise is a promise.", "Clear a wave in time: the next Sieve gets a ×2 gate (one at most). Run out of time: lose it, or get a −30 gate (two at most).", "clock", 4, max=1, set={"oath_keeper": True})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"
