@@ -104,10 +104,10 @@ it("gatekeepers_oath", "Gatekeeper's Oath", "A promise is a promise.", "Clear a 
 # companions (revision 6; docs/ITEM_WEB.md rule 8): a body companion adds one
 # more per copy (up to 3), the Medic and the Courier get stronger instead.
 it("gun_drone", "Gun Drone", "A second opinion, with a barrel.", "A drone circles you and fires at the nearest enemy you can see, once a second, for 35% of your damage.", "companion", 5, add={"gun_drones": 1, "companions": 1})
-it("ghost", "Ghost", "It goes where you won't.", "A little ghost drifts through walls toward the enemy farthest from you, firing at what's near it for 35% of your damage. Its shots pass through cover.", "companion", 5, add={"ghosts": 1, "companions": 1})
+it("ghost", "Ghost", "It goes where you won't.", "A ghost drifts through walls to the enemy farthest from you. Its shots go through cover: 35% of your damage.", "companion", 5, add={"ghosts": 1, "companions": 1})
 it("fetch_drone", "Fetch Drone", "Good drone. Fetch.", "A drone flies out to balls and parcels on the ground and brings them in, one pile at a time.", "companion", 5, add={"fetch_drones": 1, "companions": 1})
 it("medic", "Medic", "Hold still. This won't hurt.", "Heals 3% of max HP every 8 s (+1.5% per extra copy). Stops when the wave clock runs out.", "companion", 5, add={"medic": 1, "companions": 1})
-it("courier_drone", "Courier Drone", "Your package has arrived. Probably.", "Once a wave, maybe: drops a parcel somewhere in the arena. Walk over it for +2.5% to one stat for the run. It's gone when the wave ends.", "companion", 5, add={"courier": 1, "companions": 1})
+it("courier_drone", "Courier Drone", "Your package has arrived. Probably.", "Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end.", "companion", 5, add={"courier": 1, "companions": 1})
 it("guard_pup", "Guard Pup", "Who's a good shield?", "A pup circles close and blocks an enemy shot, at most one a second.", "companion", 5, add={"guard_pups": 1, "companions": 1})
 it("plinko_pal", "Plinko Pal", "It got out of the Sieve.", "A Sieve ball bounces around near you, hitting enemies for 35% of your damage.", "companion", 5, add={"plinko_pals": 1, "companions": 1})
 it("overclock", "Overclock", "Faster, little friends.", "Your companions act 40% faster.", "companion", 4, max=1, set={"overclock": True}, needs="companions")

@@ -858,7 +858,7 @@ const ITEMS := [
 		"name": "Ghost",
 		"quote": "It goes where you won't.",
 		"text":
-		"A little ghost drifts through walls toward the enemy farthest from you, firing at what's near it for 35% of your damage. Its shots pass through cover.",
+		"A ghost drifts through walls to the enemy farthest from you. Its shots go through cover: 35% of your damage.",
 		"stage": "companion",
 		"weight": 5,
 		"max": 3,
@@ -891,7 +891,7 @@ const ITEMS := [
 		"name": "Courier Drone",
 		"quote": "Your package has arrived. Probably.",
 		"text":
-		"Once a wave, maybe: drops a parcel somewhere in the arena. Walk over it for +2.5% to one stat for the run. It's gone when the wave ends.",
+		"Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end.",
 		"stage": "companion",
 		"weight": 5,
 		"max": 3,

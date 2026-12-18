@@ -35,7 +35,7 @@ const KINDS := {
 	"medic": "medic",
 }
 ## On-screen pixels per sprite pixel (the sprites are baked at 4×).
-const ART := 1.2 / 4.0
+const ART := 1.5 / 4.0
 
 var arena
 var run

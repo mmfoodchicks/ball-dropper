@@ -420,12 +420,12 @@ Courier Drone get stronger per copy instead.
 | Item | Card | Batch |
 |---|---|---|
 | Gun Drone | A drone circles you and fires at the nearest enemy you can see, once a second, for 35% of your damage. | c |
-| Ghost | A little ghost drifts through walls toward the enemy farthest from you, firing at what's near it for 35% of your damage. Its shots pass through cover. | c |
+| Ghost | A ghost drifts through walls to the enemy farthest from you. Its shots go through cover: 35% of your damage. | c |
 | Fetch Drone | A drone flies out to balls and parcels on the ground and brings them in, one pile at a time. | c |
-| Medic | Heals 3% of max HP every 8 s. Stops when the wave clock runs out. | c |
-| Courier Drone | Once a wave, maybe: drops a parcel somewhere in the arena. Walk over it for +2.5% to one stat for the run. It's gone when the wave ends. | c |
+| Medic | Heals 3% of max HP every 8 s (+1.5% per extra copy). Stops when the wave clock runs out. | c |
+| Courier Drone | Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end. | c |
 | Guard Pup | A pup circles close and blocks an enemy shot, at most one a second. | c |
-| Plinko Pal | A Sieve ball bounces around the arena, hitting enemies. | c |
+| Plinko Pal | A Sieve ball bounces around near you, hitting enemies for 35% of your damage. | c |
 | Overclock | Your companions act 40% faster. | c |
 
 ### Pacts (plan section 4f)
