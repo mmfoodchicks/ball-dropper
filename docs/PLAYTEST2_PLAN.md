@@ -288,7 +288,7 @@ come from rules that hold for every item.
 
 Revisions 3 to 6 grow this to the catalog in docs/ITEM_WEB.md: 152 items,
 each with its own icon. 59 are in batch 1 (D2), 20 in 1b (added to D2b),
-8 companions (D2c) and 65 in batch 2 (D4).
+8 companions (D2c) and 65 in batch 2 (D4), cut to 52 in the D4 review.
 
 **Costs.** Nearly every item pays for its gain, Brotato-style. Examples:
 
@@ -470,7 +470,7 @@ ballistic":
 | D1 | Shot pipeline and rules: flight, payloads, statuses, self-blasts | Playtest checks per rule; a timed headless worst case (Needle, Twin, Fan, Splinter, Blast against 30 enemies), with blasts per frame capped |
 | D2 | First cut, about 30 items: Pattern, Feed, Flight, On hit, Body; the Kiln, Storm, Iron and Hive forms; gear remap | — |
 | D3 | Cards, icons, owned strip, bullet looks | — |
-| D4 | Second cut: the Coin family, the growing items, the pacts | — |
+| D4 | Batch 2, 52 items after the D4 review (docs/ITEM_WEB.md section 5): D4a-i shots, D4a-ii body, D4b new systems and the pacts. Families and forms stay dormant | The second reviewer, per part |
 | E | Full gate (rings 1–5, careless and average, plus ring 6) | Fable; then the APK |
 
 Fable reviews each phase before the next starts.

@@ -244,7 +244,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Rear Guard | +1 shot fires behind you. | 1 |
 | Side Cannons | +1 shot to each side. | 1 |
 | Doubling Gate | A ×2 gate floats ahead of you. Shots and regular enemies that pass through it double; copies drop nothing. | 1 |
-| Echo Step | Every volley fires again 0.3 s later from where you were standing. | 2 |
+| Echo Step | Every volley fires again 0.3 s later from where you stood, at half damage. | 2 |
 | Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
 | Burst Trigger | Fire in bursts of three quick volleys, then a pause. +15% damage. | 2 |
 | Shaky Hands | +3 shots, sprayed wide. Each shot −45% damage. | 1b |
@@ -287,14 +287,10 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Wild Eye | +40% damage. Auto-aim picks a random enemy in reach instead of the nearest. | 1 |
 | Snake Shot | Shots weave side to side. | 2 |
 | Hang Fire | Shots stop after 200 px and hang in the air for 1.5 s. | 2 |
-| Wraparound | Shots that leave the arena come back in from the other side. | 2 |
 | Slipstream | Shots carry your movement: run while firing to throw them farther. | 2 |
-| Accelerant | Shots start slow and speed up; faster shots hit harder. | 2 |
-| Wall Crawler | Shots that hit cover slide along it instead of breaking. | 2 |
 | Tunnel Vision | +40% damage. Auto-aim only reaches 260 px (normally 440). | 1b |
 | Long Shot | Hits deal +1% damage for every 10 px the shot flew, up to +50%. | 2 |
 | Swell Shot | Shots grow as they fly, up to twice their size. Shots fly 20% slower. | 2 |
-| Skipping Stone | Shots skip: every 120 px they hop 80 px, passing over whatever is in between. | 2 |
 
 ### On hit
 
@@ -309,17 +305,15 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Ricochet Lining | Shots bounce off walls twice. Shots fly 10% slower. | 1 |
 | Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
 | Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
-| Blight | Hits stack blight; at 5 an enemy loses 3% of its max health a second. | 2 |
-| Sticky Charge | Shots stick to what they hit and burst a second later. Your blasts hurt you too. | 2 |
+| Blight | Hits stack blight; at 5 an enemy loses 3% of its max health a second (0.5% for elites and the boss). | 2 |
 | Eggshell | +50% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
 | Static Charge | Hits charge an enemy; at 5 charges it discharges into 3 others. | 2 |
-| Hex Rounds | Enemies you hit deal 25% less damage for 3 s. | 2 |
 | Copper Wire | Arcs reach 60% farther and jump to one more enemy. | 1b |
 | Deep Freeze | Freezes last twice as long. | 1b |
-| Near Miss | Shots that pass close to an enemy burst for half damage. Your blasts hurt you too. | 2 |
+| Near Miss | A shot that passes close to an enemy bursts once, for half damage. Your blasts hurt you too. | 2 |
 | Undertow | Hits pull nearby enemies toward the one you hit (not elites or the boss). | 2 |
 | Wildfire | An enemy that dies burning passes its burns to the nearest enemy. | 2 |
-| Cork | Hits stop an enemy from shooting for 1.5 s (not the boss). | 2 |
+| Cork | Hits stop an enemy from shooting for 1.5 s, then it can't be corked for 3 s (not the boss). | 2 |
 | Grab Bag | Each volley carries one of burn, chill, arc or blast, at random. | 2 |
 
 ### Body
@@ -342,7 +336,6 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Pocket Shield | Block the first hit of every wave. | 2 |
 | Small Frame | You are 30% smaller. −15% max HP. | 2 |
 | Last Gasp | Under 30% HP: +40% fire rate and +20% speed. | 2 |
-| Ghost Walk | Walk through cover. | 2 |
 | Dig In | −30% damage taken while standing still. | 1b |
 | Padded Coat | −40% damage from enemy shots. | 1b |
 | Thick Skin | After a hit, you stay safe 0.5 s longer. | 1b |
@@ -351,11 +344,11 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Long Stride | After 2 s on the move, +20% speed until you stop. | 2 |
 | Skittish | Take a hit: +40% speed for 2 s. | 2 |
 | Headlong | +20% speed while moving toward the nearest enemy. | 2 |
-| Stomp Boots | Every 150 px you walk sends out a shockwave for half your damage. | 2 |
+| Stomp Boots | Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you. | 2 |
 | Back to the Wall | −25% damage taken while you stand next to cover. | 2 |
 | Brimful | Healing past full HP stores one blocked hit. | 2 |
 | Startle | Take a hit: enemies slow 40% for 1.5 s. | 2 |
-| Return to Sender | 15% of enemy shots that reach you fly back at the shooter. | 2 |
+| Return to Sender | Enemy shots that hit you fly back at the shooter for your shot damage. | 2 |
 | Cinder Trail | You leave embers as you move; enemies crossing them catch fire. | 2 |
 | Scorched Earth | Your blasts leave burning ground for 2 s. | 2 |
 
@@ -366,9 +359,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
 | Gatekeeper's Oath | Wave cleared in time: next Sieve gets a ×2 gate (one at most). Out of time: lose it, or get a −30 gate. | 1 |
 | Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
-| Alarm Bell | When the wave clock runs out: +50% damage for 10 s. | 2 |
 | Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
-| Overtime Pay | Every second past the clock earns a ball (capped; a frenzy can be kited forever). | 2 |
 
 ### Balls and the Sieve
 
@@ -384,22 +375,18 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Magnet Gates | Sieve gates pull nearby balls toward them. | 1 |
 | Ball Bank | Balls you kept from the last Sieve earn 10% at the next one. | 1 |
 | Split Peg | The Sieve gets pegs that split a ball in two the first time it touches one. | 2 |
-| Pinball Arena | Balls lost to − gates bounce through the next wave, hitting enemies. | 2 |
 | Ball Armour | −1% damage taken for every 50 balls you hold (up to −30%). | 2 |
-| Sieve Echo | Next block's damage follows how your pour went (reworked first). | 2 |
-| Bruise Jar | Hits you take drop balls into the next Sieve (reworked first). | 2 |
-| Mason's Trowel | Kills raise low walls that block enemy shots (reworked first). | 2 |
+| Sieve Echo | +1% damage for every 10% your last Sieve grew your balls, up to +30%. | 2 |
+| Bruise Jar | Each hit you take drops 4 balls in a jar (up to 40 a block); they join your next Sieve. | 2 |
+| Mason's Trowel | Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies. | 2 |
 | Scoop | Pick up balls from 50% farther away. | 1b |
 | Deep Pockets | +10% balls from everything you pick up. | 1b |
 | Feather Balls | Sieve balls fall slower. | 1b |
 | Ball Rush | Each pile of balls you pick up: +3% fire rate for 4 s, up to +30%. | 2 |
-| Ripe Balls | Balls on the ground grow 10% every 2 s, up to +30%, if you pick them up yourself. | 2 |
-| Lost and Found | Balls you leave on the ground still reach the Sieve, at half. | 2 |
+| Ripe Balls | Balls on the ground grow 10% every 2 s, up to +30%, when you or a companion pick them up. | 2 |
 | Ball Mines | An enemy that steps on a pile of balls sets it off: the pile bursts and is lost. Your blasts hurt you too. | 2 |
 | Pick-Me-Up | Every 20 balls you pick up heals 1 HP. | 2 |
 | Fool's Gold | +50% balls. Enemies move 15% faster. | 2 |
-| Bumpers | Some Sieve pegs become bumpers that kick balls hard. | 2 |
-| Ping Pegs | Each peg a Sieve ball hits has a 2% chance to add a ball (up to +20% a pour). | 2 |
 | Tight Gate | The Sieve's best × gate is half as wide and one step higher. | 2 |
 
 ### The shop
@@ -436,14 +423,27 @@ Courier Drone get stronger per copy instead.
 | Blood Oath | Lose 30% max HP now; after the next Sieve, get it back plus 50%. | 2 |
 | Debt Pact | Get 300 balls now; the next Sieve's multipliers are halved. | 2 |
 
-That is 152 items:
+That is 139 items:
 
 - 59 in batch 1 (including the 8 existing Sieve items);
 - 20 in 1b (revision 5);
 - 8 companions, "c" (revision 6);
-- 65 in batch 2.
+- 52 in batch 2 (65 in the first catalog; 13 cut in the D4 review,
+  section 8).
 
-D4 is large enough to split in two when we get there.
+D4 is built in three parts (agreed with the second reviewer):
+
+- **D4a-i, shots (20):** Echo Step, Spiral Barrel, Burst Trigger, Clean
+  Barrel, Gold Round, Opening Shot, Stare Down, Straggler, Spotless, Snake
+  Shot, Hang Fire, Slipstream, Long Shot, Swell Shot, Eggshell, Near Miss,
+  Undertow, Wildfire, Cork, Grab Bag.
+- **D4a-ii, body (11):** Pocket Shield, Small Frame, Last Gasp, Long
+  Stride, Skittish, Headlong, Back to the Wall, Brimful, Startle, Return to
+  Sender, Stomp Boots.
+- **D4b, new systems (21):** Blight, Static Charge, Cinder Trail, Scorched
+  Earth, Second Hand, Snooze, Split Peg, Tight Gate, Ball Armour, Ball
+  Rush, Ripe Balls, Ball Mines, Pick-Me-Up, Fool's Gold, Sieve Echo, Bruise
+  Jar, Mason's Trowel, Ember Pact, Blood Oath, Debt Pact, Afterimage.
 
 Gold Round and Debt Pact go through the no-farms check before they ship.
 
@@ -460,13 +460,10 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
 - **D2c:** the companions.
 - None of 1b, the companions or batch 2 delays the APK after D3's minimum.
 
-**Families and forms** wait for batch 2:
-
-- With about 53 non-staple items and some 10 bought a run, a five-member
-  family completes by chance in only about 4% of runs.
-- Families grow to 7–8 members, assigned by theme only (fire things,
-  lightning things), so 40–50% of runs see a form.
-- The D1 form code stays dormant until then.
+**Families and forms** stay dormant through D4. The owner's revision 4
+("let the synergies just happen… manufacturing too hard") speaks against
+them, so whether they come back at all is decided with the owner after the
+phase E gate. The D1 form code is left in, unused.
 
 ## 6. Item rules worth writing down
 
@@ -815,6 +812,44 @@ and defensive items are ones we have under other names. Some examples:
 - **Agreed cuts after review:**
   - Barbed Rounds: a fourth new status, when batch 2 already brings three.
   - Overheat: the same idea as Hot Barrel.
+
+**The D4 review (Claude and the second reviewer, before building batch
+2).** 13 catalog items were cut, against what is built now:
+
+- **Built since, so doubled:**
+  - Pinball Arena: the Plinko Pal is the same ball in the same arena.
+  - Alarm Bell: Red Line has the same trigger and payoff, and the item
+    leaned toward paying for a missed clock.
+- **Does nothing here:**
+  - Wraparound: shots reach 640 px and the arena is 2400×3360, so a
+    wrapped shot came back off screen.
+  - Lost and Found: the wave-end sweep already banks every ball on the
+    ground at full value.
+- **One idea, two items:**
+  - Ping Pegs (Split Peg kept).
+  - Accelerant (Long Shot kept).
+  - Bumpers (Rubber Balls kept): random kicks change nothing on average.
+  - Sticky Charge: a delayed Blast Caps that went off next to you.
+  - Hex Rounds: Cork's job as an invisible −25%.
+- **Pays for missing the clock:** Overtime Pay. The clock is the owner's
+  own difficulty ask.
+- **Too janky:**
+  - Ghost Walk: you stop inside crates, shots spawn in cover, and enemies
+    can't follow.
+  - Wall Crawler: shots sliding along cover look like a glitch.
+  - Skipping Stone: a weaker Phase Rounds that also skips enemies.
+- **Reworked:** Return to Sender is now thorns for shots (you still take
+  the hit), since 15% avoided plus a counter-shot was a better Close
+  Shave. Sieve Echo, Bruise Jar and Mason's Trowel got their reworked
+  cards.
+- **Rules settled for batch 2:**
+  - Pacts are not offered after the last Sieve; Debt Pact is one copy.
+  - A blocked or missed hit is not a hit (Spotless, Skittish, Startle,
+    Last Gasp, Bruise Jar). Pocket Shield, Brimful and Kinetic Ward share
+    one block counter.
+  - The Fetch Drone picks up as you (rule 8); the wave-end sweep does not.
+  - Clean Barrel's volleys refill only when a wave starts after a break,
+    not when one joins by an overrun.
 
 **Companions (revision 6).** At first we cut the summons as a squad system
 the game didn't have. The owner then asked for companions, so they are now
