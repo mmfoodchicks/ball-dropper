@@ -473,7 +473,7 @@ ballistic":
 | D2 | First cut, about 30 items: Pattern, Feed, Flight, On hit, Body; the Kiln, Storm, Iron and Hive forms; gear remap | — |
 | D3 | Cards, icons, owned strip, bullet looks | — |
 | D4 | Batch 2, 51 items after the D4 review (docs/ITEM_WEB.md section 5): D4a-i shots, D4a-ii body, D4b new systems and the pacts. Families and forms stay dormant | The second reviewer, per part |
-| E | Full gate (rings 1–5, careless and average, plus ring 6) | Fable; then the APK |
+| E | Full gate (rings 1–5, careless and average, plus ring 6) and the re-tune (section 5, "Phase E") | The second reviewer; then the APK |
 
 Fable reviews each phase before the next starts.
 
@@ -495,6 +495,63 @@ section 5). **n1 is provisional:** elite and peon health growth 1.24/1.22 →
 wave 6 (was 8), boss contact and bullet damage 18/10 → 13/7. The growth
 constants apply in every ring, so later rings got easier too; phase E
 re-tunes all of it from scratch once D2b and D2c are in.
+
+### Phase E: the re-tune
+
+**Targets** (agreed with the second reviewer). Average bot, reaction 0.25 s,
+each ring entered with the kept power a player has on arrival (ring 2:
+Town 3, statues 2, gear 2; up to ring 6: Town 10, statues 5, gear 5).
+
+| Cell | Target |
+|---|---|
+| Fresh ring 1 | 25–50% wins, at least 70% reach the boss, at most 15% die by wave 10 |
+| Ring 1 built up (Town 3, a statue) | about 55–80% wins |
+| Rings 2–5 on arrival | 50–90% wins |
+| Ring 6 | below rings 2–5 |
+| Careless bot | at least 15 points fewer reach the boss than the average bot |
+
+Also: overruns plus frantic waves about 1–3 a run, and the loss loop (fresh
+runs to Town 3) about 3–5 runs.
+
+**Before the re-tune** (HEAD after D4, 32 seeds a cell): ring 1 won 4/32,
+rings 2–6 won 1–2 of 32 each. Of 110 deaths in waves, 69 came on a
+block's last wave (10 or 14), 46 of them frantic, and 83 runs had overrun
+earlier in that block. Slow clears stacked overruns into a frantic last
+wave. Boss deaths came at a median 109 s, with the boss at a median 41% of
+its health.
+
+**Probes** (`--seed=N` makes a run repeat exactly; 16 seeds a cell):
+
+| Variant | Settings | Result |
+|---|---|---|
+| Base | HEAD after D4 | Rings 1/3/5 pooled: 12% wins; overruns plus frantic waves 2.6 a run |
+| a–c | Growth 1.16/1.14 or 1.18/1.16, two with boss 9,000 | 19–25% wins |
+| d–f | Plus enemy damage ×0.65–0.75 | 17–29%; at ×0.65 and growth 1.20, overruns rose to 3.1 a run |
+| g, h | d plus boss 7,000, or boss damage 9/5 | 40%, 38% |
+| i | Growth 1.18/1.16, boss 7,500, boss damage 10.5/5.5, enemy damage ×0.75 | 46%; overruns 1.7 a run |
+| j | i with boss 7,000 and enemy damage ×0.7 | Ring 1 6/16 (12 reach the boss, none die by wave 10); rings 2–5: 6, 11, 11, 8; ring 6: 6 |
+| k | j plus ring damage 1.70 ×1.16 | Rings 2–6: 6, 12, 12, 10, 9 |
+| l | j plus ring health ×1.45 a ring | No better (ring 2 can't change: it is the first step alone) |
+| **m** | **k plus ring health 2.0 ×1.57 (ring 5 unchanged)** | **Rings 2–4: 12, 11, 12** |
+
+Ring 2 was the weak cell under j and k. A dying run there had 85 max HP,
+bled from 62 to 44 HP through waves 11–13 and died on wave 14: attrition,
+not a spike. Softer ring damage didn't move it; a smaller first step in
+health did.
+
+**What changed** (`balance.gd`):
+
+- Elite and peon health growth: 1.20/1.18 → 1.18/1.16.
+- Boss health 12,000 → 7,000; contact and bullet damage 13/7 → 10.5/5.5.
+- `ENEMY_DMG_SCALE` 0.7 on all damage the hero takes, in every ring and
+  from the boss. Self-blasts are not scaled.
+- Ring health 2.25 then ×1.51 a ring → 2.0 then ×1.57 (ring 5 is the same).
+  Ring damage 1.85 then ×1.19 → 1.70 then ×1.16. The late steps from ring 6
+  are unchanged.
+
+**Loss loop:** a fresh ring 1 run under j earns 1,760 gold on average
+(median loss 978, median win 2,798), against 1,034 before. Town 3 costs
+8,829 in all, so about 5 runs (it was about 11).
 
 ## 6. Questions, answered (Fable's review)
 
