@@ -464,12 +464,12 @@ func _show_shop() -> void:
 		current_offer,
 		run,
 		run.upgrade_price(),
-		BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
+		BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
 	)
 
 
 func _on_reroll() -> void:
-	var cost := BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
+	var cost := BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
 	if state != "upgrade" or run.balls < cost:
 		return
 	run.spend(cost)
@@ -558,9 +558,7 @@ func _on_boss_defeated() -> void:
 		return
 	var earned: int = run.gold_balls()
 	var mult: float = BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)
-	var conversion := BalanceS.ball_conversion(
-		earned, BalanceS.VICTORY_GOLD_PER_BALL, run.golden_touch
-	)
+	var conversion := BalanceS.ball_conversion(earned, BalanceS.GOLD_ROOT_WIN, run.golden_touch)
 	var performance := int(round(200.0 * run.hp_frac()))
 	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch, run.wave_count)
 	gold = int(round((gold + run.bonus_gold) * mult))
@@ -758,7 +756,7 @@ func _autoplay_screens(delta: float) -> void:
 			# reroll while a reroll and the next upgrade are affordable.
 			var buying := shop_policy != "none"
 			var price: int = run.upgrade_price()
-			var reroll := BalanceS.reroll_cost(run.wave, run.rerolls_this_phase)
+			var reroll := BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
 			if buying and not current_offer.is_empty() and run.balls >= price:
 				var pick: Dictionary = current_offer[_rng.randi_range(0, current_offer.size() - 1)]
 				_on_upgrade_chosen(str(pick["id"]))
@@ -786,6 +784,8 @@ func _finish_autoplay(won: bool) -> void:
 			"balls_spent": run.balls_spent,
 			"balls_earned": run.balls_earned(),
 			"clean_bonus": run.clean_bonus_total,
+			"overruns": run.overruns,
+			"frantic": run.frantic_waves,
 			"upgrades_bought": run.picked_upgrades.size(),
 			"area": Meta.area,
 			"mega": run.mega,

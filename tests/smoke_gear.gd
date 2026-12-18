@@ -402,16 +402,17 @@ func _test_meta_gear() -> void:
 
 
 func _test_hero_levels() -> void:
-	# The price: 120 gold, 22% more each level; about 10,200 for all 15.
-	_check(BalanceS.hero_level_cost(0) == 120, "level 1 costs 120")
+	# The price: 240 gold, 22% more each level; about 20,400 for all 15
+	# (doubled in playtest 2: one run must not fill the track).
+	_check(BalanceS.hero_level_cost(0) == 240, "level 1 costs 240")
 	var total := 0
 	var ten := 0
 	for lvl in BalanceS.HERO_LEVEL_MAX:
 		total += BalanceS.hero_level_cost(lvl)
 		if lvl < 10:
 			ten += BalanceS.hero_level_cost(lvl)
-	_check(total > 10000 and total < 10500, "all 15 levels cost about 10,200 (%d)" % total)
-	_check(ten > 3300 and ten < 3600, "the first ten cost about 3,400 (%d)" % ten)
+	_check(total > 20000 and total < 21000, "all 15 levels cost about 20,400 (%d)" % total)
+	_check(ten > 6600 and ten < 7200, "the first ten cost about 6,900 (%d)" % ten)
 	_check(
 		(
 			[4, 5, 9, 10, 15].map(func(l: int) -> int: return BalanceS.hero_level_balls(l))
@@ -442,8 +443,8 @@ func _test_hero_levels() -> void:
 	_check(m.hero_level("ranger") == 0, "heroes start at level 0")
 	_check(m.hero_level_blocker("ranger") == "Not enough gold", "LEVEL UP needs gold")
 	_check(not m.level_up_hero("ranger"), "and does nothing without it")
-	m.gold = 20000
-	_check(m.level_up_hero("ranger") and m.gold == 19880, "level 1 for 120 gold")
+	m.gold = 40000
+	_check(m.level_up_hero("ranger") and m.gold == 39760, "level 1 for 240 gold")
 	_check(m.hero_level("ranger") == 1 and m.hero_level("ember") == 0, "per hero")
 	_check(m.hero_level_blocker("blitz") == "Unlock Blitz first", "a locked hero cannot level")
 	_check(not m.level_up_hero("blitz"), "and LEVEL UP refuses it")
@@ -451,7 +452,7 @@ func _test_hero_levels() -> void:
 		pass
 	_check(m.hero_level("ranger") == BalanceS.HERO_LEVEL_MAX, "up to level 15")
 	_check(m.hero_level_blocker("ranger") == "At the top level", "then it stops")
-	_check(m.gold == 20000 - total, "the whole track paid for (%d)" % m.gold)
+	_check(m.gold == 40000 - total, "the whole track paid for (%d)" % m.gold)
 	m.save()
 	var m2 = MetaS.new()
 	m2.save_path = path

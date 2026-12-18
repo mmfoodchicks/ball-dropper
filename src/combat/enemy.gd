@@ -99,9 +99,9 @@ func step(dt: float) -> void:
 	if hero != null and hero.alive:
 		if absf(hero.position.x - position.x) > 4 and charge_state != "charge":
 			_flip = hero.position.x < position.x
-		var sf := 1.0
+		var sf: float = arena.enemy_speed_mult()
 		if arena.run.slow_field and position.distance_to(hero.position) < 90.0:
-			sf = 0.75
+			sf *= 0.75
 		if def["behavior"] == "shieldcycle":
 			shield_t += dt
 			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
@@ -271,7 +271,7 @@ func _step_exploder(dt: float, hero, sf: float) -> void:
 	if fuse_t <= 0.0:
 		var blast := float(def.get("blast_radius", 90.0))
 		if hero.position.distance_to(position) < blast:
-			hero.take_damage(contact_dmg)
+			hero.take_damage(contact_dmg * arena.enemy_dmg_mult())
 		arena.fx.burst(position, body_color, 26, 240.0)
 		arena.fx.shake(8.0)
 		Sfx.play("elite_die", 0.1)
@@ -299,7 +299,7 @@ func _try_contact(hero) -> void:
 	if contact_cd > 0.0:
 		return
 	if position.distance_to(hero.position) < radius + hero.radius():
-		hero.take_damage(contact_dmg)
+		hero.take_damage(contact_dmg * arena.enemy_dmg_mult())
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		_strike_t = 0.4
 		if arena.run.thorns > 0.0:

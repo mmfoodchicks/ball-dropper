@@ -24,6 +24,19 @@ const ALIVE_CAP := 30
 const SPAWN_INTERVAL := 1.35
 const SPAWN_BATCH := 4
 const SPAWN_INITIAL_FRAC := 0.35
+## The wave clock (the owner, docs/PLAYTEST2_PLAN.md section 2): a regular
+## wave not cleared in time lets the next wave in on top of it, never past
+## the last wave before a Sieve. Its length grows with the wave's size;
+## elites count for more.
+const WAVE_CLOCK_BASE := 10.0
+const WAVE_CLOCK_PER_PEON := 1.0
+const WAVE_CLOCK_PER_ELITE := 3.0
+## The clock's last seconds tick and pulse red.
+const WAVE_CLOCK_WARN := 5.0
+## The last wave of a block cannot push on, so when its clock runs out the
+## enemies left turn frantic instead (a default the owner is asked about).
+const FRANTIC_SPEED := 1.3
+const FRANTIC_DMG := 1.25
 
 # ---------------------------------------------------------------- characters
 
@@ -372,6 +385,15 @@ static func peon_count(wave: int) -> int:
 	return int(round(5.0 + 1.42 * wave))
 
 
+static func wave_clock(wave: int, boss_wave := BOSS_WAVE) -> float:
+	## Seconds a regular wave has before the next one joins it.
+	return (
+		WAVE_CLOCK_BASE
+		+ WAVE_CLOCK_PER_PEON * peon_count(wave)
+		+ WAVE_CLOCK_PER_ELITE * elite_count(wave, boss_wave)
+	)
+
+
 static func elite_count(wave: int, boss_wave := BOSS_WAVE) -> int:
 	if wave >= boss_wave:
 		return 0
@@ -569,42 +591,49 @@ const MYSTERY_WEIGHTS := [["mult", 50], ["add", 30], ["sub", 20]]
 # ---------------------------------------------------------------- economy
 
 ## Upgrades cost balls. The shop opens only after the Sieve (the dropper,
-## every DROPPER_EVERY waves), not after regular waves. There is no purchase limit; every upgrade
-## bought this run adds UPGRADE_COST_STEP to the next price. The total cost
-## of n upgrades is quadratic, so upgrades bought grow with the square root
-## of balls earned: slower than proportional, but far less compressed than
-## a geometric price curve (where they grow only logarithmically).
-const UPGRADE_BASE_COST := 10
-const UPGRADE_COST_STEP := 8
+## every DROPPER_EVERY waves), not after regular waves. There is no purchase
+## limit, but every upgrade bought this run makes the next UPGRADE_GROWTH
+## times dearer, so items bought grow only with the log of balls earned:
+## twice the balls buys about three more (the owner: a lucky Sieve bought
+## "15 pages" under the old fixed step; docs/PLAYTEST2_PLAN.md section 3a).
+const UPGRADE_BASE_COST := 20
+const UPGRADE_GROWTH := 1.25
+## A reroll costs this share of the next item's price (at least
+## REROLL_MIN), doubling within a shop: under geometric prices a flat
+## reroll would be nearly free and every shop would be fished (Fable).
+const REROLL_SHARE := 0.15
+const REROLL_MIN := 5
 
 
 static func upgrade_cost(bought: int) -> int:
-	return UPGRADE_BASE_COST + UPGRADE_COST_STEP * maxi(0, bought)
+	return int(round(UPGRADE_BASE_COST * pow(UPGRADE_GROWTH, maxi(0, bought))))
 
 
-static func reroll_cost(wave: int, rerolls_used: int) -> int:
-	return (3 + wave) * int(pow(2.0, rerolls_used))
+static func reroll_cost(price: int, rerolls_used: int) -> int:
+	var base := maxi(REROLL_MIN, int(round(price * REROLL_SHARE)))
+	return base * int(pow(2.0, rerolls_used))
 
 
-## End-of-run gold converts every ball the run earned: the bank plus balls
-## spent in the shop (upgrades and rerolls), so spending never shrinks meta
-## progress.
-const VICTORY_GOLD_PER_BALL := 1.2
-const DEFEAT_GOLD_PER_BALL := 0.5
+## End-of-run gold grows with the square root of every ball the run earned
+## (the bank, balls spent in the shop, and what the Sieves added), so a
+## jackpot run pays more but not a ring's worth (the owner: one run "fully
+## leveled my town"; docs/PLAYTEST2_PLAN.md section 3b).
+const GOLD_ROOT_WIN := 30.0
+const GOLD_ROOT_LOSS := 14.0
 
 
-static func ball_conversion(balls_earned: int, rate: float, golden_touch: float) -> int:
-	return int(balls_earned * rate * (1.0 + golden_touch))
+static func ball_conversion(balls_earned: int, root: float, golden_touch: float) -> int:
+	return int(root * sqrt(maxf(0.0, balls_earned)) * (1.0 + golden_touch))
 
 
 static func defeat_gold(wave: int, balls_earned: int, golden_touch := 0.0) -> int:
-	return wave * 12 + ball_conversion(balls_earned, DEFEAT_GOLD_PER_BALL, golden_touch)
+	return wave * 12 + ball_conversion(balls_earned, GOLD_ROOT_LOSS, golden_touch)
 
 
 static func victory_gold(
 	balls_earned: int, hp_frac: float, golden_touch: float, wave_count := WAVE_COUNT
 ) -> int:
-	var conversion := ball_conversion(balls_earned, VICTORY_GOLD_PER_BALL, golden_touch)
+	var conversion := ball_conversion(balls_earned, GOLD_ROOT_WIN, golden_touch)
 	var perf := int(round(200.0 * clampf(hp_frac, 0.0, 1.0)))
 	return wave_count * 12 + 300 + conversion + perf
 
@@ -642,10 +671,6 @@ const AREA_HP_LATE := 1.15
 const AREA_DMG_LATE := 1.07
 ## Gold bonus per cleared area (the Lantern grows); never wiped.
 const AREA_GOLD_BONUS := 0.25
-## Balls a Sieve adds turn into end-of-run gold at this share of the usual
-## rate, so a lucky Sieve does not flood the meta economy
-## (docs/SIEVE_PLAN.md, section 5).
-const SIEVE_GOLD_SHARE := 1.0 / 3.0
 
 
 static func dropper_waves(wave_count: int) -> Array:
@@ -692,7 +717,7 @@ const META_UPGRADES := [
 		"name": "Vitality",
 		"desc": "+12 Max HP per level",
 		"max": 10,
-		"base_cost": 100,
+		"base_cost": 250,
 		"growth": 1.55,
 		"per": 12.0,
 	},
@@ -701,7 +726,7 @@ const META_UPGRADES := [
 		"name": "Power",
 		"desc": "+8% Damage per level",
 		"max": 10,
-		"base_cost": 120,
+		"base_cost": 300,
 		"growth": 1.6,
 		"per": 0.08,
 	},
@@ -710,7 +735,7 @@ const META_UPGRADES := [
 		"name": "Rapid Fire",
 		"desc": "+6% Fire Rate per level",
 		"max": 8,
-		"base_cost": 120,
+		"base_cost": 300,
 		"growth": 1.6,
 		"per": 0.06,
 	},
@@ -719,7 +744,7 @@ const META_UPGRADES := [
 		"name": "Swiftness",
 		"desc": "+4% Move Speed per level",
 		"max": 6,
-		"base_cost": 90,
+		"base_cost": 225,
 		"growth": 1.5,
 		"per": 0.04,
 	},
@@ -728,7 +753,7 @@ const META_UPGRADES := [
 		"name": "Head Start",
 		"desc": "+5 starting Balls per level",
 		"max": 10,
-		"base_cost": 80,
+		"base_cost": 200,
 		"growth": 1.5,
 		"per": 5.0,
 	},
@@ -737,7 +762,7 @@ const META_UPGRADES := [
 		"name": "Elite Bounty",
 		"desc": "+12% Balls from elites per level",
 		"max": 10,
-		"base_cost": 110,
+		"base_cost": 275,
 		"growth": 1.6,
 		"per": 0.12,
 	},
@@ -793,7 +818,7 @@ static func meta_cost(def: Dictionary, level: int) -> int:
 # spends the gold a ring leaves over once its buildings are at the cap.
 
 const HERO_LEVEL_MAX := 15
-const HERO_LEVEL_BASE_COST := 120
+const HERO_LEVEL_BASE_COST := 240
 const HERO_LEVEL_GROWTH := 1.22
 ## Per level, multiplied in after the buildings and statues.
 const HERO_LEVEL_HP := 0.02

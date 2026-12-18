@@ -47,19 +47,19 @@ const BUILDINGS := [
 ## ["wins", n] this ring's Warden beaten n times.
 ## Ring 1 asks only gold, so a new player is never blocked by Shards.
 const LANTERN_STEPS := [
-	{"gold": 250, "shards": 0, "needs": [["level", "vital", 1], ["level", "power", 1]]},
-	{"gold": 600, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
+	{"gold": 625, "shards": 0, "needs": [["level", "vital", 1], ["level", "power", 1]]},
+	{"gold": 1500, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
 	{
-		"gold": 1200,
+		"gold": 3000,
 		"shards": 2,
 		"needs": [["level", "headstart", 2], ["level", "rapid", 2], ["wins", 1]],
 	},
-	{"gold": 2000, "shards": 3, "needs": [["many", 3, 4]]},
-	{"gold": 3000, "shards": 3, "needs": [["level", "bounty", 4], ["wins", 1]]},
-	{"gold": 4500, "shards": 4, "needs": [["many", 4, 5]]},
-	{"gold": 6500, "shards": 4, "needs": [["level", "swift", 5], ["wins", 1]]},
-	{"gold": 9000, "shards": 5, "needs": [["many", 5, 7]]},
-	{"gold": 12000, "shards": 6, "needs": [["many", 5, 8], ["wins", 1]]},
+	{"gold": 5000, "shards": 3, "needs": [["many", 3, 4]]},
+	{"gold": 7500, "shards": 3, "needs": [["level", "bounty", 4], ["wins", 1]]},
+	{"gold": 11250, "shards": 4, "needs": [["many", 4, 5]]},
+	{"gold": 16250, "shards": 4, "needs": [["level", "swift", 5], ["wins", 1]]},
+	{"gold": 22500, "shards": 5, "needs": [["many", 5, 7]]},
+	{"gold": 30000, "shards": 6, "needs": [["many", 5, 8], ["wins", 1]]},
 ]
 
 

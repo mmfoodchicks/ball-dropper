@@ -57,6 +57,14 @@ var _spawn_queue: Array = []
 var _spawn_timer := 0.0
 var _is_boss_wave := false
 var _wave_t := 0.0
+## The wave clock (Balance.wave_clock): seconds left, the full length, and
+## whether running out lets the next wave in (false on the last wave of a
+## block, which turns frantic instead, and on the boss).
+var clock_left := 0.0
+var clock_total := 0.0
+var clock_pushes := false
+var frantic := false
+var _tick_at := 0.0
 var _stall_report_at := 45.0
 var _biome_banner := ""
 var _synergy_notes: Array = []
@@ -110,6 +118,8 @@ func start_wave(w: int) -> void:
 	_spawn_queue = _build_queue(w)
 	_spawn_timer = 0.0
 	_wave_t = 0.0
+	_start_clock(w)
+	frantic = false
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
 	state = "banner"
@@ -169,6 +179,7 @@ func step(dt: float) -> void:
 		"fight":
 			_spawn_tick(dt)
 			_wave_t += dt
+			_step_clock(dt)
 			# Watchdog: a dead hero while the wave still "fights" is an
 			# illegal state — resolve it instead of hanging the run.
 			if not hero.alive:
@@ -239,6 +250,84 @@ func step(dt: float) -> void:
 	fx.step(dt)
 	_follow()
 	queue_redraw()
+
+
+func _start_clock(w: int) -> void:
+	clock_total = 0.0
+	if w < run.wave_count:
+		clock_total = BalanceS.wave_clock(w, run.wave_count)
+	clock_left = clock_total
+	clock_pushes = clock_total > 0.0 and w not in run.dropper_waves()
+	_tick_at = BalanceS.WAVE_CLOCK_WARN
+
+
+func has_clock() -> bool:
+	return clock_total > 0.0 and not frantic
+
+
+func clock_frac() -> float:
+	## 1 at the start of the wave, 0 when it runs out (1 with no clock).
+	if clock_total <= 0.0 or frantic:
+		return 1.0
+	return clampf(clock_left / clock_total, 0.0, 1.0)
+
+
+func _step_clock(dt: float) -> void:
+	if not has_clock():
+		return
+	clock_left -= dt
+	if clock_left <= _tick_at and clock_left > 0.0:
+		_tick_at -= 1.0
+		Sfx.play("clock_tick")
+	if clock_left > 0.0:
+		return
+	if clock_pushes:
+		_overrun()
+	else:
+		_go_frantic()
+
+
+func _overrun() -> void:
+	## The clock ran out: the next wave joins this one, banner-free, from
+	## the edges all around. Only the field as a whole can clear now, as
+	## the newest wave (its heal and clean-clear bonus).
+	run.overruns += 1
+	var joining := wave + 1
+	if run.autoplay:
+		print("AUTOPLAY: wave %d overran at %.1fs, wave %d joins" % [wave, _wave_t, joining])
+	wave = joining
+	run.wave = joining
+	var added := _build_queue(joining)
+	_spawn_queue.append_array(added)
+	_start_clock(joining)
+	var initial := int(ceil(added.size() * BalanceS.SPAWN_INITIAL_FRAC))
+	for i in initial:
+		if alive_enemy_count() >= BalanceS.ALIVE_CAP:
+			break
+		_spawn_next()
+	Sfx.play("wave_sting")
+	fx.shake(5.0)
+	fx.floater(hero.position + Vector2(0, -60), "WAVE %d INCOMING" % joining, Color("ff6b5e"), 19)
+
+
+func _go_frantic() -> void:
+	## The last wave before a Sieve cannot push on: what is left of it
+	## turns frantic (faster and harder-hitting) instead.
+	frantic = true
+	run.frantic_waves += 1
+	if run.autoplay:
+		print("AUTOPLAY: wave %d frantic at %.1fs" % [wave, _wave_t])
+	Sfx.play("wave_sting")
+	fx.shake(5.0)
+	fx.floater(hero.position + Vector2(0, -60), "THEY'RE FRANTIC", Color("ff6b5e"), 19)
+
+
+func enemy_dmg_mult() -> float:
+	return BalanceS.FRANTIC_DMG if frantic else 1.0
+
+
+func enemy_speed_mult() -> float:
+	return BalanceS.FRANTIC_SPEED if frantic else 1.0
 
 
 func next_wave() -> void:
@@ -617,7 +706,7 @@ func spawn_enemy_bullet(pos: Vector2, vel: Vector2, dmg: float) -> void:
 	b.position = pos
 	b.prev_position = pos
 	b.vel = vel
-	b.dmg = dmg
+	b.dmg = dmg * enemy_dmg_mult()
 	b.radius = 5.0
 	b.hostile = true
 	b.z_index = 4
@@ -841,6 +930,10 @@ func _bot_move() -> Vector2:
 		elif flee.length() < 0.01 and nd > 230.0 and pickups.remaining == 0:
 			# Nothing pressuring us: close distance so shots fly shorter.
 			extra = (near_e.position - pos).normalized() * 0.7
+		elif clock_frac() < 0.4 and nd > 150.0 and flee.length() < 0.5:
+			# The clock is running out: stop backing off and press in, as a
+			# player would (otherwise the gate measures only kiting).
+			extra = (near_e.position - pos).normalized() * 0.9
 	# Never let flee pin us into walls/corners.
 	var rect := BalanceS.ARENA_RECT
 	var wall := Vector2.ZERO

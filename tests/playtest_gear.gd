@@ -135,10 +135,13 @@ func test_gear() -> void:
 	gold = Meta.gold
 	await gear_tap("LevelUp")
 	check(Meta.hero_level("ranger") == 1, "LEVEL UP raises the hero's level")
-	check(Meta.gold == gold - 120, "for 120 gold")
+	check(Meta.gold == gold - Bank.hero_level_cost(0), "for the first level's gold")
 	check((menu_node("LevelNumber") as Label).text == "1 / 15", "the page shows level 1")
 	check((menu_node("LevelBonus") as Label).text.begins_with("+2% max HP"), "and its bonus")
-	check((menu_node("LevelUp") as Button).text == "LEVEL UP  146", "the next level costs more")
+	check(
+		(menu_node("LevelUp") as Button).text == "LEVEL UP  %s" % Bank.fmt(Bank.hero_level_cost(1)),
+		"the next level costs more"
+	)
 	var leveled = RunState.build(
 		"ranger",
 		Meta.snapshot_levels(),

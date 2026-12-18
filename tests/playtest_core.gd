@@ -203,7 +203,7 @@ func _ready() -> void:
 	tap("CONTINUE")
 	await screen("upgrade")
 	var bank: int = game.run.balls
-	var reroll_cost := Bank.reroll_cost(5, 0)
+	var reroll_cost := Bank.reroll_cost(game.run.upgrade_price(), 0)
 	tap("REROLL")
 	await settle()
 	check(
@@ -231,7 +231,11 @@ func _ready() -> void:
 		kept == others and refill not in others and refill != bought_id,
 		"a bought card is replaced in place by a different card"
 	)
-	check(game.run.upgrade_price() == price + Bank.UPGRADE_COST_STEP, "next upgrade costs more")
+	check(
+		game.run.upgrade_price() == Bank.upgrade_cost(game.run.picked_upgrades.size()),
+		"next upgrade costs more"
+	)
+	check(game.run.upgrade_price() > price, "and it is dearer")
 	tap(game.current_offer[0]["name"])
 	await settle()
 	check(game.run.picked_upgrades.size() == 2, "no purchase limit")
@@ -300,6 +304,7 @@ func _ready() -> void:
 		game.dropper == null and game.state == "combat" and game.run.wave == 8,
 		"empty bank skips dropper"
 	)
+	await test_wave_clock()
 	game._on_pause_pressed()
 	await settle()
 	tap("ABANDON RUN")
@@ -593,6 +598,47 @@ func test_world(arena) -> void:
 	check(arena.pickups.collect(0.1, hero) == 0, "no duplicate pickup")
 	hero.position = initial
 	arena._follow()
+
+
+func test_wave_clock() -> void:
+	## The owner: a wave not beaten in time lets the next one in, never past
+	## the last wave before a Sieve (docs/PLAYTEST2_PLAN.md section 2).
+	var arena = game.arena
+	await settle()
+	check(
+		(
+			arena.has_clock()
+			and arena.clock_pushes
+			and arena.clock_total == Bank.wave_clock(8, game.run.wave_count)
+		),
+		"wave 8 has a clock that lets wave 9 in"
+	)
+	arena.state = "fight"
+	var before: int = arena._spawn_queue.size() + arena.enemies.size()
+	arena.clock_left = 0.001
+	arena.step(0.016)
+	check(
+		game.run.wave == 9 and arena.wave == 9 and game.run.overruns == 1,
+		"an overrun brings wave 9 in on top"
+	)
+	check(arena._spawn_queue.size() + arena.enemies.size() > before, "wave 9 joins the field")
+	check(arena.state == "fight" and arena.clock_pushes, "the field fights on, on wave 9's clock")
+	arena.clock_left = 0.001
+	arena.step(0.016)
+	check(game.run.wave == 10 and not arena.clock_pushes, "wave 10 ends the block: no push past it")
+	await settle()
+	var hud_note: Label = game.hud._clock_note
+	check(hud_note.visible and hud_note.text == "SIEVE NEXT", "the HUD says the Sieve is next")
+	arena.state = "fight"
+	arena.clock_left = 0.001
+	arena.step(0.016)
+	check(
+		game.run.wave == 10 and arena.frantic and game.run.frantic_waves == 1,
+		"the block's last wave turns frantic instead"
+	)
+	check(arena.enemy_dmg_mult() > 1.0 and not arena.has_clock(), "frantic enemies hit harder")
+	arena._start_clock(game.run.wave_count)
+	check(not arena.has_clock() and arena.clock_frac() == 1.0, "the boss has no clock")
 
 
 func test_gates() -> void:

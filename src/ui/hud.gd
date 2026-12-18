@@ -23,6 +23,10 @@ var _pause_btn: Button
 var _leave_btn: Button
 var _drop_btn: Button
 var _drop_info: Label
+## The wave clock: a bar under the wave counter, and a note beside it.
+var _clock_bg: ColorRect
+var _clock_fill: ColorRect
+var _clock_note: Label
 var _mode := "hidden"
 var _bar: ColorRect
 var _base_y := {}
@@ -98,6 +102,19 @@ func _ready() -> void:
 	add_child(_drop_btn)
 
 	_drop_info = _label(Vector2(206, 44), 13, Color(0.8, 0.85, 0.95))
+
+	_clock_bg = ColorRect.new()
+	_clock_bg.color = Color(0, 0, 0, 0.55)
+	_clock_bg.position = Vector2(14, 33)
+	_clock_bg.size = Vector2(110, 7)
+	_clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_clock_bg)
+	_clock_fill = ColorRect.new()
+	_clock_fill.position = Vector2(15, 34)
+	_clock_fill.size = Vector2(108, 5)
+	_clock_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_clock_fill)
+	_clock_note = _label(Vector2(130, 28), 11, Color(1.0, 0.55, 0.45))
 	for child in get_children():
 		_base_y[child] = (child as Control).position.y
 	set_mode("hidden")
@@ -138,6 +155,9 @@ func set_mode(mode: String) -> void:
 	_hp_fill.visible = mode == "combat"
 	_hp_text.visible = mode == "combat"
 	_boss_row.visible = false
+	_clock_bg.visible = false
+	_clock_fill.visible = false
+	_clock_note.visible = false
 
 
 func _process(_delta: float) -> void:
@@ -167,6 +187,7 @@ func _process(_delta: float) -> void:
 		_hp_fill.size.x = 196.0 * frac
 		_hp_fill.color = (Color(0.36, 0.94, 0.55) if frac > 0.35 else Color(1.0, 0.45, 0.35))
 		_hp_text.text = "%d / %d" % [int(ceil(run.hp)), int(run.max_hp)]
+		_show_clock()
 		var boss = arena.boss if arena != null else null
 		_boss_row.visible = boss != null
 		if boss != null:
@@ -191,6 +212,30 @@ func _process(_delta: float) -> void:
 				_drop_btn.visible = false
 				_drop_btn.text = "DONE"
 				_drop_info.text = "Banked %s" % BalanceS.fmt(s["collected"])
+
+
+func _show_clock() -> void:
+	## The wave clock under the wave counter. On the last wave before a
+	## Sieve it leads to frenzy, not to the next wave, and says so.
+	var fighting: bool = arena != null and arena.state in ["banner", "fight"]
+	var shown: bool = fighting and arena.has_clock()
+	_clock_bg.visible = shown
+	_clock_fill.visible = shown
+	_clock_note.visible = fighting and (arena.frantic or (shown and not arena.clock_pushes))
+	if arena != null and arena.frantic:
+		_clock_note.text = "FRANTIC!"
+	elif shown and not arena.clock_pushes:
+		_clock_note.text = "SIEVE NEXT"
+	if not shown:
+		return
+	var frac: float = arena.clock_frac()
+	_clock_fill.size.x = 108.0 * frac
+	var warn: bool = arena.clock_left <= BalanceS.WAVE_CLOCK_WARN
+	var col := Color(1.0, 0.78, 0.3) if arena.clock_pushes else Color(0.85, 0.55, 1.0)
+	if warn:
+		var beat := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 90.0)
+		col = Color(1.0, 0.3 * beat, 0.25 * beat)
+	_clock_fill.color = col
 
 
 func drop_button_rect() -> Rect2:

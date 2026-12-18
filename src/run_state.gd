@@ -101,7 +101,7 @@ var balls_spent := 0
 ## this part is never thrown again. Spending lowers it.
 var banked := 0
 ## Net balls the Sieves added this run (what came back minus what was
-## thrown). They count for gold at Balance.SIEVE_GOLD_SHARE.
+## thrown).
 var sieve_gain := 0
 ## Sieve boards seen this run (base ids), so a run does not repeat one.
 var sieve_boards: Array = []
@@ -115,6 +115,10 @@ var elite_kills := 0
 ## Critical hits landed: a deed for the Mage Statue.
 var crits := 0
 var rerolls_this_phase := 0
+## Waves whose clock ran out and let the next wave in, and block-end waves
+## that turned frantic (the wave clock).
+var overruns := 0
+var frantic_waves := 0
 var picked_upgrades: Array = []
 ## Upgrades a gear set started the run with (not bought: no price rise).
 var granted_upgrades: Array = []
@@ -265,10 +269,10 @@ func bank_sieve(thrown: int, returned: int) -> void:
 
 
 func gold_balls() -> int:
-	## The balls that count for end-of-run gold: the Sieves' net gains count
-	## at Balance.SIEVE_GOLD_SHARE; a net Sieve loss is already gone.
-	var discount := int(round(maxi(0, sieve_gain) * (1.0 - BalanceS.SIEVE_GOLD_SHARE)))
-	return maxi(0, balls_earned() - discount)
+	## The balls that count for end-of-run gold: all of them. The square
+	## root in Balance.ball_conversion already flattens a jackpot, so the
+	## Sieves' gains no longer need a discount (Fable).
+	return maxi(0, balls_earned())
 
 
 func heal_fraction(frac: float) -> void:

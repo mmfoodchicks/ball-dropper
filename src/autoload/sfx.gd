@@ -163,6 +163,8 @@ func _build_library() -> void:
 		"note_g": _tone(784.0, 784.0, 0.12, "tri", 0.3),
 		"note_c2": _tone(1046.0, 1046.0, 0.2, "tri", 0.3),
 		"note_c_low": _tone(262.0, 262.0, 0.25, "saw", 0.3),
+		"clock_tick": _tone(1100.0, 1100.0, 0.035, "square", 0.16),
+		"wave_sting": _tone(160.0, 420.0, 0.32, "saw", 0.36),
 	}
 
 

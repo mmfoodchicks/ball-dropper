@@ -103,11 +103,19 @@ func _test_balance() -> void:
 	_check(mauled == 0, "heavy damage forfeits the bonus")
 	_check(BalanceS.clean_clear_bonus(12, 0.0, 100.0) > flawless, "later waves pay a bigger bonus")
 
-	# Upgrades cost balls, rising linearly with every purchase and no cap.
+	# Upgrades cost balls, each one UPGRADE_GROWTH times the last, no cap.
 	_check(BalanceS.upgrade_cost(0) == BalanceS.UPGRADE_BASE_COST, "first upgrade at base price")
-	for n in 40:
-		var step := BalanceS.upgrade_cost(n + 1) - BalanceS.upgrade_cost(n)
-		_check(step == BalanceS.UPGRADE_COST_STEP, "price rises by a fixed step (%d)" % n)
+	for n in range(1, 40):
+		var ratio := BalanceS.upgrade_cost(n + 1) / float(BalanceS.upgrade_cost(n))
+		_check(absf(ratio - BalanceS.UPGRADE_GROWTH) < 0.03, "price grows by a share (%d)" % n)
+	# Twice the balls buys only a few more items (the owner's "15 pages").
+	var bought := [0, 0]
+	for i in 2:
+		var bank := 4700 * (i + 1)
+		while bank >= BalanceS.upgrade_cost(bought[i]):
+			bank -= BalanceS.upgrade_cost(bought[i])
+			bought[i] += 1
+	_check(bought[1] - bought[0] <= 4, "a 2x bank buys at most 4 more (%s)" % str(bought))
 
 	# End-of-run gold counts balls invested in upgrades, not just the bank.
 	_check(
@@ -115,9 +123,13 @@ func _test_balance() -> void:
 		"victory gold grows with balls earned"
 	)
 	_check(
-		BalanceS.defeat_gold(6, 400) == 6 * 12 + int(400 * BalanceS.DEFEAT_GOLD_PER_BALL),
+		BalanceS.defeat_gold(6, 400) == 6 * 12 + int(BalanceS.GOLD_ROOT_LOSS * 20.0),
 		"defeat gold formula"
 	)
+	var jackpot := (
+		BalanceS.victory_gold(9000, 1.0, 0.0) / float(BalanceS.victory_gold(4700, 1.0, 0.0))
+	)
+	_check(jackpot < 1.5, "a jackpot run pays under 1.5x a median one (%.2f)" % jackpot)
 
 	_check(BalanceS.fmt(999) == "999", "fmt small")
 	_check(BalanceS.fmt(1200) == "1.2K", "fmt K (%s)" % BalanceS.fmt(1200))
@@ -125,9 +137,9 @@ func _test_balance() -> void:
 	_check(BalanceS.fmt(150000) == "150K", "fmt 150K (%s)" % BalanceS.fmt(150000))
 	_check(BalanceS.fmt(-1200) == "-1.2K", "fmt negative")
 
-	_check(BalanceS.reroll_cost(5, 0) == 8, "reroll base cost wave 5")
-	_check(BalanceS.reroll_cost(5, 2) == 32, "reroll cost doubles")
-	_check(BalanceS.reroll_cost(10, 1) > BalanceS.reroll_cost(5, 1), "reroll cost grows by wave")
+	_check(BalanceS.reroll_cost(20, 0) == BalanceS.REROLL_MIN, "a cheap card's reroll is the floor")
+	_check(BalanceS.reroll_cost(400, 0) == 60, "a reroll costs a share of the card")
+	_check(BalanceS.reroll_cost(400, 2) == 240, "reroll cost doubles in a shop")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -387,13 +399,7 @@ func _test_campaign() -> void:
 	dip.balls += 79
 	_check(dip.sieve_throw() == 79, "the next Sieve throws only the new 79")
 	_check(dip.sieve_gain == 170, "the Sieve's net gain is tracked")
-	_check(
-		(
-			dip.gold_balls()
-			== dip.balls_earned() - int(round(170 * (1.0 - BalanceS.SIEVE_GOLD_SHARE)))
-		),
-		"Sieve gains count for gold at a third"
-	)
+	_check(dip.gold_balls() == dip.balls_earned(), "Sieve gains count for gold like any ball")
 	var lost = RunStateS.build("ranger", {}, {})
 	lost.balls = 40
 	lost.balls -= 40
@@ -752,7 +758,12 @@ func _test_town() -> void:
 	_check(not m.buy_upgrade("vital"), "Lantern 1 caps buildings at level 1")
 	_check(m.lantern_blocker().begins_with("Needs: Forge"), "Lantern names what it needs")
 	_check(m.buy_upgrade("power") and m.raise_lantern(), "Lantern to 2")
-	_check(m.lantern_level() == 2 and m.gold == 100000 - 100 - 120 - 250, "Lantern paid in gold")
+	var first_two: int = (
+		BalanceS.meta_cost(TownS.upgrade_def("vital"), 0)
+		+ BalanceS.meta_cost(TownS.upgrade_def("power"), 0)
+		+ int(TownS.LANTERN_STEPS[0]["gold"])
+	)
+	_check(m.lantern_level() == 2 and m.gold == 100000 - first_two, "Lantern paid in gold")
 	_check(m.buy_upgrade("vital") and m.buy_upgrade("power"), "level 2 allowed at Lantern 2")
 	_check(m.raise_lantern() and m.lantern_level() == 3, "Lantern to 3")
 	_check(m.lantern_blocker().begins_with("Clear this ring"), "ring 1 caps the Lantern at 3")
@@ -771,7 +782,8 @@ func _test_meta() -> void:
 	m.gold = 1000
 	m.materials = 10
 	_check(m.buy_upgrade("vital"), "can buy vitality")
-	_check(m.gold == 900, "gold deducted (%d)" % m.gold)
+	var hearth: int = BalanceS.meta_cost(BalanceS.META_UPGRADES[0], 0)
+	_check(m.gold == 1000 - hearth, "gold deducted (%d)" % m.gold)
 	_check(m.upgrade_level("vital") == 1, "level recorded")
 	_check(m.buy_unlock("mystery"), "can buy unlock")
 	_check(m.materials == 7, "materials deducted")
@@ -785,7 +797,7 @@ func _test_meta() -> void:
 	var m2 = MetaS.new()
 	m2.save_path = path
 	m2.load_save()
-	_check(m2.gold == 900, "save roundtrip: gold")
+	_check(m2.gold == 1000 - hearth, "save roundtrip: gold")
 	_check(m2.upgrade_level("vital") == 1, "save roundtrip: upgrade level")
 	_check(m2.has_unlock("mystery"), "save roundtrip: unlock")
 	_check(m2.best_wave == 9, "save roundtrip: best wave")
