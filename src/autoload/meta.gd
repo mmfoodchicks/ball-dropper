@@ -61,6 +61,12 @@ var gear_aim := {}
 ## Each hero's own level ({hero: 1..15}), bought with gold. Wiped with gold
 ## at a ring clear.
 var hero_levels := {}
+## The run log (phase F): one entry per run, kept on this device in its own
+## file next to the save, newest last. Settings copies it out for the
+## developer to compare a person's runs with the bot's. A save reset
+## leaves it, with a "wipe" entry where the new career starts.
+const RUN_LOG_MAX := 300
+var run_log: Array = []
 
 
 func _ready() -> void:
@@ -71,7 +77,96 @@ func _ready() -> void:
 # ---------------------------------------------------------------- persistence
 
 
+func run_log_path() -> String:
+	return save_path.get_basename() + "_runs.json"
+
+
+func _load_run_log() -> void:
+	run_log = []
+	if not FileAccess.file_exists(run_log_path()):
+		return
+	var f := FileAccess.open(run_log_path(), FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text()) if f != null else null
+	if data is Array:
+		run_log = data
+
+
+func log_run(entry: Dictionary) -> void:
+	## Adds a run (or a "wipe" marker) to the log and writes it out.
+	var e := entry.duplicate()
+	e["t"] = int(Time.get_unix_time_from_system())
+	e["n"] = runs_played
+	run_log.append(e)
+	if run_log.size() > RUN_LOG_MAX:
+		run_log = run_log.slice(run_log.size() - RUN_LOG_MAX)
+	var f := FileAccess.open(run_log_path(), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(run_log))
+
+
+## The log's columns, in the order Settings copies them out.
+const RUN_LOG_COLUMNS := [
+	"t",
+	"n",
+	"result",
+	"hero",
+	"ring",
+	"mega",
+	"wave",
+	"waves",
+	"boss_left",
+	"cause",
+	"play_s",
+	"wall_s",
+	"max_hp",
+	"dmg_taken",
+	"overruns",
+	"frantic",
+	"balls",
+	"gold",
+	"gold_bank",
+	"mats",
+	"lantern",
+	"forge",
+	"statues",
+	"gear_stars",
+	"hero_lvl",
+	"items"
+]
+
+
+func run_log_text() -> String:
+	## The log as CSV with a header, for the clipboard.
+	var lines := [",".join(RUN_LOG_COLUMNS)]
+	for e: Dictionary in run_log:
+		var row := []
+		for c: String in RUN_LOG_COLUMNS:
+			row.append(str(e.get(c, "")).replace(",", ";"))
+		lines.append(",".join(row))
+	return "\n".join(lines)
+
+
+func career_snapshot() -> Dictionary:
+	## The kept power a run starts with, for the run log.
+	var stars := 0
+	for g: Dictionary in equipped(selected_character):
+		stars += int(g["star"])
+	var statues := 0
+	for lvl in town.get("monuments", {}).values():
+		statues += int(lvl)
+	return {
+		"gold_bank": gold,
+		"mats": materials,
+		"lantern": lantern_level(),
+		"forge": forge_level(),
+		"statues": statues,
+		"gear_stars": stars,
+		"hero_lvl": hero_level(selected_character),
+	}
+
+
 func load_save() -> void:
+	_load_run_log()
 	if not FileAccess.file_exists(save_path):
 		return
 	var f := FileAccess.open(save_path, FileAccess.READ)
@@ -166,6 +261,7 @@ func save() -> void:
 
 
 func wipe() -> void:
+	log_run({"result": "wipe"})
 	gold = 0
 	materials = 0
 	upgrade_levels = {}

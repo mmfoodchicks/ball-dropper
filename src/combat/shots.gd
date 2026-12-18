@@ -140,8 +140,15 @@ func step_bullets(dt: float) -> void:
 			)
 			if near.distance_to(arena.hero.position) < b.radius + arena.hero.radius():
 				b.alive = false
-				if arena.hero.take_damage(b.dmg, false, true) and run.return_sender:
+				if arena.hero.take_damage(b.dmg, false, true, _shot_by(b)) and run.return_sender:
 					send_back(b.shooter)
+
+
+func _shot_by(b) -> String:
+	## Who fired an enemy shot, for the run log.
+	if not is_instance_valid(b.shooter):
+		return "shot"
+	return "%s shot" % (b.shooter.kind if "kind" in b.shooter else "boss")
 
 
 func hit_pass(b, targets: Array = []) -> void:

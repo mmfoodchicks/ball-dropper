@@ -105,6 +105,8 @@ var bot_gear_uncapped := false
 var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
 var _elapsed := 0.0
+## When the run started (wall clock, for the run log).
+var _run_started_ms := 0
 ## Boss health left (fraction) and fight time when the hero fell, for the
 ## bot's summary; -1 when no boss was up.
 var _boss_left := -1.0
@@ -375,6 +377,7 @@ func start_run(character_id: String, mega := false) -> void:
 	for id: String in bot_items:
 		UpgradePoolS.grant(run, id)
 	_elapsed = 0.0
+	_run_started_ms = Time.get_ticks_msec()
 	menu.visible = false
 	_bands.visible = true
 	Sfx.set_in_run(true)
@@ -632,6 +635,7 @@ func _on_shop_continue() -> void:
 func _on_boss_defeated() -> void:
 	Meta.record_run(run.wave_count, true)
 	Meta.record_deeds(run.wave_count, run.crits, run.elite_kills, 1)
+	var boss_kind := "ring clear" if run.mega else "win"
 	_free_arena()
 	state = "victory"
 	hud.set_mode("hidden")
@@ -642,6 +646,7 @@ func _on_boss_defeated() -> void:
 		# gate (see Story), so this run's gold would be wiped at once; the
 		# reward is the next ring and the Lantern's permanent gold bonus.
 		Meta.record_boss_win(true)
+		_log_run(boss_kind, 0, 0.0)
 		new_gear = []
 		var cleared := {
 			"title": "RING CLEARED",
@@ -662,6 +667,7 @@ func _on_boss_defeated() -> void:
 	var mats := BalanceS.victory_materials(run.boss_flawless)
 	Meta.add_rewards(gold, mats)
 	Meta.record_boss_win(false)
+	_log_run(boss_kind, gold, 0.0)
 	var warden: bool = Meta.area_wins <= BalanceS.MEGA_UNLOCK_WINS
 	new_gear = Meta.grant_run_gear(run.character_id, true, run.wave, warden)
 	var lines := [
@@ -693,6 +699,10 @@ func _on_hero_down() -> void:
 	var gold := _defeat_gold()
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
+	var left := -1.0
+	if arena != null and arena.boss != null:
+		left = arena.boss.hp / arena.boss.max_hp
+	_log_run("loss", gold, left)
 	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	if arena.boss != null:
@@ -710,6 +720,39 @@ func _on_hero_down() -> void:
 
 func _on_gameover_retry() -> void:
 	start_run(run.character_id, run.mega)
+
+
+func _log_run(result: String, gold: int, boss_left: float) -> void:
+	## One line in the run log (Meta.run_log): how the run went and the kept
+	## power it started with.
+	var e := Meta.career_snapshot()
+	(
+		e
+		. merge(
+			{
+				"result": result,
+				"hero": run.character_id,
+				"ring": run.area,
+				"mega": int(run.mega),
+				"wave": run.wave,
+				"waves": run.wave_count,
+				"boss_left": snappedf(boss_left, 0.01) if boss_left >= 0.0 else "",
+				"cause": arena.hero.last_hit if arena != null and result == "loss" else "",
+				"play_s": roundi(_elapsed),
+				"wall_s": roundi((Time.get_ticks_msec() - _run_started_ms) / 1000.0),
+				"max_hp": roundi(run.max_hp),
+				"dmg_taken": roundi(run.damage_taken),
+				"overruns": run.overruns,
+				"frantic": run.frantic_waves,
+				"balls": run.balls_earned(),
+				"gold": gold,
+				"hero_lvl": Meta.hero_level(run.character_id),
+				"items": "+".join(run.picked_upgrades),
+			},
+			true
+		)
+	)
+	Meta.log_run(e)
 
 
 func _defeat_gold() -> int:
@@ -788,8 +831,10 @@ func _on_abandon() -> void:
 	if dropper != null and dropper.phase != "aim" and not dropper._finished_emitted:
 		var s: Dictionary = dropper.status()
 		run.bank_sieve(dropper.started_bank, int(s["collected"]) + int(s["in_flight"]))
-	Meta.add_rewards(_defeat_gold(), 0)
+	var quit_gold := _defeat_gold()
+	Meta.add_rewards(quit_gold, 0)
 	Meta.record_run(run.wave, false)
+	_log_run("quit", quit_gold, -1.0)
 	# Quitting from the dropper, its result or the shop: that wave was cleared.
 	var cleared: int = run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
 	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)

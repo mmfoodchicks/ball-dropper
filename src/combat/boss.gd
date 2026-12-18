@@ -250,7 +250,7 @@ func _contact(hero) -> void:
 	if contact_cd > 0.0 or not hero.alive:
 		return
 	if position.distance_to(hero.position) < radius + hero.radius():
-		hero.take_damage(_harder(BalanceS.BOSS_CONTACT_DMG))
+		hero.take_damage(_harder(BalanceS.BOSS_CONTACT_DMG), false, false, "boss")
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		var thorns: float = arena.run.thorns_damage()
 		if thorns > 0.0:

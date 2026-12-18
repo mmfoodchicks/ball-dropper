@@ -22,6 +22,9 @@ var _aim_dist := -1.0
 var _no_dmg_t := 99.0
 var _tex: Texture2D = null
 var _last_hp := -1.0
+## What last hurt the hero (an enemy kind, "boss", "own blast"...): the run
+## log's cause of death.
+var last_hit := ""
 var _heal_flash := 0.0
 var _anim_t := 0.0
 var _flip := false
@@ -516,6 +519,7 @@ func self_hit(amount: float) -> void:
 	if _try_block(true):
 		return
 	spotless_t = 0.0
+	last_hit = "own blast"
 	run.hp -= amount
 	run.self_damage += amount
 	run.damage_taken += amount
@@ -532,8 +536,9 @@ func self_hit(amount: float) -> void:
 	_check_down()
 
 
-func take_damage(amount: float, from_hazard := false, from_shot := false) -> bool:
+func take_damage(amount: float, from_hazard := false, from_shot := false, source := "") -> bool:
 	## `from_shot`: an enemy's bullet (Padded Coat), not a touch or a blast.
+	## `source`: what hit, for the run log.
 	## True when it landed as a hit: not blocked, missed or in i-frames,
 	## and not a hazard's burn (Return to Sender reads it).
 	if not alive or god:
@@ -551,6 +556,8 @@ func take_damage(amount: float, from_hazard := false, from_shot := false) -> boo
 		return false
 	_no_dmg_t = 0.0
 	spotless_t = 0.0
+	if source != "":
+		last_hit = source
 	# Damage-taken reductions multiply, then stop at the floor.
 	var mult: float = run.dmg_taken_mult
 	if not moving:

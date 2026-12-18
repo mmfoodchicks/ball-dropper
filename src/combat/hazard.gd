@@ -18,7 +18,7 @@ func step(dt: float) -> void:
 		var hero = arena.hero
 		if hero != null and hero.alive:
 			if position.distance_to(hero.position) < BalanceS.HAZARD_RADIUS:
-				hero.take_damage(BalanceS.HAZARD_DPS * dt, true)
+				hero.take_damage(BalanceS.HAZARD_DPS * dt, true, false, "boss hazard")
 	else:
 		done = true
 	queue_redraw()

@@ -327,7 +327,9 @@ func _step_exploder(dt: float, hero, sf: float) -> void:
 		var you = arena.hero
 		if you.position.distance_to(position) < blast:
 			var guard: float = TuneS.EXPLODER_GUARD if arena.run.exploder_guard else 1.0
-			you.take_damage(contact_dmg * arena.enemy_dmg_mult() * guard)
+			you.take_damage(
+				contact_dmg * arena.enemy_dmg_mult() * guard, false, false, kind + " blast"
+			)
 		arena.fx.burst(position, body_color, 26, 240.0)
 		arena.fx.shake(8.0)
 		Sfx.play("elite_die", 0.1)
@@ -355,7 +357,7 @@ func _try_contact(hero) -> void:
 	if contact_cd > 0.0:
 		return
 	if position.distance_to(hero.position) < radius + hero.radius():
-		hero.take_damage(contact_dmg * arena.enemy_dmg_mult())
+		hero.take_damage(contact_dmg * arena.enemy_dmg_mult(), false, false, kind)
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		_strike_t = 0.4
 		var thorns: float = arena.run.thorns_damage()
