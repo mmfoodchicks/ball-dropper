@@ -199,6 +199,8 @@ func _test_plinko(spot: Vector2) -> void:
 	var far: float = TuneS.PLINKO_LEASH * (TuneS.PLINKO_HOME + 1.0)
 	b["pos"] = arena.terrain.free_point(hero.position + Vector2(far, 0), TuneS.PLINKO_R)
 	b["free"] = TuneS.PLINKO_FREE
+	arena.pals.step(DT)
+	check(b["home"], "far off, it heads home")
 	var back := false
 	for i in 300:
 		arena.pals.step(DT)
