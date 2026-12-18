@@ -252,7 +252,7 @@ func _contact(hero) -> void:
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		var thorns: float = arena.run.thorns_damage()
 		if thorns > 0.0:
-			take_hit(thorns, false)
+			take_hit(thorns * status.marked_mult(), false)
 
 
 func take_dot(amount: float) -> void:

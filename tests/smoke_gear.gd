@@ -44,10 +44,6 @@ func _test_table() -> void:
 	# pieces a set, and only that hero wears them.
 	_check(GearS.SETS.size() == 28, "28 sets (%d)" % GearS.SETS.size())
 	var ids := {}
-	var good := {}
-	for rule: Dictionary in UpgradesS.SYNERGIES:
-		good["%s+%s" % [rule["a"], rule["b"]]] = rule["good"]
-		good["%s+%s" % [rule["b"], rule["a"]]] = rule["good"]
 	for hero: String in BalanceS.CHARACTERS:
 		var own := GearS.sets_of(hero)
 		_check(own.size() == 4, "%s has four sets" % hero)
@@ -55,7 +51,7 @@ func _test_table() -> void:
 		_check(GearS.HERO_SHAPES.has(hero), "%s has a weapon and armor shape" % hero)
 		# Volt's signature bends his pierce with its 4-piece upgrade instead.
 		_check(
-			str(own[0]["twist"]) != "" or own[0]["four"] == "pierce",
+			str(own[0]["twist"]) != "" or own[0]["four"] == "drill_tip",
 			"%s's signature set bends its trait" % hero
 		)
 	var items := 0
@@ -72,10 +68,7 @@ func _test_table() -> void:
 		_check(s["twist"] == "" or GearS.TWISTS.has(s["twist"]), "%s twist known" % sid)
 		_check(GearS.STATS.has(s["three"][0]), "%s 3-piece stat known" % sid)
 		_check(GearS.STATS.has(s["star"][0]), "%s set-star stat known" % sid)
-		_check(
-			not good.get("%s+%s" % [s["two"], s["four"]], true) == false,
-			"%s: its two upgrades never make a bad synergy" % sid
-		)
+		_check(s["two"] != s["four"], "%s: two different upgrades" % sid)
 		for i in 4:
 			var it := GearS.item("%s_%d" % [sid, i + 1])
 			items += 1
@@ -129,45 +122,32 @@ func _test_effects() -> void:
 	# Longwatch: Bow crit 1.5%, Coat crit dmg 8%, two accessories; 3-piece
 	# +5% crit damage; 4-piece Deadly Precision; set star 2.
 	_check(dressed.crit_chance > bare.crit_chance + 0.04, "items and set stars add crit")
-	_check("sharpshooter" in dressed.granted_upgrades, "2 pieces grant Sharpshooter")
-	_check("deadly" in dressed.granted_upgrades, "4 pieces grant Deadly Precision")
+	_check("keen_edge" in dressed.granted_upgrades, "2 pieces grant Keen Edge")
+	_check("heavy_slug" in dressed.granted_upgrades, "4 pieces grant Heavy Slug")
 	_check(dressed.picked_upgrades.is_empty(), "granted upgrades are not picks")
 	_check(dressed.upgrade_price() == bare.upgrade_price(), "granted upgrades leave prices alone")
 	var half = RunStateS.build("ranger", {}, {}, {}, _full("longwatch").slice(0, 2))
-	_check(half.granted_upgrades == ["sharpshooter"], "2 pieces: only the 2-piece upgrade")
+	_check(half.granted_upgrades == ["keen_edge"], "2 pieces: only the 2-piece upgrade")
 	var other = RunStateS.build("ranger", {}, {}, {}, _full("cinder", 5))
 	_check(other.granted_upgrades.is_empty(), "another hero's gear does nothing")
 	_check(is_equal_approx(other.crit_mult, bare.crit_mult), "not even its stats")
 	# Granted upgrades use up stack caps (Fable: eligible reads granted).
 	var spray = RunStateS.build("blitz", {}, {}, {}, _full("spray"))
-	_check(UpgradesS.stacks_of(spray, "multishot") == 1, "Spray's Multishot counts as a stack")
-	_check(
-		"+BULLET STORM" in spray.synergies and not spray.pending_synergies.is_empty(),
-		"Multishot + Flak from a full set fire Bullet Storm, shown at arena start"
-	)
+	_check(UpgradesS.stacks_of(spray, "twin_barrel") == 1, "Spray's Twin Barrel counts as a stack")
+	_check(spray.projectiles == 1 + 1 + 2, "Twin Barrel and Fan Choke both apply")
 	var keep := RunStateS.build("ranger", {}, {})
 	for i in 3:
-		UpgradesS.grant(keep, "multishot")
-	_check(not UpgradesS.eligible(keep, UpgradesS.find("multishot")), "eligible reads granted")
-	_check(UpgradesS.would_synergize(keep, "flak"), "the synergy hint sees granted upgrades")
-	var ashfall = RunStateS.build("ember", {}, {}, {}, _full("ashfall"))
-	_check("+CULL" in ashfall.synergies or _has_good(ashfall, "cull"), "Ashfall completes Cull")
+		UpgradesS.grant(keep, "twin_barrel")
+	_check(not UpgradesS.eligible(keep, UpgradesS.find("twin_barrel")), "eligible reads granted")
 	# Damage taken has a floor however reductions stack.
 	_check(is_equal_approx(BalanceS.DMG_TAKEN_FLOOR, 0.35), "damage floor is 35%")
 	var wall = RunStateS.build("bastion", {}, {}, {"bulwark": 5}, _full("rampart", 5))
-	UpgradesS.apply(wall, "bulwark")
-	UpgradesS.apply(wall, "bulwark")
+	UpgradesS.apply(wall, "iron_plating")
+	UpgradesS.apply(wall, "iron_plating")
 	_check(wall.dmg_taken_mult > 0.0, "reductions stay positive")
 	_check(
 		maxf(wall.dmg_taken_mult, BalanceS.DMG_TAKEN_FLOOR) >= 0.35, "the floor holds in the hero"
 	)
-
-
-func _has_good(run, rule_id: String) -> bool:
-	for rule: Dictionary in UpgradesS.SYNERGIES:
-		if rule["id"] == rule_id:
-			return UpgradesS._synergy_tag(rule) in run.synergies
-	return false
 
 
 func _test_twists() -> void:
@@ -299,7 +279,9 @@ func _test_meta_gear() -> void:
 		)
 	_check(m.equipped("blitz").is_empty(), "a locked hero has nothing yet")
 	var starter = RunStateS.build("ranger", {}, {}, {}, m.snapshot_gear("ranger"))
-	_check(starter.granted_upgrades == ["swift"], "two starter pieces give Wayfinder's 2-piece")
+	_check(
+		starter.granted_upgrades == ["light_boots"], "two starter pieces give Wayfinder's 2-piece"
+	)
 	m.area = 3
 	m.materials = 999
 	_check(m.buy_unlock("char_blitz"), "unlock Blitz")

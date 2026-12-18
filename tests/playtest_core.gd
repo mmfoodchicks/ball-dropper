@@ -208,14 +208,14 @@ func _ready() -> void:
 	tap("REROLL")
 	await settle()
 	check(
-		game.run.balls == bank - reroll_cost and game.current_offer.size() == 4,
-		"reroll and fourth card"
+		game.run.balls == bank - reroll_cost and game.current_offer.size() == 5,
+		"reroll: four items and the staple"
 	)
 	bank = game.run.balls
 	var price: int = game.run.upgrade_price()
 	var bought_id := str(game.current_offer[0]["id"])
 	var others: Array = []
-	for i in range(1, 4):
+	for i in range(1, 5):
 		others.append(str(game.current_offer[i]["id"]))
 	tap(game.current_offer[0]["name"])
 	await settle()
@@ -223,10 +223,10 @@ func _ready() -> void:
 		game.run.balls == bank - price and game.run.balls_spent == reroll_cost + price,
 		"upgrade costs balls"
 	)
-	check(game.state == "upgrade" and game.current_offer.size() == 4, "shop stays open")
+	check(game.state == "upgrade" and game.current_offer.size() == 5, "shop stays open")
 	var refill := str(game.current_offer[0]["id"])
 	var kept: Array = []
-	for i in range(1, 4):
+	for i in range(1, 5):
 		kept.append(str(game.current_offer[i]["id"]))
 	check(
 		kept == others and refill not in others and refill != bought_id,
@@ -258,25 +258,17 @@ func _ready() -> void:
 	)
 	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
 	check(game.run.picked_upgrades.size() == picks_before, "no upgrade bought between waves")
-	# Four cards that all hint a synergy must still fit the phone screen.
-	var saved_picks: Array = game.run.picked_upgrades.duplicate()
-	var saved_synergies: Array = game.run.synergies.duplicate()
-	game.run.synergies = []
-	var hinted: Array = []
-	for rule: Dictionary in Pool.SYNERGIES:
-		var def: Dictionary = Pool.find(str(rule["b"]))
-		if hinted.size() < 4 and not def.is_empty() and not hinted.has(def):
-			game.run.picked_upgrades.append(str(rule["a"]))
-			hinted.append(def)
-	game.screens.show_upgrades(hinted, game.run, 99, 9)
+	# Five cards (four items with the unlock, plus the staple) with the
+	# longest text must still fit the phone screen.
+	var longest: Array = Pool.POOL.duplicate()
+	longest.sort_custom(func(x, y): return str(x["text"]).length() > str(y["text"]).length())
+	game.screens.show_upgrades(longest.slice(0, 5), game.run, 99, 9)
 	await screen("upgrade")
-	var hints := 0
+	var bottom := 0.0
 	for b in game.screens._boxes["upgrade"].find_children("*", "Button", true, false):
-		if "SYNERGY?" in b.text:
-			hints += 1
-	check(hints == 4, "four synergy hints shown (%d)" % hints)
-	game.run.picked_upgrades = saved_picks
-	game.run.synergies = saved_synergies
+		bottom = maxf(bottom, b.get_global_rect().end.y)
+	var tall: float = game.get_viewport().get_visible_rect().size.y
+	check(bottom <= tall, "five cards fit the screen (%d of %d px)" % [bottom, tall])
 	game.screens.hide_all()
 	await settle()
 	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")

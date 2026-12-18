@@ -7,6 +7,7 @@ extends RefCounted
 ## mix can run away (section 4c, rule 5).
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 
 var arena = null
@@ -16,6 +17,9 @@ var run = null
 var _blasts_left := 0
 var _chains_left := 0
 var _self_blast_t := 0.0
+## The live bonus a shard takes from the shot that burst (set just before
+## the shards spawn).
+var _carry_live := 0.0
 
 
 func begin_step(dt: float) -> void:
@@ -27,18 +31,17 @@ func begin_step(dt: float) -> void:
 func hit(b, e) -> void:
 	## A shot (or shard) lands on e: damage, then the on-hit payloads.
 	var crit: bool = b.sure_crit or arena.rng.randf() < run.crit_chance
-	var dmg: float = b.dmg * (run.crit_mult if crit else 1.0)
+	# The live bucket (docs/ITEM_WEB.md section 3): every "+X% damage" read
+	# at the moment adds up before it multiplies the shot once.
+	var live: float = 1.0 + b.live + fast_wind_bonus(e)
+	var dmg: float = b.dmg * maxf(0.0, live) * (run.crit_mult if crit else 1.0)
 	if crit:
 		run.crits += 1
 		if run.crit_gold and run.crit_gold_earned < BalanceS.CRIT_GOLD_MAX:
 			run.crit_gold_earned += 1
 			run.bonus_gold += 1
-	if run.executioner and e.is_elite:
-		dmg *= run.executioner_mult
 	if e.is_elite and not e.is_boss:
 		dmg *= run.elite_dmg_mult
-	if run.hollow_points and e.hp >= e.max_hp:
-		dmg *= 1.3
 	e.take_hit(dmg, crit)
 	if b.charged:
 		b.charged = false
@@ -47,13 +50,48 @@ func hit(b, e) -> void:
 			if other.alive and other.position.distance_to(e.position) < run.burst_radius:
 				other.take_hit(b.dmg * run.burst_mult, false)
 	Sfx.play("hit", 0.15, -10.0)
-	_statuses(e, dmg, b.gen > 0)
-	if run.blast > 0:
-		blast(e.position, dmg * blast_share(), e)
-	if run.chain > 0:
-		_chain(e, dmg * BalanceS.CHAIN_SHARE)
-	if b.gen == 0 and (run.split > 0 or run.splitshot):
+	if run.mark > 0:
+		e.status.mark(TuneS.MARK_TIME)
+	if run.knockback > 0:
+		_shove(b, e)
+	if run.coal_ignite > 0.0 and e.alive and arena.rng.randf() < run.coal_ignite:
+		# Coal Heart: some hits set a burn (before the chill, which puts it out).
+		e.status.add_burn(dmg * BalanceS.BURN_SHARE)
+	# The shot's own payloads (copied when it was fired).
+	_statuses(e, dmg, b.gen > 0, b.pay_burn, b.pay_chill)
+	if b.pay_blast > 0:
+		blast(e.position, dmg * blast_share(b.pay_blast), e, -1.0, b.pay_burn, b.pay_chill)
+	if b.pay_chain > 0:
+		_chain(e, dmg * BalanceS.CHAIN_SHARE, b.pay_chain, b.pay_burn, b.pay_chill)
+	if b.gen == 0 and b.pay_split > 0:
 		_spawn_shards(b, e)
+
+
+func fast_wind_bonus(e) -> float:
+	## Fast as the Wind: how much faster you are than the enemy you hit
+	## (its speed as it is now: chilled, in Static Field, in a frenzy).
+	if run.fast_wind <= 0:
+		return 0.0
+	var raw = e.get("speed")
+	var es: float = float(raw) if raw != null else TuneS.FAST_WIND_BOSS_SPEED
+	es *= arena.enemy_speed_mult() * e.status.speed_mult()
+	var hero = arena.hero
+	if run.static_k > 0 and e.position.distance_to(hero.position) < BalanceS.STATIC_RADIUS:
+		es *= maxf(0.25, 1.0 - BalanceS.STATIC_SLOW * run.static_k)
+	var over: float = hero.speed() - (es + TuneS.FAST_WIND_MARGIN)
+	return clampf(over * TuneS.FAST_WIND_PER, 0.0, TuneS.FAST_WIND_MAX)
+
+
+func _shove(b, e) -> void:
+	## Knockback Slug: a small push along the shot (never elites or the boss).
+	if not e.alive or e.is_elite or e.is_boss:
+		return
+	var dir: Vector2 = b.vel.normalized() if b.vel.length() > 1.0 else Vector2.ZERO
+	if dir == Vector2.ZERO:
+		dir = (e.position - arena.hero.position).normalized()
+	e.position = arena.terrain.slide(
+		e.position, dir * TuneS.KNOCKBACK_PUSH * run.knockback, e.radius
+	)
 
 
 func _targets() -> Array:
@@ -61,19 +99,26 @@ func _targets() -> Array:
 	return arena._live_targets()
 
 
-func _statuses(e, dmg: float, spawned := false) -> void:
-	## Burn first, then chill: a chill puts the burn out (rule 3).
+func _statuses(e, dmg: float, spawned := false, burn := -1, chill := -1) -> void:
+	## Burn first, then chill: a chill puts the burn out (rule 3). A shot
+	## passes its own copies; blasts and arcs use the run's.
 	if not e.alive:
 		return
-	if run.burn > 0:
-		e.status.add_burn(dmg * BalanceS.BURN_SHARE * run.burn)
-	if run.chill > 0 and e.status.add_chill(run.chill, spawned):
+	if burn < 0:
+		burn = run.burn
+	if chill < 0:
+		chill = run.chill
+	if burn > 0:
+		e.status.add_burn(dmg * BalanceS.BURN_SHARE * burn)
+	if chill > 0 and e.status.add_chill(chill, spawned):
 		arena.fx.burst(e.position, Color(0.7, 0.9, 1.0), 8, 90.0)
 		Sfx.play("freeze", 0.1, -6.0)
 
 
-func blast_share() -> float:
-	return BalanceS.BLAST_SHARE + BalanceS.BLAST_SHARE_STEP * (run.blast - 1)
+func blast_share(copies := -1) -> float:
+	if copies < 0:
+		copies = run.blast
+	return BalanceS.BLAST_SHARE + BalanceS.BLAST_SHARE_STEP * (copies - 1)
 
 
 func blast_radius(dmg: float) -> float:
@@ -84,15 +129,17 @@ func blast_radius(dmg: float) -> float:
 	)
 
 
-func blast(pos: Vector2, dmg: float, skip = null, radius := -1.0) -> void:
+func blast(pos: Vector2, dmg: float, skip = null, radius := -1.0, burn := -1, chill := -1) -> void:
 	## An explosion: dmg to every enemy in the radius (but `skip`, already
-	## hit) and the hero too, unless blast-proof.
+	## hit) and the hero too, unless blast-proof. A shot's blast passes on
+	## that shot's burn and chill; others use the run's (-1).
 	if dmg <= 0.0:
 		return
 	if _blasts_left <= 0:
 		run.blasts_dropped += 1
 		return
 	_blasts_left -= 1
+	run.blasts_fired += 1
 	var r := radius if radius > 0.0 else blast_radius(dmg)
 	arena.fx.ring(pos, r, Color(1.0, 0.55, 0.2))
 	arena.fx.burst(pos, Color(1.0, 0.6, 0.25), 6, 120.0)
@@ -103,8 +150,9 @@ func blast(pos: Vector2, dmg: float, skip = null, radius := -1.0) -> void:
 		if other.position.distance_to(pos) < r + other.radius:
 			# Frozen enemies shatter: double damage (rule 3).
 			var frozen: bool = other.status.frozen()
-			other.take_hit(dmg * (BalanceS.FROZEN_BLAST_MULT if frozen else 1.0), false)
-			_statuses(other, dmg, true)
+			var mult: float = BalanceS.FROZEN_BLAST_MULT if frozen else 1.0
+			other.take_hit(dmg * mult * other.status.marked_mult(), false)
+			_statuses(other, dmg, true, burn, chill)
 	if arena.hero.alive and arena.hero.position.distance_to(pos) < r + arena.hero.radius():
 		self_blast()
 
@@ -119,8 +167,10 @@ func self_blast() -> void:
 	arena.hero.self_hit(run.max_hp * BalanceS.SELF_BLAST_FRAC)
 
 
-func _chain(from_e, dmg: float) -> void:
+func _chain(from_e, dmg: float, copies := -1, burn := -1, chill := -1) -> void:
 	## Arcs from the enemy hit to the nearest others in reach, one per copy.
+	if copies < 0:
+		copies = run.chain
 	var near: Array = []
 	for other in _targets():
 		if other == from_e or not other.alive:
@@ -129,15 +179,15 @@ func _chain(from_e, dmg: float) -> void:
 		if d < BalanceS.CHAIN_REACH:
 			near.append([d, other])
 	near.sort_custom(func(a, b): return a[0] < b[0])
-	for i in mini(run.chain, near.size()):
+	for i in mini(copies, near.size()):
 		if _chains_left <= 0:
 			return
 		_chains_left -= 1
 		var other = near[i][1]
 		arena.fx.zap(from_e.position, other.position, Color(1.0, 0.95, 0.5))
 		Sfx.play("zap", 0.2, -10.0)
-		other.take_hit(dmg, false)
-		_statuses(other, dmg, true)
+		other.take_hit(dmg * other.status.marked_mult(), false)
+		_statuses(other, dmg, true, burn, chill)
 
 
 func lob_burst(b) -> void:
@@ -163,8 +213,9 @@ func lob_burst(b) -> void:
 			hit(b, e)
 		else:
 			var crit: bool = arena.rng.randf() < run.crit_chance
-			e.take_hit(b.dmg * (run.crit_mult if crit else 1.0), crit)
-			_statuses(e, b.dmg, true)
+			var splash: float = b.dmg * maxf(0.0, 1.0 + b.live)
+			e.take_hit(splash * (run.crit_mult if crit else 1.0), crit)
+			_statuses(e, splash, true, b.pay_burn, b.pay_chill)
 	if arena.hero.alive and arena.hero.position.distance_to(b.position) < r + arena.hero.radius():
 		self_blast()
 	if b.boomerang and not b.returning and b.mode == "lob":
@@ -201,7 +252,8 @@ func _spawn_shards(src, hit_e) -> void:
 	## the enemy that spawned them.
 	if arena.bullets.size() >= BalanceS.SHOT_CAP:
 		return
-	var n := 1 + maxi(1, run.split)
+	_carry_live = src.live
+	var n := 1 + maxi(1, src.pay_split)
 	for i in n:
 		var ang := lerpf(-0.6, 0.6, float(i) / float(n - 1))
 		var dir: Vector2 = src.vel.normalized() if src.vel.length() > 1.0 else Vector2.RIGHT
@@ -233,7 +285,8 @@ func spawn(
 ) -> Node2D:
 	## A player shot with the run's flight and payload traits. gen 1 is a
 	## shard (no lob or orbit); `skip` is an enemy it may not hit; `reach`
-	## is how far a lob should land (the target's distance).
+	## is how far a lob should land (the target's distance). A fresh shot
+	## carries the hero's live bonus as fired; a shard, its parent's.
 	var b := BulletS.new()
 	b.position = pos
 	b.prev_position = pos
@@ -244,10 +297,16 @@ func spawn(
 	b.charged = charged
 	b.sure_crit = sure_crit
 	b.gen = gen
+	b.live = arena.hero.live_bonus() if gen == 0 else _carry_live
+	b.pay_burn = run.burn
+	b.pay_chill = run.chill
+	b.pay_blast = run.blast
+	b.pay_chain = run.chain
+	b.pay_split = run.split
 	b.hero = arena.hero
 	b.arena = arena
 	b.range_left = run.shot_range
-	b.bounces_left = maxi(run.bounces, 1 if run.ricochet else 0)
+	b.bounces_left = run.bounces
 	b.homing = run.homing
 	b.phasing = run.phasing
 	b.boomerang = run.boomerang and gen == 0

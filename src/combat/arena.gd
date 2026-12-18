@@ -68,10 +68,12 @@ var clock_left := 0.0
 var clock_total := 0.0
 var clock_pushes := false
 var frantic := false
+## The clock ran out on this wave and the next one joined it, so it can no
+## longer be cleared in time (Mending Moss).
+var _overran := false
 var _tick_at := 0.0
 var _stall_report_at := 45.0
 var _biome_banner := ""
-var _synergy_notes: Array = []
 var _bot_think_t := 0.0
 var _bot_last_move := Vector2.ZERO
 
@@ -126,6 +128,7 @@ func start_wave(w: int) -> void:
 	_wave_t = 0.0
 	_start_clock(w)
 	frantic = false
+	_overran = false
 	_stall_report_at = 45.0
 	run.wave_damage = 0.0
 	state = "banner"
@@ -137,14 +140,7 @@ func start_wave(w: int) -> void:
 		_biome_banner = StoryS.boss_name(run.area, run.mega)
 	elif (w - 1) % 5 == 0:
 		_biome_banner = str(BalanceS.biome_for_wave(run.biomes, w)["name"])
-	# Reveal synergies discovered at the upgrade screen.
-	_synergy_notes = run.pending_synergies.duplicate()
-	run.pending_synergies = []
 	_banner_t = 2.4 if _is_boss_wave else BalanceS.WAVE_BANNER_TIME
-	if not _synergy_notes.is_empty():
-		_banner_t += 0.9
-		for rule: Dictionary in _synergy_notes:
-			Sfx.play("mystery" if rule["good"] else "gate_sub")
 	if _is_boss_wave:
 		Sfx.play("boss_roar")
 
@@ -299,6 +295,7 @@ func _overrun() -> void:
 	## the edges all around. Only the field as a whole can clear now, as
 	## the newest wave (its heal and clean-clear bonus).
 	run.overruns += 1
+	_overran = true
 	var joining := wave + 1
 	if run.autoplay:
 		print("AUTOPLAY: wave %d overran at %.1fs, wave %d joins" % [wave, _wave_t, joining])
@@ -446,6 +443,9 @@ func _check_cleared() -> void:
 		state = "cleared"
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
+		if run.mending > 0.0 and not frantic and not _overran:
+			# Mending Moss: a wave cleared in time heals more.
+			run.heal_fraction(run.mending)
 		fx.floater(hero.position + Vector2(0, -26), "WAVE CLEAR  +HP", Color(0.5, 1.0, 0.7), 17)
 		# Skill reward: the cleaner the wave, the bigger the ball bonus.
 		var bonus := BalanceS.clean_clear_bonus(wave, run.wave_damage, run.max_hp)
@@ -623,6 +623,23 @@ func _filter_alive(list: Array) -> Array:
 # ---------------------------------------------------------------- services
 
 
+func random_target(from: Vector2, rng_roll: float):
+	## Wild Eye: any enemy auto-aim could see (in reach, not behind cover),
+	## picked by `rng_roll` in [0, 1).
+	var seen: Array = []
+	for e in enemies:
+		if e.alive and e.spawn_t <= 0.0 and not e.shielded:
+			if from.distance_squared_to(e.position) < 440.0 * 440.0:
+				if not terrain.blocked(from, e.position, run.bullet_radius):
+					seen.append(e)
+	if boss != null and boss.alive and from.distance_squared_to(boss.position) < 440.0 * 440.0:
+		if not terrain.blocked(from, boss.position, run.bullet_radius):
+			seen.append(boss)
+	if seen.is_empty():
+		return null
+	return seen[mini(seen.size() - 1, int(rng_roll * seen.size()))]
+
+
 func nearest_enemy(from: Vector2, visible_only := true):
 	var best = null
 	var best_d := INF
@@ -763,13 +780,6 @@ func on_enemy_died(e) -> void:
 		fx.burst(e.position, Color(1.0, 0.82, 0.24), 14, 160.0)
 		Sfx.play("elite_die", 0.06)
 		Sfx.buzz(25)
-		if run.frenzy:
-			hero.frenzy_t = run.frenzy_time
-		if run.executioner:
-			for other in enemies.duplicate():
-				if other != e and other.alive:
-					if other.position.distance_to(e.position) < 80.0:
-						other.take_hit(60.0, false)
 	else:
 		fx.burst(e.position, e.body_color, 7, 110.0)
 		Sfx.play("peon_die", 0.2, -6.0)
@@ -963,12 +973,6 @@ func _draw() -> void:
 		)
 		var col := Color(1.0, 0.35, 0.35, a) if _is_boss_wave else Color(1, 1, 1, a)
 		_draw_center_text(font, _banner_text, BalanceS.DESIGN_H * 0.42, 36, col)
-		var line_y := BalanceS.DESIGN_H * 0.48
-		for rule: Dictionary in _synergy_notes:
-			var scol := Color(0.45, 1.0, 0.6, a) if rule["good"] else Color(1.0, 0.45, 0.4, a)
-			_draw_center_text(font, "SYNERGY: %s" % rule["name"], line_y, 18, scol)
-			_draw_center_text(font, str(rule["desc"]), line_y + 20.0, 13, Color(0.85, 0.88, 1.0, a))
-			line_y += 44.0
 
 
 func _draw_center_text(font: Font, text: String, y: float, size: int, col: Color) -> void:

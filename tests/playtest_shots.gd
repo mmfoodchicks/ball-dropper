@@ -51,8 +51,19 @@ func reset_traits() -> void:
 		"rear_shots", "orbit", "homing", "bounces", "blast", "burn", "chill", "chain", "split"
 	]:
 		run.set(key, 0)
-	for key in ["static_k", "momentum_k", "anchor_k", "swarm_every", "self_blasts"]:
+	for key in [
+		"static_k",
+		"momentum_k",
+		"anchor_k",
+		"swarm_every",
+		"self_blasts",
+		"side_shots",
+		"knockback",
+		"mark",
+		"fast_wind"
+	]:
 		run.set(key, 0)
+	run.coal_ignite = 0.0
 	for key in [
 		"lob",
 		"boomerang",
@@ -60,11 +71,11 @@ func reset_traits() -> void:
 		"blast_proof",
 		"kiln_bursts",
 		"juggernaut",
-		"ricochet",
-		"storm"
+		"storm",
+		"recoil",
+		"wild_eye"
 	]:
 		run.set(key, false)
-	run.splitshot = false
 	run.kinetic_shield = false
 	run.spread = Bank.SPREAD_STEP
 	run.jitter = 0.0
@@ -331,12 +342,15 @@ func test_shots() -> void:
 	# ------------------------------------------------ body and forms
 	run.momentum_k = 1
 	hero.moving = true
-	check(is_equal_approx(hero.shot_mult(), 1.25), "momentum pays while moving")
+	check(is_equal_approx(hero.live_bonus(), 0.25), "momentum pays while moving")
 	hero.moving = false
-	check(is_equal_approx(hero.shot_mult(), 0.75), "momentum costs standing still")
-	run.momentum_k = 0
+	check(is_equal_approx(hero.live_bonus(), -0.25), "momentum costs standing still")
 	run.anchor_k = 1
-	check(is_equal_approx(hero.shot_mult(), Bank.ANCHOR_GAIN), "an anchor pays standing still")
+	check(is_equal_approx(hero.live_bonus(), 0.05), "momentum and anchor add, not multiply")
+	run.momentum_k = 0
+	check(
+		is_equal_approx(hero.live_bonus(), Bank.ANCHOR_GAIN - 1.0), "an anchor pays standing still"
+	)
 	hero.position = spot
 	hero._firing = true
 	hero.step(0.1, Vector2.RIGHT, Vector2.ZERO)
@@ -435,6 +449,10 @@ func test_shot_load() -> void:
 	run.kiln_bursts = true
 	run.swarm_every = 2
 	run.storm = true
+	# A fixed stream, so the blast counts compare between builds.
+	arena.rng.seed = 7
+	run.blasts_fired = 0
+	run.blasts_dropped = 0
 	var spot: Vector2 = hero.position
 	for i in 30:
 		var e = foe(spot + Vector2.from_angle(TAU * i / 30.0) * (80.0 + 6.0 * i))
@@ -462,7 +480,13 @@ func test_shot_load() -> void:
 			% [total / 180000.0, worst / 1000.0, peak]
 		)
 	)
-	print("SHOT LOAD: %d blasts dropped" % run.blasts_dropped)
+	var fired: int = run.blasts_fired + run.blasts_dropped
+	print(
+		(
+			"SHOT LOAD: %d blasts, %d dropped by the budget (%.0f%%)"
+			% [fired, run.blasts_dropped, 100.0 * run.blasts_dropped / maxf(1.0, fired)]
+		)
+	)
 	check(total / 180.0 < 8000.0, "the worst item mix steps in under 8 ms on average")
 	clear_field()
 	reset_traits()

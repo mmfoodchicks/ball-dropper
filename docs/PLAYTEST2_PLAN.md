@@ -52,6 +52,44 @@ with changes (revision 2, below); they are folded into the sections.
   most if not all games haven't done." New items tie the game's own
   systems to combat (docs/ITEM_WEB.md, section 2).
 
+**Revision 4 (the owner, after revision 3's planned pairs):** "I wish there
+was more. Not every item NEEDS to have an opposite issue… it's probably
+easier just to build a ton of items then let the synergies just happen…
+it feels like we're manufacturing too hard."
+
+- Items are no longer designed in pairs.
+- docs/ITEM_WEB.md is now the catalog: 59 items in batch 1 (D2) and 37
+  in batch 2 (D4). Each is coded against the shared rules only.
+- A pair report flags crashes, frame drops, runaways and suicides; we fix
+  only what breaks the game.
+- Revision 3's mandatory good and bad partners are withdrawn. Its sizing
+  (staples, recomputed stats, the stats line, Mending Moss on clears)
+  stays.
+
+**Revision 5 (the owner, passing on a 300-item list from another tool):**
+"Don't manufacture features just to check a box… Only add items that are
+feasible in this game, tailor the features to the game and not the game to
+the features. Change names that you don't think flow well with the game."
+
+- 51 of the list's items run on systems we already have and join the
+  catalog under our names: 20 cheap ones in D2b ("1b"), 31 in batch 2.
+- The rest were already here, or need things the game doesn't have (a dash,
+  active buttons, a squad of summons, health pickups, destructible cover).
+- docs/ITEM_WEB.md section 8 has the full triage.
+
+**Revision 6 (the owner, on companions and on choosing):** "Why not add
+drones? Little dudes that either fly around you or fly around the map
+picking up orbs or shooting… a little ghost, a med boost one… a drone that
+'suspiciously' looks like an Amazon drone" with small parcel buffs; and "I
+want you and Fable to agree on items to add… you both have to agree to add
+or remove."
+
+- Eight companions, agreed by both, are built as D2c, after D2b. They
+  share rules (docs/ITEM_WEB.md section 2, rule 8).
+- Revision 5's list was re-checked the same way: two items cut and nine
+  renamed.
+- Every later addition or removal needs both.
+
 The owner's words, in short:
 
 1. "I like it so far."
@@ -248,10 +286,9 @@ come from rules that hold for every item.
 | Staples (plain) | Hair Trigger, Whetstone, Heart Jar, Light Boots, Mending Moss, Keen Edge |
 | Unique (revision 3) | Doubling Gate, Crowd Surfer, Gatekeeper's Oath, Wild Eye, Red Line, Ball Feed; D4 after rework: Sieve Echo, Bruise Jar, Mason's Trowel |
 
-Revision 3 adds the owner's Recoil Spring, Fast as the Wind and Colossal,
-three staples (Whetstone, Light Boots, Mending Moss) and nine items unique
-to this game (docs/ITEM_WEB.md). That is 56 items, each with its own icon,
-arriving across the two cuts.
+Revisions 3 to 6 grow this to the catalog in docs/ITEM_WEB.md: 152 items,
+each with its own icon. 59 are in batch 1 (D2), 20 in 1b (added to D2b),
+8 companions (D2c) and 65 in batch 2 (D4).
 
 **Costs.** Nearly every item pays for its gain, Brotato-style. Examples:
 

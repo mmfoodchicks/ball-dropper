@@ -6,6 +6,7 @@ extends RefCounted
 const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
+const UpgradesS := preload("res://src/upgrades.gd")
 
 var character_id := "ranger"
 ## The hero's own level when the run began (Meta.hero_level).
@@ -48,28 +49,20 @@ var overcharge := false
 var crit_gold := false
 var crit_gold_earned := 0
 
-# One-shot / synergy flags.
+# One-shot flags.
 var second_wind_ready := false
 var second_wind_frac := 0.3
-var frenzy := false
-var frenzy_mult := 1.3
-var frenzy_time := 4.0
-var momentum := false
-var executioner := false
-var executioner_mult := 1.25
 
-# Weapon / defense modifiers.
-var ricochet := false
-var splitshot := false
-var hollow_points := false
+# Defense modifiers.
 var thorns := 0.0
-var slow_field := false
 var kinetic_shield := false
 var shield_recharge := 4.0
 ## The shot pipeline (Balance, "shot pipeline"; docs/PLAYTEST2_PLAN.md
 ## section 4). Pattern and feed:
 var spread := BalanceS.SPREAD_STEP
 var rear_shots := 0
+## Side Cannons: shots to each side, per volley.
+var side_shots := 0
 ## Random stray of each shot (radians, standard deviation).
 var jitter := 0.0
 ## Flight:
@@ -86,14 +79,29 @@ var burn := 0
 var chill := 0
 var chain := 0
 var split := 0
+## Knockback Slug's shove (copies) and Marked Rounds' mark (copies).
+var knockback := 0
+var mark := 0
 ## Body:
 var blast_proof := false
+## Blast Plate: half damage from exploders.
+var exploder_guard := false
 ## Thornhide: contact damage in shots (times dmg).
 var thorn_shot := 0.0
 var coal_heal := 0.0
+## Coal Heart: the chance a hit sets a burn of its own.
+var coal_ignite := 0.0
 var static_k := 0
 var momentum_k := 0
 var anchor_k := 0
+## Live items (read at the moment they act): Recoil Spring (against the
+## damage the run started with), Wild Eye, Fast as the Wind (copies) and
+## Mending Moss (the share healed on a wave cleared in time).
+var recoil := false
+var start_dmg := 10.0
+var wild_eye := false
+var fast_wind := 0
+var mending := 0.0
 ## Forms: the families completed, those not yet announced, and their powers.
 var forms: Array = []
 var pending_forms: Array = []
@@ -108,6 +116,7 @@ var damage_taken := 0.0
 var self_blasts := 0
 ## Blasts the per-step budget swallowed (Balance.BLASTS_PER_FRAME).
 var blasts_dropped := 0
+var blasts_fired := 0
 
 # Dropper / economy modifiers.
 var elite_ball_mult := 1.0
@@ -119,10 +128,9 @@ var ball_gravity_mult := 1.0
 var ball_restitution_mult := 1.0
 var magnet_strength := 0.0
 
-# Discovered synergies (names, prefixed +/- for polarity).
-var synergies: Array = []
-# Synergies triggered by the latest pick, consumed by the next arena banner.
-var pending_synergies: Array = []
+## The item-driven fields as they stood before any item (src/upgrades.gd,
+## recompute).
+var base := {}
 
 # Biome order for this run: one biome per 5-wave segment.
 var biomes: Array = ["foundry", "mire", "void"]
@@ -258,8 +266,14 @@ static func build(
 
 	if unlocks.get("mystery", false):
 		run.mystery_guaranteed = true
-	# Gear last: its twists bend the innate traits above.
-	GearS.apply(run, gear)
+	# Gear last: its twists bend the innate traits above. Its set grants are
+	# items, taken once the base is fixed.
+	var grants: Array = GearS.apply(run, gear)
+	UpgradesS.snapshot(run)
+	for id: String in grants:
+		UpgradesS.grant(run, id)
+	# Recoil Spring measures from here, gear-set grants included.
+	run.start_dmg = run.dmg
 	run.biomes = BalanceS.BIOMES.keys()
 	run.biomes.shuffle()
 	run.hp = run.max_hp

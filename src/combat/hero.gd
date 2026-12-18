@@ -4,6 +4,7 @@ extends Node2D
 ## stick if held, otherwise auto-aim at the nearest enemy (GDD accessibility).
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 var arena = null
 var run = null
@@ -11,7 +12,6 @@ var alive := true
 var god := false
 
 var iframes := 0.0
-var frenzy_t := 0.0
 var moving := false
 
 var _fire_acc := 0.0
@@ -32,6 +32,8 @@ var _self_hurt := false
 var _firing := false
 ## Stormcaller: time to the next strike.
 var _storm_t := 0.0
+## Wild Eye: the enemy it settled on, kept until it dies or slips away.
+var _wild = null
 var _accent: Color
 
 
@@ -52,7 +54,6 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	if god:
 		run.hp = run.max_hp
 	iframes = maxf(0.0, iframes - dt)
-	frenzy_t = maxf(0.0, frenzy_t - dt)
 	_no_dmg_t += dt
 	_anim_t += dt
 	_attack_t = maxf(0, _attack_t - dt)
@@ -65,15 +66,14 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 	moving = move_dir.length() > 0.05
 	if moving:
-		var speed: float = run.move_speed
-		if _firing and run.anchor_k > 0:
-			speed *= pow(BalanceS.ANCHOR_SLOW, run.anchor_k)
-		position = arena.terrain.slide(position, move_dir.limit_length(1.0) * speed * dt, radius())
+		position = arena.terrain.slide(
+			position, move_dir.limit_length(1.0) * speed() * dt, radius()
+		)
 
 	var distance := position.distance_to(before)
 	moving = distance > 0.01
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
-	var target = arena.nearest_enemy(position) if arena.state != "loot" else null
+	var target = _pick_target() if arena.state != "loot" else null
 	_aim_dist = position.distance_to(target.position) if target != null else -1.0
 	if manual_aim.length() > 0.2:
 		_aim = manual_aim.normalized()
@@ -95,7 +95,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	# Auto-fire while any target exists (or when manually aiming).
 	var want_fire := target != null or manual_aim.length() > 0.2
 	_firing = want_fire
-	var rate: float = run.fire_rate * (run.frenzy_mult if frenzy_t > 0.0 else 1.0)
+	var rate: float = fire_rate()
 	_windup = -1
 	if run.storm:
 		# Stormcaller strikes on its own clock while there is a target.
@@ -130,12 +130,16 @@ func _fire_volley() -> void:
 	run.volleys += 1
 	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
 	var sure: bool = run.sure_crit_every > 0 and run.volleys % run.sure_crit_every == 0
-	var dmg: float = run.dmg * shot_mult()
+	var dmg: float = run.dmg
 	for i in n:
 		_shot(_aim.rotated((float(i) - (n - 1) * 0.5) * run.spread), dmg, charged, sure)
 	for i in run.rear_shots:
 		var back := (-_aim).rotated((float(i) - (run.rear_shots - 1) * 0.5) * run.spread)
 		_shot(back, dmg, false, false)
+	for i in run.side_shots:
+		var off: float = (float(i) - (run.side_shots - 1) * 0.5) * run.spread
+		_shot(_aim.rotated(PI * 0.5 + off), dmg, false, false)
+		_shot(_aim.rotated(-PI * 0.5 + off), dmg, false, false)
 	var swarm: bool = run.swarm_every > 0 and run.volleys % run.swarm_every == 0
 	if swarm and arena.bullets.size() < BalanceS.SHOT_CAP:
 		for i in BalanceS.SWARM_SHOTS:
@@ -143,17 +147,52 @@ func _fire_volley() -> void:
 	Sfx.play("shoot", 0.08, -6.0)
 
 
-func shot_mult() -> float:
-	## Momentum Coil pays while moving and costs while standing; Anchor pays
-	## while standing (and slows the feet while firing, in step()). (Gear's
-	## Momentum: +20% moving.)
-	var m := 1.2 if run.momentum and moving else 1.0
+func live_bonus() -> float:
+	## The hero's share of the live damage bucket (docs/ITEM_WEB.md section
+	## 3): Momentum Coil pays while moving and costs while standing; Anchor
+	## pays while standing. The bucket's other parts are added at the hit
+	## (shots.gd), and the whole sum multiplies damage once.
+	var bonus := 0.0
 	if run.momentum_k > 0:
-		var k: float = BalanceS.MOMENTUM_GAIN if moving else BalanceS.MOMENTUM_LOSS
-		m *= pow(k, run.momentum_k)
+		var k: float = BalanceS.MOMENTUM_GAIN - 1.0 if moving else BalanceS.MOMENTUM_LOSS - 1.0
+		bonus += k * run.momentum_k
 	if run.anchor_k > 0 and not moving:
-		m *= pow(BalanceS.ANCHOR_GAIN, run.anchor_k)
-	return m
+		bonus += (BalanceS.ANCHOR_GAIN - 1.0) * run.anchor_k
+	return bonus
+
+
+func speed() -> float:
+	## Move speed now: Anchor slows the feet while firing.
+	var s: float = run.move_speed
+	if _firing and run.anchor_k > 0:
+		s *= pow(BalanceS.ANCHOR_SLOW, run.anchor_k)
+	return s
+
+
+func fire_rate() -> float:
+	## Volleys a second now: Recoil Spring loses 1% for every 2% the damage
+	## stands above where the run started, down to its floor.
+	var rate: float = run.fire_rate
+	if run.recoil:
+		var over: float = maxf(0.0, run.dmg / maxf(0.01, run.start_dmg) - 1.0)
+		rate *= maxf(1.0 - TuneS.RECOIL_FLOOR, 1.0 - TuneS.RECOIL_PER * over)
+	return rate
+
+
+func _pick_target():
+	## The nearest enemy auto-aim can see; with Wild Eye, a random one,
+	## held until it dies or slips out of sight.
+	if not run.wild_eye:
+		return arena.nearest_enemy(position)
+	var keep = _wild
+	if keep != null and (not keep.alive or position.distance_to(keep.position) > 440.0):
+		keep = null
+	if keep != null and arena.terrain.blocked(position, keep.position, run.bullet_radius):
+		keep = null
+	if keep == null:
+		keep = arena.random_target(position, arena.rng.randf())
+	_wild = keep
+	return keep
 
 
 func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
@@ -306,5 +345,3 @@ func _draw() -> void:
 	draw_line(_aim * 20.0, tip, Color(_accent, a), 2.0)
 	if run.kinetic_shield and _no_dmg_t >= run.shield_recharge:
 		draw_arc(Vector2.ZERO, 21.0, 0, TAU, 32, Color("82dbfc"), 1.5)
-	if frenzy_t > 0.0:
-		draw_arc(Vector2.ZERO, radius() + 7.0, 0, TAU, 24, Color(1.0, 0.5, 0.3, 0.7), 2.0)

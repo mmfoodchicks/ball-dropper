@@ -34,7 +34,7 @@ func _init() -> void:
 	_test_content()
 	SmokeSieveS.new().run(_check)
 	_test_upgrades()
-	_test_synergies()
+	_test_items()
 	_test_meta()
 	_test_town()
 	SmokeDecorS.new().run(_check)
@@ -228,84 +228,95 @@ func _test_upgrades() -> void:
 		var run = RunStateS.build("ranger", {}, {})
 		UpgradePoolS.apply(run, id)
 		_check(run.picked_upgrades == [id], "apply records pick: %s" % id)
-		_check(UpgradePoolS.CATEGORY_NAMES.has(str(def["cat"])), "category known: %s" % id)
+		_check(UpgradePoolS.STAGE_COLORS.has(str(def["stage"])), "stage known: %s" % id)
+		for key: String in ["name", "quote", "text"]:
+			_check(str(def.get(key, "")) != "", "%s has a %s" % [id, key])
+		for kind: String in ["add", "pct", "mul", "set"]:
+			for f: String in def.get(kind, {}):
+				_check(f in UpgradePoolS.FIELDS, "%s touches a known field: %s" % [id, f])
 
 	var run = RunStateS.build("ranger", {}, {})
-	UpgradePoolS.apply(run, "heavy")
-	_check(absf(run.dmg - 12.5) < 0.001, "heavy caliber math")
-	UpgradePoolS.apply(run, "multishot")
-	_check(run.projectiles == 2, "multishot adds projectile")
+	UpgradePoolS.apply(run, "heavy_slug")
+	_check(absf(run.dmg - 13.5) < 0.001, "heavy slug: +35%% damage (%.2f)" % run.dmg)
+	UpgradePoolS.apply(run, "twin_barrel")
+	_check(run.projectiles == 2, "twin barrel adds a shot")
+	_check(absf(run.dmg - 10.8) < 0.001, "twin barrel: each shot x0.8 (%.2f)" % run.dmg)
 
-	# Offers: correct size, no duplicates, eligibility respected.
+	# Offers: items plus one staple on top, no duplicates, eligibility kept.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	var sw = RunStateS.build("ranger", {}, {})
 	UpgradePoolS.apply(sw, "second_wind")
-	UpgradePoolS.apply(sw, "multishot")
-	UpgradePoolS.apply(sw, "multishot")
-	UpgradePoolS.apply(sw, "multishot")
+	UpgradePoolS.apply(sw, "twin_barrel")
+	UpgradePoolS.apply(sw, "twin_barrel")
+	UpgradePoolS.apply(sw, "twin_barrel")
 	for i in 120:
 		var offer := UpgradePoolS.roll_offer(rng, sw, 3)
-		_check(offer.size() == 3, "offer size 3")
+		_check(offer.size() == 4, "offer: 3 items and a staple")
+		var staples := 0
 		var seen := {}
 		for def: Dictionary in offer:
 			var id := str(def["id"])
 			_check(not seen.has(id), "offer has no duplicates")
 			seen[id] = true
 			_check(id != "second_wind", "one-time upgrade not re-offered")
-			_check(id != "multishot", "capped stack not re-offered")
+			_check(id != "twin_barrel", "capped stack not re-offered")
+			staples += 1 if UpgradePoolS.is_staple(def) else 0
+		_check(staples == 1, "exactly one staple on show")
+		var refill := UpgradePoolS.roll_offer(rng, sw, 1, seen.keys(), "staple")
+		_check(refill.size() == 1 and UpgradePoolS.is_staple(refill[0]), "a staple refill")
 		if fails > 0:
 			break
 
 
-# ---------------------------------------------------------------- synergies
+# ---------------------------------------------------------------- items
 
 
-func _test_synergies() -> void:
-	_check(UpgradePoolS.POOL.size() >= 34, "pool has 34+ upgrades (%d)" % UpgradePoolS.POOL.size())
-	var ids := {}
+func _test_items() -> void:
+	## Stats are rebuilt from what you own (docs/ITEM_WEB.md section 2,
+	## rule 7): order never matters, costs stop at floors, gains at caps.
+	_check(UpgradePoolS.POOL.size() >= 51, "pool has 51+ items (%d)" % UpgradePoolS.POOL.size())
+	var staples := 0
 	for def: Dictionary in UpgradePoolS.POOL:
-		ids[def["id"]] = true
-	var names := {}
-	var goods := 0
-	var bads := 0
-	for rule: Dictionary in UpgradePoolS.SYNERGIES:
-		_check(ids.has(rule["a"]), "synergy '%s': a exists" % rule["id"])
-		_check(ids.has(rule["b"]), "synergy '%s': b exists" % rule["id"])
-		_check(rule["a"] != rule["b"], "synergy '%s': not a self-pair" % rule["id"])
-		_check(not names.has(rule["name"]), "synergy names unique: %s" % rule["name"])
-		names[rule["name"]] = true
-		if rule["good"]:
-			goods += 1
-		else:
-			bads += 1
-	_check(goods >= 6 and bads >= 6, "both polarities present (%d good / %d bad)" % [goods, bads])
+		staples += 1 if UpgradePoolS.is_staple(def) else 0
+	_check(staples == 6, "six staples (%d)" % staples)
+	var buys := ["needle_feed", "whetstone", "heavy_slug", "light_boots", "iron_plating"]
+	var one = RunStateS.build("ranger", {}, {})
+	var two = RunStateS.build("ranger", {}, {})
+	for id: String in buys:
+		UpgradePoolS.apply(one, id)
+	for i in range(buys.size() - 1, -1, -1):
+		UpgradePoolS.apply(two, buys[i])
+	for f: String in ["dmg", "fire_rate", "move_speed", "bullet_radius", "dmg_taken_mult"]:
+		_check(is_equal_approx(float(one.get(f)), float(two.get(f))), "order-free: %s" % f)
+	# Needle Feed x2.5, Whetstone and Heavy Slug sum to +45%.
+	_check(is_equal_approx(one.dmg, 10.0 * 1.45 * 0.5), "+X%% sums, xN multiplies (%.3f)" % one.dmg)
 
-	# Completing a pair triggers exactly once and applies its effect.
-	var run = RunStateS.build("ranger", {}, {})
-	var t1: Array = UpgradePoolS.apply(run, "multishot")
-	_check(t1.is_empty(), "no synergy on first pick")
-	var before: int = run.projectiles
-	var t2: Array = UpgradePoolS.apply(run, "flak")
-	_check(t2.size() == 1 and t2[0]["id"] == "bullet_storm", "bullet storm triggers")
-	_check(run.projectiles == before + 3, "flak +2 plus synergy +1 projectiles")
-	_check(run.synergies.size() == 1, "synergy recorded on the run")
-	var t3: Array = UpgradePoolS.apply(run, "multishot")
-	_check(t3.is_empty(), "synergy never retriggers")
+	var slow = RunStateS.build("bastion", {}, {})
+	for id: String in ["colossal", "colossal", "iron_plating", "iron_plating", "iron_plating"]:
+		UpgradePoolS.apply(slow, id)
+	_check(slow.move_speed >= slow.base["move_speed"] * 0.4 - 0.01, "speed floor holds")
+	_check(is_equal_approx(slow.hp, slow.max_hp), "colossal heals what it adds")
 
-	# Negative polarity path.
-	var run2 = RunStateS.build("ranger", {}, {})
-	UpgradePoolS.apply(run2, "titan_frame")
-	var spd: float = run2.move_speed
-	var t4: Array = UpgradePoolS.apply(run2, "swift")
-	_check(t4.size() == 1 and not t4[0]["good"], "bulky (negative) triggers")
-	_check(run2.move_speed < spd * 1.12, "bulky dampens swift boots")
+	var fast = RunStateS.build("blitz", {}, {})
+	for id: String in ["needle_feed", "hair_trigger", "hair_trigger", "hair_trigger"]:
+		UpgradePoolS.apply(fast, id)
+	_check(fast.fire_rate <= 12.0 + 0.001, "fire rate ceiling (%.2f)" % fast.fire_rate)
 
-	# Offer hint.
-	var run3 = RunStateS.build("ranger", {}, {})
-	UpgradePoolS.apply(run3, "pierce")
-	_check(UpgradePoolS.would_synergize(run3, "ricochet"), "hint detects completing pick")
-	_check(not UpgradePoolS.would_synergize(run3, "vitality"), "no false hint")
+	# Gear grants count toward the cap and survive a recompute.
+	var geared = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.grant(geared, "hair_trigger")
+	UpgradePoolS.apply(geared, "hair_trigger")
+	_check(UpgradePoolS.stacks_of(geared, "hair_trigger") == 2, "granted copies count")
+	_check(
+		is_equal_approx(geared.fire_rate, 3.0 * 1.2), "both copies apply (%.2f)" % geared.fire_rate
+	)
+
+	# The average bot skips the pairs a player learns; the careless one doesn't.
+	var lob = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.apply(lob, "lob_shell")
+	_check(UpgradePoolS.bot_avoids(lob, "orbit_ring"), "the bot learned lob + orbit")
+	_check(not UpgradePoolS.bot_avoids(lob, "whetstone"), "and nothing else")
 
 
 # ---------------------------------------------------------------- meta save

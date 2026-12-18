@@ -5,6 +5,7 @@ extends Node2D
 ## burst_ranged, spawner, shieldcycle, exploder.
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 const StatusS := preload("res://src/combat/status.gd")
 
 var arena = null
@@ -115,8 +116,6 @@ func step(dt: float) -> void:
 		if absf(hero.position.x - position.x) > 4 and charge_state != "charge":
 			_flip = hero.position.x < position.x
 		var sf: float = arena.enemy_speed_mult() * status.speed_mult()
-		if arena.run.slow_field and position.distance_to(hero.position) < 90.0:
-			sf *= 0.75
 		var run = arena.run
 		if run.static_k > 0:
 			if position.distance_to(hero.position) < BalanceS.STATIC_RADIUS:
@@ -290,7 +289,8 @@ func _step_exploder(dt: float, hero, sf: float) -> void:
 	if fuse_t <= 0.0:
 		var blast := float(def.get("blast_radius", 90.0))
 		if hero.position.distance_to(position) < blast:
-			hero.take_damage(contact_dmg * arena.enemy_dmg_mult())
+			var guard: float = TuneS.EXPLODER_GUARD if arena.run.exploder_guard else 1.0
+			hero.take_damage(contact_dmg * arena.enemy_dmg_mult() * guard)
 		arena.fx.burst(position, body_color, 26, 240.0)
 		arena.fx.shake(8.0)
 		Sfx.play("elite_die", 0.1)
@@ -323,7 +323,7 @@ func _try_contact(hero) -> void:
 		_strike_t = 0.4
 		var thorns: float = arena.run.thorns_damage()
 		if thorns > 0.0:
-			take_hit(thorns, false)
+			take_hit(thorns * status.marked_mult(), false)
 		if arena.run.juggernaut and alive:
 			position = arena.terrain.slide(
 				position, (position - hero.position).normalized() * BalanceS.JUGGERNAUT_PUSH, radius

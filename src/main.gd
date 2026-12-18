@@ -110,9 +110,9 @@ func _ready() -> void:
 		for arg in args:
 			if arg.begins_with("--shop="):
 				shop_policy = arg.trim_prefix("--shop=")
-				if shop_policy not in ["greedy", "none"]:
+				if shop_policy not in ["greedy", "careless", "none"]:
 					# A typo must not silently run a different balance check.
-					push_error("Unknown --shop=%s (use greedy or none)" % shop_policy)
+					push_error("Unknown --shop=%s (use greedy, careless or none)" % shop_policy)
 					get_tree().quit(2)
 					return
 			if arg.begins_with("--reaction="):
@@ -503,16 +503,19 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
 	for i in current_offer.size():
 		if i != index:
 			showing.append(str(current_offer[i]["id"]))
-	var fresh: Array = UpgradePoolS.roll_offer(_rng, run, 1, showing)
+	# A staple's slot stays a staple, an item's an item (if any are left).
+	var bought: Dictionary = UpgradePoolS.find(upgrade_id)
+	var kind := "staple" if UpgradePoolS.is_staple(bought) else "item"
+	var fresh: Array = UpgradePoolS.roll_offer(_rng, run, 1, showing, kind)
+	if fresh.is_empty():
+		fresh = UpgradePoolS.roll_offer(_rng, run, 1, showing)
 	if fresh.is_empty():
 		current_offer.remove_at(index)
 	else:
 		current_offer[index] = fresh[0]
-	run.pending_synergies.append_array(triggered)
+	run.pending_forms.append_array(triggered)
 	if autoplay:
 		print("AUTOPLAY: bought %s for %d (bank %d)" % [upgrade_id, price, run.balls])
-		for rule: Dictionary in triggered:
-			print("AUTOPLAY: synergy %s (%s)" % [rule["name"], "good" if rule["good"] else "bad"])
 	Sfx.play("upgrade")
 	_show_shop()
 
@@ -762,13 +765,19 @@ func _autoplay_screens(delta: float) -> void:
 			# end-of-run gold):
 			# buy a random card while affordable; with the cards gone,
 			# reroll while a reroll and the next upgrade are affordable.
+			# "greedy" is the average player: it skips the few pairs a player
+			# learns to avoid in a run or two. "careless" buys anything.
 			var buying := shop_policy != "none"
 			var price: int = run.upgrade_price()
 			var reroll := BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
-			if buying and not current_offer.is_empty() and run.balls >= price:
-				var pick: Dictionary = current_offer[_rng.randi_range(0, current_offer.size() - 1)]
+			var wanted: Array = []
+			for def: Dictionary in current_offer:
+				if shop_policy == "careless" or not UpgradePoolS.bot_avoids(run, str(def["id"])):
+					wanted.append(def)
+			if buying and not wanted.is_empty() and run.balls >= price:
+				var pick: Dictionary = wanted[_rng.randi_range(0, wanted.size() - 1)]
 				_on_upgrade_chosen(str(pick["id"]))
-			elif buying and current_offer.is_empty() and run.balls >= reroll + price:
+			elif buying and wanted.is_empty() and run.balls >= reroll + price:
 				if autoplay:
 					print("AUTOPLAY: reroll for %d (bank %d)" % [reroll, run.balls])
 				_on_reroll()

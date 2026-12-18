@@ -14,6 +14,7 @@ extends RefCounted
 ##    chill lands only on every second one.
 
 const BalanceS := preload("res://src/balance.gd")
+const TuneS := preload("res://src/item_tuning.gd")
 
 var burn_stacks := 0
 var burn_per_stack := 0.0
@@ -22,6 +23,8 @@ var chill_stacks := 0
 var chill_t := 0.0
 var frozen_t := 0.0
 var thaw_guard := 0.0
+## Marked Rounds: time left on the mark.
+var mark_t := 0.0
 var freeze_at := BalanceS.CHILL_FREEZE_AT
 var is_boss := false
 var _damped := false
@@ -74,6 +77,15 @@ func frozen() -> bool:
 	return frozen_t > 0.0
 
 
+func mark(t: float) -> void:
+	mark_t = maxf(mark_t, t)
+
+
+func marked_mult() -> float:
+	## Blasts, burns, arcs and thorns hit a marked enemy harder.
+	return 1.0 + TuneS.MARK_BONUS if mark_t > 0.0 else 1.0
+
+
 func speed_mult() -> float:
 	if frozen_t > 0.0:
 		return 0.0
@@ -85,6 +97,7 @@ func speed_mult() -> float:
 
 func step(dt: float) -> float:
 	## Advances the timers; returns the burn damage dealt this step.
+	mark_t = maxf(0.0, mark_t - dt)
 	if frozen_t > 0.0:
 		frozen_t -= dt
 		if frozen_t <= 0.0:
@@ -99,7 +112,7 @@ func step(dt: float) -> float:
 	if burn_t <= 0.0:
 		return 0.0
 	burn_t -= dt
-	var dmg := burn_per_stack * burn_stacks * dt
+	var dmg := burn_per_stack * burn_stacks * dt * marked_mult()
 	if burn_t <= 0.0:
 		burn_stacks = 0
 		burn_per_stack = 0.0

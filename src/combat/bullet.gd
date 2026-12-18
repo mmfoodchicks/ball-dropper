@@ -32,6 +32,16 @@ var bounces_left := 0
 var homing := 0
 var phasing := false
 var boomerang := false
+## The hero's live damage bonus when it fired (Momentum Coil, Anchor);
+## shards and shell splash carry it on.
+var live := 0.0
+## The on-hit payloads it carries, copied from the run when it is fired
+## (burn, chill, blast, chain and split copies).
+var pay_burn := 0
+var pay_chill := 0
+var pay_blast := 0
+var pay_chain := 0
+var pay_split := 0
 var returning := false
 ## Lob: from, to, time flown; `landed` once it arrives.
 var lob_from := Vector2.ZERO

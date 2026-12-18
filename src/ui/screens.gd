@@ -24,14 +24,6 @@ const GearArtS := preload("res://src/ui/menu/gear_art.gd")
 
 const Stage := preload("res://src/ui/hero_stage.gd")
 
-const CAT_COLORS := {
-	"weapon": Color(1.0, 0.82, 0.24),
-	"passive": Color(0.45, 0.95, 0.55),
-	"utility": Color(0.45, 0.75, 1.0),
-	"dropper": Color(0.8, 0.55, 1.0),
-	"synergy": Color(1.0, 0.5, 0.75),
-}
-
 var _panels := {}
 var _boxes := {}
 var _wipe_armed := false
@@ -439,25 +431,21 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	if offer.is_empty():
 		box.add_child(_label("Nothing left to offer.", 15, Color(0.55, 0.6, 0.75)))
 	for def: Dictionary in offer:
-		var cat := str(def["cat"])
-		var cat_color: Color = CAT_COLORS.get(cat, Color.WHITE)
-		var cat_name: String = UpgradePoolS.CATEGORY_NAMES.get(cat, cat.to_upper())
-		# Hint that this pick completes a synergy pair — without revealing
-		# whether it helps or hurts. Commit to find out. It rides on the name
-		# line so four hinted cards still fit an 854 px tall screen.
-		var hint := ""
-		if UpgradePoolS.would_synergize(run_ref, str(def["id"])):
-			hint = "   ◆ SYNERGY?"
+		var stage := str(def["stage"])
+		var color: Color = UpgradePoolS.STAGE_COLORS.get(stage, Color.WHITE)
+		var tag := "STAPLE" if UpgradePoolS.is_staple(def) else stage.to_upper()
+		var copies: int = UpgradePoolS.stacks_of(run_ref, str(def["id"]))
+		var held := "   (have %d)" % copies if copies > 0 else ""
 		var b := _button(
 			(
 				"%s%s\n%s\n[%s]   BUY %s BALLS"
-				% [def["name"], hint, def["desc"], cat_name, BalanceS.fmt(price)]
+				% [def["name"], held, def["text"], tag, BalanceS.fmt(price)]
 			),
-			15,
-			cat_color
+			14,
+			color
 		)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(380, 104)
+		b.custom_minimum_size = Vector2(380, 88)
 		b.disabled = balls < price
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(str(def["id"])))
 		box.add_child(b)

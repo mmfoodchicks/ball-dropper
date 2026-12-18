@@ -1,231 +1,661 @@
-# The item web
+# Items: the catalog and how combos happen
 
-How the items affect one another, worked out on purpose (owner, during D1:
-"You need to be deliberate in your thinking of items and how they effect
-one another, bad or good. Be creative"). This file is for us. The game never
-shows any of it: players find it out (docs/PLAYTEST2_PLAN.md, section 4g).
+This file is for us. The game never shows any of it: players find it out
+(docs/PLAYTEST2_PLAN.md, section 4g).
 
-## 1. The bar
+## 1. The owner's direction (revision 4)
 
-The owner, in their own words:
+The owner, after reading revision 3's planned pairs:
 
-- "By themselves those ones are great! But if you got both and weren't
-  thinking then. Ahh poo for you."
-- "I don't want to copy other games. I want them to be unique to this game,
-  with unique effects most if not all games haven't done." / "Of course
-  there can be overlap but it would be suspicious if everything was from
-  another game."
+> "I wish there was more. Not every item NEEDS to have an opposite issue,
+> some items are great alone, some items need two… it's probably easier
+> just to build a ton of items then let the synergies just happen… Sometimes
+> 2 items do nothing for each other… it feels like we're manufacturing too
+> hard."
 
-Fable's tests for every item that has a cost (staples and ball items are
-exempt):
+Earlier, on uniqueness: "I don't want to copy other games… Of course there
+can be overlap but it would be suspicious if everything was from another
+game."
 
-1. **Great alone.** A clear gain, stated as one number (damage per second,
-   or effective health) against the hero with no items.
-2. **A good partner** that makes it better than the two apart.
-3. **A bad partner** that a player would also want. "Bad" means at least
-   one item gives under a quarter of its solo gain, or the pair causes
-   self-damage that neither causes alone. It must be visible within a
-   wave, and the cause can be read off the two cards.
-4. **Proved by a check.** A headless test reports damage per second and
-   self-damage for A alone, B alone, and A with B.
-5. **Every cost is on the card.** That includes per-shot damage splits and
-   fire-rate losses (Twin Barrel, Fan Choke, Chain Coil, Kinetic Ward,
-   Static Field).
+So:
 
-Partners may be shared. The rules in section 4c of the plan already make
-most of them, for example any blast item with any fast feed.
+- **Many items, each a clear effect of its own.**
+  - Some are plain.
+  - Some carry a cost.
+  - Some do little until something else is there (build-arounds, the
+    owner's "some items need two").
+- **No item is designed around a partner.** Combinations come from the
+  shared rules in section 2, not from pair-specific code. Some pairs are
+  great, some are terrible, and many do nothing for each other.
+- **Where an item has a cost,** the cost is on its card. What two items do
+  together is never on a card.
+- **Many items reach into systems only this game has**: the Sieve, the
+  wave clock, balls, cover and auto-aim. The genre's basic verbs (fire,
+  ice, bounce, pierce, homing) stay as common ground.
 
-## 2. Where "unique" comes from
+Revision 3's "great alone, one good partner, one bad partner" test is
+withdrawn.
 
-Fire, ice, bounce, pierce and homing are the genre's basic verbs, the way
-"fire rate" is. The owner accepts those as plain upgrades. What no other
-game has is the rest of this one:
+**Revision 5** (the owner, passing on a 300-item list from another tool):
 
-- **The Sieve.** Balls, × and − gates, moving gates, the pour.
-- **The wave clock.** Overruns stack the next wave on you; a block's last
-  wave turns into a frenzy.
-- **Balls** as the shop's money.
-- **Cover boxes** in the arena.
-- **Auto-aim and auto-fire.** The player only moves.
+> "Don't manufacture features just to check a box that that 1 item was
+> added. Only add items that are feasible in this game, tailor the features
+> to the game and not the game to the features. Change names that you don't
+> think flow well with the game. I asked it to make items first and THEN
+> find the bad or good synergies."
 
-So every new item ties one of those systems to combat. The basic verbs
-stay, but each one gets a twist through the rules in plan section 4c:
+So an outside item comes in only if it runs on systems the game already
+has, under a name in the game's own voice. Section 8 records what was
+taken, merged and cut.
 
-- your own blasts hurt you;
-- the flight order Lob > Orbit > Boomerang;
-- cold puts out fire;
-- hits caused by other hits are damped.
+**Revision 6** (the owner, on companions, then on how we choose):
 
-## 3. The axes
+> "Why not add drones? Little dudes that either fly around you or fly
+> around the map picking up orbs or shooting… They don't even need to be
+> drones, a little ghost, a med boost one that heals periodically, a drone
+> that 'suspiciously' looks like an Amazon drone that can have a chance to
+> randomly drop a small pickup buff like 2.5% fire rate increase, and when
+> I say small like small, it shouldn't replace a whole item."
 
-Items push a shared quantity up or down, and other items read it. Most
-good and bad pairs are one item pushing an axis that another reads.
+> "I want you and Fable to agree on items to add, I don't want you to add
+> every one of them, if it wouldn't fit the game or is too janky then don't
+> add it but you both have to agree to add or remove."
 
-| Axis | Pushed up by | Pushed down by | Read by |
-|---|---|---|---|
-| Damage per shot | Cannon Bore, Heavy Slug, Short Fuse, Whetstone, Recoil Spring | Needle Feed, Twin Barrel, Fan Choke, Drill Tip | Recoil Spring (fire rate falls), blast radius, burn per stack, Thornhide |
-| Volleys per second | Needle Feed, Hair Trigger | Cannon Bore, Lob Shell, Chain Coil, Kinetic Ward, Static Field, Recoil Spring | burn and chill stacks, how often self-blasts happen |
-| Your speed | Sprint Boots, Light Boots, Fast as the Wind | Colossal, Iron Plating, Thornhide, Anchor (while firing) | Fast as the Wind, Momentum Coil, how well you escape the clock |
-| Enemy speed | Frost Rounds, Static Field | — | Fast as the Wind, Doubling Gate (slow enemies cross it more) |
-| Distance to enemies | Short Fuse, Thornhide, Static Field, Orbit Ring, Colossal | Long Barrel, Lob Shell, Sprint Boots | self-blasts, Doubling Gate, Wild Eye |
-| Enemies on the field | overruns, Doubling Gate | fast clears | Crowd Surfer, Gatekeeper's Oath, blast and chain items |
-| Hits you take | Colossal and Thornhide (you let them close), self-blasts | Kinetic Ward, Blast Plate, Iron Plating | Bruise Jar (D4) |
-| Wave clock left | fast clears | dawdling, overruns | Red Line, Gatekeeper's Oath, Mending Moss |
-| Balls held in a fight | saving in the shop | buying | Ball Feed |
+So every item in section 5 is one Claude and Fable both agreed to, and any
+addition or removal from here on needs both. Companions get their own
+shared rules (section 2, rule 8).
 
-## 4. New items (revision 3, for review)
+## 2. The shared rules (what combinations come from)
 
-### The owner's three
+These are built (D1, src/combat/shots.gd). Every item is coded against
+them, never against another item.
 
-| Item | Card | Alone | Good with | Bad with |
-|---|---|---|---|---|
-| **Fast as the Wind** (Body) | +12% speed. Deal more damage the faster you are than the enemy you hit, up to +60%. | about +16% damage and +12% speed | Sprint and Light Boots, Frost Rounds, Static Field (slower enemies) | **Colossal**, Anchor, Iron Plating: the bonus drops to 0 |
-| **Colossal** (Body) | +60% max HP and heal it. −25% speed (each copy). | 1.6× effective health | Thornhide, Iron Plating, Bruise Jar, Coal Heart | **Fast as the Wind**; Gatekeeper's Oath (slow clears) |
-| **Recoil Spring** (Feed, one copy only: a second would be worse than the first) | +40% damage. Lose 1% fire rate per 2% damage above your start, down to −60%. | 1.12× damage per second | **Needle Feed** (damage below your start, so it costs nothing: 1.75×), Hair Trigger | **Cannon Bore**: damage per second falls to about 0.7×; Whetstone is wasted |
+1. **A shot passes through stages:**
+   - pattern (how many shots, which way);
+   - feed (damage, rate, size);
+   - flight (how it travels);
+   - on-hit (what a hit sets off).
+   Each item changes one stage or one stat, and stages stack.
+2. **One flight wins.** Lob > Orbit > Boomerang > Straight. A higher
+   flight replaces a lower one; a few known blends exist:
+   - Lob + Orbit: shells circle you, then drop at your side.
+   - Lob + Boomerang: a shell lands twice.
+   - Seeker bends whatever flight wins.
+   Overrides are a normal source of "these two do nothing" (Phase Rounds
+   and Lob Shell, for instance).
+3. **Your own blasts hurt you** (4% of max HP, at most twice a second),
+   unless something makes you blast-proof.
+4. **Cold puts out fire.** Frozen enemies take double from blasts.
+5. **Hits made by other hits are damped.** Blasts, arcs and shards never
+   set off more blasts or arcs, and chill at half rate.
+6. **Live effects read the moment they happen** (your speed, the enemy's
+   speed, the clock, the crowd, your balls), so anything that changes those
+   changes them.
+7. **Stats are rebuilt from what you own,** in a fixed order, so buying
+   order never matters:
+   1. the base;
+   2. flat adds;
+   3. "+X%" summed together;
+   4. "×N" multipliers;
+   5. live effects.
+8. **Companions are yours.**
+   - Their shots are your shots at a share of your damage. They carry your
+     on-hit payloads and can crit, but fly straight: no flight or pattern
+     items, and no live bucket.
+   - Their hits count as spawned for chill (half rate), like blasts and
+     arcs.
+   - Their blasts hurt you like yours.
+   - They can't be hurt and don't block enemies' bodies.
+   - Anything a companion picks up counts as yours.
+9. **A shot carries its payloads.** Each shot copies its burn, chill,
+   blast, chain and split when it is fired, and its blasts and arcs pass on
+   that shot's burn and chill.
 
-Fast as the Wind's rule:
+## 3. The guardrails (what we do plan)
 
-- The bonus is 1% for every 2 points by which your speed exceeds the
-  enemy's speed plus 100.
-- Your speed includes Anchor's slow while firing. The enemy's speed is its
-  stat times its chill and Static Field, never its current velocity, so a
-  standing shooter does not count as zero.
-- It applies in `shots.hit()` only.
+We plan only what keeps the game working, not the combinations:
 
-### Unique to this game: first cut (D2)
+- **Budgets per frame:** blasts 10, arcs 24, and SHOT_CAP 200 shots.
+  Doubled things obey the shot and enemy caps.
+- **No loops.** Spawned hits never spawn more of themselves.
+- **No farms.** Nothing created by an item drops balls or gold unless the
+  gate has checked it (doubled enemies drop nothing).
+- **Staples stay small** (+10%, additive, stack to 3), so "buy everything
+  plain" is safe but weak.
+- **Floors** (share of the base): speed 0.4, fire rate 0.2, damage 0.15,
+  max HP 0.25, shop price 0.6. Glass Jaw on top of every −max HP item
+  still leaves a body; Haggler can't make the shop free.
+- **Ceilings:** fire rate stops at 12 volleys a second (the worst-case
+  shot harness is measured there).
+- **Damage-taken reductions multiply,** then stop at the existing 0.35
+  floor (Iron Plating, Dig In, Padded Coat, Back to the Wall, Ball Armour,
+  gear).
+- **Caps on new money:**
+  - Ping Pegs at +20% a pour;
+  - Ripe Balls at +30% a pile, only on balls you pick up yourself (the
+    wave-end sweep pays base value);
+  - Deep Pockets on pickups only, never on balls it made, with a
+    fractional carry so small piles still count.
+- **Companions:** at most 6 bodies on the field, and their shots count
+  toward the shot cap. Courier parcels are "+X%" in the summed tier, like
+  staples, and stop at +10% per stat.
+- **The shop's own items** (Haggler, Extra Shelf, Second Look) don't raise
+  the next price, so buying them is never a hidden loss.
+- **Needs.** Items that do nothing alone (Copper Wire without arcs, Deep
+  Freeze without chill, Overclock without a companion) carry a "needs"
+  field. Players may buy them anyway; the average shop bot skips them, the
+  careless one doesn't.
+- **Every item's own cost is on its card.**
+- **Live bonuses share one bucket.** Every "+X% damage" that depends on
+  the moment (who you hit, how you move, the clock) is added together
+  before it multiplies your damage once. What belongs to you (Momentum
+  Coil, Anchor) is read when the shot is fired, so a slow Orbit Ring shot
+  keeps your stance from that moment. What belongs to the target or the
+  world (Fast as the Wind, Big Game, Straggler) is read when it hits. Each
+  new live item says which it is; Crowd Surfer and Red Line are read when
+  fired. Those are Crowd
+  Surfer, Red Line, Ball Feed, Fast as the Wind, Momentum Coil, Anchor,
+  Big Game, Opening Shot, Stare Down, Straggler, Long Shot and Spotless. Multiplied with each other they could reach about 6×; summed
+  they stay near 3×.
+- **What stacks:**
+  - "×N" items and flight items are one copy each; a second Needle Feed or
+    Lob Shell is never offered.
+  - "+X" items stack to 3.
 
-| Item | Card | Alone | Good with | Bad with (the "ahh poo" pair) |
-|---|---|---|---|---|
-| **Doubling Gate** (Pattern) | A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies. | about a third more shots while you advance; nothing while backing off | Crowd Surfer and Blast Caps (more to hit); Long Barrel (kill them before they reach the gate) | **Static Field**, Thornhide, Colossal: enemies held near you cross the gate and double beside you. Lob Shell is wasted: shells fly over the gate. |
-| **Crowd Surfer** (Feed) | +3% damage for every enemy on the field, up to +60%. | about +20–30% in a full wave; nothing against the lone boss | Doubling Gate, Blast Caps, Chain Coil, Splinter | the boss (no item fixes it); a fast-clear build leaves it at about +5% |
-| **Gatekeeper's Oath** (Balls) | Clear a wave in time: the next Sieve gets a ×2 gate (at most 2). Run out of time: lose one, or gain a −30 gate. | +1–2 × gates a block for a fast hero | Needle Feed, Fan Choke, Fast as the Wind | **Red Line** (it pays you to let the clock drain); Colossal, Anchor |
-| **Wild Eye** (Flight) | +40% damage. Auto-aim picks a random enemy within aim reach (440) instead of the nearest. | 1.4× damage per hit, sometimes on the wrong target | Seeker Eye, Long Barrel, Orbit Ring and Rear Guard (they guard you while you shoot elsewhere) | **Short Fuse**: its range (352) falls short of the aim reach, so far targets are out of range and the shots fade |
-| **Red Line** (Feed) | Damage rises as the wave clock drains: nothing while it is over half full, up to +60% in its last fifth. | about +20% on a typical wave | Crowd Surfer (dawdling grows the crowd), Colossal and Iron Plating (survive the dawdle) | **Gatekeeper's Oath** and **Mending Moss**: both pay only for clearing in time |
-| **Ball Feed** (Feed) | Each volley spends 1 ball: +50% damage. With no balls, no bonus. | 1.5× damage while you hold balls | Cannon Bore (few volleys, big shots), Twin Barrel and Fan Choke (more shots per volley, same cost) | **Needle Feed**: 2.5× the volleys burns your shop money 2.5× faster; every greed item |
+## 4. Listening: the pair report
 
-Rules:
+`tests/pairs.gd` (D2) lets the game speak, and we read the answer.
 
-- **"In time"** means before the clock ends. On a block's last wave it
-  means before the frenzy starts. A wave that overran is never in time,
-  and neither is a wave stacked by an overrun.
-- **Gatekeeper's gates** are placed by the Sieve generator's lane rules,
-  at most two a Sieve, and the payouts harness checks them. An overrun
-  removes a stored ×2 gate first; only with none stored does it add a −30
-  gate (the owner's top subtract size).
-- **Wild Eye's reach** is the fixed aim distance (440 px), never the shot
-  range.
+- It runs items for 20 seconds against a fixed crowd, twice: standing in
+  contact and kiting.
+  - **Per change:** every single item, every item at its most copies, and
+    each new or changed item against all others (about 100 runs).
+  - **In full** (every pair): at the end of D2a, the end of D2b, and in
+    phase E.
+- It writes damage per second, self-damage, hits taken, peak shots and
+  dropped blasts to a table. Frame time stays in the worst-case harness,
+  because bots running alongside make timing meaningless.
+- It flags only:
+  - crashes and script errors;
+  - load: shots at the cap, or blasts dropped every step;
+  - runaways (damage per second over 4× the better single item);
+  - suicides (self-damage over half of max HP in 20 seconds);
+  - unkillable (standing in contact for 20 seconds with health not
+    falling).
+- We fix crashes and load problems. Runaways and suicides are looked at
+  and usually left alone: if they can be read off the two cards, they are
+  the owner's "ahh poo". Everything else stays as found.
+- The gate reports each item's pick rate against win rate, so items that
+  are simply too strong or too weak show up there.
 
-**The Doubling Gate:**
+## 5. The catalog
 
-- The gate is a bar 44 px wide that floats 80 px ahead of the hero in the
-  direction they move. It eases into place and fades out while the hero
-  stands still. It uses the Sieve's gate art.
-- Advancing on enemies doubles your shots and the enemies you run into.
-  Backing away gives nothing, which works against the kiting the owner
-  disliked.
-- Each shot or enemy doubles at most once. Elites and the boss never
-  double, and copies obey SHOT_CAP and the arena's enemy cap.
-- Copies carry a "doubled" mark, separate from shard generation, so they
-  still split and blast like any shot.
-- Doubled enemies drop nothing and give no kill credit (no ball farm; the
-  gate revisits this).
-- Each doubling is loud: a "×2" pop and a gate flash, so the player links
-  the extra enemy to the gate.
-- Lob shells fly over it. Orbit shots (46–74 px) never reach it.
+One line per item, as its card would say it. "1" is built in D2a or D2b,
+"1b" joins D2b (revision 5, cheap to build), and "2" is built in D4.
+Numbers are first drafts for the gate.
 
-### Unique to this game: second cut (D4, reworked first)
+### Staples (plain; stack to 3; one shop card is always a staple)
 
-- **Sieve Echo:** next block's damage follows the last Sieve. As first
-  written, some of hundreds of balls touch nearly every gate, so the board
-  decides, not the pour, and boards carry more − gates than × gates. It
-  needs a rule based on the share of balls through each gate.
-- **Bruise Jar:** every hit you take drops balls into the next Sieve. One
-  ball per hit is noise against throws of 270–1,400, so the amount must
-  scale with the wave or the throw.
-- **Mason's Trowel:** kills raise cover. As written, your own boxes eat
-  your shots, and "crumble at wave end" never comes during an overrun
-  stack. Try low walls that block only enemy shots.
-
-### Staples (plain, Fable's sizing)
-
-Staples are additive on the base stat and stack to 3. One shop card is
-always a staple, and a bought staple refills with a different one.
-
-| Staple | Gain |
-|---|---|
-| Hair Trigger | +10% fire rate |
-| Whetstone | +10% damage |
-| Light Boots | +10% speed |
-| Heart Jar | +20 max HP, heal 20 |
-| Mending Moss | heal 12% of max HP when you clear a wave before its clock ends |
-| Keen Edge | +6% crit chance |
-
-Mending Moss heals on clears, not per second, so it never pays for kiting.
-The costly versions are bigger: Heavy Slug is +35% damage with slower
-shots, and Sprint Boots is +25% speed for −10% max HP.
-
-## 5. Fixes to the first-draft items (the great-alone test)
-
-| Item | Was | Now | Alone |
-|---|---|---|---|
-| Needle Feed | rate ×2.5, damage ×0.4 (1.0×) | rate ×2.5, damage ×0.5, small shots | 1.25×, plus 2.5× the burn and chill stacks |
-| Cannon Bore | damage ×2.6, rate ×0.45 (1.17×) | damage ×2.8, rate ×0.45, big shots | 1.26×, and big shots rarely miss |
-| Coal Heart | heal near burning enemies (needs a burn source) | +25 max HP; 15% of hits set a burn; heal 1.5 HP/s near burning enemies; −8% fire rate | it lights its own fires |
-| Blast Plate | immune to your own blasts (worthless alone) | take half damage from exploders and none from your own blasts; −10% max HP | exploders are common from ring 1 |
-
-## 6. The "ahh poo" pairs
-
-Two items a player would want, worse together than either alone, with the
-cause readable from the two cards:
-
-| Pair | What happens | Read from |
+| Item | Card | Batch |
 |---|---|---|
-| Colossal + Fast as the Wind | the speed bonus drops to 0 | "−25% speed" + "faster than the enemy" |
-| Recoil Spring + Cannon Bore | damage per second ≈ 0.7× | "lose fire rate per damage" + "damage ×2.8" |
-| Lob Shell + Orbit Ring | shells drop at your side and burn you | "your blasts hurt you" + "shots circle you" |
-| Needle Feed + Blast Caps | a storm of point-blank blasts when enemies close in | "fire rate ×2.5" + "your blasts hurt you" |
-| Doubling Gate + Static Field | slowed enemies cross the gate and double next to you | "everything that passes doubles" + "enemies near you slow" |
-| Red Line + Gatekeeper's Oath | one pays you to let the clock drain, the other punishes it | "as the clock drains" + "run out of time" |
-| Ball Feed + Needle Feed | your shop money burns 2.5× faster | "each volley spends a ball" + "fire rate ×2.5" |
-| Wild Eye + Short Fuse | random targets out of range, shots fade | "random enemy in reach" + "range −45%" |
-| Momentum Coil + Anchor | a straight loss | "−25% standing" + "−30% speed while firing" |
-| Ember Rounds + Frost Rounds | cold puts out every burn on a direct hit | the tints: the orange never stays |
-| Kinetic Ward + Blast Caps | your own blasts use up the ward | "your own blasts count as hits" |
+| Hair Trigger | +10% fire rate. | 1 |
+| Whetstone | +10% damage. | 1 |
+| Light Boots | +10% speed. | 1 |
+| Heart Jar | +20 max HP and heal 20. | 1 |
+| Mending Moss | Clear a wave in time: heal 12% of max HP. | 1 |
+| Keen Edge | +6% crit chance. | 1 |
 
-Mild cases (wasted, not harmful): Phase Rounds + Lob Shell, Doubling Gate +
-Lob Shell, Whetstone + Recoil Spring, Crowd Surfer + Gatekeeper's Oath (a
-late wave already holds 20 or more enemies without an overrun). These are
-not anyone's bad partner.
+### Pattern
 
-## 7. Stats are recomputed, never applied in order
+| Item | Card | Batch |
+|---|---|---|
+| Twin Barrel | +1 shot per volley. Each shot −20% damage. | 1 |
+| Fan Choke | +2 shots in a wide fan. Each shot −30% damage. | 1 |
+| Rear Guard | +1 shot fires behind you. −10% damage. | 1 |
+| Side Cannons | +1 shot to each side. −15% damage. | 1 |
+| Doubling Gate | A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing). | 1 |
+| Echo Step | Every volley fires again 0.3 s later from where you were standing. | 2 |
+| Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
+| Burst Trigger | Fire in bursts of three quick volleys, then a pause. +15% damage. | 2 |
+| Shaky Hands | +3 shots, sprayed wide. Each shot −45% damage. | 1b |
 
-Fable's must-fix: buying the same items in a different order must give the
-same hero. `run.recompute()` rebuilds every stat from the item counts:
+### Feed
 
-1. The base (hero, level, gear, Town).
-2. Flat adds (Heart Jar's +20 HP, +1 shot, +2 pierce).
-3. "+X%" items, summed together and applied once (staples, Colossal's
-   +60% HP, Sprint Boots' −10% HP, the speed costs).
-4. "×N" multipliers (Needle Feed, Cannon Bore, the per-shot damage
-   splits).
-5. Live effects, read at the moment they happen: Recoil Spring's fire
-   rate, Fast as the Wind, Crowd Surfer, Red Line, Ball Feed, Anchor and
-   Momentum.
+| Item | Card | Batch |
+|---|---|---|
+| Needle Feed | Fire rate ×2.5. Damage ×0.5, small shots. | 1 |
+| Cannon Bore | Damage ×2.8, big slow shots. Fire rate ×0.45. | 1 |
+| Heavy Slug | +35% damage. Shots fly 15% slower. | 1 |
+| Recoil Spring | +40% damage. Lose 1% fire rate per 2% damage above your start, down to −60%. (One copy.) | 1 |
+| Hot Barrel | Firing without a break heats the barrel: up to +30% fire rate after 15 s. With no target in reach it cools. | 1 |
+| Crowd Surfer | +3% damage for every enemy on the field, up to +60%. | 1 |
+| Red Line | Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss. | 1 |
+| Ball Feed | While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus. | 1 |
+| Clean Barrel | The first 5 volleys of each wave deal triple damage. | 2 |
+| Gold Round | Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops a ball. | 2 |
+| Hollow Point | Crits deal +40% more damage. | 1b |
+| Big Shot | Shots are 30% bigger. | 1b |
+| Big Game | +35% damage to elites and the boss. | 1b |
+| Glass Jaw | +80% damage. −45% max HP. (One copy.) | 1b |
+| Loaded Dice | Crit rolls get a second try. | 1b |
+| Opening Shot | Your first hit on each enemy deals +60%. | 2 |
+| Stare Down | Each hit in a row on the same enemy: +5% damage, up to +40%. A new target starts it over. | 2 |
+| Straggler | +40% damage to an enemy with no other enemy close by. | 2 |
+| Spotless | +5% damage for every 3 s without being hit, up to +40%. Any hit starts it over, your own blasts too. | 2 |
 
-Recoil Spring's "start" is the damage after gear-set grants.
+### Flight
 
-The shop shows a stats line with damage, fire rate, speed and HP, plus the
-change the focused card would make.
+| Item | Card | Batch |
+|---|---|---|
+| Lob Shell | Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too. | 1 |
+| Orbit Ring | Shots circle you for 2.5 s instead of flying out. | 1 |
+| Boomerang Fins | Shots fly out and come back through you, hitting both ways. Range −25%. | 1 |
+| Seeker Eye | Shots curve toward enemies. Shots fly 15% slower. | 1 |
+| Phase Rounds | Shots pass through walls. −10% damage. | 1 |
+| Long Barrel | Range +40%, shots 25% faster. Fire rate −10%. | 1 |
+| Short Fuse | +40% damage. Range −45%. | 1 |
+| Wild Eye | +40% damage. Auto-aim picks a random enemy in reach instead of the nearest. | 1 |
+| Snake Shot | Shots weave side to side. | 2 |
+| Hang Fire | Shots stop after 200 px and hang in the air for 1.5 s. | 2 |
+| Wraparound | Shots that leave the arena come back in from the other side. | 2 |
+| Slipstream | Shots carry your movement: run while firing to throw them farther. | 2 |
+| Accelerant | Shots start slow and speed up; faster shots hit harder. | 2 |
+| Wall Crawler | Shots that hit cover slide along it instead of breaking. | 2 |
+| Tunnel Vision | +40% damage. Auto-aim only reaches 260 px (normally 440). | 1b |
+| Long Shot | Hits deal +1% damage for every 10 px the shot flew, up to +50%. | 2 |
+| Swell Shot | Shots grow as they fly, up to twice their size. Shots fly 20% slower. | 2 |
+| Skipping Stone | Shots skip: every 120 px they hop 80 px, passing over whatever is in between. | 2 |
 
-## 8. Checking it
+### On hit
 
-- `tests/pairs.gd` (D2):
-  - for each pair in section 6 and each good partner in section 4, run 20
-    seconds against a fixed crowd, twice: once standing in contact and
-    once kiting, judging the pair by the worse of the two;
-  - report damage per second, self-damage and hits taken for A, B, and
-    A + B;
-  - fail if a listed bad pair meets neither part of the bad rule (section
-    1, test 3), or a good pair is not better than both singles.
-- The gate's careless bot buys at random and meets these pairs; the
-  average bot skips the bad pairs in section 6.
+| Item | Card | Batch |
+|---|---|---|
+| Blast Caps | Shots explode on hit for half their damage. Bigger hits, bigger blasts. Your blasts hurt you too. | 1 |
+| Ember Rounds | Hits set enemies burning; burns stack up to 10. −10% damage. | 1 |
+| Frost Rounds | Hits chill and slow enemies; four chills freeze them. −15% damage. | 1 |
+| Chain Coil | Hits arc to a nearby enemy for half damage. Fire rate −10%. | 1 |
+| Splinter | Hits burst into 2 shards (40% damage each). −10% damage. | 1 |
+| Drill Tip | Shots pierce 2 more enemies. −15% damage. | 1 |
+| Ricochet Lining | Shots bounce off walls twice. Shots fly 10% slower. | 1 |
+| Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
+| Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
+| Blight | Hits stack blight; at 5 an enemy loses 3% of its max health a second. | 2 |
+| Sticky Charge | Shots stick to what they hit and burst a second later. Your blasts hurt you too. | 2 |
+| Eggshell | +50% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
+| Static Charge | Hits charge an enemy; at 5 charges it discharges into 3 others. | 2 |
+| Hex Rounds | Enemies you hit deal 25% less damage for 3 s. | 2 |
+| Copper Wire | Arcs reach 60% farther and jump to one more enemy. | 1b |
+| Deep Freeze | Freezes last twice as long. | 1b |
+| Near Miss | Shots that pass close to an enemy burst for half damage. Your blasts hurt you too. | 2 |
+| Undertow | Hits pull nearby enemies toward the one you hit (not elites or the boss). | 2 |
+| Wildfire | An enemy that dies burning passes its burns to the nearest enemy. | 2 |
+| Cork | Hits stop an enemy from shooting for 1.5 s (not the boss). | 2 |
+| Grab Bag | Each volley carries one of burn, chill, arc or blast, at random. | 2 |
+
+### Body
+
+| Item | Card | Batch |
+|---|---|---|
+| Iron Plating | −25% damage taken. −12% speed. | 1 |
+| Blast Plate | Half damage from exploders; none from your own blasts. −10% max HP. | 1 |
+| Thornhide | Enemies that touch you take twice your shot damage. −8% speed. | 1 |
+| Kinetic Ward | Blocks one hit every 5 s. Your own blasts count as hits. −10% fire rate. | 1 |
+| Second Wind | Once a run, get back up at 40% HP. −15% max HP. | 1 |
+| Coal Heart | +25 max HP. 15% of hits set a burn. Heal near burning enemies. −8% fire rate. | 1 |
+| Static Field | Enemies near you move 30% slower. −10% fire rate. | 1 |
+| Sprint Boots | +25% speed. −10% max HP. | 1 |
+| Momentum Coil | +25% damage while moving. −25% while standing still. | 1 |
+| Anchor | +30% damage while standing still. −30% speed while firing. | 1 |
+| Colossal | +60% max HP and heal it. −25% speed. | 1 |
+| Fast as the Wind | +12% speed. Deal more damage the faster you are than the enemy you hit, up to +60%. | 1 |
+| Afterimage | Every 4 s you leave an afterimage that enemies chase for 1 s. | 2 |
+| Pocket Shield | Block the first hit of every wave. | 2 |
+| Small Frame | You are 30% smaller. −15% max HP. | 2 |
+| Last Gasp | Under 30% HP: +40% fire rate and +20% speed. | 2 |
+| Ghost Walk | Walk through cover. | 2 |
+| Dig In | −30% damage taken while standing still. | 1b |
+| Padded Coat | −40% damage from enemy shots. | 1b |
+| Thick Skin | After a hit, you stay safe 0.5 s longer. | 1b |
+| Close Shave | 10% of hits miss you. | 1b |
+| Poultice | +30% healing from everything. | 1b |
+| Long Stride | After 2 s on the move, +20% speed until you stop. | 2 |
+| Skittish | Take a hit: +40% speed for 2 s. | 2 |
+| Headlong | +20% speed while moving toward the nearest enemy. | 2 |
+| Stomp Boots | Every 150 px you walk sends out a shockwave for half your damage. | 2 |
+| Back to the Wall | −25% damage taken while you stand next to cover. | 2 |
+| Brimful | Healing past full HP stores one blocked hit. | 2 |
+| Startle | Take a hit: enemies slow 40% for 1.5 s. | 2 |
+| Return to Sender | 15% of enemy shots that reach you fly back at the shooter. | 2 |
+| Cinder Trail | You leave embers as you move; enemies crossing them catch fire. | 2 |
+| Scorched Earth | Your blasts leave burning ground for 2 s. | 2 |
+
+### The clock
+
+| Item | Card | Batch |
+|---|---|---|
+| Borrowed Time | Kills add 0.3 s to the wave clock. An overrun brings one more elite. | 1 |
+| Gatekeeper's Oath | Clear a wave in time: the next Sieve gets a ×2 gate (at most 2). Run out of time: lose one, or gain a −30 gate. | 1 |
+| Second Hand | The wave clock runs 25% slower while you stand still. | 2 |
+| Alarm Bell | When the wave clock runs out: +50% damage for 10 s. | 2 |
+| Snooze | Once a block, the first overrun waits 10 s before the next wave comes. | 2 |
+| Overtime Pay | Every second past the clock earns a ball (capped; a frenzy can be kited forever). | 2 |
+
+### Balls and the Sieve
+
+| Item | Card | Batch |
+|---|---|---|
+| Hoarder | Elites drop 30% more balls. | 1 |
+| Lucky Gates | Higher multipliers on the Sieve, and bigger subtracts too. | 1 |
+| Soft Gates | Subtract gates on the Sieve take half as much. | 1 |
+| Mystery Plus | A ? gate on every Sieve board. | 1 |
+| Golden Touch | +15% gold from the run's balls. | 1 |
+| Heavy Balls | Sieve balls fall faster and bounce less. | 1 |
+| Rubber Balls | Sieve balls bounce wildly off everything. | 1 |
+| Magnet Gates | Sieve gates pull nearby balls toward them. | 1 |
+| Ball Bank | Balls you did not spend earn 10% at each Sieve. | 1 |
+| Split Peg | The Sieve gets pegs that split a ball in two the first time it touches one. | 2 |
+| Pinball Arena | Balls lost to − gates bounce through the next wave, hitting enemies. | 2 |
+| Ball Armour | −1% damage taken for every 50 balls you hold (up to −30%). | 2 |
+| Sieve Echo | Next block's damage follows how your pour went (reworked first). | 2 |
+| Bruise Jar | Hits you take drop balls into the next Sieve (reworked first). | 2 |
+| Mason's Trowel | Kills raise low walls that block enemy shots (reworked first). | 2 |
+| Scoop | Pick up balls from 50% farther away. | 1b |
+| Deep Pockets | +10% balls from everything you pick up. | 1b |
+| Feather Balls | Sieve balls fall slower. | 1b |
+| Ball Rush | Each pile of balls you pick up: +3% fire rate for 4 s, up to +30%. | 2 |
+| Ripe Balls | Balls on the ground grow 10% every 2 s, up to +30%, if you pick them up yourself. | 2 |
+| Lost and Found | Balls you leave on the ground still reach the Sieve, at half. | 2 |
+| Ball Mines | An enemy that steps on a pile of balls sets it off: the pile bursts and is lost. Your blasts hurt you too. | 2 |
+| Pick-Me-Up | Every 20 balls you pick up heals 1 HP. | 2 |
+| Fool's Gold | +50% balls. Enemies move 15% faster. | 2 |
+| Bumpers | Some Sieve pegs become bumpers that kick balls hard. | 2 |
+| Ping Pegs | Each peg a Sieve ball hits has a 2% chance to add a ball (up to +20% a pour). | 2 |
+| Tight Gate | The Sieve's best × gate is half as wide and one step higher. | 2 |
+
+### The shop
+
+| Item | Card | Batch |
+|---|---|---|
+| Haggler | Shop prices −15%. | 1b |
+| Extra Shelf | +1 card in the shop. | 1b |
+| Second Look | Your first reroll in each shop is free. | 1b |
+
+None of the three raises the next price.
+
+### Companions (revision 6; built in D2c)
+
+Each copy of a body companion adds one more (up to 3); the Medic and the
+Courier Drone get stronger per copy instead.
+
+| Item | Card | Batch |
+|---|---|---|
+| Gun Drone | A drone circles you and fires at the nearest enemy you can see, once a second, for 35% of your damage. | c |
+| Ghost | A little ghost drifts through walls toward the enemy farthest from you, firing at what's near it for 35% of your damage. Its shots pass through cover. | c |
+| Fetch Drone | A drone flies out to balls and parcels on the ground and brings them in, one pile at a time. | c |
+| Medic | Heals 3% of max HP every 8 s. Stops when the wave clock runs out. | c |
+| Courier Drone | Once a wave, maybe: drops a parcel somewhere in the arena. Walk over it for +2.5% to one stat for the run. It's gone when the wave ends. | c |
+| Guard Pup | A pup circles close and blocks an enemy shot, at most one a second. | c |
+| Plinko Pal | A Sieve ball bounces around the arena, hitting enemies. | c |
+| Overclock | Your companions act 40% faster. | c |
+
+### Pacts (plan section 4f)
+
+| Item | Card | Batch |
+|---|---|---|
+| Ember Pact | The next block's elites are enraged; after the next Sieve, +1 shot forever. | 2 |
+| Blood Oath | Lose 30% max HP now; after the next Sieve, get it back plus 50%. | 2 |
+| Debt Pact | Get 300 balls now; the next Sieve's multipliers are halved. | 2 |
+
+That is 152 items:
+
+- 59 in batch 1 (including the 8 existing Sieve items);
+- 20 in 1b (revision 5);
+- 8 companions, "c" (revision 6);
+- 65 in batch 2.
+
+D4 is large enough to split in two when we get there.
+
+Gold Round and Debt Pact go through the no-farms check before they ship.
+
+**Build order (Fable):**
+
+- **D2a:** recomputed stats, the staple slot, the gear remap, the shop
+  bot, and the items that fit the D1 pipeline (all of batch 1 except those
+  listed under D2b).
+- **Then D3's minimum:** cards with icons, and the stats line. An APK goes
+  to the owner after that.
+- **D2b:** Doubling Gate, Ball Feed, Gatekeeper's Oath, Red Line, Crowd
+  Surfer, Hot Barrel, Borrowed Time and Ball Bank, then the twenty "1b"
+  items.
+- **D2c:** the companions.
+- None of 1b, the companions or batch 2 delays the APK after D3's minimum.
+
+**Families and forms** wait for batch 2:
+
+- With about 53 non-staple items and some 10 bought a run, a five-member
+  family completes by chance in only about 4% of runs.
+- Families grow to 7–8 members, assigned by theme only (fire things,
+  lightning things), so 40–50% of runs see a form.
+- The D1 form code stays dormant until then.
+
+## 6. Item rules worth writing down
+
+- **Fast as the Wind:**
+  - 1% damage for every 2 points by which your speed exceeds the enemy's
+    speed plus 100, up to +60%.
+  - Your speed includes Anchor's slow while firing; the enemy's is its
+    stat times its chill and Static Field.
+  - It applies in `shots.hit()` only.
+- **Recoil Spring:** "start" is the damage after gear-set grants. One copy
+  only.
+- **"In time":**
+  - Before the clock ends; on a block's last wave, before the frenzy.
+  - A wave that overran, or one stacked by an overrun, is never in time.
+- **Gatekeeper's gates:**
+  - Placed by the Sieve generator's lane rules, at most two a Sieve, and
+    checked by the payouts harness.
+  - An overrun removes a stored ×2 gate first, then adds a −30 gate.
+- **Wild Eye's reach** is the fixed aim distance (440 px), not the shot
+  range.
+- **The Doubling Gate:**
+  - A 44 px bar floats 80 px ahead of the hero in the direction they move,
+    and fades while they stand still. It uses the Sieve's gate art.
+  - Each shot or enemy doubles once. Elites and the boss never double.
+    Copies obey the shot and enemy caps.
+  - Copies carry a "doubled" mark (not a shard generation).
+  - Doubled enemies drop nothing and give no kill credit.
+  - Each doubling shows a "×2" pop and a gate flash.
+- **Mending Moss** heals on clears, not per second, so it never pays for
+  kiting.
+- **Coal Heart's** own burn is one stack at the base burn share, however
+  many Ember Rounds you hold.
+- **The aim reach (440 px)** is written in three places (the hero's aim,
+  the nearest-enemy search and Wild Eye's search). Tunnel Vision (1b) turns
+  it into one run stat used by all three.
+- **Floors:** besides the named floors in section 3, any stat that starts
+  above zero keeps at least 10% of its base, so stacked "−X%" can never
+  zero out shot range or shot speed.
+- **Tunnel Vision** makes the aim reach a run stat (normally 440). Wild
+  Eye's reach is that stat, so the two together pick among fewer enemies.
+- **Fool's Gold** speeds enemies through the same multiplier the frenzy
+  uses, so Fast as the Wind and Static Field read it.
+- **Padded Coat** needs enemy shots to say they are shots when they hit
+  (contact and hazards don't count).
+- **Ground fire** (Cinder Trail, Scorched Earth) is one shared rule: a
+  patch sets burns on enemies standing in it. Cold puts it out like any
+  fire. It never burns you.
+- **Poultice** comes with one heal function that every heal goes through
+  (wave clears, Fern, Coal Heart, items, the Medic).
+- **Batch 2's statuses** (Blight, Static Charge, Hex) are counters and
+  timers on the enemy's status, beside burn, chill and the mark. An enemy
+  shows one tint, so they need a priority order.
+- **Companions:**
+  - The Ghost heads for the enemy farthest from you, so it clears the
+    stragglers that hold up the clock.
+  - The Medic stops when the clock runs out (an overrun or a frenzy) and
+    at the boss's enrage, so it never pays for kiting.
+  - The Courier Drone's chance is 40% a wave, +20% per extra copy. A
+    parcel names its stat (fire rate, damage, speed or max HP). The art is
+    a plain quadcopter with a taped brown box: no logo, no brand.
+  - Plinko Pal's hits are plain damage with no payloads, which keeps it
+    apart from the Gun Drone.
+
+## 7. What players have found (log)
+
+Combinations noticed in testing or play go here as they turn up. This is a
+record, not a requirement. Known from the rules so far:
+
+- Lob Shell + Orbit Ring: shells drop at your side (hurts without Blast
+  Plate).
+- Lob Shell + Phase Rounds: nothing (both already clear walls).
+- Ember Rounds + Frost Rounds: the chill puts the fire out.
+- Recoil Spring + Needle Feed: the cost never applies.
+- Colossal + Fast as the Wind: the bonus falls to nothing.
+
+## 8. The outside list (revision 5)
+
+The owner passed on a 300-item list made by another tool, with the
+direction quoted in section 1. Here is what happened to it.
+
+**Taken, under our names (51),** each agreed by Claude and Fable. Each runs
+on something the game already has:
+
+| Their item | Ours | What it uses |
+|---|---|---|
+| Hollow Point | Hollow Point | crit damage |
+| Expanded Chamber | Big Shot | shot size (bigger shots also catch on cover) |
+| Giant Slayer | Big Game | elites and the boss |
+| Glass Heart | Glass Jaw | max HP |
+| Loaded Dice | Loaded Dice | crits |
+| Unstable Magazine | Shaky Hands | spread and aim jitter |
+| Blind Rage | Tunnel Vision | auto-aim reach |
+| Opening Statement | Opening Shot | the hit |
+| Adaptive Calibration, Mark of Ruin | Stare Down | auto-aim holding one target |
+| Predator's Eye | Straggler | the crowd |
+| Perfectionist | Spotless | being hit (and your own blasts) |
+| Distance Charge | Long Shot | how far a shot flew (orbits count) |
+| Bubble Rounds, Growing Bullet | Swell Shot | shot size |
+| Wormhole Rounds | Skipping Stone | flight and cover |
+| Superconductor | Copper Wire | arcs |
+| Deep Freeze | Deep Freeze | freezes |
+| Proximity Fuse | Near Miss | blasts |
+| Gravity Well, Singularity, Gravity Mine | Undertow | crowds |
+| Wildfire, Contagion | Wildfire | burns |
+| Null Substance | Cork | ranged enemies |
+| Unstable Reactor | Grab Bag | the four on-hit payloads (each shot carries its own) |
+| Hardened Shell | Dig In | standing still |
+| Kinetic Absorber | Padded Coat | enemy shots |
+| Phase Cloak | Thick Skin | your safe time after a hit |
+| Evasion Module | Close Shave | hits |
+| Medic's Badge | Poultice | every heal |
+| Turbo Boots, Marathon Core | Long Stride | moving |
+| Escape Velocity | Skittish | being hit |
+| Coward's Compass, turned round | Headlong | running at the crowd (the original paid for kiting) |
+| Seismic Boots | Stomp Boots | walking |
+| Fortification Kit | Back to the Wall | cover |
+| Overheal Tank | Brimful | heals and the ward |
+| Hourglass | Startle | being hit |
+| Deflection Matrix | Return to Sender | enemy shots |
+| Plasma Trail, Fire Puddle | Cinder Trail | burns on the ground |
+| Scorched Earth | Scorched Earth | blasts and burns |
+| Pocket Magnet, Orb Vacuum, Long Reach | Scoop | ground balls |
+| Lucky Pocket, Salvager, Orb Refinery | Deep Pockets | ground balls |
+| Feather Orb | Feather Balls | Sieve physics |
+| Orb Battery, Collector's Momentum | Ball Rush | picking up balls mid-wave |
+| Patient Collector | Ripe Balls | balls on the ground |
+| Orb Insurance, Final Sweep | Lost and Found | the "leave behind" choice |
+| Volatile Orb | Ball Mines | balls on the ground |
+| Vital Exchange | Pick-Me-Up | picking up balls |
+| Greed Core, Cursed Magnet | Fool's Gold | balls and enemy speed |
+| Repulsion Peg | Bumpers | Sieve pegs |
+| Lucky Bounce | Ping Pegs | Sieve pegs |
+| Narrow Gate | Tight Gate | Sieve gates |
+| Discount Card | Haggler | the shop |
+| Extra Shelf | Extra Shelf | the shop |
+| Reroll Token | Second Look | the shop's reroll |
+
+**Already here (about 90).** Most of their offensive, projectile, status
+and defensive items are ones we have under other names. Some examples:
+
+- Tungsten Core is Whetstone; Precision Lens is Keen Edge.
+- Momentum Drive and Siege Mount are Momentum Coil and Anchor.
+- Ghost Ammunition is Phase Rounds; Return Spring is Boomerang Fins.
+- Ember, Cryogenic and Venom Capsules are Ember Rounds, Frost Rounds and
+  Rot Rounds.
+- Spiked Armor is Thornhide; Reactive Shield is Kinetic Ward; Second Heart
+  is Second Wind.
+- Rubber and Lead Coating are Rubber Balls and Heavy Balls; Magnetic Peg
+  is Magnet Gates.
+- Debt Collector is Debt Pact; Investment Account is Ball Bank.
+- Frostbite and Brittle Armor are the existing rules (four chills freeze;
+  frozen enemies take double from blasts).
+
+**Cut (about 155),** because they need something the game doesn't have:
+
+- **A dash or an ability button.** The game is one thumb: move, and the
+  hero fires on their own. That rules out all 15 active items, the dash
+  items, ability cooldowns, Board Shuffle and Precision Release.
+- **Things the arena doesn't have:**
+  - cover you can destroy;
+  - health pickups;
+  - enemy armor and damage types;
+  - knockback on the hero, or acceleration;
+  - a luck stat;
+  - item rarity;
+  - selling or trading items;
+  - new weapon kinds (beams, shockwave rings).
+- **Too familiar.** The owner warned it would be suspicious if everything
+  came from another game, so these are left out:
+  - lifesteal (Vampire Fang);
+  - damage from missing HP (Berserker's Mark, Adrenal Gland);
+  - shots that cost HP (Blood Engine);
+  - death explosions (Combustion, Volatile Chemicals);
+  - kill-streak frenzies (Endless Hunger; our old Frenzy was removed for
+    the same reason).
+- **Randomness for its own sake** (Chaos Heart, Chaos Crystal, Fortune
+  Cookie, Chaos Board, Quantum Misfire). Mixed Rounds keeps one random
+  item, on the payloads we already have.
+- **Opposites built on purpose** (Wide Gate next to Narrow Gate, Streak
+  Bonus next to Sequential Bonus). The owner asked us not to build items
+  around their opposite.
+- **Agreed cuts after review:**
+  - Barbed Rounds: a fourth new status, when batch 2 already brings three.
+  - Overheat: the same idea as Hot Barrel.
+
+**Companions (revision 6).** At first we cut the summons as a squad system
+the game didn't have. The owner then asked for companions, so they are now
+a family with shared rules (section 2, rule 8):
+
+- Attack Drone became the Gun Drone, Collection Drone the Fetch Drone,
+  Healing Drone the Medic, and Shield Drone and Protective Halo the Guard
+  Pup. Overclock Signal and Commander Chip merged into Overclock.
+- The owner added the Ghost and the Courier Drone.
+- **Cut:**
+  - Bomber and Tesla Drone: a Gun Drone with Blast Caps or Chain Coil does
+    it.
+  - Repair Bot, Repair Network and Symbiotic Link: companions can't be
+    hurt.
+  - Extended Battery and Remote Detonator: companions don't expire.
+  - Swarm Controller: copies already add bodies.
+  - Decoy: Afterimage covers it.
+  - Mini Turret, Spider Bot, Swarm Nest, Parasite Egg and Scout Drone:
+    bodies with no new job.
+
+**Their method matches ours.** They made the items first and found the
+combinations afterwards:
+
+- their "event hooks" are our shared rules (section 2);
+- their safeguards are our guardrails (section 3). Two we lacked are now
+  added: a max HP floor and caps on new money.
+
+Their named combos are mostly built on cut items, so they stay unwritten.
+The pair report will find ours.
+
+**Their hero notes fit as they stand.** Every hero can take any item, and
+each hero's own trait leans somewhere without forcing it:
+
+- Ember's bursts lean toward the blast items.
+- Fern's elite heal leans toward Poultice and Big Game.
+- Volt's pierce leans toward Long Shot.
+- Jinx's gate luck leans toward Loaded Dice and Tight Gate.
+

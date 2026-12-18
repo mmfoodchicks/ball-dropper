@@ -71,10 +71,9 @@ const HERO_SHAPES := {
 ## Every set. "pieces": weapon, armor, then two accessories, each
 ## [name, stat, icon shape] (the weapon and armor shapes come from the
 ## hero). "two" and "four" are in-run upgrades granted at the start of a
-## run; "three" and "star" are [stat, value]; "twist" is a signature's
-## 4-piece trait bend. Chosen so no set's 2- and 4-piece upgrades make a
-## bad synergy (src/upgrades.gd, SYNERGIES). Numbers are drafts for the
-## phase 3 balance gate.
+## run (in-run items, src/item_data.gd); "three" and "star" are
+## [stat, value]; "twist" is a signature's 4-piece trait bend. Numbers are
+## drafts for the phase 3 balance gate.
 const SETS := [
 	# ---------------------------------------------------------- Ranger
 	{
@@ -90,9 +89,9 @@ const SETS := [
 			["Compass Charm", "crit", "charm"],
 			["Lamp Pendant", "hp", "amulet"],
 		],
-		"two": "swift",
+		"two": "light_boots",
 		"three": ["dmg", 0.03],
-		"four": "adrenaline",
+		"four": "hair_trigger",
 		"twist": "sure_crit",
 		"star": ["dmg", 0.03],
 	},
@@ -109,9 +108,9 @@ const SETS := [
 			["Hawk Lens", "crit_dmg", "lens"],
 			["Steady Glove", "elite_dmg", "glove"],
 		],
-		"two": "sharpshooter",
+		"two": "keen_edge",
 		"three": ["crit_dmg", 0.05],
-		"four": "deadly",
+		"four": "heavy_slug",
 		"twist": "",
 		"star": ["crit", 0.015],
 	},
@@ -128,9 +127,9 @@ const SETS := [
 			["Oil Flask", "regen", "flask"],
 			["Wick Locket", "hp", "amulet"],
 		],
-		"two": "vitality",
+		"two": "heart_jar",
 		"three": ["hp", 10.0],
-		"four": "regen",
+		"four": "mending_moss",
 		"twist": "",
 		"star": ["guard", 0.02],
 	},
@@ -167,7 +166,7 @@ const SETS := [
 			["Spark Ring", "rate", "ring"],
 			["Blaze Brand", "burst_area", "charm"],
 		],
-		"two": "rapid",
+		"two": "hair_trigger",
 		"three": ["burst", 0.10],
 		"four": "",
 		"twist": "burst3",
@@ -186,9 +185,9 @@ const SETS := [
 			["Smoulder Ring", "rate", "ring"],
 			["Coal Eye", "crit", "gem"],
 		],
-		"two": "sharpshooter",
+		"two": "keen_edge",
 		"three": ["crit_dmg", 0.05],
-		"four": "frenzy",
+		"four": "momentum_coil",
 		"twist": "",
 		"star": ["crit_dmg", 0.08],
 	},
@@ -205,9 +204,9 @@ const SETS := [
 			["Warm Stone", "regen", "gem"],
 			["Kindling Charm", "hp", "charm"],
 		],
-		"two": "vitality",
+		"two": "heart_jar",
 		"three": ["hp", 10.0],
-		"four": "kinetic_shield",
+		"four": "kinetic_ward",
 		"twist": "",
 		"star": ["hp", 8.0],
 	},
@@ -224,9 +223,9 @@ const SETS := [
 			["Ember Fang", "elite_dmg", "charm"],
 			["Soot Bead", "burst_area", "amulet"],
 		],
-		"two": "hollow_points",
+		"two": "heavy_slug",
 		"three": ["elite_dmg", 0.06],
-		"four": "executioner",
+		"four": "marked_rounds",
 		"twist": "",
 		"star": ["elite_dmg", 0.04],
 	},
@@ -244,7 +243,7 @@ const SETS := [
 			["Seed Charm", "regen", "charm"],
 			["Dew Ring", "leech", "ring"],
 		],
-		"two": "regen",
+		"two": "mending_moss",
 		"three": ["leech", 1.0],
 		"four": "",
 		"twist": "heal2",
@@ -263,9 +262,9 @@ const SETS := [
 			["Bramble Band", "thorns", "ring"],
 			["Root Knot", "hp", "charm"],
 		],
-		"two": "thorns",
+		"two": "thornhide",
 		"three": ["thorns", 5.0],
-		"four": "bulwark",
+		"four": "iron_plating",
 		"twist": "",
 		"star": ["thorns", 4.0],
 	},
@@ -284,7 +283,7 @@ const SETS := [
 		],
 		"two": "static_field",
 		"three": ["guard", 0.02],
-		"four": "kinetic_shield",
+		"four": "kinetic_ward",
 		"twist": "",
 		"star": ["guard", 0.02],
 	},
@@ -321,9 +320,9 @@ const SETS := [
 			["Trigger Ring", "rate", "ring"],
 			["Capacitor", "dmg", "gem"],
 		],
-		"two": "rapid",
+		"two": "hair_trigger",
 		"three": ["rate", 0.04],
-		"four": "multishot",
+		"four": "twin_barrel",
 		"twist": "overcharge",
 		"star": ["rate", 0.03],
 	},
@@ -340,9 +339,9 @@ const SETS := [
 			["Slick Boots", "speed", "boots"],
 			["Gust Charm", "guard", "charm"],
 		],
-		"two": "swift",
+		"two": "light_boots",
 		"three": ["speed", 0.03],
-		"four": "momentum",
+		"four": "momentum_coil",
 		"twist": "",
 		"star": ["speed", 0.02],
 	},
@@ -359,9 +358,9 @@ const SETS := [
 			["Wide Muzzle", "shot_size", "ring"],
 			["Ammo Belt", "rate", "belt"],
 		],
-		"two": "multishot",
+		"two": "twin_barrel",
 		"three": ["dmg", 0.03],
-		"four": "flak",
+		"four": "fan_choke",
 		"twist": "",
 		"star": ["dmg", 0.03],
 	},
@@ -378,9 +377,9 @@ const SETS := [
 			["Lucky Coin", "crit", "coin"],
 			["Thrill Ring", "crit_dmg", "ring"],
 		],
-		"two": "sharpshooter",
+		"two": "keen_edge",
 		"three": ["crit", 0.02],
-		"four": "deadly",
+		"four": "heavy_slug",
 		"twist": "",
 		"star": ["crit", 0.015],
 	},
@@ -398,7 +397,7 @@ const SETS := [
 			["Tower Sigil", "hp", "amulet"],
 			["Iron Ward", "guard", "charm"],
 		],
-		"two": "bulwark",
+		"two": "iron_plating",
 		"three": ["hp", 10.0],
 		"four": "",
 		"twist": "armor2",
@@ -417,9 +416,9 @@ const SETS := [
 			["Powder Keg", "crit_dmg", "flask"],
 			["Ram's Horn", "dmg", "charm"],
 		],
-		"two": "heavy",
+		"two": "heavy_slug",
 		"three": ["crit_dmg", 0.05],
-		"four": "cannonball",
+		"four": "cannon_bore",
 		"twist": "",
 		"star": ["dmg", 0.03],
 	},
@@ -436,9 +435,9 @@ const SETS := [
 			["Stride Boots", "speed", "boots"],
 			["Iron Heart", "hp", "gem"],
 		],
-		"two": "vitality",
+		"two": "heart_jar",
 		"three": ["speed", 0.03],
-		"four": "momentum",
+		"four": "momentum_coil",
 		"twist": "",
 		"star": ["hp", 8.0],
 	},
@@ -455,9 +454,9 @@ const SETS := [
 			["Warden's Seal", "elite_dmg", "coin"],
 			["Vow Chain", "hp", "amulet"],
 		],
-		"two": "hollow_points",
+		"two": "heavy_slug",
 		"three": ["elite_dmg", 0.06],
-		"four": "executioner",
+		"four": "marked_rounds",
 		"twist": "",
 		"star": ["elite_dmg", 0.04],
 	},
@@ -475,7 +474,7 @@ const SETS := [
 			["Loaded Die", "crit", "die"],
 			["Gilded Chip", "gold", "coin"],
 		],
-		"two": "sharpshooter",
+		"two": "keen_edge",
 		"three": ["crit_dmg", 0.05],
 		"four": "",
 		"twist": "jinx",
@@ -532,9 +531,9 @@ const SETS := [
 			["Cat's Eye", "crit", "gem"],
 			["Nine Lives Charm", "hp", "charm"],
 		],
-		"two": "swift",
+		"two": "light_boots",
 		"three": ["crit", 0.02],
-		"four": "frenzy",
+		"four": "momentum_coil",
 		"twist": "",
 		"star": ["crit", 0.015],
 	},
@@ -554,7 +553,7 @@ const SETS := [
 		],
 		"two": "ricochet",
 		"three": ["shot_speed", 0.05],
-		"four": "pierce",
+		"four": "drill_tip",
 		"twist": "",
 		"star": ["dmg", 0.03],
 	},
@@ -573,7 +572,7 @@ const SETS := [
 		],
 		"two": "static_field",
 		"three": ["guard", 0.02],
-		"four": "kinetic_shield",
+		"four": "kinetic_ward",
 		"twist": "",
 		"star": ["guard", 0.02],
 	},
@@ -590,9 +589,9 @@ const SETS := [
 			["Focus Lens", "crit", "lens"],
 			["Magnet Core", "shot_speed", "gem"],
 		],
-		"two": "heavy",
+		"two": "heavy_slug",
 		"three": ["crit_dmg", 0.05],
-		"four": "hollow_points",
+		"four": "long_barrel",
 		"twist": "",
 		"star": ["crit_dmg", 0.08],
 	},
@@ -609,9 +608,9 @@ const SETS := [
 			["Battery", "rate", "flask"],
 			["Relay Ring", "dmg", "ring"],
 		],
-		"two": "rapid",
+		"two": "hair_trigger",
 		"three": ["rate", 0.04],
-		"four": "multishot",
+		"four": "twin_barrel",
 		"twist": "",
 		"star": ["rate", 0.03],
 	},
@@ -802,9 +801,10 @@ static func set_being_built(hero: String, equipped: Array) -> String:
 	return best
 
 
-static func apply(run, equipped: Array) -> void:
+static func apply(run, equipped: Array) -> Array:
 	## Gear into a run (after the hero's innate traits): item stats, set
-	## bonuses, signature twists, then the granted upgrades.
+	## bonuses and signature twists. Returns the in-run items the sets grant
+	## (RunState.build takes them once the base is fixed).
 	for e: Dictionary in equipped:
 		var it := item(str(e["id"]))
 		if not it.is_empty() and it["hero"] == run.character_id:
@@ -826,8 +826,7 @@ static func apply(run, equipped: Array) -> void:
 				_apply_twist(run, s["twist"])
 			var set_star := int(counts[s["id"]]["star"])
 			_apply_stat(run, s["star"][0], float(s["star"][1]) * set_star)
-	for id: String in grants:
-		run.pending_synergies.append_array(UpgradesS.grant(run, id))
+	return grants
 
 
 static func _apply_stat(run, key: String, v: float) -> void:
