@@ -207,16 +207,27 @@ One line per item, as its card would say it. "1" is built in D2a or D2b,
 "1b" joins D2b (revision 5, cheap to build), and "2" is built in D4.
 Numbers are first drafts for the gate.
 
+**No token taxes (after the first ring-1 check).** An item carries a cost
+only when the cost is the item: Needle Feed, Cannon Bore, Lob Shell, the
+per-shot split of Twin Barrel and Fan Choke, Colossal, Sprint Boots, Iron
+Plating, Short Fuse, Recoil Spring, Second Wind, Heavy Slug. The small
+−8% to −15% taxes on twelve others, and Seeker Eye's slower shots, are
+gone: together they multiplied a random build down to about a third
+before any gains, and five items sat below a plain hero on their own.
+That was the manufacturing the owner objected to ("some items are great
+alone"). The staples went back to the old stat sizes (+20% damage, +20%
+fire rate, +12% speed, +25 HP, +10% crit) at the same time.
+
 ### Staples (plain; stack to 3; one shop card is always a staple)
 
 | Item | Card | Batch |
 |---|---|---|
-| Hair Trigger | +10% fire rate. | 1 |
-| Whetstone | +10% damage. | 1 |
-| Light Boots | +10% speed. | 1 |
-| Heart Jar | +20 max HP and heal 20. | 1 |
+| Hair Trigger | +20% fire rate. | 1 |
+| Whetstone | +20% damage. | 1 |
+| Light Boots | +12% speed. | 1 |
+| Heart Jar | +25 max HP and heal 25. | 1 |
 | Mending Moss | Clear a wave in time: heal 12% of max HP. | 1 |
-| Keen Edge | +6% crit chance. | 1 |
+| Keen Edge | +10% crit chance. | 1 |
 
 ### Pattern
 
@@ -224,8 +235,8 @@ Numbers are first drafts for the gate.
 |---|---|---|
 | Twin Barrel | +1 shot per volley. Each shot −20% damage. | 1 |
 | Fan Choke | +2 shots in a wide fan. Each shot −30% damage. | 1 |
-| Rear Guard | +1 shot fires behind you. −10% damage. | 1 |
-| Side Cannons | +1 shot to each side. −15% damage. | 1 |
+| Rear Guard | +1 shot fires behind you. | 1 |
+| Side Cannons | +1 shot to each side. | 1 |
 | Doubling Gate | A ×2 gate floats ahead of you as you move. Everything that passes through it doubles: your shots, enemy shots, and enemies (doubled enemies drop nothing). | 1 |
 | Echo Step | Every volley fires again 0.3 s later from where you were standing. | 2 |
 | Spiral Barrel | +2 shots; your volleys turn a little each time, sweeping a spiral. | 2 |
@@ -263,9 +274,9 @@ Numbers are first drafts for the gate.
 | Lob Shell | Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too. | 1 |
 | Orbit Ring | Shots circle you for 2.5 s instead of flying out. | 1 |
 | Boomerang Fins | Shots fly out and come back through you, hitting both ways. Range −25%. | 1 |
-| Seeker Eye | Shots curve toward enemies. Shots fly 15% slower. | 1 |
-| Phase Rounds | Shots pass through walls. −10% damage. | 1 |
-| Long Barrel | Range +40%, shots 25% faster. Fire rate −10%. | 1 |
+| Seeker Eye | Shots curve toward enemies. | 1 |
+| Phase Rounds | Shots pass through walls. | 1 |
+| Long Barrel | Range +40%, shots 25% faster. | 1 |
 | Short Fuse | +40% damage. Range −45%. | 1 |
 | Wild Eye | +40% damage. Auto-aim picks a random enemy in reach instead of the nearest. | 1 |
 | Snake Shot | Shots weave side to side. | 2 |
@@ -284,11 +295,11 @@ Numbers are first drafts for the gate.
 | Item | Card | Batch |
 |---|---|---|
 | Blast Caps | Shots explode on hit for half their damage. Bigger hits, bigger blasts. Your blasts hurt you too. | 1 |
-| Ember Rounds | Hits set enemies burning; burns stack up to 10. −10% damage. | 1 |
-| Frost Rounds | Hits chill and slow enemies; four chills freeze them. −15% damage. | 1 |
-| Chain Coil | Hits arc to a nearby enemy for half damage. Fire rate −10%. | 1 |
-| Splinter | Hits burst into 2 shards (40% damage each). −10% damage. | 1 |
-| Drill Tip | Shots pierce 2 more enemies. −15% damage. | 1 |
+| Ember Rounds | Hits set enemies burning; burns stack up to 10. | 1 |
+| Frost Rounds | Hits chill and slow enemies; four chills freeze them. | 1 |
+| Chain Coil | Hits arc to a nearby enemy for half damage. | 1 |
+| Splinter | Hits burst into 2 shards (40% damage each). | 1 |
+| Drill Tip | Shots pierce 2 more enemies. | 1 |
 | Ricochet Lining | Shots bounce off walls twice. Shots fly 10% slower. | 1 |
 | Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
 | Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
@@ -312,10 +323,10 @@ Numbers are first drafts for the gate.
 | Iron Plating | −25% damage taken. −12% speed. | 1 |
 | Blast Plate | Half damage from exploders; none from your own blasts. −10% max HP. | 1 |
 | Thornhide | Enemies that touch you take twice your shot damage. −8% speed. | 1 |
-| Kinetic Ward | Blocks one hit every 5 s. Your own blasts count as hits. −10% fire rate. | 1 |
+| Kinetic Ward | Blocks one hit every 5 s. Your own blasts count as hits. | 1 |
 | Second Wind | Once a run, get back up at 40% HP. −15% max HP. | 1 |
-| Coal Heart | +25 max HP. 15% of hits set a burn. Heal near burning enemies. −8% fire rate. | 1 |
-| Static Field | Enemies near you move 30% slower. −10% fire rate. | 1 |
+| Coal Heart | +25 max HP. 15% of hits set a burn. Heal near burning enemies. | 1 |
+| Static Field | Enemies near you move 30% slower. | 1 |
 | Sprint Boots | +25% speed. −10% max HP. | 1 |
 | Momentum Coil | +25% damage while moving. −25% while standing still. | 1 |
 | Anchor | +30% damage while standing still. −30% speed while firing. | 1 |
@@ -534,6 +545,12 @@ record, not a requirement. Known from the rules so far:
     make big thorns (about 2.6×).
   - Side Cannons + Blast Caps, and Blast Caps + Drill Tip: more hits, more
     blasts (about 2.5×, also 2.2× kited).
+- After the taxes came off (contact unless noted):
+  - The two Lob Shell runaways stay (156 and 159 dps); nothing new.
+  - Seeker Eye alone, kited, deals about 18–21 dps against a plain 22–26.
+    It is the one item besides Orbit Ring that makes a kiting player worse
+    on its own. A faster turn (3, 6 and 10 rad/s) changed nothing, so the
+    cause is not the turn rate; to look at in D2b.
 
 ## 8. The outside list (revision 5)
 

@@ -87,6 +87,9 @@ const CEILS := {"fire_rate": 12.0}
 ## Pairs the average shop bot has learned to avoid (what a player learns in
 ## a few runs). The careless bot buys anything. Not a design list: these are
 ## what the rules happen to do (docs/ITEM_WEB.md, section 7).
+## Items the gate's bot never buys on their own: they ask the player to
+## change how they move (Orbit Ring wants you close), which the bot can't.
+const BOT_AVOID_ALONE := ["orbit_ring"]
 const BOT_AVOID := [
 	["lob_shell", "orbit_ring"],
 	["ember_rounds", "frost_rounds"],
@@ -217,6 +220,8 @@ static func grant(run, id: String) -> Array:
 
 
 static func bot_avoids(run, id: String) -> bool:
+	if id in BOT_AVOID_ALONE:
+		return true
 	for pair: Array in BOT_AVOID:
 		if id in pair:
 			var other: String = pair[1] if pair[0] == id else pair[0]

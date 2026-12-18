@@ -475,6 +475,25 @@ ballistic":
 
 Fable reviews each phase before the next starts.
 
+**Ring 1 check before the round-2 APK (after D2a and D3).** Bar: "not
+broken": built-up wins sometimes, most fresh runs reach the boss. 12 runs
+per cell, average bot:
+
+| Build | Fresh r1 | Built-up r1m (Town 3, a statue) |
+|---|---|---|
+| Old pool, base enemies (gate15, for reference) | 1/12 wins, 7 reach the boss | 9/12 wins |
+| D2a pool (gate16) | 0/12, 1 reaches | 0/12, 4 reach |
+| Staples up, taxes off, the bot skips Orbit Ring (gate17) | 0/12, 3 reach | 3/12, 9 reach |
+| Same plus n1 enemies (gate18) | 1/12, 9 reach | 5/12, 10 reach |
+
+The D2a pool bought about half the power per purchase of the old one, and
+twelve small taxes multiplied a random build down further (ITEM_WEB
+section 5). **n1 is provisional:** elite and peon health growth 1.24/1.22 →
+1.20/1.18, boss health 18,000 → 12,000, boss summons gain wave stats from
+wave 6 (was 8), boss contact and bullet damage 18/10 → 13/7. The growth
+constants apply in every ring, so later rings got easier too; phase E
+re-tunes all of it from scratch once D2b and D2c are in.
+
 ## 6. Questions, answered (Fable's review)
 
 1. **The clock's form:** agreed. The targets are now per block, and elites

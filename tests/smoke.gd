@@ -289,8 +289,8 @@ func _test_items() -> void:
 		UpgradePoolS.apply(two, buys[i])
 	for f: String in ["dmg", "fire_rate", "move_speed", "bullet_radius", "dmg_taken_mult"]:
 		_check(is_equal_approx(float(one.get(f)), float(two.get(f))), "order-free: %s" % f)
-	# Needle Feed x2.5, Whetstone and Heavy Slug sum to +45%.
-	_check(is_equal_approx(one.dmg, 10.0 * 1.45 * 0.5), "+X%% sums, xN multiplies (%.3f)" % one.dmg)
+	# Needle Feed x0.5; Whetstone (+20%) and Heavy Slug (+35%) sum to +55%.
+	_check(is_equal_approx(one.dmg, 10.0 * 1.55 * 0.5), "+X%% sums, xN multiplies (%.3f)" % one.dmg)
 
 	var slow = RunStateS.build("bastion", {}, {})
 	for id: String in ["colossal", "colossal", "iron_plating", "iron_plating", "iron_plating"]:
@@ -309,7 +309,7 @@ func _test_items() -> void:
 	UpgradePoolS.apply(geared, "hair_trigger")
 	_check(UpgradePoolS.stacks_of(geared, "hair_trigger") == 2, "granted copies count")
 	_check(
-		is_equal_approx(geared.fire_rate, 3.0 * 1.2), "both copies apply (%.2f)" % geared.fire_rate
+		is_equal_approx(geared.fire_rate, 3.0 * 1.4), "both copies apply (%.2f)" % geared.fire_rate
 	)
 
 	# A shop card's preview (compute with one extra copy) touches nothing
@@ -335,11 +335,16 @@ func _test_items() -> void:
 			"the preview matches the buy: %s" % f
 		)
 
-	# The average bot skips the pairs a player learns; the careless one doesn't.
+	# The average bot skips the pairs a player learns and the items that
+	# ask it to move differently; the careless one doesn't.
 	var lob = RunStateS.build("ranger", {}, {})
 	UpgradePoolS.apply(lob, "lob_shell")
-	_check(UpgradePoolS.bot_avoids(lob, "orbit_ring"), "the bot learned lob + orbit")
+	_check(UpgradePoolS.bot_avoids(lob, "cannon_bore") == false, "lob alone is fine")
+	_check(UpgradePoolS.bot_avoids(lob, "orbit_ring"), "the bot skips orbit ring")
 	_check(not UpgradePoolS.bot_avoids(lob, "whetstone"), "and nothing else")
+	var plain = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.apply(plain, "recoil_spring")
+	_check(UpgradePoolS.bot_avoids(plain, "cannon_bore"), "the bot learned recoil + bore")
 
 
 # ---------------------------------------------------------------- meta save

@@ -511,8 +511,8 @@ static func enemy_def(kind: String) -> Dictionary:
 ## keeps pace. The owner wants a win to take several attempts: sweeps with
 ## a quarter-second-reaction bot still won at these values but took damage
 ## most waves, so a person should need permanent meta upgrades to win.
-const ELITE_HP_GROWTH := 1.24
-const PEON_HP_GROWTH := 1.22
+const ELITE_HP_GROWTH := 1.20
+const PEON_HP_GROWTH := 1.18
 
 
 static func enemy_hp(kind: String, wave: int, area := 1) -> float:
@@ -573,16 +573,16 @@ static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> 
 
 # ---------------------------------------------------------------- boss
 
-const BOSS_HP := 18000.0
+const BOSS_HP := 12000.0
 ## Boss summons spawn with this wave's enemy stats (see arena.spawn_summons).
-const SUMMON_STATS_WAVE := 8
+const SUMMON_STATS_WAVE := 6
 const BOSS_RADIUS := 34.0
 ## The boss steers around cover until this thin line of fire to the hero
 ## is clear (also gates its aimed shots).
 const BOSS_LINE_OF_FIRE := 5.0
 const BOSS_SPEED := 55.0
-const BOSS_CONTACT_DMG := 18.0
-const BOSS_BULLET_DMG := 10.0
+const BOSS_CONTACT_DMG := 13.0
+const BOSS_BULLET_DMG := 7.0
 const BOSS_BALL_DROP := 300
 const BOSS_PHASE2_FRAC := 0.7
 const BOSS_PHASE3_FRAC := 0.35

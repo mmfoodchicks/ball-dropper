@@ -18,46 +18,46 @@ const ITEMS := [
 		"id": "hair_trigger",
 		"name": "Hair Trigger",
 		"quote": "Twitchy.",
-		"text": "+10% fire rate.",
+		"text": "+20% fire rate.",
 		"stage": "feed",
 		"weight": 10,
 		"max": 3,
 		"staple": true,
-		"pct": {"fire_rate": 0.1}
+		"pct": {"fire_rate": 0.2}
 	},
 	{
 		"id": "whetstone",
 		"name": "Whetstone",
 		"quote": "A little edge goes a long way.",
-		"text": "+10% damage.",
+		"text": "+20% damage.",
 		"stage": "feed",
 		"weight": 10,
 		"max": 3,
 		"staple": true,
-		"pct": {"dmg": 0.1}
+		"pct": {"dmg": 0.2}
 	},
 	{
 		"id": "light_boots",
 		"name": "Light Boots",
 		"quote": "Lighter than they look.",
-		"text": "+10% speed.",
+		"text": "+12% speed.",
 		"stage": "body",
 		"weight": 10,
 		"max": 3,
 		"staple": true,
-		"pct": {"move_speed": 0.1}
+		"pct": {"move_speed": 0.12}
 	},
 	{
 		"id": "heart_jar",
 		"name": "Heart Jar",
 		"quote": "A spare, just in case.",
-		"text": "+20 max HP and heal 20.",
+		"text": "+25 max HP and heal 25.",
 		"stage": "body",
 		"weight": 10,
 		"max": 3,
 		"staple": true,
-		"add": {"max_hp": 20.0},
-		"take": {"heal": 20.0}
+		"add": {"max_hp": 25.0},
+		"take": {"heal": 25.0}
 	},
 	{
 		"id": "mending_moss",
@@ -74,12 +74,12 @@ const ITEMS := [
 		"id": "keen_edge",
 		"name": "Keen Edge",
 		"quote": "Find the gap.",
-		"text": "+6% crit chance.",
+		"text": "+10% crit chance.",
 		"stage": "feed",
 		"weight": 10,
 		"max": 3,
 		"staple": true,
-		"add": {"crit_chance": 0.06}
+		"add": {"crit_chance": 0.1}
 	},
 	{
 		"id": "twin_barrel",
@@ -107,23 +107,21 @@ const ITEMS := [
 		"id": "rear_guard",
 		"name": "Rear Guard",
 		"quote": "Eyes in the back of your head.",
-		"text": "+1 shot fires behind you. −10% damage.",
+		"text": "+1 shot fires behind you.",
 		"stage": "pattern",
 		"weight": 7,
 		"max": 3,
-		"add": {"rear_shots": 1},
-		"mul": {"dmg": 0.9}
+		"add": {"rear_shots": 1}
 	},
 	{
 		"id": "side_cannons",
 		"name": "Side Cannons",
 		"quote": "Broadside!",
-		"text": "+1 shot to each side. −15% damage.",
+		"text": "+1 shot to each side.",
 		"stage": "pattern",
 		"weight": 6,
 		"max": 2,
-		"add": {"side_shots": 1},
-		"mul": {"dmg": 0.85}
+		"add": {"side_shots": 1}
 	},
 	{
 		"id": "needle_feed",
@@ -204,33 +202,31 @@ const ITEMS := [
 		"id": "seeker_eye",
 		"name": "Seeker Eye",
 		"quote": "It knows where they are.",
-		"text": "Shots curve toward enemies. Shots fly 15% slower.",
+		"text": "Shots curve toward enemies.",
 		"stage": "flight",
 		"weight": 7,
 		"max": 1,
-		"add": {"homing": 1},
-		"mul": {"bullet_speed": 0.85}
+		"add": {"homing": 1}
 	},
 	{
 		"id": "phase_rounds",
 		"name": "Phase Rounds",
 		"quote": "Walls are a suggestion.",
-		"text": "Shots pass through walls. −10% damage.",
+		"text": "Shots pass through walls.",
 		"stage": "flight",
 		"weight": 6,
 		"max": 1,
-		"mul": {"dmg": 0.9},
 		"set": {"phasing": true}
 	},
 	{
 		"id": "long_barrel",
 		"name": "Long Barrel",
 		"quote": "Reach out.",
-		"text": "Range +40%, shots 25% faster. Fire rate −10%.",
+		"text": "Range +40%, shots 25% faster.",
 		"stage": "flight",
 		"weight": 7,
 		"max": 1,
-		"mul": {"shot_range": 1.4, "bullet_speed": 1.25, "fire_rate": 0.9}
+		"mul": {"shot_range": 1.4, "bullet_speed": 1.25}
 	},
 	{
 		"id": "short_fuse",
@@ -269,56 +265,51 @@ const ITEMS := [
 		"id": "ember_rounds",
 		"name": "Ember Rounds",
 		"quote": "Let it burn.",
-		"text": "Hits set enemies burning; burns stack up to 10. −10% damage.",
+		"text": "Hits set enemies burning; burns stack up to 10.",
 		"stage": "hit",
 		"weight": 7,
 		"max": 3,
-		"add": {"burn": 1},
-		"mul": {"dmg": 0.9}
+		"add": {"burn": 1}
 	},
 	{
 		"id": "frost_rounds",
 		"name": "Frost Rounds",
 		"quote": "Chill out.",
-		"text": "Hits chill and slow enemies; four chills freeze them. −15% damage.",
+		"text": "Hits chill and slow enemies; four chills freeze them.",
 		"stage": "hit",
 		"weight": 7,
 		"max": 3,
-		"add": {"chill": 1},
-		"mul": {"dmg": 0.85}
+		"add": {"chill": 1}
 	},
 	{
 		"id": "chain_coil",
 		"name": "Chain Coil",
 		"quote": "Share the love.",
-		"text": "Hits arc to a nearby enemy for half damage. Fire rate −10%.",
+		"text": "Hits arc to a nearby enemy for half damage.",
 		"stage": "hit",
 		"weight": 7,
 		"max": 3,
-		"add": {"chain": 1},
-		"mul": {"fire_rate": 0.9}
+		"add": {"chain": 1}
 	},
 	{
 		"id": "splinter",
 		"name": "Splinter",
 		"quote": "It breaks on impact. On purpose.",
-		"text": "Hits burst into 2 shards (40% damage each). −10% damage.",
+		"text": "Hits burst into 2 shards (40% damage each).",
 		"stage": "hit",
 		"weight": 7,
 		"max": 3,
-		"add": {"split": 1},
-		"mul": {"dmg": 0.9}
+		"add": {"split": 1}
 	},
 	{
 		"id": "drill_tip",
 		"name": "Drill Tip",
 		"quote": "Through and through.",
-		"text": "Shots pierce 2 more enemies. −15% damage.",
+		"text": "Shots pierce 2 more enemies.",
 		"stage": "hit",
 		"weight": 7,
 		"max": 3,
-		"add": {"pierce": 2},
-		"mul": {"dmg": 0.85}
+		"add": {"pierce": 2}
 	},
 	{
 		"id": "ricochet",
@@ -388,11 +379,10 @@ const ITEMS := [
 		"id": "kinetic_ward",
 		"name": "Kinetic Ward",
 		"quote": "Once is a mistake.",
-		"text": "Blocks one hit every 5 s. Your own blasts count as hits. −10% fire rate.",
+		"text": "Blocks one hit every 5 s. Your own blasts count as hits.",
 		"stage": "body",
 		"weight": 6,
 		"max": 1,
-		"mul": {"fire_rate": 0.9},
 		"set": {"kinetic_shield": true, "shield_recharge": 5.0}
 	},
 	{
@@ -410,24 +400,22 @@ const ITEMS := [
 		"id": "coal_heart",
 		"name": "Coal Heart",
 		"quote": "Warm inside.",
-		"text": "+25 max HP. 15% of hits set a burn. Heal near burning enemies. −8% fire rate.",
+		"text": "+25 max HP. 15% of hits set a burn. Heal near burning enemies.",
 		"stage": "body",
 		"weight": 6,
 		"max": 3,
 		"add": {"max_hp": 25.0, "coal_heal": 1.5, "coal_ignite": 0.15},
-		"mul": {"fire_rate": 0.92},
 		"take": {"heal": 25.0}
 	},
 	{
 		"id": "static_field",
 		"name": "Static Field",
 		"quote": "The air crackles.",
-		"text": "Enemies near you move 30% slower. −10% fire rate.",
+		"text": "Enemies near you move 30% slower.",
 		"stage": "body",
 		"weight": 6,
 		"max": 3,
-		"add": {"static_k": 1},
-		"mul": {"fire_rate": 0.9}
+		"add": {"static_k": 1}
 	},
 	{
 		"id": "sprint_boots",
