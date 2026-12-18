@@ -49,6 +49,9 @@ var hazards: Array = []
 var _banner_text := ""
 var _banner_t := 0.0
 var _inter_t := 0.0
+## Seconds spent looting; the bot leaves after BOT_LOOT_GIVE_UP.
+var _loot_t := 0.0
+const BOT_LOOT_GIVE_UP := 20.0
 var _end_t := 0.0
 var _spawn_queue: Array = []
 var _spawn_timer := 0.0
@@ -183,6 +186,7 @@ func step(dt: float) -> void:
 			if _inter_t <= 0.0:
 				if wave in run.dropper_waves():
 					state = "loot"
+					_loot_t = 0.0
 				else:
 					# Bank what is still on the ground so it rides into the
 					# next Sieve, then idle until main.gd calls next_wave().
@@ -198,13 +202,21 @@ func step(dt: float) -> void:
 					state = "idle"
 					shop_ready.emit(wave)
 		"loot":
+			_loot_t += dt
 			if pickups.remaining == 0:
+				finish_looting()
+				return
+			# A ball the bot cannot reach would hold the run forever; a
+			# player taps LEAVE (the HUD's button) and so does the bot.
+			if run.autoplay and _loot_t > BOT_LOOT_GIVE_UP:
+				print("AUTOPLAY: left %d balls on the ground" % pickups.remaining)
 				finish_looting()
 				return
 		"boss_dead":
 			_end_t -= dt
 			if _end_t <= 0.0:
 				state = "loot"
+				_loot_t = 0.0
 		"hero_dead":
 			_end_t -= dt
 			if _end_t <= 0.0:

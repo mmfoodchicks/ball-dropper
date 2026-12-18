@@ -460,9 +460,15 @@ it wears a pulsing red ring; autoplay logs "boss enraged at Ns".
     find the boss suddenly unfair.
   - **Gold per ring 1 win** (5,353) is inside the 4,400-7,200 the Town
     costs were set against, so the Sieve's gold share stays at a third.
-  - **Open:** ring 5 entry won 15/32 on the steeper curve (3d: 12/16). It
-    is being re-measured on the kept curve; if under 55%, ring 5 alone
-    gets a gentler step (Fable).
+  - **Ring 5 entry** (town 9, statues 5, 5-star gear) wins 25/31 (81%) on
+    the kept curve, against 15/32 on the steeper one, so it needs no
+    change (Fable's line was 55%). Rings 3-5 sit at the top of the band
+    for the average player; the careless player is about 25 points lower,
+    so device play decides whether to tighten them.
+  - **Bot fix found by the gate:** after a Sieve wave the arena waits for
+    every ball on the ground. A person can tap LEAVE; the bot could not,
+    and one run in about 350 hung on a ball it could not reach. The bot
+    now leaves after 20 seconds of looting.
 
 ## Phases
 
