@@ -164,9 +164,16 @@ func _draw() -> void:
 		for i in range(-2, 3):
 			var p := mid + step * i
 			var n := (b - a).normalized().orthogonal() * (TuneS.TROWEL_THICK * 0.5 - 2.0)
+			draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(4, 4)), Color(1, 0.9, 0.65, k))
 			draw_line(p - n, p + n, Color(0.42, 0.38, 0.34, k), 1.0)
 	if decoy != null and arena.hero._tex != null:
 		var k: float = clampf(decoy.t / TuneS.IMAGE_TIME, 0.0, 1.0)
+		for i in 4:
+			var y := fposmod(i * 12 + k * 48, 48) - 24
+			draw_rect(
+				Rect2(decoy.position + Vector2(-13, y), Vector2(26, 1)),
+				Color(0.5, 0.95, 1, k * 0.55)
+			)
 		draw_set_transform(decoy.position, 0, Vector2(-1 if decoy.flip else 1, 1))
 		draw_texture_rect_region(
 			arena.hero._tex,
