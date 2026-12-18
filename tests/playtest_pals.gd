@@ -195,6 +195,17 @@ func _test_plinko(spot: Vector2) -> void:
 	run.burn = 0
 	var b: Dictionary = arena.pals.bodies[0]
 	check(b["pos"].distance_to(hero.position) < TuneS.PLINKO_LEASH + 20.0, "it stays near you")
+	# Knocked far off, it paths home round cover.
+	var far: float = TuneS.PLINKO_LEASH * (TuneS.PLINKO_HOME + 1.0)
+	b["pos"] = arena.terrain.free_point(hero.position + Vector2(far, 0), TuneS.PLINKO_R)
+	b["free"] = TuneS.PLINKO_FREE
+	var back := false
+	for i in 300:
+		arena.pals.step(DT)
+		if b["pos"].distance_to(hero.position) < TuneS.PLINKO_LEASH:
+			back = true
+			break
+	check(back, "far off, it comes back to you")
 
 
 func _test_courier(spot: Vector2) -> void:
@@ -262,6 +273,8 @@ func _test_shop_cap() -> void:
 		still += 1 if str(def["id"]) in bodies else 0
 	check(still == 0, "no body card left on show past the cap")
 	var before: int = run.pal_bodies()
+	# Put the card back on show, so the buy guard itself is what refuses it.
+	game.current_offer.append(Pool.find("plinko_pal"))
 	game._on_upgrade_chosen("plinko_pal")
 	check(run.pal_bodies() == before, "and none can be bought")
 	game.screens.hide_all()

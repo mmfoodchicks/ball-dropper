@@ -99,6 +99,7 @@ func _body(kind: String) -> Dictionary:
 		"hits": {},
 		"hop": 0.0,
 		"free": 0.0,
+		"home": false,
 	}
 	if kind == "plinko":
 		b["vel"] = Vector2.from_angle(arena.rng.randf() * TAU) * TuneS.PLINKO_SPEED
@@ -376,7 +377,18 @@ func _step_plinko(b: Dictionary, dt: float, k: float, fighting: bool) -> void:
 	var p: Vector2 = prev + vel * k * dt
 	var r := TuneS.PLINKO_R
 	b["free"] = maxf(0.0, float(b["free"]) - dt)
-	if arena.terrain.blocked(prev, p, r):
+	var away: float = prev.distance_to(arena.hero.position)
+	if away > TuneS.PLINKO_HOME * TuneS.PLINKO_LEASH:
+		b["home"] = true
+	elif away < TuneS.PLINKO_LEASH:
+		b["home"] = false
+	if b["home"]:
+		# Too far: path back round cover. A freed ball wandered up to
+		# 500 px off, out of sight (second reviewer).
+		vel = arena.terrain.heading(prev, arena.hero.position, r)
+		var step: float = TuneS.keep_up(TuneS.PLINKO_SPEED, run.move_speed) * k * dt
+		p = arena.terrain.slide(prev, vel * step, r)
+	elif arena.terrain.blocked(prev, p, r):
 		if arena.terrain.blocked(prev, Vector2(p.x, prev.y), r):
 			vel.x = -vel.x
 		else:

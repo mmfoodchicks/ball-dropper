@@ -151,6 +151,9 @@ const PLINKO_REST := 0.5
 const PLINKO_SPREAD := 0.45
 ## After bouncing off cover the ball ignores its leash this long.
 const PLINKO_FREE := 0.3
+## Past this many leashes from you the ball paths home round cover
+## until it is back inside one leash.
+const PLINKO_HOME := 2.0
 ## The ball and the Fetch Drone never fall behind a fast hero: at least
 ## this many times your move speed.
 const PAL_KEEP_UP := 1.3

@@ -628,7 +628,11 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
     into the same crate and froze while you kited (second reviewer: 2.2 s
     a trial on average, worst 5.4 s; now worst 0.12 s). It bounces off
     enemies rather than passing through them: through, it only paid when
-    standing in a crowd, and a Sieve ball bounces off pegs.
+    standing in a crowd, and a Sieve ball bounces off pegs. Past two
+    leashes (260 px) it paths home round cover until it is back inside
+    one: freed by those pauses it wandered up to 500 px off, out of sight
+    (second reviewer). Now 265 px at most while you kite, worst freeze
+    0.08 s.
   - The Plinko Pal and the Fetch Drone move at least 1.3 times your speed,
     so a fast hero never outruns them.
   - Overclock speeds up everything they do (fire, flight, the Medic's
@@ -642,8 +646,8 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
     stood idle. Singles against plain (31.4 contact, 21.1 kited): Gun
     Drone +11% / +16% (three: +35% / +41%), Ghost +11% / +17% (three:
     +35% / +51%). Whetstone is +20% both ways. The Plinko Pal, averaged
-    over 8 seeds after the fixes above: +3.5 / +2.1 dps (three: +8.4 /
-    +5.4), against the Gun Drone's +3.9 / +3.2. The Medic, pup, Fetch
+    over 8 seeds after the fixes above: +3.5 / +2.0 dps (three: +8.4 /
+    +4.5), against the Gun Drone's +3.9 / +3.2. The Medic, pup, Fetch
     Drone and Courier don't show in dps.
   - For phase E (second reviewer): three Medics heal about 0.75% of max
     HP a second against the boss until it enrages; three pups block up to
