@@ -297,6 +297,9 @@ func _layout() -> void:
 	)
 	_bands.frame_hole = frame
 	_bands.queue_redraw()
+	# DROP moves with the insets, which Android can report late.
+	if dropper != null:
+		dropper.aim_block = hud.drop_button_rect()
 	menu.set_insets(insets)
 
 

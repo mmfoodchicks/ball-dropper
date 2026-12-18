@@ -176,9 +176,21 @@ func _ready() -> void:
 	drag(0, Vector2(155, 350))
 	touch(0, Vector2(155, 350), false)
 	check(game.dropper.aim_x == 155, "dropper drag")
+	# The real path: a finger on DROP reaches the board as a touch too.
+	var on_drop: Vector2 = game.hud.drop_button_rect().get_center() + game.frame.position
+	touch(1, on_drop, true)
+	touch(1, on_drop, false)
+	check(game.dropper.aim_x == 155, "a press on DROP does not move the aim")
 	tap("DROP")
 	await settle()
 	check(game.dropper.phase == "dropping" and game.dropper.aim_x == 155, "launch retains aim")
+	touch(1, on_drop, true)
+	touch(1, on_drop, false)
+	check(
+		absf(game.dropper.aim_x - (on_drop.x - game.frame.position.x)) < 1.0,
+		"once the pour starts, a press where DROP was steers"
+	)
+	game.dropper.set_aim(155)
 	game._notification(NOTIFICATION_APPLICATION_PAUSED)
 	await screen("pause")
 	game._back()
@@ -592,8 +604,6 @@ func test_gates() -> void:
 	d.run.balls = 100
 	d.board = gen.build({"id": "test", "jumps": [[240, 600]]})
 	add_child(d)
-	d.begin_drop()
-	check(d.drops_left > 0 and d.phase == "dropping", "one DROP pours, no finger needed")
 	d.aim_x = 100.0
 	d.aim_block = Rect2(120, 770, 240, 58)
 	var press := InputEventScreenTouch.new()
@@ -601,6 +611,8 @@ func test_gates() -> void:
 	press.position = Vector2(240, 790)
 	d._unhandled_input(press)
 	check(d.aim_x == 100.0, "a press on DROP leaves the aim where it was")
+	d.begin_drop()
+	check(d.drops_left > 0 and d.phase == "dropping", "one DROP pours, no finger needed")
 	check(d.started_bank == 100 and d.cap == 100 * Bank.JACKPOT_MULT, "the throw and its cap")
 
 	# Multipliers never run out; each ball passes each one once, and a jump

@@ -508,7 +508,9 @@ func _unhandled_input(raw: InputEvent) -> void:
 		var touch := event as InputEventScreenTouch
 		if not touch.pressed:
 			_button_touches.erase(touch.index)
-		elif aim_block.has_point(touch.position):
+		elif phase == "aim" and aim_block.has_point(touch.position):
+			# Only while DROP is on screen: once the pour starts the button is
+			# gone and a thumb resting there must steer (Fable).
 			_button_touches[touch.index] = true
 		elif touch.position.y > 92.0:
 			set_aim(touch.position.x)

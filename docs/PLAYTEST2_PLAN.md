@@ -2,8 +2,26 @@
 
 The owner played the build from d9e4df0 and sent eight points. This plan
 covers all of them. Points 6 and 7 (the Sieve controls) and point 4 (shop
-refill) are small and already built (d9abf71). The rest waits for Fable's
-agreement.
+refill) are small and already built (d9abf71). Fable agreed to the rest
+with changes (revision 2, below); they are folded into the sections.
+
+**Revision 2 (Fable's review):**
+
+- DROP blocks the aim only while aiming.
+- Fewer purchases (14–18), and items stack to 3.
+- Rerolls are priced off the card price.
+- Every item's own cost goes on its card, its self-blast included.
+- The self-blast starts at 4% and is shown clearly.
+- Pacts are never offered in the last shop.
+- Loose balls stay down through an overrun.
+- Clock targets are set per block, and elites count for more time.
+- The last wave of a block turns frantic when its clock ends (a default
+  the owner is asked about).
+- Lucky Gates gets a real cost.
+- Gear merging and selling go into the pacing model.
+- There is a performance check.
+- Items arrive in two cuts.
+- An interim APK ships after the clock and the economy.
 
 The owner's words, in short:
 
@@ -54,6 +72,10 @@ The owner's words, in short:
   want.
 - The research suggested leaving bought slots empty (Brotato does), but
   the owner asked for refills, so refills stay.
+- Fable: the DROP rect blocks the aim only while aiming (once the pour
+  starts the button is gone and a thumb resting there must steer), and it
+  is refreshed when the insets change. The playtest checks both through
+  the real input path.
 
 ## 2. The wave clock
 
@@ -69,15 +91,25 @@ The owner's words, in short:
   own, so it loses its clear heal (15%) and its clean-clear bonus. A slow
   player can end up with three waves on screen at once. The alive cap (30)
   still holds; the rest of the queue waits.
+- **One heal when the field is finally empty.** The stack clears as the
+  newest wave, with that wave's heal and clean-clear bonus, so a player
+  who falls behind still gets one way back (Fable).
+- **Loose balls stay on the ground** through an overrun. They are banked
+  at the next clear, as today, or picked up at the block's end.
+- **The last wave of a block.** It cannot push on (the owner), so on its
+  own it could still be kited forever.
+  - Default: when its hidden clock runs out, the enemies left turn
+    frantic, +30% speed and +25% damage, and the HUD says so.
+  - The owner is asked whether they want this.
 - **Length.** It is set by the wave's size, so big waves get more time:
-  `WAVE_CLOCK_BASE + WAVE_CLOCK_PER_ENEMY × enemies`, starting at 10 s +
-  1.0 s per enemy: 17 s for wave 1, 24 s for wave 5, 33 s for wave 10,
-  40 s for wave 14.
+  `WAVE_CLOCK_BASE + WAVE_CLOCK_PER_PEON × peons + WAVE_CLOCK_PER_ELITE ×
+  elites`. It starts at 10 s + 1.0 s per peon + 3 s per elite: 19 s for
+  wave 1, 28 s for wave 5, 41 s for wave 10, 50 s for wave 14.
   - The last gate's average bot (which kites like the owner) clears in
-    median 7 s, 25 s, 35 s and 30–40 s at those waves, so these starting
-    numbers would overrun about half the late waves.
-  - The gate tunes the two numbers, aiming for the average bot to overrun
-    20–35% of waves at ring 1 entry.
+    median 7 s, 25 s, 35 s and 30–40 s at those waves.
+  - Targets for the average bot at ring 1 entry: under 10% of waves 1–4
+    overrun (new players live there), and 20–35% from wave 6 on. The gate
+    tunes the three numbers.
 - **HUD.** A thin bar under the wave counter. Its last 5 s pulse red, with
   a tick sound. At zero: "WAVE 7 INCOMING" and a sting.
 - **Bot.** When its clock drops below 40%, the bot stops backing off and
@@ -92,14 +124,23 @@ The owner's words, in short:
   about 4n². Twice the balls buys about 1.4× the items: the owner's
   9,000-ball run bought about 45.
 - **New rule:** `price = UPGRADE_BASE_COST × UPGRADE_GROWTH^bought`,
-  starting at 12 × 1.18^n. Twice the balls then buys only about 4 more
-  items.
-- **Targets for the gate:**
-  - about 20–24 items in a typical ring 1 run (it buys 32 today);
-  - a 2× jackpot adds at most about 5.
-  - The items get stronger (section 4), so fewer of them is right.
-- **Rerolls** keep their rule: (3 + wave) × 2^r, doubling within a shop and
-  resetting at the next.
+  starting at 20 × 1.25^n. On ring 1 medians that is about 10 / 15 / 18
+  items after the three shops, and 21 on a 9,000-ball run.
+- **Targets for the gate** (Fable):
+  - 14–18 purchases in a typical ring 1 run (it buys 32 today), about
+    10–12 different items;
+  - a 2× jackpot adds at most about 4.
+  - With 22 different items out of 41, a family would complete in more
+    than half of runs, and forms would stop being discoveries. At 10–12
+    a run sees one about half the time.
+- **Items stack to 3 copies.** Gain and cost both deepen, so buying a card
+  you already own is a real choice.
+- **Rerolls cost a share of the card price:** 15% of the next item's
+  price, doubling within a shop, resetting at the next. Under geometric
+  prices a flat wave-based reroll would be nearly free, and players would
+  fish every shop for the family member they want.
+- **Ring 1 test, before items change:** the probe checks the new prices
+  are playable with today's items (the interim APK).
 
 ### 3b. Gold from balls is a square root
 
@@ -121,7 +162,10 @@ The owner's words, in short:
 
 - **Sinks get dearer:**
   - Town buildings and Lantern steps ×2.5 (ring 1 to cap: about 7,800).
-  - Hero levels ×2 (full track: about 20,400).
+  - Hero levels ×2 (full track: about 20,400), or ×1.5 if the model shows
+    a typical player under about level 8 at their first mega attempt
+    (levels are wiped at a ring clear, and the mega run opens after 3
+    wins).
 - **Pacing targets** (counting the losses between wins):
   - ring 1 Town to its cap: about 4–5 wins;
   - one hero's track: about 8 wins;
@@ -129,7 +173,13 @@ The owner's words, in short:
 - The mega run still opens after 3 wins, so a player who pushes on early
   meets ring 2 with an unfinished Town, which is their call.
 - **Check:** a small Python pacing model fed with the gate's gold per win
-  and per loss.
+  and per loss, including gear merges (200–5,000 gold) and sells
+  (20–320), which keep their prices.
+- **No charging bug.** On a fresh save, 9,000 gold fills the ring 1 Town
+  (3,531) and takes one hero to level 12. The owner's "every character"
+  must span several runs (Fable asked for this check).
+- **Old saves keep what they bought.** Nothing is refunded or taken back;
+  the new prices apply from the next purchase.
 
 ## 4. Items: the overhaul
 
@@ -184,8 +234,14 @@ The few plain items (Heart Jar, Hair Trigger) are small.
 ### 4c. The rules that make combinations good or bad
 
 1. **Your own blasts hurt you.**
-   - Any explosion from your shots that reaches you costs 7% of max HP,
-     at most twice a second, and armour does not reduce it.
+   - Any explosion from your shots that reaches you costs 4% of max HP
+     (Fable; the gate tunes it), at most twice a second, and armour does
+     not reduce it.
+   - The hero auto-fires and the clock surrounds them, so it must read
+     clearly: the blast radius is drawn, the hero flashes its own colour
+     with its own sound, and "OWN BLAST" floats up the first few times.
+     Blast Caps' and Lob Shell's cards say "Your blasts hurt you too."
+   - The gate records self-damage as a share of all damage taken.
    - Blast radius grows with the shot's damage.
    - Blast Plate (and the Kiln form) make you immune.
    - So Needle Feed + Blast Caps is a storm of tiny blasts at point blank:
@@ -218,8 +274,7 @@ The few plain items (Heart Jar, Hair Trigger) are small.
    - Anchor: +30% damage standing still, −30% speed while firing.
    - Owning both is a straight loss.
    - Anchor also fights the wave clock's pressure to close in.
-7. **Ball Magnet pulls enemy shots a little too.** Orbit Ring eats them;
-   without it you take more hits.
+7. (Dropped: Ball Magnet bending enemy shots would not read on a phone.)
 8. **Kinetic Ward blocks one hit every 5 s, and your own blast counts as a
    hit.** Blast builds waste it.
 9. **Static Field** slows enemies near you, so they linger where your own
@@ -262,13 +317,18 @@ ballistic":
 - **Blood Oath:** lose 30% max HP now; after the next Sieve, get it back
   plus 50%.
 - At most one pact per shop. They are bought before an easy block.
+- Never offered in the last shop, where no Sieve follows (Fable).
 
 ### 4g. Presentation (point 8)
 
 - **Card:** a 64 px icon, the name, a one-line quote, and one plain line
   saying what the item does on its own, numbers included. The plain line
   also gives the cost, e.g. "Shots arc and explode where they land.
-  Slower fire."
+  Slower fire." That includes any cost the item has alone, such as "Your
+  blasts hurt you too" (Fable); only what two items do together stays
+  hidden.
+- **Lucky Gates' cost** is real: better multipliers, and bigger subtracts
+  too. One card fewer meant nothing once bought cards refill.
 - **Never shown:** interactions, families, forms. The research found
   Isaac's maker regrets hiding even an item's own effect ("this idea
   simply doesn't work at all"), so cards say what the item does alone.
@@ -303,22 +363,29 @@ ballistic":
 | A | Sieve controls, shop refill | Done |
 | B | Wave clock, HUD, bot closing in | Playtest, a ring 1 probe |
 | C | Price curve; gold root and sink costs | Pacing model |
-| D1 | Shot pipeline and rules: flight, payloads, statuses, self-blasts | Playtest checks per rule |
-| D2 | The 41 items, families and forms, growing items, pacts; gear remap | — |
+| B+C | **Interim APK** with a ring 1–2 probe | The owner plays the clock and the economy |
+| D1 | Shot pipeline and rules: flight, payloads, statuses, self-blasts | Playtest checks per rule; a timed headless worst case (Needle, Twin, Fan, Splinter, Blast against 30 enemies), with blasts per frame capped |
+| D2 | First cut, about 30 items: Pattern, Feed, Flight, On hit, Body; the Kiln, Storm, Iron and Hive forms; gear remap | — |
 | D3 | Cards, icons, owned strip, bullet looks | — |
+| D4 | Second cut: the Coin family, the growing items, the pacts | — |
 | E | Full gate (rings 1–5, careless and average, plus ring 6) | Fable; then the APK |
 
 Fable reviews each phase before the next starts.
 
-## 6. Questions for Fable
+## 6. Questions, answered (Fable's review)
 
-1. The clock's form (base + per enemy) and the 20–35% overrun target.
-2. Geometric prices at 1.18 and the 20–24 item target.
-3. The gold root and the ×2.5 / ×2 sink costs, against the pacing targets.
-4. Showing each item's own effect on its card (against Isaac-style
-   quotes only).
-5. Whether 41 items is too many for one pass. The alternative is about 30
-   now, the rest later.
+1. **The clock's form:** agreed. The targets are now per block, and elites
+   weigh more.
+2. **Prices:** 1.18 and 20–24 items was still "buy everything". The plan
+   is now 20 × 1.25^n for 14–18 purchases, items stacking to 3, and
+   rerolls priced off the card.
+3. **The gold root, and dropping the Sieve share:** agreed. The sink
+   multipliers are unverified until the pacing model runs.
+4. **Own effect on the card:** agreed, extended to the item's own costs.
+5. **41 items:** too many for one review step. It is now two cuts. Pacts
+   were my addition, not the owner's, so they can slip.
+6. **For the owner:** should the last wave of a block turn frantic when
+   its clock ends? (It is on by default.)
 
 ## 7. Research summary (roguelite items)
 
