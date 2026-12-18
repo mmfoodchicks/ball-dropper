@@ -48,13 +48,10 @@ var pay_blast := 0
 var pay_chain := 0
 var pay_split := 0
 var returning := false
-## Batch 2 (D4a-i): Gold Round's gold ball; Snake Shot's side (+1 or -1,
-## 0 off) and how far it is off its line now; Hang Fire (-1 not yet, above
+## Batch 2 (D4a-i): Gold Round's gold ball; Hang Fire (-1 not yet, above
 ## 0 hanging, 0 done); Swell Shot and the size it started at; Eggshell;
 ## Near Miss, still able to burst.
 var gold := false
-var snake := 0.0
-var _snake_off := 0.0
 var hang := false
 var hang_t := -1.0
 var swell := false
@@ -144,8 +141,6 @@ func step(dt: float) -> void:
 	position += travel
 	range_left -= travel.length()
 	travelled += travel.length()
-	if snake != 0.0:
-		_weave()
 	if swell and base_radius > 0.0:
 		radius = base_radius * (1.0 + minf(1.0, travelled / TuneS.SWELL_DIST))
 	if hang and hang_t < 0.0 and not returning and travelled >= TuneS.HANG_AT:
@@ -188,14 +183,6 @@ func _step_hang(dt: float) -> void:
 		turn_back()
 	else:
 		alive = false
-
-
-func _weave() -> void:
-	## Snake Shot: off its line by a sine of the distance flown.
-	var off: float = sin(travelled / TuneS.SNAKE_WAVE * TAU) * TuneS.SNAKE_AMP * snake
-	var side: Vector2 = vel.orthogonal().normalized()
-	position += side * (off - _snake_off)
-	_snake_off = off
 
 
 func flown() -> float:

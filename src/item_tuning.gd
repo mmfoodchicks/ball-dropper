@@ -190,11 +190,9 @@ const STRAGGLER_GAP := 90.0
 const SPOTLESS_PER := 0.05
 const SPOTLESS_EVERY := 3.0
 const SPOTLESS_MAX := 0.4
-## Snake Shot: how far to each side and how long one weave is (px).
-const SNAKE_AMP := 10.0
-const SNAKE_WAVE := 120.0
-## Hang Fire: where a shot stops, and for how long.
-const HANG_AT := 200.0
+## Hang Fire: where a shot stops, and for how long. Past the 210 px ring
+## that ranged orbiters hold round you (second reviewer).
+const HANG_AT := 240.0
 const HANG_TIME := 1.5
 ## Slipstream: the share of your movement toward the shot's way that it
 ## carries (backing away never slows a shot).

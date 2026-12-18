@@ -277,7 +277,7 @@ func _test_upgrades() -> void:
 func _test_items() -> void:
 	## Stats are rebuilt from what you own (docs/ITEM_WEB.md section 2,
 	## rule 7): order never matters, costs stop at floors, gains at caps.
-	_check(UpgradePoolS.POOL.size() >= 107, "pool has 107+ items (%d)" % UpgradePoolS.POOL.size())
+	_check(UpgradePoolS.POOL.size() >= 106, "pool has 106+ items (%d)" % UpgradePoolS.POOL.size())
 	var staples := 0
 	for def: Dictionary in UpgradePoolS.POOL:
 		staples += 1 if UpgradePoolS.is_staple(def) else 0

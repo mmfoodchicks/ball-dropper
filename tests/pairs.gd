@@ -233,7 +233,6 @@ func _reset(items: Array, style: String) -> void:
 	arena.shots.grab = ""
 	arena.shots._stare_id = 0
 	arena.shots._stare_n = 0
-	arena.shots._snake_side = 1.0
 	for k in CROWD:
 		var at := _spot + Vector2.from_angle(TAU * k / CROWD) * 160.0
 		arena._spawn_enemy("scrapper", at)

@@ -154,7 +154,6 @@ var opening_shot := false
 var stare_down := false
 var straggler := false
 var spotless := false
-var snake := false
 var hang_fire := false
 var slipstream := false
 var long_shot := false

@@ -244,7 +244,7 @@ func _test_batch2() -> void:
 		"pattern": ["echo_step", "spiral_barrel", "burst_trigger"],
 		"feed":
 		["clean_barrel", "gold_round", "opening_shot", "stare_down", "straggler", "spotless"],
-		"flight": ["snake_shot", "hang_fire", "slipstream", "long_shot", "swell_shot"],
+		"flight": ["hang_fire", "slipstream", "long_shot", "swell_shot"],
 		"hit": ["eggshell", "near_miss", "undertow", "wildfire", "cork", "grab_bag"],
 	}
 	var n := 0
@@ -256,7 +256,7 @@ func _test_batch2() -> void:
 			var icon := "res://assets/sprites/items/%s.png" % id
 			_report.call(ResourceLoader.exists(icon), "%s has an icon" % id)
 			_report.call(str(def.get("text", "")).length() <= 108, "%s: card fits" % id)
-	_report.call(n == 20, "D4a-i: 20 items")
+	_report.call(n == 19, "D4a-i: 19 items")
 	for id: String in ["spiral_barrel", "undertow"]:
 		_report.call(UpgradePoolS.max_stacks(UpgradePoolS.find(id)) == 2, "%s: two copies" % id)
 	_report.call(UpgradePoolS.find("wildfire").get("needs", "") == "burn", "wildfire needs burn")
@@ -264,9 +264,9 @@ func _test_batch2() -> void:
 	var dmg0: float = r.dmg
 	var speed0: float = r.bullet_speed
 	UpgradePoolS.apply(r, "eggshell")
-	_report.call(is_equal_approx(r.dmg, dmg0 * 1.5) and r.eggshell, "eggshell: +50%")
+	_report.call(is_equal_approx(r.dmg, dmg0 * 1.4) and r.eggshell, "eggshell: +40%")
 	UpgradePoolS.apply(r, "burst_trigger")
-	_report.call(is_equal_approx(r.dmg, dmg0 * 1.65) and r.burst_fire, "burst: +15%, summed")
+	_report.call(is_equal_approx(r.dmg, dmg0 * 1.55) and r.burst_fire, "burst: +15%, summed")
 	UpgradePoolS.apply(r, "swell_shot")
 	_report.call(is_equal_approx(r.bullet_speed, speed0 * 0.8), "swell: shots 20% slower")
 	UpgradePoolS.apply(r, "spiral_barrel")

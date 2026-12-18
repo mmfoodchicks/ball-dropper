@@ -118,7 +118,6 @@ const FIELDS := [
 	"stare_down",
 	"straggler",
 	"spotless",
-	"snake",
 	"hang_fire",
 	"slipstream",
 	"long_shot",

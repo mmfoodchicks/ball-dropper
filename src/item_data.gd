@@ -964,7 +964,7 @@ const ITEMS := [
 		"id": "clean_barrel",
 		"name": "Clean Barrel",
 		"quote": "Fresh out of the box.",
-		"text": "The first 5 volleys of each wave deal triple damage.",
+		"text": "The first 5 volleys of each wave deal +200% damage.",
 		"stage": "feed",
 		"weight": 5,
 		"max": 1,
@@ -1024,21 +1024,11 @@ const ITEMS := [
 		"set": {"spotless": true}
 	},
 	{
-		"id": "snake_shot",
-		"name": "Snake Shot",
-		"quote": "Ssss.",
-		"text": "Shots weave side to side.",
-		"stage": "flight",
-		"weight": 5,
-		"max": 1,
-		"set": {"snake": true}
-	},
-	{
 		"id": "hang_fire",
 		"name": "Hang Fire",
 		"quote": "Wait for it.",
 		"text":
-		"Shots stop after 200 px and hang in the air for 1.5 s, hitting everything that walks into them.",
+		"Shots stop after 240 px and hang in the air for 1.5 s, hitting everything that walks into them.",
 		"stage": "flight",
 		"weight": 5,
 		"max": 1,
@@ -1079,11 +1069,11 @@ const ITEMS := [
 		"id": "eggshell",
 		"name": "Eggshell",
 		"quote": "Handle with care. Or don't.",
-		"text": "+50% damage. Shots shatter on anything: no pierce, no bounce.",
+		"text": "+40% damage. Shots shatter on anything: no pierce, no bounce.",
 		"stage": "hit",
 		"weight": 5,
 		"max": 1,
-		"pct": {"dmg": 0.5},
+		"pct": {"dmg": 0.4},
 		"set": {"eggshell": true}
 	},
 	{

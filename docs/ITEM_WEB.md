@@ -261,7 +261,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Crowd Surfer | +3% damage for every enemy on the field, up to +60%. | 1 |
 | Red Line | Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss. | 1 |
 | Ball Feed | While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus. | 1 |
-| Clean Barrel | The first 5 volleys of each wave deal triple damage. | 2 |
+| Clean Barrel | The first 5 volleys of each wave deal +200% damage. | 2 |
 | Gold Round | Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops 3 balls. | 2 |
 | Hollow Point | Crits deal +40% more damage. | 1b |
 | Big Shot | Shots are 30% bigger. | 1b |
@@ -285,8 +285,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Long Barrel | Range +40%, shots 25% faster. | 1 |
 | Short Fuse | +40% damage. Range −45%. | 1 |
 | Wild Eye | +40% damage. Auto-aim picks a random enemy in reach instead of the nearest. | 1 |
-| Snake Shot | Shots weave side to side. | 2 |
-| Hang Fire | Shots stop after 200 px and hang in the air for 1.5 s, hitting everything that walks into them. | 2 |
+| Hang Fire | Shots stop after 240 px and hang in the air for 1.5 s, hitting everything that walks into them. | 2 |
 | Slipstream | Running while you fire throws your shots faster and farther. | 2 |
 | Tunnel Vision | +40% damage. Auto-aim only reaches 260 px (normally 440). | 1b |
 | Long Shot | Hits deal +1% damage for every 10 px the shot flew, up to +50%. | 2 |
@@ -306,7 +305,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Knockback Slug | Hits shove enemies back a little (not elites or the boss). | 1 |
 | Marked Rounds | Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s. | 1 |
 | Blight | Hits stack blight; at 5 an enemy loses 3% of its max health a second (0.5% for elites and the boss). | 2 |
-| Eggshell | +50% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
+| Eggshell | +40% damage. Shots shatter on anything: no pierce, no bounce. | 2 |
 | Static Charge | Hits charge an enemy; at 5 charges it discharges into 3 others. | 2 |
 | Copper Wire | Arcs reach 60% farther and jump to one more enemy. | 1b |
 | Deep Freeze | Freezes last twice as long. | 1b |
@@ -423,20 +422,20 @@ Courier Drone get stronger per copy instead.
 | Blood Oath | Lose 30% max HP now; after the next Sieve, get it back plus 50%. | 2 |
 | Debt Pact | Get 300 balls now; the next Sieve's multipliers are halved. | 2 |
 
-That is 139 items:
+That is 138 items:
 
 - 59 in batch 1 (including the 8 existing Sieve items);
 - 20 in 1b (revision 5);
 - 8 companions, "c" (revision 6);
-- 52 in batch 2 (65 in the first catalog; 13 cut in the D4 review,
-  section 8).
+- 51 in batch 2 (65 in the first catalog; 13 cut in the D4 review and
+  Snake Shot after the first pair report, section 8).
 
 D4 is built in three parts (agreed with the second reviewer):
 
-- **D4a-i, shots (20):** Echo Step, Spiral Barrel, Burst Trigger, Clean
-  Barrel, Gold Round, Opening Shot, Stare Down, Straggler, Spotless, Snake
-  Shot, Hang Fire, Slipstream, Long Shot, Swell Shot, Eggshell, Near Miss,
-  Undertow, Wildfire, Cork, Grab Bag.
+- **D4a-i, shots (19):** Echo Step, Spiral Barrel, Burst Trigger, Clean
+  Barrel, Gold Round, Opening Shot, Stare Down, Straggler, Spotless, Hang
+  Fire, Slipstream, Long Shot, Swell Shot, Eggshell, Near Miss, Undertow,
+  Wildfire, Cork, Grab Bag.
 - **D4a-ii, body (11):** Pocket Shield, Small Frame, Last Gasp, Long
   Stride, Skittish, Headlong, Back to the Wall, Brimful, Startle, Return to
   Sender, Stomp Boots.
@@ -654,16 +653,19 @@ phase E gate. The D1 form code is left in, unused.
   - Numbers are in `item_tuning.gd`. One copy each, except Spiral Barrel
     and Undertow (two).
   - Echo Step: the volley's shots (after any stray) fire again 0.3 s later
-    from where you stood, at half damage, with the same Grab Bag draw. An
-    echo never echoes; its live bonus is read when it fires.
+    from where you stood, each at half its own damage (a Spiral shot's
+    echo is 30%), with the same Grab Bag draw. An echo never echoes; its
+    live bonus is read when it fires.
   - Spiral Barrel: two unaimed shots evenly round you at 60% damage,
     turning about 32° a volley (four with two copies). At full damage it
     tripled your damage when surrounded (92.7 against Fan Choke's 64.2 in
     the pair report); at 60% it sits level with Fan Choke.
-  - Burst Trigger: once three volleys are stored they fire 0.07 s apart,
-    so volleys a second don't change. A burst is ready when a target
-    shows.
-  - Clean Barrel: +200% in the live bucket for 5 volleys. They refill when
+  - Burst Trigger: once a volley is stored, three fire 0.07 s apart,
+    borrowing two that the pause pays back, so volleys a second don't
+    change. Idle it stores one volley like any hero: storing three gave
+    it 15% more volleys while kiting (second reviewer).
+  - Clean Barrel: +200% in the live bucket for 5 volleys (the card says
+    "+200%", not "triple": live bonuses add). They refill when
     a wave starts after a break, not when one joins by an overrun.
   - Gold Round: 5% of fired shots (not shards or companion shots) are
     gold, ×4 their damage outside the live bucket, like a crit. A kill
@@ -678,9 +680,8 @@ phase E gate. The D1 form code is left in, unused.
   - Spotless is read when fired: +5% per whole 3 s since a hit landed on
     you. A blocked or missed hit is not a hit; your own blast that lands
     is.
-  - Snake Shot: 10 px either side of its line, one weave every 120 px;
-    shots alternate which side they start on.
-  - Hang Fire: a straight shot stops after 200 px for 1.5 s and hits
+  - Hang Fire: a straight shot stops after 240 px (past the 210 px ring
+    ranged orbiters hold) for 1.5 s and hits
     every enemy that walks into it (no pierce spent), like a trap; a
     boomerang then heads home. Orbit and Lob win over it.
   - Slipstream: your speed toward the shot's way is added to it, and its
@@ -689,7 +690,9 @@ phase E gate. The D1 form code is left in, unused.
     thrown while you kited backwards ran out at 394 px, inside the 440 px
     aim reach.
   - Swell Shot: the radius grows evenly to twice its size over 320 px.
-  - Eggshell: no pierce or bounce for any shot, shards included. An orbit
+  - Eggshell: +40% (first +50%, the best plain pick for any build without
+    pierce or bounce; Short Fuse, Tunnel Vision and Wild Eye pay for their
+    +40%). No pierce or bounce for any shot, shards included. An orbit
     shot breaks on its first hit, and a boomerang doesn't come back.
   - Near Miss: a fired shot that passes within 26 px of an enemy without
     hitting it bursts once there: 46 px, half its damage with its live
@@ -697,8 +700,8 @@ phase E gate. The D1 form code is left in, unused.
   - Undertow: enemies within 110 px of the one hit slide 12 px toward it
     (24 with two copies), stopping at its edge.
   - Wildfire: a burning enemy's stacks join the nearest enemy within
-    170 px when it dies (to the cap, at the hotter damage). A frozen
-    enemy doesn't catch.
+    170 px that isn't frozen when it dies (to the cap, at the hotter
+    damage).
   - Cork: any hit by your shots (companions' too) silences a regular
     enemy for 1.5 s, then it can't be corked for 3 s. Corked enemies show
     a dull brown.
@@ -892,6 +895,9 @@ and defensive items are ones we have under other names. Some examples:
 - **Too janky:**
   - Ghost Walk: you stop inside crates, shots spawn in cover, and enemies
     can't follow.
+  - Snake Shot (cut after the first pair report): a weave can only pull an
+    auto-aimed shot off its target. Kiting damage fell 34% at a 16 px
+    weave and still 24% at 10 px, with nothing gained in contact.
   - Wall Crawler: shots sliding along cover look like a glitch.
   - Skipping Stone: a weaker Phase Rounds that also skips enemies.
 - **Reworked:** Return to Sender is now thorns for shots (you still take

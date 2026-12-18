@@ -1137,14 +1137,6 @@ def spotless():
     return i
 
 
-def snake_shot():
-    i = Icon()
-    pts = [(1 + k * 1.1, 16 + 7 * math.sin(k * 0.42)) for k in range(21)]
-    i.line(pts, 3, "set")
-    bullet(i, 23, 16 + 7 * math.sin(20 * 0.42), 9, 3.6, angle=-10)
-    return i
-
-
 def hang_fire():
     i = Icon()
     i.line([(16, 0), (16, 9)], 1.4, "metal", shade="none", tone=2)
@@ -1344,7 +1336,6 @@ ITEMS = {
     "stare_down": ("feed", stare_down),
     "straggler": ("feed", straggler),
     "spotless": ("feed", spotless),
-    "snake_shot": ("flight", snake_shot),
     "hang_fire": ("flight", hang_fire),
     "slipstream": ("flight", slipstream),
     "long_shot": ("flight", long_shot),

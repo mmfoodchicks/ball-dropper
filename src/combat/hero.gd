@@ -44,8 +44,8 @@ var last_move := Vector2.ZERO
 ## Barrel's volleys left this wave (arena.gd refills them) and whether this
 ## volley is one; time since a hit landed on you (Spotless); Echo Step's
 ## volleys waiting to fire again; Spiral Barrel's turn; Burst Trigger's
-## volleys left in this burst and the gap to the next; the directions of
-## the volley being fired.
+## volleys left in this burst and the gap to the next; the shots of the
+## volley being fired ([direction, damage]).
 var velocity := Vector2.ZERO
 var clean_left := 0
 var _clean_volley := false
@@ -148,10 +148,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 		if _fire_acc >= 0.66 and not run.burst_fire:
 			_windup = clampi(int((_fire_acc - 0.66) * 9.0), 0, 2)
 	else:
-		# Ready to fire the moment a target shows (a whole burst with
-		# Burst Trigger).
-		var ready: float = TuneS.BURST_N if run.burst_fire else 1.0
-		_fire_acc = minf(_fire_acc + dt * rate, ready - 0.001)
+		# Ready to fire the moment a target shows (one volley stored, with
+		# Burst Trigger too: its pause pays the rest back).
+		_fire_acc = minf(_fire_acc + dt * rate, 0.999)
 		_burst_left = 0
 	if not _echoes.is_empty():
 		_step_echoes(dt)
@@ -159,10 +158,11 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 
 func _step_burst(dt: float) -> void:
-	## Burst Trigger: once three volleys are stored, fire them BURST_GAP
-	## apart; the pause that follows stores the next three at your fire
-	## rate, so volleys a second don't change.
-	if _burst_left <= 0 and _fire_acc >= TuneS.BURST_N:
+	## Burst Trigger: once a volley is stored, fire three BURST_GAP apart,
+	## borrowing two; the pause that follows pays them back at your fire
+	## rate, so volleys a second don't change (second reviewer: storing
+	## three while idle gave it extra volleys).
+	if _burst_left <= 0 and _fire_acc >= 1.0:
 		_burst_left = TuneS.BURST_N
 		_burst_t = 0.0
 	_burst_t -= dt
@@ -183,11 +183,12 @@ func _step_echoes(dt: float) -> void:
 		_echoes.erase(echo)
 		arena.shots.grab = str(echo["grab"])
 		var from: Vector2 = echo["pos"]
-		for dir: Vector2 in echo["dirs"]:
+		for shot: Array in echo["dirs"]:
+			var dir: Vector2 = shot[0]
 			arena.spawn_bullet(
 				from + dir * (radius() - 2.0),
 				dir * run.bullet_speed,
-				run.dmg * TuneS.ECHO_SHARE,
+				float(shot[1]) * TuneS.ECHO_SHARE,
 				run.bullet_radius,
 				run.pierce,
 				false,
@@ -322,7 +323,7 @@ func _pick_target():
 func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 	if run.jitter > 0.0:
 		dir = dir.rotated(arena.rng.randfn(0.0, run.jitter))
-	_dirs.append(dir)
+	_dirs.append([dir, dmg])
 	var speed: float = run.bullet_speed
 	if run.slipstream:
 		# Slipstream: your movement toward the shot's way is added to it.

@@ -13,7 +13,6 @@ const D4 := [
 	"stare_down",
 	"straggler",
 	"spotless",
-	"snake",
 	"hang_fire",
 	"slipstream",
 	"long_shot",
@@ -120,6 +119,13 @@ func _test_spiral(spot: Vector2) -> void:
 	hero._fire_volley()
 	var c: Vector2 = arena.bullets[4].vel.normalized()
 	check(absf(a.angle_to(c) - TuneS.SPIRAL_STEP) < 0.01, "and turns each volley")
+	run.echo_step = true
+	clear_field()
+	hero._fire_volley()
+	hero._step_echoes(TuneS.ECHO_DELAY + 0.01)
+	var echoed: float = arena.bullets.back().dmg
+	check(is_equal_approx(echoed, run.dmg * 0.3), "an echo keeps each shot's damage (60% x half)")
+	run.echo_step = false
 
 
 func _test_burst(spot: Vector2) -> void:
@@ -133,7 +139,7 @@ func _test_burst(spot: Vector2) -> void:
 	clear_field()
 	foe(spot + Vector2(200, 0))
 	run.burst_fire = true
-	hero._fire_acc = TuneS.BURST_N - 0.001
+	hero._fire_acc = 0.999
 	times = _volley_times(6.0)
 	var same: bool = absi(times.size() - plain) <= 2
 	check(same, "Burst Trigger: the same volleys a second (%d, %d)" % [times.size(), plain])
@@ -271,21 +277,13 @@ func _fly(_b, secs: float) -> void:
 func _test_flights(spot: Vector2) -> void:
 	_plain()
 	hero.position = spot
-	run.snake = true
-	var b = arena.spawn_bullet(spot, Vector2(run.bullet_speed, 0), run.dmg, 4.0, 0)
-	var off := 0.0
-	for i in 20:
-		_fly(b, DT)
-		off = maxf(off, absf(b.position.y - spot.y))
-	check(off > TuneS.SNAKE_AMP * 0.8, "Snake Shot: weaves off its line (%.0f px)" % off)
-	run.snake = false
 	run.hang_fire = true
-	b = arena.spawn_bullet(spot, Vector2(run.bullet_speed, 0), run.dmg, 4.0, 0)
+	var b = arena.spawn_bullet(spot, Vector2(run.bullet_speed, 0), run.dmg, 4.0, 0)
 	_fly(b, TuneS.HANG_AT / run.bullet_speed + 0.2)
 	var held: Vector2 = b.position
 	_fly(b, 0.5)
 	check(b.alive and b.position == held, "Hang Fire: stops and hangs")
-	check(absf(held.x - spot.x - TuneS.HANG_AT) < 20.0, "about 200 px out")
+	check(absf(held.x - spot.x - TuneS.HANG_AT) < 20.0, "about 240 px out")
 	var x1 = foe(held)
 	var x2 = foe(held + Vector2(0, 6))
 	_fly(b, DT)
@@ -384,14 +382,14 @@ func _test_wildfire(spot: Vector2) -> void:
 		e.status.add_burn(3.0)
 	e.take_hit(e.hp + 1.0, false)
 	check(not ice.status.burning(), "Wildfire: ice doesn't catch")
-	check(not near.status.burning(), "the nearest enemy takes them (the frozen one)")
+	check(near.status.burn_stacks == 4, "the burns pass it by, to the next nearest")
 	clear_field()
 	e = foe(spot + Vector2(150, 0))
-	near = foe(spot + Vector2(150, 90))
+	var far = foe(spot + Vector2(150, 200))
 	for i in 4:
 		e.status.add_burn(3.0)
 	e.take_hit(e.hp + 1.0, false)
-	check(near.status.burn_stacks == 4, "a dying enemy passes its burns on")
+	check(not far.status.burning(), "not out of reach")
 	run.wildfire = false
 
 

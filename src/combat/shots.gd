@@ -22,11 +22,10 @@ var _self_blast_t := 0.0
 var _carry_live := 0.0
 ## Grab Bag: the payload this volley carries ("" when none; hero.gd sets it
 ## around each volley). Stare Down: the enemy hit last and the hits in a
-## row on it. Snake Shot: the side the next shot weaves to first.
+## row on it.
 var grab := ""
 var _stare_id := 0
 var _stare_n := 0
-var _snake_side := 1.0
 
 
 func begin_step(dt: float) -> void:
@@ -141,13 +140,14 @@ func near_miss(b, at: Vector2) -> void:
 
 func wildfire(e) -> void:
 	## Wildfire: a burning enemy's burns jump to the nearest other enemy
-	## in reach when it dies.
+	## in reach that isn't frozen when it dies.
 	if not run.wildfire or not e.status.burning():
 		return
 	var best = null
 	var best_d: float = TuneS.WILDFIRE_REACH
 	for o in _targets():
-		if o == e or not o.alive:
+		# Ice doesn't catch, so the burns pass it by (second reviewer).
+		if o == e or not o.alive or o.status.frozen():
 			continue
 		var d: float = o.position.distance_to(e.position)
 		if d < best_d:
@@ -464,11 +464,8 @@ func spawn(
 
 
 func _batch2_traits(b, vel: Vector2) -> void:
-	## A fired shot's D4a-i traits: Snake Shot (alternate sides), Hang Fire,
-	## Swell Shot, Near Miss, Slipstream's reach and Gold Round.
-	if run.snake:
-		b.snake = _snake_side
-		_snake_side = -_snake_side
+	## A fired shot's D4a-i traits: Hang Fire, Swell Shot, Near Miss,
+	## Slipstream's reach and Gold Round.
 	b.hang = run.hang_fire
 	b.swell = run.swell
 	b.can_near = run.near_miss
