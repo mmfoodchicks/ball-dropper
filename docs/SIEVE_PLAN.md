@@ -413,7 +413,56 @@ it wears a pulsing red ring; autoplay logs "boss enraged at Ns".
   re-measured against the 60–80% band and the ring curve or upgrade price
   is retuned. The gate also reports win rate split by Sieve result (a run
   is now more about Sieve luck), deaths before wave 5 (no upgrades there
-  now), boss fight lengths and enrage deaths (Fable).
+  now), boss fight lengths and enrage deaths (Fable). **Done** (Fable
+  agreed each step):
+  - **The bot's shopper rerolls.** It used to buy only the cards offered
+    and never reroll, so with shops only after Sieves it ended runs with
+    thousands of balls unspent. Now, with the offer bought out, it
+    rerolls while a reroll and the next upgrade are affordable: kept
+    balls only buy dearer upgrades later, and spending costs no gold.
+  - **The Sieve payout stays** (average player x2.5, above). With
+    rerolling at the old price step (4) runs bought 44-59 upgrades
+    against 3d's 33-35, the count the ring curve was tuned at.
+  - **Price step 4 to 8** (`UPGRADE_COST_STEP`): about 32-40 upgrades a
+    run, 10-14 at each of the three shops. Rerolls stay as they are; their
+    price doubles within a shop.
+  - **The ring curve stays** (a steeper 1.57/1.22 from ring 3 was tried:
+    no measurable change at rings 3-4 and ring 5 fell to 47%).
+  - Results (Ranger, reaction 0.25, average Sieve player, 32 runs; 3d in
+    brackets):
+
+    | Cell | Wins | Upgrades | Gold per win |
+    | --- | --- | --- | --- |
+    | Ring 1, new player | 21/32, 66% [84%] | 32 | 5,353 |
+    | Ring 1, careless player | 15/32, 47% (steeper curve run; ring 1 is unaffected) | 27 | 4,701 |
+    | Ring 1, careless, Lantern 1 | 27/32, 84% | 27.5 | 4,412 |
+    | Ring 2 entry | 21/32, 66% [72%] | 34 | 8,013 |
+    | Ring 3 entry | 26/32, 81% [69%] | 40 | 12,108 |
+    | Ring 3 entry, careless | 9/16, 56% | 26.5 | |
+    | Ring 3 entry, skilled | 14/16, 88% | 43.5 | |
+    | Ring 4 entry | 25/32, 78% [62%] | 40.5 | 14,023 |
+
+  - **What changed:** rings 1-2 now lose some runs before the boss (8 of
+    64 against 1 of 64 in 3d), since there are no upgrades until the
+    first Sieve; rings 3-4 earn more balls (the Town and gear raise
+    income, and the Sieve multiplies it) and buy about 40 upgrades. No
+    cell moved significantly against 3d (Fable's Fisher tests).
+  - **Aim is worth about 25 points** at ring 3 (careless 56%, average
+    81%). Ring 1 careless stays above Fable's 40% line, so there is no
+    onboarding lever; one Lantern level takes it to 84%.
+  - **Luck:** by the second Sieve's payout (the biggest throw), wins
+    pooled over rings are 59% / 77% / 87% from the lowest third to the
+    highest. Real, but not deciding.
+  - **Deaths before wave 5:** 1 in 128 average-player runs.
+  - **Boss fights:** medians 40-68 s; 4 of 119 went past the 180 s
+    enrage. Careless ring 1 fights run longer (6 of 27 past 180 s, 2
+    deaths after it): the ring 1 enrage timer is the lever if new players
+    find the boss suddenly unfair.
+  - **Gold per ring 1 win** (5,353) is inside the 4,400-7,200 the Town
+    costs were set against, so the Sieve's gold share stays at a third.
+  - **Open:** ring 5 entry won 15/32 on the steeper curve (3d: 12/16). It
+    is being re-measured on the kept curve; if under 55%, ring 5 alone
+    gets a gentler step (Fable).
 
 ## Phases
 

@@ -1114,7 +1114,9 @@ Done in 3d; Fable reviewed the data and the curve.
   regeneration and heal per elite fade only as fast as max health does,
   and Bloom wins 62% at ring 3, so they stay flat.
 
-**Final results** (wins, then the 95% interval):
+**Final results** (wins, then the 95% interval). The gate was re-run after
+the Sieve overhaul and the shop change; the curve stayed and the upgrade
+price step went from 4 to 8 (docs/SIEVE_PLAN.md, section 7):
 
 | Cell | Wins | Notes |
 | --- | --- | --- |
