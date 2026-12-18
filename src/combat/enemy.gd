@@ -5,6 +5,7 @@ extends Node2D
 ## burst_ranged, spawner, shieldcycle, exploder.
 
 const BalanceS := preload("res://src/balance.gd")
+const StatusS := preload("res://src/combat/status.gd")
 
 var arena = null
 var kind := "scrapper"
@@ -45,6 +46,8 @@ var shield_t := 0.0
 var shielded := false
 var fuse_t := -1.0
 var weave_seed := 0.0
+## Burn and chill from the hero's shots (status.gd).
+var status := StatusS.new()
 var weave_t := 0.0
 
 var _speed_jitter := 1.0
@@ -63,6 +66,7 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	if ResourceLoader.exists(tex_path):
 		_tex = load(tex_path)
 	is_elite = def["class"] == "elite"
+	status.setup(false, is_elite)
 	hp = BalanceS.enemy_hp(kind, wave, arena.run.area)
 	max_hp = hp
 	speed = float(def["speed"]) * BalanceS.enemy_speed_scale(wave)
@@ -94,14 +98,29 @@ func step(dt: float) -> void:
 		spawn_t -= dt
 		queue_redraw()
 		return
+	var burn := status.step(dt)
+	if burn > 0.0:
+		take_dot(burn)
+		if not alive:
+			return
+	modulate = status.tint()
+	if status.frozen():
+		# Frozen: no moving, shooting or touching until it thaws.
+		vel_estimate = Vector2.ZERO
+		queue_redraw()
+		return
 	var pre := position
 	var hero = arena.hero
 	if hero != null and hero.alive:
 		if absf(hero.position.x - position.x) > 4 and charge_state != "charge":
 			_flip = hero.position.x < position.x
-		var sf: float = arena.enemy_speed_mult()
+		var sf: float = arena.enemy_speed_mult() * status.speed_mult()
 		if arena.run.slow_field and position.distance_to(hero.position) < 90.0:
 			sf *= 0.75
+		var run = arena.run
+		if run.static_k > 0:
+			if position.distance_to(hero.position) < BalanceS.STATIC_RADIUS:
+				sf *= maxf(0.25, 1.0 - BalanceS.STATIC_SLOW * run.static_k)
 		if def["behavior"] == "shieldcycle":
 			shield_t += dt
 			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
@@ -302,8 +321,23 @@ func _try_contact(hero) -> void:
 		hero.take_damage(contact_dmg * arena.enemy_dmg_mult())
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		_strike_t = 0.4
-		if arena.run.thorns > 0.0:
-			take_hit(arena.run.thorns_damage(), false)
+		var thorns: float = arena.run.thorns_damage()
+		if thorns > 0.0:
+			take_hit(thorns, false)
+		if arena.run.juggernaut and alive:
+			position = arena.terrain.slide(
+				position, (position - hero.position).normalized() * BalanceS.JUGGERNAUT_PUSH, radius
+			)
+
+
+func take_dot(amount: float) -> void:
+	## Burn: no flash, and it burns through a shield.
+	if not alive:
+		return
+	hp -= amount
+	if hp <= 0.0:
+		alive = false
+		arena.on_enemy_died(self)
 
 
 func take_hit(amount: float, crit: bool) -> void:

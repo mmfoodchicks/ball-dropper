@@ -165,6 +165,10 @@ func _build_library() -> void:
 		"note_c_low": _tone(262.0, 262.0, 0.25, "saw", 0.3),
 		"clock_tick": _tone(1100.0, 1100.0, 0.035, "square", 0.16),
 		"wave_sting": _tone(160.0, 420.0, 0.32, "saw", 0.36),
+		"blast": _tone(130.0, 45.0, 0.14, "noise", 0.26),
+		"self_blast": _tone(420.0, 70.0, 0.22, "saw", 0.34),
+		"zap": _tone(1500.0, 800.0, 0.06, "square", 0.14),
+		"freeze": _tone(1700.0, 2500.0, 0.1, "sine", 0.18),
 	}
 
 

@@ -66,6 +66,48 @@ var thorns := 0.0
 var slow_field := false
 var kinetic_shield := false
 var shield_recharge := 4.0
+## The shot pipeline (Balance, "shot pipeline"; docs/PLAYTEST2_PLAN.md
+## section 4). Pattern and feed:
+var spread := BalanceS.SPREAD_STEP
+var rear_shots := 0
+## Random stray of each shot (radians, standard deviation).
+var jitter := 0.0
+## Flight:
+var shot_range := BalanceS.SHOT_RANGE
+var lob := false
+var orbit := 0
+var boomerang := false
+var homing := 0
+var phasing := false
+var bounces := 0
+## On hit (stacks):
+var blast := 0
+var burn := 0
+var chill := 0
+var chain := 0
+var split := 0
+## Body:
+var blast_proof := false
+## Thornhide: contact damage in shots (times dmg).
+var thorn_shot := 0.0
+var coal_heal := 0.0
+var static_k := 0
+var momentum_k := 0
+var anchor_k := 0
+## Forms: the families completed, those not yet announced, and their powers.
+var forms: Array = []
+var pending_forms: Array = []
+var kiln_bursts := false
+var storm := false
+var swarm_every := 0
+var juggernaut := false
+## Damage the hero took from its own blasts, and all damage taken (the gate
+## keeps the self-blast share in view).
+var self_damage := 0.0
+var damage_taken := 0.0
+var self_blasts := 0
+## Blasts the per-step budget swallowed (Balance.BLASTS_PER_FRAME).
+var blasts_dropped := 0
 
 # Dropper / economy modifiers.
 var elite_ball_mult := 1.0
@@ -233,8 +275,10 @@ func set_campaign(area_number: int, is_mega: bool) -> void:
 
 
 func thorns_damage() -> float:
-	## What thorns deal to an attacker, scaled with the ring's enemy health.
-	return thorns * area_hp_mult
+	## What thorns deal to an attacker: gear's flat thorns scale with the
+	## ring's enemy health; Thornhide and Juggernaut deal shots' damage.
+	var shots := thorn_shot + (BalanceS.JUGGERNAUT_MULT if juggernaut else 0.0)
+	return thorns * area_hp_mult + shots * dmg
 
 
 func dropper_waves() -> Array:

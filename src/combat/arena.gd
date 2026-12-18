@@ -33,6 +33,10 @@ var external_stepping := false
 const VIEW := Rect2(0, 98, 480, 744)
 var camera_origin := Vector2.ZERO
 var terrain := preload("res://src/combat/terrain.gd").new()
+## The shot pipeline: payloads, blasts, chains, lobs (shots.gd).
+var shots := preload("res://src/combat/shots.gd").new()
+## The targets of this step's shots (_step_bullets).
+var _hit_targets: Array = []
 var pickups := preload("res://src/combat/pickups.gd").new()
 var rng := RandomNumberGenerator.new()
 var wave := 1
@@ -86,6 +90,8 @@ func _ready() -> void:
 	fx = FxS.new()
 	fx.z_index = 10
 	add_child(fx)
+	shots.arena = self
+	shots.run = run
 	hero = HeroS.new()
 	hero.arena = self
 	hero.run = run
@@ -165,6 +171,7 @@ func _build_queue(w: int) -> Array:
 
 
 func step(dt: float) -> void:
+	shots.begin_step(dt)
 	match state:
 		"banner":
 			_banner_t -= dt
@@ -504,14 +511,25 @@ func _move_input() -> Vector2:
 
 
 func _step_bullets(dt: float) -> void:
+	_hit_targets = _live_targets()
 	for b in bullets.duplicate():
 		if not b.alive:
 			continue
 		b.step(dt)
-		if b.alive and terrain.blocked(b.prev_position, b.position, b.radius):
-			b.alive = false
+		if b.mode == "lob" or b.mode == "lob_orbit":
+			if b.landed:
+				shots.lob_burst(b)
+			continue
+		if b.alive and b.mode == "straight" and not b.phasing:
+			if terrain.blocked(b.prev_position, b.position, b.radius):
+				if b.bounces_left > 0:
+					var step_x := Vector2(b.position.x, b.prev_position.y)
+					b.reflect(terrain.blocked(b.prev_position, step_x, b.radius))
+				else:
+					b.alive = false
 		if b.alive:
-			_bullet_hit_pass(b)
+			_bullet_hit_pass(b, _hit_targets)
+	_hit_targets = []
 	for b in enemy_bullets.duplicate():
 		if not b.alive:
 			continue
@@ -527,17 +545,31 @@ func _step_bullets(dt: float) -> void:
 				hero.take_damage(b.dmg)
 
 
-func _bullet_hit_pass(b) -> void:
+func _live_targets() -> Array:
+	## What player shots can hit this step (enemies past their spawn-in, and
+	## the boss); spawned mid-step ones join next step.
+	var out: Array = []
+	for e in enemies:
+		if e.alive and e.spawn_t <= 0.0:
+			out.append(e)
+	if boss != null and boss.alive:
+		out.append(boss)
+	return out
+
+
+func _bullet_hit_pass(b, targets: Array = []) -> void:
 	## Also runs once at spawn: bullets spawn ahead of the muzzle, so a
 	## point-blank enemy would otherwise sit in a dead zone between the hero
 	## and the first post-move collision check and never get hit.
-	var targets: Array = enemies.duplicate()
-	if boss != null and boss.alive:
-		targets.append(boss)
+	if targets.is_empty():
+		targets = _hit_targets if not _hit_targets.is_empty() else _live_targets()
+	var mid: Vector2 = (b.prev_position + b.position) * 0.5
+	var reach: float = b.prev_position.distance_to(b.position) * 0.5 + b.radius
 	for e in targets:
 		if not e.alive or not b.alive:
 			continue
-		if e.get("spawn_t") != null and e.spawn_t > 0.0:
+		# Cheap reject before the swept test.
+		if mid.distance_squared_to(e.position) > (reach + e.radius) * (reach + e.radius):
 			continue
 		var id: int = e.get_instance_id()
 		if b.already_hit(id):
@@ -547,49 +579,19 @@ func _bullet_hit_pass(b) -> void:
 		var near := Geometry2D.get_closest_point_to_segment(e.position, b.prev_position, b.position)
 		if near.distance_to(e.position) < b.radius + e.radius:
 			b.mark_hit(id)
-			var crit: bool = b.sure_crit or rng.randf() < run.crit_chance
-			var dmg: float = b.dmg * (run.crit_mult if crit else 1.0)
-			if crit:
-				run.crits += 1
-				if run.crit_gold and run.crit_gold_earned < BalanceS.CRIT_GOLD_MAX:
-					run.crit_gold_earned += 1
-					run.bonus_gold += 1
-			if run.executioner and e.is_elite:
-				dmg *= run.executioner_mult
-			if e.is_elite and not e.is_boss:
-				dmg *= run.elite_dmg_mult
-			if run.hollow_points and e.hp >= e.max_hp:
-				dmg *= 1.3
-			e.take_hit(dmg, crit)
-			if b.charged:
-				b.charged = false
-				fx.burst(e.position, Color("ff8138"), 12, 170.0)
-				for other in targets:
-					if other.alive and other.position.distance_to(e.position) < run.burst_radius:
-						other.take_hit(b.dmg * run.burst_mult, false)
-			Sfx.play("hit", 0.15, -10.0)
-			if b.can_split and not b.is_shard:
-				_spawn_shards(b, e)
+			shots.hit(b, e)
+			if not b.alive:
+				return
+			if b.mode == "orbit":
+				continue
 			if b.pierce_left > 0:
 				b.pierce_left -= 1
+			elif b.boomerang and not b.returning:
+				# A boomerang that can't pierce turns for home at its first hit.
+				b.turn_back()
+				b.mark_hit(id)
 			else:
 				b.alive = false
-
-
-func _spawn_shards(src, hit_e) -> void:
-	## Splitshot: a landed hit forks into two weak diagonal shards. Shards
-	## never split again and skip the enemy that spawned them.
-	for ang in [-0.6, 0.6]:
-		var s := BulletS.new()
-		s.position = src.position
-		s.vel = src.vel.rotated(ang) * 0.9
-		s.dmg = src.dmg * 0.4
-		s.radius = maxf(2.5, src.radius * 0.8)
-		s.is_shard = true
-		s.z_index = 4
-		s.mark_hit(hit_e.get_instance_id())
-		add_child(s)
-		bullets.append(s)
 
 
 func _cleanup() -> void:
@@ -675,28 +677,22 @@ func spawn_bullet(
 	radius: float,
 	pierce: int,
 	charged := false,
-	sure_crit := false
+	sure_crit := false,
+	gen := 0,
+	skip = null,
+	reach := -1.0
 ) -> Node2D:
-	var b := BulletS.new()
-	b.position = pos
-	b.prev_position = pos
-	b.vel = vel
-	b.dmg = dmg
-	b.radius = radius
-	b.pierce_left = pierce
-	b.can_ricochet = run.ricochet
-	b.can_split = run.splitshot
-	b.charged = charged
-	b.sure_crit = sure_crit
-	b.z_index = 4
+	## A player shot with the run's flight and payload traits (shots.gd).
+	return shots.spawn(pos, vel, dmg, radius, pierce, charged, sure_crit, gen, skip, reach)
+
+
+func add_shot(b) -> void:
 	add_child(b)
 	bullets.append(b)
-	# Point-blank targets overlap the muzzle position; resolve immediately.
-	if terrain.blocked(hero.position, pos, radius):
-		b.alive = false
-	else:
-		_bullet_hit_pass(b)
-	return b
+
+
+func storm_strike() -> void:
+	shots.storm_strike()
 
 
 func spawn_enemy_bullet(pos: Vector2, vel: Vector2, dmg: float) -> void:
@@ -754,6 +750,10 @@ func spawn_hazard(pos: Vector2) -> void:
 func on_enemy_died(e) -> void:
 	e.show_fall()
 	run.kills += 1
+	if run.kiln_bursts and e.status.burning():
+		# Kilnborn: the burning burst when they fall.
+		var st = e.status
+		shots.blast(e.position, st.burn_per_stack * st.burn_stacks * BalanceS.KILN_BURST_SECONDS, e)
 	if e.is_elite:
 		run.elite_kills += 1
 		if run.elite_heal > 0.0 and hero.alive and run.hp < run.max_hp:

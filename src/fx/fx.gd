@@ -6,6 +6,9 @@ extends Node2D
 var floaters: Array = []
 var particles: Array = []
 var falls: Array = []
+## Blast rings and chain zaps (the shot pipeline's payloads).
+var rings: Array = []
+var zaps: Array = []
 var shake_mag := 0.0
 
 var _rng := RandomNumberGenerator.new()
@@ -32,6 +35,23 @@ func burst(pos: Vector2, color: Color, count := 8, speed := 120.0) -> void:
 				}
 			)
 		)
+
+
+func ring(pos: Vector2, radius: float, color: Color) -> void:
+	## A blast's reach, drawn as an expanding ring.
+	rings.append({"pos": pos, "r": radius, "color": color, "t": 0.0, "life": 0.22})
+
+
+func zap(from: Vector2, to: Vector2, color: Color) -> void:
+	## A chain arc or a lightning strike: a jagged line for a moment.
+	var pts := PackedVector2Array([from])
+	var n := 5
+	var side := (to - from).orthogonal().normalized()
+	for i in range(1, n):
+		var p := from.lerp(to, float(i) / n)
+		pts.append(p + side * _rng.randf_range(-7.0, 7.0))
+	pts.append(to)
+	zaps.append({"pts": pts, "color": color, "t": 0.0, "life": 0.12})
 
 
 # Death poses live below active actors and never participate in targeting.
@@ -94,7 +114,14 @@ func step(dt: float) -> void:
 		if p["t"] < p["life"]:
 			keep_p.append(p)
 	particles = keep_p
+	rings = rings.filter(func(r: Dictionary) -> bool: return _age(r, dt))
+	zaps = zaps.filter(func(z: Dictionary) -> bool: return _age(z, dt))
 	queue_redraw()
+
+
+func _age(item: Dictionary, dt: float) -> bool:
+	item["t"] += dt
+	return item["t"] < item["life"]
 
 
 func clear() -> void:
@@ -103,12 +130,24 @@ func clear() -> void:
 	falls.clear()
 	floaters.clear()
 	particles.clear()
+	rings.clear()
+	zaps.clear()
 	shake_mag = 0.0
 	queue_redraw()
 
 
 func _draw() -> void:
 	var font := preload("res://assets/font/DMSans_700Bold.ttf")
+	for r: Dictionary in rings:
+		var u: float = r["t"] / r["life"]
+		var rc: Color = r["color"]
+		var rad: float = r["r"] * (0.55 + 0.45 * u)
+		draw_circle(r["pos"], rad, Color(rc.r, rc.g, rc.b, 0.18 * (1.0 - u)))
+		draw_arc(r["pos"], rad, 0.0, TAU, 28, Color(rc.r, rc.g, rc.b, 0.85 * (1.0 - u)), 3.0)
+	for z: Dictionary in zaps:
+		var za: float = 1.0 - z["t"] / z["life"]
+		var zc: Color = z["color"]
+		draw_polyline(z["pts"], Color(zc.r, zc.g, zc.b, za), 2.5)
 	for p: Dictionary in particles:
 		var pa: float = 1.0 - p["t"] / p["life"]
 		var pc: Color = p["color"]

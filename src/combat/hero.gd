@@ -16,6 +16,8 @@ var moving := false
 
 var _fire_acc := 0.0
 var _aim := Vector2.RIGHT
+## How far the aimed-at enemy is (a lob lands there).
+var _aim_dist := -1.0
 var _no_dmg_t := 99.0
 var _tex: Texture2D = null
 var _anim_t := 0.0
@@ -24,6 +26,12 @@ var _stride := 0.0
 var _attack_t := 0.0
 var _windup := -1
 var _hurt_t := 0.0
+## Own blast: the hurt flash turns orange.
+var _self_hurt := false
+## Was the hero firing last step (Anchor slows the feet while it fires).
+var _firing := false
+## Stormcaller: time to the next strike.
+var _storm_t := 0.0
 var _accent: Color
 
 
@@ -52,17 +60,21 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	var before := position
 	if run.regen > 0.0:
 		run.hp = minf(run.max_hp, run.hp + run.regen * dt)
+	if run.coal_heal > 0.0 and run.hp < run.max_hp and _near_burning():
+		run.hp = minf(run.max_hp, run.hp + run.coal_heal * dt)
 
 	moving = move_dir.length() > 0.05
 	if moving:
-		position = arena.terrain.slide(
-			position, move_dir.limit_length(1.0) * run.move_speed * dt, radius()
-		)
+		var speed: float = run.move_speed
+		if _firing and run.anchor_k > 0:
+			speed *= pow(BalanceS.ANCHOR_SLOW, run.anchor_k)
+		position = arena.terrain.slide(position, move_dir.limit_length(1.0) * speed * dt, radius())
 
 	var distance := position.distance_to(before)
 	moving = distance > 0.01
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
 	var target = arena.nearest_enemy(position) if arena.state != "loot" else null
+	_aim_dist = position.distance_to(target.position) if target != null else -1.0
 	if manual_aim.length() > 0.2:
 		_aim = manual_aim.normalized()
 	elif target != null:
@@ -82,8 +94,18 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 	# Auto-fire while any target exists (or when manually aiming).
 	var want_fire := target != null or manual_aim.length() > 0.2
+	_firing = want_fire
 	var rate: float = run.fire_rate * (run.frenzy_mult if frenzy_t > 0.0 else 1.0)
 	_windup = -1
+	if run.storm:
+		# Stormcaller strikes on its own clock while there is a target.
+		_storm_t += dt
+		if _storm_t >= BalanceS.STORM_PERIOD:
+			if target != null:
+				_storm_t -= BalanceS.STORM_PERIOD
+				arena.storm_strike()
+			else:
+				_storm_t = BalanceS.STORM_PERIOD
 	if want_fire:
 		_fire_acc += dt * rate
 		while _fire_acc >= 1.0:
@@ -98,6 +120,8 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 
 
 func _fire_volley() -> void:
+	## One volley through the pattern stage: the fan ahead, the rear shots,
+	## each shot strayed by the jitter, and the forms' extra beats.
 	var n: int = run.projectiles
 	if run.overcharge and run.hp_frac() > 0.5:
 		n += 1
@@ -106,21 +130,85 @@ func _fire_volley() -> void:
 	run.volleys += 1
 	var charged: bool = run.burst_interval > 0 and run.volleys % run.burst_interval == 0
 	var sure: bool = run.sure_crit_every > 0 and run.volleys % run.sure_crit_every == 0
-	var spread := 0.14
-	var dmg: float = run.dmg * (1.2 if run.momentum and moving else 1.0)
+	var dmg: float = run.dmg * shot_mult()
 	for i in n:
-		var off := (float(i) - (n - 1) * 0.5) * spread
-		var dir := _aim.rotated(off)
-		arena.spawn_bullet(
-			position + dir * (radius() - 2.0),
-			dir * run.bullet_speed,
-			dmg,
-			run.bullet_radius,
-			run.pierce,
-			charged,
-			sure
-		)
+		_shot(_aim.rotated((float(i) - (n - 1) * 0.5) * run.spread), dmg, charged, sure)
+	for i in run.rear_shots:
+		var back := (-_aim).rotated((float(i) - (run.rear_shots - 1) * 0.5) * run.spread)
+		_shot(back, dmg, false, false)
+	var swarm: bool = run.swarm_every > 0 and run.volleys % run.swarm_every == 0
+	if swarm and arena.bullets.size() < BalanceS.SHOT_CAP:
+		for i in BalanceS.SWARM_SHOTS:
+			_shot(_aim.rotated(TAU * i / BalanceS.SWARM_SHOTS), dmg, false, false)
 	Sfx.play("shoot", 0.08, -6.0)
+
+
+func shot_mult() -> float:
+	## Momentum Coil pays while moving and costs while standing; Anchor pays
+	## while standing (and slows the feet while firing, in step()). (Gear's
+	## Momentum: +20% moving.)
+	var m := 1.2 if run.momentum and moving else 1.0
+	if run.momentum_k > 0:
+		var k: float = BalanceS.MOMENTUM_GAIN if moving else BalanceS.MOMENTUM_LOSS
+		m *= pow(k, run.momentum_k)
+	if run.anchor_k > 0 and not moving:
+		m *= pow(BalanceS.ANCHOR_GAIN, run.anchor_k)
+	return m
+
+
+func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
+	if run.jitter > 0.0:
+		dir = dir.rotated(arena.rng.randfn(0.0, run.jitter))
+	arena.spawn_bullet(
+		position + dir * (radius() - 2.0),
+		dir * run.bullet_speed,
+		dmg,
+		run.bullet_radius,
+		run.pierce,
+		charged,
+		sure,
+		0,
+		null,
+		_aim_dist
+	)
+
+
+func _near_burning() -> bool:
+	for e in arena.enemies:
+		if e.alive and e.status.burning():
+			if e.position.distance_to(position) < BalanceS.COAL_RADIUS:
+				return true
+	var b = arena.boss
+	return (
+		b != null
+		and b.alive
+		and b.status.burning()
+		and b.position.distance_to(position) < BalanceS.COAL_RADIUS
+	)
+
+
+func self_hit(amount: float) -> void:
+	## Caught by your own blast: no flinch and no i-frames (it must not
+	## shield you), but a ready ward takes it like any hit.
+	if not alive or god:
+		return
+	if run.kinetic_shield and _no_dmg_t >= run.shield_recharge:
+		_no_dmg_t = 0.0
+		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
+		return
+	run.hp -= amount
+	run.self_damage += amount
+	run.damage_taken += amount
+	run.wave_damage += amount
+	_hurt_t = 0.12
+	_self_hurt = true
+	Sfx.play("self_blast", 0.1)
+	arena.fx.burst(position, Color(1.0, 0.55, 0.2), 8, 110.0)
+	if run.self_blasts <= BalanceS.SELF_BLAST_NOTES:
+		arena.fx.floater(position + Vector2(0, -24), "OWN BLAST", Color(1.0, 0.6, 0.25), 15)
+	if arena.boss != null and run.hp < run.max_hp * 0.5:
+		run.boss_flawless = false
+	_check_down()
 
 
 func take_damage(amount: float, from_hazard := false) -> void:
@@ -139,17 +227,23 @@ func take_damage(amount: float, from_hazard := false) -> void:
 	)
 	run.hp -= taken
 	run.wave_damage += taken
+	run.damage_taken += taken
 	if arena.frantic:
 		run.frantic_damage += taken
 	if arena.boss != null and run.hp < run.max_hp * 0.5:
 		run.boss_flawless = false
 	if not from_hazard:
 		_hurt_t = 0.24
+		_self_hurt = false
 		iframes = BalanceS.HERO_IFRAMES
 		Sfx.play("hurt", 0.1)
 		Sfx.buzz(40)
 		arena.fx.shake(7.0)
 		arena.fx.burst(position, Color(0.45, 0.85, 1.0), 6, 90.0)
+	_check_down()
+
+
+func _check_down() -> void:
 	if run.hp <= 0.0:
 		if run.second_wind_ready:
 			run.second_wind_ready = false
@@ -194,7 +288,9 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0, 15), 0, Vector2(1, 0.28))
 		draw_circle(Vector2.ZERO, 14.0, Color(0, 0, 0, 0.45))
 		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if _flip else 1, 1))
-		var tint := Color(1.0, 0.56, 0.62, a) if _hurt_t > 0 else Color(1, 1, 1, a)
+		var tint := Color(1, 1, 1, a)
+		if _hurt_t > 0:
+			tint = Color(1.0, 0.7, 0.35, a) if _self_hurt else Color(1.0, 0.56, 0.62, a)
 		draw_texture_rect_region(
 			_tex, Rect2(-28, -28, 56, 56), Rect2(pose * 40, Vector2i(40, 40)), tint
 		)

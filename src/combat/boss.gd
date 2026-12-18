@@ -10,6 +10,7 @@ extends Node2D
 ## enrages: faster attacks and harder hits, ramping every 15 seconds.
 
 const BalanceS := preload("res://src/balance.gd")
+const StatusS := preload("res://src/combat/status.gd")
 
 var arena = null
 var hp := BalanceS.BOSS_HP
@@ -24,6 +25,8 @@ var phase := 1
 var flash_t := 0.0
 var contact_cd := 0.0
 var elapsed := 0.0
+## Burn and chill from the hero's shots; the boss slows but never freezes.
+var status := StatusS.new()
 ## Measured each step so the hero can lead its shots.
 var vel_estimate := Vector2.ZERO
 
@@ -60,6 +63,7 @@ var enrage := 0
 
 func setup(area: int, is_mega: bool) -> void:
 	mega = is_mega
+	status.setup(true, true)
 	hp = BalanceS.boss_hp(area, mega)
 	max_hp = hp
 	if mega:
@@ -81,8 +85,14 @@ func step(dt: float, hero) -> void:
 	var pre := position
 	_update_phase()
 	_update_enrage()
+	var burn := status.step(dt)
+	if burn > 0.0:
+		take_dot(burn)
+		if not alive:
+			return
+	modulate = status.tint()
 	_move(dt, hero)
-	position = arena.terrain.slide(pre, position - pre, radius)
+	position = arena.terrain.slide(pre, (position - pre) * status.speed_mult(), radius)
 	_attacks(dt, hero)
 	_contact(hero)
 	vel_estimate = (position - pre) / maxf(dt, 0.0001)
@@ -240,8 +250,18 @@ func _contact(hero) -> void:
 	if position.distance_to(hero.position) < radius + hero.radius():
 		hero.take_damage(_harder(BalanceS.BOSS_CONTACT_DMG))
 		contact_cd = BalanceS.CONTACT_COOLDOWN
-		if arena.run.thorns > 0.0:
-			take_hit(arena.run.thorns_damage(), false)
+		var thorns: float = arena.run.thorns_damage()
+		if thorns > 0.0:
+			take_hit(thorns, false)
+
+
+func take_dot(amount: float) -> void:
+	if not alive:
+		return
+	hp -= amount
+	if hp <= 0.0:
+		alive = false
+		arena.on_boss_died()
 
 
 func take_hit(amount: float, crit: bool) -> void:

@@ -1,8 +1,8 @@
 extends "res://tests/playtest.gd"
 ## Equipment page playtest cases (docs/MENU_PLAN.md, Equipment): gear,
 ## merging, selling, aimed drops and hero levels. Split from
-## tests/playtest.gd to keep files short; tests/playtest.tscn runs this
-## script, which inherits every other case.
+## tests/playtest.gd to keep files short; tests/playtest_shots.gd extends
+## it.
 
 
 func gear_tap(node_name: String) -> void:

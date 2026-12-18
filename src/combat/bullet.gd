@@ -1,7 +1,17 @@
 extends Node2D
-## A projectile. Player bullets can pierce; hostile bullets hurt the hero.
-## Movement/collision is stepped by the arena so pausing and turbo mode stay
-## deterministic.
+## A projectile. The arena steps it (so pausing and turbo stay
+## deterministic) and resolves its hits. A player shot flies one of three
+## ways (the shot pipeline's flight stage, docs/PLAYTEST2_PLAN.md):
+##  - "straight": along vel, fading after `range_left` px; it may curve
+##    toward enemies (homing), come back (boomerang), bounce (bounces_left)
+##    or pass through cover (phasing);
+##  - "lob": an arc over cover to a point, bursting there (the arena does
+##    the burst when `landed` turns true); Seeker Eye pulls the point onto
+##    enemies, and a boomerang shell flies back to land at the hero's feet;
+##  - "lob_orbit": a shell that circles the hero, out of reach, then drops
+##    at its side (Lob with Orbit);
+##  - "orbit": circles the hero for a while, hitting what it passes.
+## gen 0 is a fired shot, gen 1 a Splinter shard: shards never split.
 
 const BalanceS := preload("res://src/balance.gd")
 
@@ -11,20 +21,44 @@ var radius := 4.0
 var pierce_left := 0
 var hostile := false
 var alive := true
-var can_ricochet := false
-var ricocheted := false
-var can_split := false
-var is_shard := false
 var charged := false
 ## Wayfinder's twist: this shot always crits.
 var sure_crit := false
+var gen := 0
+var mode := "straight"
+var range_left := BalanceS.SHOT_RANGE
+var travelled := 0.0
+var bounces_left := 0
+var homing := 0
+var phasing := false
+var boomerang := false
+var returning := false
+## Lob: from, to, time flown; `landed` once it arrives.
+var lob_from := Vector2.ZERO
+var lob_to := Vector2.ZERO
+var lob_t := 0.0
+var landed := false
+## Orbit: angle, ring radius, time left.
+var orbit_angle := 0.0
+var orbit_r := BalanceS.ORBIT_RADIUS
+var orbit_left := BalanceS.ORBIT_TIME
+## The colour of the shot's payload (burn amber, frost blue, ...).
+var tint := Color(1.0, 0.93, 0.55)
+## The hero, for orbit and boomerang shots; the arena, for homing.
+var hero = null
+var arena = null
 
 ## Start of the segment travelled this step; collision is swept along
 ## prev_position -> position so fast bullets can't tunnel through small
 ## enemies in one fixed tick.
 var prev_position := Vector2.ZERO
 
+## Enemy id -> age after which it can be hit again (INF: never).
 var _hit_ids := {}
+var _age := 0.0
+## Homing: the enemy it steers for, looked up again every HOMING_RECHECK.
+var _seek = null
+var _seek_t := 0.0
 var _tex: Texture2D = null
 
 
@@ -40,46 +74,159 @@ func _ready() -> void:
 
 func step(dt: float) -> void:
 	prev_position = position
-	position += vel * dt
-	if can_ricochet and not ricocheted and not hostile:
-		var r := BalanceS.ARENA_RECT
-		var bounced := false
-		if position.x < r.position.x or position.x > r.end.x:
-			vel.x = -vel.x
-			bounced = true
-		if position.y < r.position.y or position.y > r.end.y:
-			vel.y = -vel.y
-			bounced = true
-		if bounced:
-			ricocheted = true
+	_age += dt
+	match mode:
+		"orbit":
+			_step_orbit(dt)
+			return
+		"lob_orbit":
+			_step_orbit(dt)
+			if orbit_left <= 0.0 and hero != null:
+				# Drops at the hero's side.
+				alive = true
+				landed = true
+			return
+		"lob":
+			_step_lob(dt)
+			return
+	if homing > 0 and arena != null and not returning:
+		_steer(dt)
+	if returning and hero != null:
+		vel = (hero.position - position).normalized() * vel.length()
+	var travel := vel * dt
+	position += travel
+	range_left -= travel.length()
+	travelled += travel.length()
+	if hostile:
+		if not BalanceS.ARENA_RECT.grow(40.0).has_point(position):
+			alive = false
+		return
+	if returning and hero != null and position.distance_to(hero.position) < 14.0:
+		alive = false
+		return
+	if range_left <= 0.0:
+		if boomerang and not returning:
+			turn_back()
+		else:
+			alive = false
+			return
+	var r := BalanceS.ARENA_RECT
+	if not r.has_point(position):
+		if bounces_left > 0:
+			bounces_left -= 1
+			if position.x < r.position.x or position.x > r.end.x:
+				vel.x = -vel.x
+			if position.y < r.position.y or position.y > r.end.y:
+				vel.y = -vel.y
 			position.x = clampf(position.x, r.position.x, r.end.x)
 			position.y = clampf(position.y, r.position.y, r.end.y)
-			return
-	var bounds := BalanceS.ARENA_RECT.grow(40.0)
-	if not bounds.has_point(position):
+		elif not r.grow(40.0).has_point(position):
+			alive = false
+
+
+func _step_orbit(dt: float) -> void:
+	orbit_left -= dt
+	if orbit_left <= 0.0 or hero == null:
 		alive = false
+		return
+	orbit_angle += BalanceS.ORBIT_SPEED * dt
+	position = hero.position + Vector2.from_angle(orbit_angle) * orbit_r
+
+
+func _step_lob(dt: float) -> void:
+	if homing > 0 and arena != null and not returning:
+		var target = arena.nearest_enemy(lob_to, false)
+		if target != null and target.position.distance_to(lob_to) < BalanceS.LOB_SEEK:
+			lob_to = lob_to.lerp(target.position, minf(1.0, homing * 4.0 * dt))
+	lob_t += dt
+	var u := minf(1.0, lob_t / BalanceS.LOB_TIME)
+	position = lob_from.lerp(lob_to, u)
+	if u >= 1.0:
+		landed = true
+	queue_redraw()
+
+
+func _steer(dt: float) -> void:
+	_seek_t -= dt
+	if _seek_t <= 0.0 or _seek == null or not _seek.alive:
+		_seek_t = BalanceS.HOMING_RECHECK
+		_seek = arena.nearest_enemy(position, false)
+	var target = _seek
+	if target == null or not target.alive:
+		return
+	var to: Vector2 = target.position - position
+	if to.length() > BalanceS.HOMING_REACH:
+		return
+	var turn := BalanceS.HOMING_TURN * homing * dt
+	var ang := clampf(vel.angle_to(to), -turn, turn)
+	vel = vel.rotated(ang)
+
+
+func turn_back() -> void:
+	## A boomerang heads home and may hit everything again on the way. The
+	## way back gets the way out's length again, and a margin, since the
+	## hero may have moved.
+	returning = true
+	range_left = travelled + 160.0
+	_hit_ids.clear()
+
+
+func relaunch_home() -> void:
+	## A boomerang shell, landed once, flies back to land at the hero's feet.
+	returning = true
+	landed = false
+	lob_from = position
+	lob_to = hero.position
+	lob_t = 0.0
+
+
+func reflect(blocked_x: bool) -> void:
+	## Bounced off cover: flip the side that ran into it.
+	bounces_left -= 1
+	if blocked_x:
+		vel.x = -vel.x
+	else:
+		vel.y = -vel.y
+	position = prev_position
 
 
 func already_hit(id: int) -> bool:
-	return _hit_ids.has(id)
+	return _hit_ids.has(id) and float(_hit_ids[id]) > _age
 
 
 func mark_hit(id: int) -> void:
-	_hit_ids[id] = true
+	_hit_ids[id] = _age + BalanceS.ORBIT_REHIT if mode == "orbit" else INF
 
 
 func _draw() -> void:
+	var lift := 0.0
+	if mode == "lob":
+		var u := minf(1.0, lob_t / BalanceS.LOB_TIME)
+		lift = sin(u * PI) * 46.0
+		draw_circle(Vector2.ZERO, radius * 1.1, Color(0, 0, 0, 0.28))
+	elif mode == "lob_orbit":
+		lift = 30.0
+		draw_circle(Vector2.ZERO, radius * 1.1, Color(0, 0, 0, 0.28))
+	var at := Vector2(0, -lift)
 	if charged:
-		draw_circle(Vector2.ZERO, radius + 4, Color(1, 0.3, 0.06, 0.6))
-	if _tex != null:
-		var side := _tex.get_width() / 4.0 * (radius / 4.0)
-		draw_texture_rect(_tex, Rect2(-side * 0.5, -side * 0.5, side, side), false)
-		return
+		draw_circle(at, radius + 4, Color(1, 0.3, 0.06, 0.6))
 	if hostile:
-		draw_circle(Vector2.ZERO, radius + 3.0, Color(1.0, 0.35, 0.45, 0.25))
-		draw_circle(Vector2.ZERO, radius, Color(1.0, 0.45, 0.55))
-		draw_circle(Vector2.ZERO, radius * 0.45, Color(1.0, 0.85, 0.9))
-	else:
-		draw_circle(Vector2.ZERO, radius + 3.0, Color(1.0, 0.9, 0.4, 0.22))
-		draw_circle(Vector2.ZERO, radius, Color(1.0, 0.93, 0.55))
-		draw_circle(Vector2.ZERO, radius * 0.45, Color(1, 1, 1))
+		if _tex != null:
+			_draw_tex(at)
+			return
+		draw_circle(at, radius + 3.0, Color(1.0, 0.35, 0.45, 0.25))
+		draw_circle(at, radius, Color(1.0, 0.45, 0.55))
+		draw_circle(at, radius * 0.45, Color(1.0, 0.85, 0.9))
+		return
+	var glow := Color(tint.r, tint.g, tint.b, 0.22 if not phasing else 0.12)
+	draw_circle(at, radius + 3.0, glow)
+	if _tex != null and tint == Color(1.0, 0.93, 0.55) and not phasing:
+		_draw_tex(at)
+		return
+	draw_circle(at, radius, Color(tint.r, tint.g, tint.b, 0.55 if phasing else 1.0))
+	draw_circle(at, radius * 0.45, Color(1, 1, 1, 0.6 if phasing else 1.0))
+
+
+func _draw_tex(at: Vector2) -> void:
+	var side := _tex.get_width() / 4.0 * (radius / 4.0)
+	draw_texture_rect(_tex, Rect2(at.x - side * 0.5, at.y - side * 0.5, side, side), false)

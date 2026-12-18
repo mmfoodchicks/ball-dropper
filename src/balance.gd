@@ -378,6 +378,107 @@ const HERO_RADIUS := 12.0
 const HERO_IFRAMES := 0.55
 const CONTACT_COOLDOWN := 0.8
 
+# ---------------------------------------------------------------- shot pipeline
+# A shot runs through five stages (docs/PLAYTEST2_PLAN.md section 4):
+# pattern (how many, which way), feed (damage, rate, size, speed), flight
+# (how it travels), on hit (what it does when it lands) and the body. Items
+# change a stage; the rules below hold for every item, so what two items do
+# together comes out of the rules and is never written down.
+
+## Shots fade after flying this far (Long Barrel and Short Fuse scale it).
+const SHOT_RANGE := 640.0
+## Angle between shots of one volley (Fan Choke widens it).
+const SPREAD_STEP := 0.14
+## Lob: the shot arcs over cover to where it was aimed (at most LOB_REACH
+## away) in LOB_TIME and bursts there, hitting everything in LOB_RADIUS.
+## Flight items settle in one order, Lob > Orbit > Boomerang > Straight
+## (rule 2), and the losers bend the winner: with Orbit a shell circles at
+## LOB_ORBIT_RADIUS for LOB_ORBIT_TIME, then drops at your side; with a
+## Boomerang it lands again back at your feet; Seeker Eye pulls its landing
+## point onto enemies.
+const LOB_TIME := 0.5
+const LOB_REACH := 300.0
+const LOB_RADIUS := 34.0
+const LOB_ORBIT_RADIUS := 30.0
+const LOB_ORBIT_TIME := 1.0
+const LOB_SEEK := 140.0
+## Orbit: the shot circles the hero for ORBIT_TIME at ORBIT_RADIUS (wider
+## per copy), hitting each enemy it passes at most every ORBIT_REHIT.
+const ORBIT_TIME := 2.5
+const ORBIT_RADIUS := 46.0
+const ORBIT_RING_STEP := 14.0
+const ORBIT_SPEED := 5.5
+const ORBIT_REHIT := 0.45
+## Homing: turn rate per copy (rad/s) toward the nearest enemy in reach.
+const HOMING_TURN := 3.0
+const HOMING_REACH := 260.0
+const HOMING_RECHECK := 0.15
+## Blast: a share of the hit's damage to everything in the radius, which
+## grows with the hit (bigger hits, bigger blasts). The hero is caught too
+## (SELF_BLAST_FRAC of max HP, at most once every SELF_BLAST_GAP seconds)
+## unless blast-proof. At most BLASTS_PER_FRAME go off in one step.
+const BLAST_SHARE := 0.5
+const BLAST_SHARE_STEP := 0.25
+const BLAST_RADIUS := 28.0
+const BLAST_RADIUS_PER_ROOT := 2.2
+const BLAST_RADIUS_MAX := 84.0
+const BLASTS_PER_FRAME := 10
+const SELF_BLAST_FRAC := 0.04
+const SELF_BLAST_GAP := 0.5
+## "OWN BLAST" floats up this many times a run.
+const SELF_BLAST_NOTES := 3
+## Burn: per stack, this share of the hit's damage each second.
+const BURN_SHARE := 0.12
+const BURN_TIME := 3.0
+const BURN_MAX_STACKS := 10
+## Chill: slow per stack; a regular enemy freezes at CHILL_FREEZE_AT (an
+## elite at twice that) and cannot freeze again for THAW_GUARD after it
+## thaws. A frozen enemy takes FROZEN_BLAST_MULT from blasts (rule 3).
+const CHILL_SLOW := 0.12
+const CHILL_TIME := 2.5
+const CHILL_FREEZE_AT := 4
+const FREEZE_TIME := 1.2
+const THAW_GUARD := 3.0
+const BOSS_CHILL_MAX := 0.3
+const FROZEN_BLAST_MULT := 2.0
+## Chain: arcs to the nearest enemies in reach for a share of the hit.
+const CHAIN_SHARE := 0.5
+const CHAIN_REACH := 120.0
+const CHAINS_PER_FRAME := 24
+## Splinter: each shard carries this share of the hit. No shard bursts
+## while SHOT_CAP player shots are in flight (a frame-time guard).
+const SHARD_SHARE := 0.4
+const SHOT_CAP := 200
+## Static Field: enemies this close slow by STATIC_SLOW per copy.
+const STATIC_RADIUS := 110.0
+const STATIC_SLOW := 0.3
+## Coal Heart heals while a burning enemy is this close.
+const COAL_RADIUS := 150.0
+## Ward (Kinetic Ward): blocks one hit, then recharges.
+const WARD_RECHARGE := 5.0
+## Momentum Coil and Anchor, per copy (Anchor also slows you while you
+## fire).
+const MOMENTUM_GAIN := 1.25
+const MOMENTUM_LOSS := 0.75
+const ANCHOR_GAIN := 1.3
+const ANCHOR_SLOW := 0.7
+## Forms (three members of one hidden family).
+## Stormcaller: every STORM_PERIOD seconds lightning strikes the toughest
+## enemy in sight for STORM_MULT shots' damage.
+const STORM_PERIOD := 2.5
+const STORM_MULT := 3.0
+const STORM_REACH := 420.0
+## Swarm: every SWARM_EVERY volleys a ring of SWARM_SHOTS.
+const SWARM_EVERY := 8
+const SWARM_SHOTS := 8
+## Juggernaut: what touches the hero takes this many shots' damage and is
+## thrown back.
+const JUGGERNAUT_MULT := 4.0
+const JUGGERNAUT_PUSH := 70.0
+## Kilnborn: a burning enemy bursts when it dies, for this many seconds of
+## its burn.
+const KILN_BURST_SECONDS := 2.0
+
 # ---------------------------------------------------------------- enemies
 
 
