@@ -243,7 +243,7 @@ func step(dt: float) -> void:
 		var move := _bot_move() if run.autoplay else _move_input()
 		hero.step(dt, move, Vector2.ZERO)
 	if hero.alive and state != "idle":
-		var amount := pickups.collect(dt, hero)
+		var amount: int = run.pocket(pickups.collect(dt, hero, run.pickup_reach))
 		if amount > 0:
 			run.balls += amount
 			fx.floater(
@@ -542,7 +542,7 @@ func _step_bullets(dt: float) -> void:
 			)
 			if near.distance_to(hero.position) < b.radius + hero.radius():
 				b.alive = false
-				hero.take_damage(b.dmg)
+				hero.take_damage(b.dmg, false, true)
 
 
 func _live_targets() -> Array:
@@ -626,13 +626,14 @@ func _filter_alive(list: Array) -> Array:
 func random_target(from: Vector2, rng_roll: float):
 	## Wild Eye: any enemy auto-aim could see (in reach, not behind cover),
 	## picked by `rng_roll` in [0, 1).
+	var reach: float = run.aim_reach
 	var seen: Array = []
 	for e in enemies:
 		if e.alive and e.spawn_t <= 0.0 and not e.shielded:
-			if from.distance_squared_to(e.position) < 440.0 * 440.0:
+			if from.distance_squared_to(e.position) < reach * reach:
 				if not terrain.blocked(from, e.position, run.bullet_radius):
 					seen.append(e)
-	if boss != null and boss.alive and from.distance_squared_to(boss.position) < 440.0 * 440.0:
+	if boss != null and boss.alive and from.distance_squared_to(boss.position) < reach * reach:
 		if not terrain.blocked(from, boss.position, run.bullet_radius):
 			seen.append(boss)
 	if seen.is_empty():
@@ -641,6 +642,7 @@ func random_target(from: Vector2, rng_roll: float):
 
 
 func nearest_enemy(from: Vector2, visible_only := true):
+	var reach2: float = run.aim_reach * run.aim_reach
 	var best = null
 	var best_d := INF
 	for e in enemies:
@@ -651,7 +653,7 @@ func nearest_enemy(from: Vector2, visible_only := true):
 			d < best_d
 			and (
 				not visible_only
-				or (d < 440.0 * 440.0 and not terrain.blocked(from, e.position, run.bullet_radius))
+				or (d < reach2 and not terrain.blocked(from, e.position, run.bullet_radius))
 			)
 		):
 			best_d = d
@@ -662,10 +664,7 @@ func nearest_enemy(from: Vector2, visible_only := true):
 			d < best_d
 			and (
 				not visible_only
-				or (
-					d < 440.0 * 440.0
-					and not terrain.blocked(from, boss.position, run.bullet_radius)
-				)
+				or (d < reach2 and not terrain.blocked(from, boss.position, run.bullet_radius))
 			)
 		):
 			best = boss
@@ -774,7 +773,7 @@ func on_enemy_died(e) -> void:
 	if e.is_elite:
 		run.elite_kills += 1
 		if run.elite_heal > 0.0 and hero.alive and run.hp < run.max_hp:
-			run.hp = minf(run.max_hp, run.hp + run.elite_heal)
+			run.heal(run.elite_heal)
 			fx.burst(hero.position, Color("70ffc2"), 7, 85.0)
 		pickups.scatter(e.position, e.ball_drop)
 		fx.burst(e.position, Color(1.0, 0.82, 0.24), 14, 160.0)

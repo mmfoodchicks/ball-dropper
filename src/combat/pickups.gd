@@ -33,7 +33,9 @@ func closest(pos: Vector2) -> Vector2:
 	return best
 
 
-func collect(dt: float, hero) -> int:
+func collect(dt: float, hero, reach_mult := 1.0) -> int:
+	## Balls within REACH (times Scoop's share) of the hero, not behind
+	## cover.
 	if drops.is_empty():
 		return 0
 	clock += dt
@@ -44,7 +46,9 @@ func collect(dt: float, hero) -> int:
 		if drop.age < LAND_TIME or not hero.alive:
 			continue
 		var p: Vector2 = drop.pos
-		if p.distance_to(hero.position) > REACH or terrain.blocked(p, hero.position, 2):
+		if p.distance_to(hero.position) > REACH * reach_mult:
+			continue
+		if terrain.blocked(p, hero.position, 2):
 			continue
 		total += int(drop.value)
 		drops.remove_at(i)

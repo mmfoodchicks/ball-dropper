@@ -440,7 +440,10 @@ func _on_shop_ready(_wave: int) -> void:
 
 
 func _offer_size() -> int:
-	return 4 if Meta.has_unlock("fourth") else 3
+	## Items on show (the staple comes on top): three, four with the
+	## fourth-card unlock or Extra Shelf, never more (five cards fill the
+	## phone screen).
+	return mini(4, (4 if Meta.has_unlock("fourth") else 3) + run.shop_extra)
 
 
 func _open_shop() -> void:
@@ -464,16 +467,11 @@ func _open_shop() -> void:
 
 
 func _show_shop() -> void:
-	screens.show_upgrades(
-		current_offer,
-		run,
-		run.upgrade_price(),
-		BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
-	)
+	screens.show_upgrades(current_offer, run, run.upgrade_price(), run.reroll_cost())
 
 
 func _on_reroll() -> void:
-	var cost := BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
+	var cost: int = run.reroll_cost()
 	if state != "upgrade" or run.balls < cost:
 		return
 	run.spend(cost)
@@ -769,7 +767,7 @@ func _autoplay_screens(delta: float) -> void:
 			# learns to avoid in a run or two. "careless" buys anything.
 			var buying := shop_policy != "none"
 			var price: int = run.upgrade_price()
-			var reroll := BalanceS.reroll_cost(run.upgrade_price(), run.rerolls_this_phase)
+			var reroll: int = run.reroll_cost()
 			var wanted: Array = []
 			for def: Dictionary in current_offer:
 				if shop_policy == "careless" or not UpgradePoolS.bot_avoids(run, str(def["id"])):

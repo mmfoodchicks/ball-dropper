@@ -387,6 +387,8 @@ const CONTACT_COOLDOWN := 0.8
 
 ## Shots fade after flying this far (Long Barrel and Short Fuse scale it).
 const SHOT_RANGE := 640.0
+## How far auto-aim looks for a target (Tunnel Vision makes it a run stat).
+const AIM_REACH := 440.0
 ## Angle between shots of one volley (Fan Choke widens it).
 const SPREAD_STEP := 0.14
 ## Lob: the shot arcs over cover to where it was aimed (at most LOB_REACH

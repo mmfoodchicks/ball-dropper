@@ -41,8 +41,9 @@ func add_burn(per_stack: float) -> void:
 	burn_t = BalanceS.BURN_TIME
 
 
-func add_chill(stacks: int, spawned := false) -> bool:
-	## True when this chill froze the target.
+func add_chill(stacks: int, spawned := false, freeze_mult := 1.0) -> bool:
+	## True when this chill froze the target (for FREEZE_TIME times
+	## Deep Freeze's `freeze_mult`).
 	if spawned:
 		_damped = not _damped
 		if _damped:
@@ -58,7 +59,7 @@ func add_chill(stacks: int, spawned := false) -> bool:
 	if chill_stacks >= freeze_at:
 		chill_stacks = 0
 		chill_t = 0.0
-		frozen_t = BalanceS.FREEZE_TIME
+		frozen_t = BalanceS.FREEZE_TIME * freeze_mult
 		return true
 	return false
 

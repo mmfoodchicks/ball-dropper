@@ -5,9 +5,10 @@ Run from the repo root: python3 tools/make_item_data.py
 """
 import json
 I = []
-def it(id, name, quote, text, stage, weight, max=3, staple=False, add=None, pct=None, mul=None, set=None, take=None):
+def it(id, name, quote, text, stage, weight, max=3, staple=False, add=None, pct=None, mul=None, set=None, take=None, needs=None):
     d = {"id": id, "name": name, "quote": quote, "text": text, "stage": stage, "weight": weight, "max": max}
     if staple: d["staple"] = True
+    if needs: d["needs"] = needs
     for k, v in (("add", add), ("pct", pct), ("mul", mul), ("set", set), ("take", take)):
         if v: d[k] = v
     I.append(d)
@@ -24,11 +25,17 @@ it("twin_barrel", "Twin Barrel", "Two mouths, one appetite.", "+1 shot per volle
 it("fan_choke", "Fan Choke", "Spread the word.", "+2 shots in a wide fan. Each shot −30% damage.", "pattern", 7, add={"projectiles": 2, "spread": 0.12}, mul={"dmg": 0.7})
 it("rear_guard", "Rear Guard", "Eyes in the back of your head.", "+1 shot fires behind you.", "pattern", 7, add={"rear_shots": 1})
 it("side_cannons", "Side Cannons", "Broadside!", "+1 shot to each side.", "pattern", 6, max=2, add={"side_shots": 1})
+it("shaky_hands", "Shaky Hands", "Spray and pray.", "+3 shots, sprayed wide. Each shot −45% damage.", "pattern", 5, max=1, add={"projectiles": 3, "jitter": 0.22}, mul={"dmg": 0.55})
 # feed
 it("needle_feed", "Needle Feed", "A thousand little reasons.", "Fire rate ×2.5. Damage ×0.5, small shots.", "feed", 6, max=1, mul={"fire_rate": 2.5, "dmg": 0.5, "bullet_radius": 0.7})
 it("cannon_bore", "Cannon Bore", "One shot. Make it count.", "Damage ×2.8, big slow shots. Fire rate ×0.45.", "feed", 6, max=1, mul={"dmg": 2.8, "fire_rate": 0.45, "bullet_radius": 1.6, "bullet_speed": 0.8})
 it("heavy_slug", "Heavy Slug", "Lead, and plenty of it.", "+35% damage. Shots fly 15% slower.", "feed", 8, pct={"dmg": 0.35}, mul={"bullet_speed": 0.85})
 it("recoil_spring", "Recoil Spring", "Every action has a reaction.", "+40% damage. Lose 1% fire rate per 2% damage above your start, down to −60%.", "feed", 6, max=1, pct={"dmg": 0.40}, set={"recoil": True})
+it("hollow_point", "Hollow Point", "Make the good ones count.", "Crits deal +40% more damage.", "feed", 6, add={"crit_mult": 0.4})
+it("big_shot", "Big Shot", "Hard to miss.", "Shots are 30% bigger.", "feed", 6, pct={"bullet_radius": 0.3})
+it("big_game", "Big Game", "The bigger they are.", "+35% damage to elites and the boss.", "feed", 6, max=2, add={"big_game": 0.35})
+it("glass_jaw", "Glass Jaw", "Hit first. Hit hard.", "+80% damage. −45% max HP. (One copy.)", "feed", 5, max=1, mul={"dmg": 1.8, "max_hp": 0.55})
+it("loaded_dice", "Loaded Dice", "Roll it again.", "Crit rolls get a second try.", "feed", 5, max=1, set={"crit_reroll": True})
 # flight
 it("lob_shell", "Lob Shell", "What goes up…", "Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too.", "flight", 6, max=1, set={"lob": True}, mul={"fire_rate": 0.7})
 it("orbit_ring", "Orbit Ring", "Keep your friends close.", "Shots circle you for 2.5 s instead of flying out.", "flight", 6, max=1, add={"orbit": 1})
@@ -38,6 +45,7 @@ it("phase_rounds", "Phase Rounds", "Walls are a suggestion.", "Shots pass throug
 it("long_barrel", "Long Barrel", "Reach out.", "Range +40%, shots 25% faster.", "flight", 7, max=1, mul={"shot_range": 1.4, "bullet_speed": 1.25})
 it("short_fuse", "Short Fuse", "Up close and personal.", "+40% damage. Range −45%.", "flight", 7, max=1, pct={"dmg": 0.40}, mul={"shot_range": 0.55})
 it("wild_eye", "Wild Eye", "Eeny, meeny, miny…", "+40% damage. Auto-aim picks a random enemy in reach instead of the nearest.", "flight", 6, max=1, pct={"dmg": 0.40}, set={"wild_eye": True})
+it("tunnel_vision", "Tunnel Vision", "Only what's in front of you.", "+40% damage. Auto-aim only reaches 260 px (normally 440).", "flight", 5, max=1, pct={"dmg": 0.4}, set={"aim_reach": 260.0})
 # on hit
 it("blast_caps", "Blast Caps", "Handle with care.", "Shots explode on hit for half their damage. Bigger hits, bigger blasts. Your blasts hurt you too.", "hit", 7, add={"blast": 1})
 it("ember_rounds", "Ember Rounds", "Let it burn.", "Hits set enemies burning; burns stack up to 10.", "hit", 7, add={"burn": 1})
@@ -48,6 +56,8 @@ it("drill_tip", "Drill Tip", "Through and through.", "Shots pierce 2 more enemie
 it("ricochet", "Ricochet Lining", "Bank shot.", "Shots bounce off walls twice. Shots fly 10% slower.", "hit", 7, add={"bounces": 2}, mul={"bullet_speed": 0.9})
 it("knockback_slug", "Knockback Slug", "Back off.", "Hits shove enemies back a little (not elites or the boss).", "hit", 6, max=2, add={"knockback": 1})
 it("marked_rounds", "Marked Rounds", "You're it.", "Enemies you hit take +30% from blasts, burns, arcs and thorns for 3 s.", "hit", 6, max=1, add={"mark": 1})
+it("copper_wire", "Copper Wire", "Better conductor.", "Arcs reach 60% farther and jump to one more enemy.", "hit", 5, max=1, mul={"chain_reach": 1.6}, add={"chain_extra": 1}, needs="chain")
+it("deep_freeze", "Deep Freeze", "Stay a while.", "Freezes last twice as long.", "hit", 5, max=1, mul={"freeze_mult": 2.0}, needs="chill")
 # body
 it("iron_plating", "Iron Plating", "Heavy is the head.", "−25% damage taken. −12% speed.", "body", 7, mul={"dmg_taken_mult": 0.75}, pct={"move_speed": -0.12})
 it("blast_plate", "Blast Plate", "Not this time.", "Half damage from exploders; none from your own blasts. −10% max HP.", "body", 6, max=1, set={"blast_proof": True, "exploder_guard": True}, pct={"max_hp": -0.10})
@@ -56,6 +66,11 @@ it("kinetic_ward", "Kinetic Ward", "Once is a mistake.", "Blocks one hit every 5
 it("second_wind", "Second Wind", "Not yet.", "Once a run, get back up at 40% HP. −15% max HP.", "body", 5, max=1, pct={"max_hp": -0.15}, take={"second_wind": 0.4})
 it("coal_heart", "Coal Heart", "Warm inside.", "+25 max HP. 15% of hits set a burn. Heal near burning enemies.", "body", 6, add={"max_hp": 25.0, "coal_heal": 1.5, "coal_ignite": 0.15}, take={"heal": 25.0})
 it("static_field", "Static Field", "The air crackles.", "Enemies near you move 30% slower.", "body", 6, add={"static_k": 1})
+it("dig_in", "Dig In", "Not one step back.", "−30% damage taken while standing still.", "body", 5, max=1, mul={"still_taken_mult": 0.7})
+it("padded_coat", "Padded Coat", "Stuffed with something.", "−40% damage from enemy shots.", "body", 5, max=1, mul={"shot_taken_mult": 0.6})
+it("thick_skin", "Thick Skin", "Takes a lot to leave a mark.", "After a hit, you stay safe 0.5 s longer.", "body", 5, max=2, add={"iframe_bonus": 0.5})
+it("close_shave", "Close Shave", "Missed me.", "10% of hits miss you.", "body", 5, max=2, add={"dodge": 0.1})
+it("poultice", "Poultice", "Smells awful. Works.", "+30% healing from everything.", "body", 5, pct={"heal_mult": 0.3})
 it("sprint_boots", "Sprint Boots", "Gone in a blink.", "+25% speed. −10% max HP.", "body", 7, pct={"move_speed": 0.25, "max_hp": -0.10})
 it("momentum_coil", "Momentum Coil", "Keep moving.", "+25% damage while moving. −25% while standing still.", "body", 6, add={"momentum_k": 1})
 it("anchor", "Anchor", "Plant your feet.", "+30% damage while standing still. −30% speed while firing.", "body", 6, add={"anchor_k": 1})
@@ -70,6 +85,13 @@ it("golden", "Golden Touch", "Everything shines.", "+15% gold from the run's bal
 it("heavy_balls", "Heavy Balls", "Gravity wins.", "Sieve balls fall faster and bounce less.", "balls", 4, max=1, mul={"ball_gravity_mult": 1.25, "ball_restitution_mult": 0.7})
 it("rubber_balls", "Rubber Balls", "Boing.", "Sieve balls bounce wildly off everything.", "balls", 4, max=1, mul={"ball_restitution_mult": 1.35})
 it("magnet_gates", "Magnet Gates", "Opposites attract.", "Sieve gates pull nearby balls toward them.", "balls", 4, add={"magnet_strength": 140.0})
+it("scoop", "Scoop", "Long arms.", "Pick up balls from 50% farther away.", "balls", 5, max=2, pct={"pickup_reach": 0.5})
+it("deep_pockets", "Deep Pockets", "Room for a few more.", "+10% balls from everything you pick up.", "balls", 5, add={"pickup_bonus": 0.1})
+it("feather_balls", "Feather Balls", "Light as anything.", "Sieve balls fall slower.", "balls", 4, max=1, mul={"ball_gravity_mult": 0.75})
+# the shop
+it("haggler", "Haggler", "That's my final offer.", "Shop prices −15%.", "shop", 5, pct={"price_mult": -0.15})
+it("extra_shelf", "Extra Shelf", "Something out back.", "+1 card in the shop.", "shop", 4, max=1, add={"shop_extra": 1})
+it("second_look", "Second Look", "Let me see that again.", "Your first reroll in each shop is free.", "shop", 4, max=1, add={"free_rerolls": 1})
 
 def gd(v):
     if isinstance(v, bool): return "true" if v else "false"
@@ -81,7 +103,7 @@ def gd(v):
 
 out = ['# gdlint: disable=max-file-lines,max-line-length',
        'extends RefCounted',
-       '## The in-run item catalog, batch 1 (docs/ITEM_WEB.md, section 5).',
+       '## The in-run item catalog, batch 1 and 1b (docs/ITEM_WEB.md, section 5).',
        '## Generated by tools/make_item_data.py; edit that, not this.',
        '##',
        '## Each item: id, name, quote, text (its card: what it does alone, costs',
@@ -92,7 +114,9 @@ out = ['# gdlint: disable=max-file-lines,max-line-length',
        '##  - pct: "+X%" of the stat, summed over all items, applied once;',
        '##  - mul: "×N", per copy;',
        '##  - set: a flag or value the item turns on;',
-       '##  - take: what happens once, when a copy is taken (a heal).',
+       '##  - take: what happens once, when a copy is taken (a heal);',
+       '##  - needs: a field that must be above zero for the item to do',
+       '##    anything (the average bot skips it until then).',
        '',
        'const ITEMS := [']
 for d in I:

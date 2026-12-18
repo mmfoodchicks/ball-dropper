@@ -60,9 +60,9 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	_hurt_t = maxf(0, _hurt_t - dt)
 	var before := position
 	if run.regen > 0.0:
-		run.hp = minf(run.max_hp, run.hp + run.regen * dt)
+		run.heal(run.regen * dt)
 	if run.coal_heal > 0.0 and run.hp < run.max_hp and _near_burning():
-		run.hp = minf(run.max_hp, run.hp + run.coal_heal * dt)
+		run.heal(run.coal_heal * dt)
 
 	moving = move_dir.length() > 0.05
 	if moving:
@@ -180,7 +180,7 @@ func _pick_target():
 	if not run.wild_eye:
 		return arena.nearest_enemy(position)
 	var keep = _wild
-	if keep != null and (not keep.alive or position.distance_to(keep.position) > 440.0):
+	if keep != null and (not keep.alive or position.distance_to(keep.position) > run.aim_reach):
 		keep = null
 	if keep != null and arena.terrain.blocked(position, keep.position, run.bullet_radius):
 		keep = null
@@ -245,7 +245,8 @@ func self_hit(amount: float) -> void:
 	_check_down()
 
 
-func take_damage(amount: float, from_hazard := false) -> void:
+func take_damage(amount: float, from_hazard := false, from_shot := false) -> void:
+	## `from_shot`: an enemy's bullet (Padded Coat), not a touch or a blast.
 	if not alive or god:
 		return
 	if not from_hazard and iframes > 0.0:
@@ -255,10 +256,20 @@ func take_damage(amount: float, from_hazard := false) -> void:
 		arena.fx.floater(position + Vector2(0, -22), "BLOCKED", Color(0.5, 0.9, 1.0), 14)
 		Sfx.play("bounce", 0.1)
 		return
+	if run.dodge > 0.0 and not from_hazard and arena.rng.randf() < run.dodge:
+		# Close Shave: the hit misses, and you get the same safe beat a
+		# hit would give, so a miss really replaces a hit.
+		iframes = BalanceS.HERO_IFRAMES + run.iframe_bonus
+		arena.fx.floater(position + Vector2(0, -22), "MISS", Color(0.85, 0.9, 1.0), 14)
+		return
 	_no_dmg_t = 0.0
-	var taken: float = (
-		amount * maxf(run.dmg_taken_mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
-	)
+	# Damage-taken reductions multiply, then stop at the floor.
+	var mult: float = run.dmg_taken_mult
+	if not moving:
+		mult *= run.still_taken_mult
+	if from_shot:
+		mult *= run.shot_taken_mult
+	var taken: float = amount * maxf(mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
 	run.hp -= taken
 	run.wave_damage += taken
 	run.damage_taken += taken
@@ -269,7 +280,7 @@ func take_damage(amount: float, from_hazard := false) -> void:
 	if not from_hazard:
 		_hurt_t = 0.24
 		_self_hurt = false
-		iframes = BalanceS.HERO_IFRAMES
+		iframes = BalanceS.HERO_IFRAMES + run.iframe_bonus
 		Sfx.play("hurt", 0.1)
 		Sfx.buzz(40)
 		arena.fx.shake(7.0)

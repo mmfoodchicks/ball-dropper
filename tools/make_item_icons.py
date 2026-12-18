@@ -24,7 +24,7 @@ from make_gear_icons import N, Icon, arc, tint_palette  # noqa: E402
 SCALE = 2
 
 # The stage colours (cards and icons): pattern, feed, flight, on hit, body,
-# balls.
+# balls, the shop.
 STAGE_TINT = {
     "pattern": "e8b04a",
     "feed": "e8703c",
@@ -32,6 +32,7 @@ STAGE_TINT = {
     "hit": "d8503c",
     "body": "6cc070",
     "balls": "c07ce8",
+    "shop": "e8d24a",
 }
 
 
@@ -632,6 +633,217 @@ def magnet_gates():
     return i
 
 
+# ------------------------------------------------------------- batch 1b
+
+
+def shaky_hands():
+    i = Icon()
+    i.poly([(1, 13), (9, 12), (9, 20), (1, 19)], "metal")
+    i.rect(1, 18, 5, 26, "wood")
+    for ang, ln, d in ((-50, 8, 9), (-18, 9, 13), (14, 9, 12), (46, 8, 9)):
+        a = math.radians(ang)
+        bullet(i, 10 + d * math.cos(a), 16 + d * math.sin(a), ln, 3, angle=ang + 8)
+    for y in (6, 27):
+        i.line([(2, y), (5, y - 2), (8, y)], 1, "set", shade="none", tone=2)
+    return i
+
+
+def hollow_point():
+    i = Icon()
+    bullet(i, 3, 16, 20, 9, angle=0)
+    i.ellipse(19, 12, 27, 20, "gold")
+    i.ellipse(21, 14, 25, 18, "dark", shade="none", tone=0)
+    i.poly(star(27, 8, 5, 2, points=4), "set", shade="none", tone=3)
+    return i
+
+
+def big_shot():
+    i = Icon()
+    i.ellipse(9, 5, 31, 27, "metal")
+    i.ellipse(13, 9, 19, 15, "metal", shade="none", tone=3)
+    i.ellipse(1, 20, 8, 27, "metal")
+    i.line([(3, 8), (7, 8)], 1.6, "set", shade="none", tone=3)
+    i.line([(5, 6), (5, 10)], 1.6, "set", shade="none", tone=3)
+    return i
+
+
+def big_game():
+    i = Icon()
+    i.poly([(6, 22), (6, 11), (11, 16), (16, 8), (21, 16), (26, 11), (26, 22)], "gold")
+    i.dot(16, 8, "z")
+    i.line(arc(16, 16, 14, 14, 0, 360, 28), 1.4, "set", shade="none", tone=2)
+    for x0, y0, x1, y1 in ((16, 0, 16, 5), (16, 27, 16, 31), (0, 16, 4, 16), (28, 16, 31, 16)):
+        i.line([(x0, y0), (x1, y1)], 1.4, "set", shade="none", tone=3)
+    return i
+
+
+def glass_jaw():
+    i = Icon()
+    i.poly([(6, 6), (26, 6), (24, 20), (16, 27), (8, 20)], "glow")
+    i.line([(14, 6), (17, 13), (13, 18), (16, 27)], 1, "dark", shade="none", tone=0)
+    i.line([(17, 13), (23, 15)], 1, "dark", shade="none", tone=0)
+    i.poly([(26, 1), (22, 8), (25, 8), (21, 15), (30, 6), (27, 6), (30, 1)], "flame")
+    return i
+
+
+def loaded_dice():
+    i = Icon()
+    i.rect(2, 10, 16, 24, "cream")
+    i.poly([(15, 6), (28, 3), (30, 17), (17, 20)], "cream")
+    for x, y in ((5, 13), (12, 20), (8, 17)):
+        i.dot(x, y, "k")
+    for x, y in ((19, 8), (26, 7), (20, 15), (27, 14)):
+        i.dot(x, y, "k")
+    i.dot(23, 11, "D")
+    return i
+
+
+def tunnel_vision():
+    i = Icon()
+    i.poly([(2, 6), (20, 11), (20, 21), (2, 26)], "dark")
+    i.poly([(4, 9), (18, 13), (18, 19), (4, 23)], "set", shade="none", tone=1)
+    i.ellipse(20, 10, 31, 22, "cream")
+    i.ellipse(23, 13, 28, 19, "dark", shade="none", tone=0)
+    i.dot(24, 14, "w")
+    return i
+
+
+def copper_wire():
+    i = Icon()
+    i.ellipse(3, 8, 9, 26, "wood")
+    i.rect(6, 10, 20, 24, "gold")
+    for x in (8, 11, 14, 17):
+        i.line([(x, 10), (x + 1, 24)], 1, "gold", shade="none", tone=0)
+    i.ellipse(17, 8, 23, 26, "wood")
+    i.poly([(27, 2), (22, 12), (26, 12), (22, 22), (31, 9), (27, 9), (30, 2)], "set")
+    return i
+
+
+def deep_freeze():
+    i = Icon()
+    i.poly([(4, 10), (16, 4), (28, 10), (28, 24), (16, 30), (4, 24)], "metal")
+    i.poly([(7, 11), (16, 7), (25, 11), (25, 23), (16, 27), (7, 23)], "cream", shade="none", tone=3)
+    i.line([(16, 9), (16, 25)], 1.4, "metal", shade="none", tone=1)
+    i.line([(10, 13), (22, 21)], 1.4, "metal", shade="none", tone=1)
+    i.line([(22, 13), (10, 21)], 1.4, "metal", shade="none", tone=1)
+    i.ellipse(14, 15, 18, 19, "set", shade="none", tone=2)
+    return i
+
+
+def dig_in():
+    i = Icon()
+    i.poly([(1, 24), (8, 19), (24, 19), (31, 24), (31, 31), (1, 31)], "wood")
+    i.line([(22, 2), (17, 16)], 2.4, "wood")
+    i.rect(19, 1, 26, 4, "set")
+    i.poly([(13, 15), (20, 17), (18, 26), (12, 24)], "metal")
+    return i
+
+
+def padded_coat():
+    i = Icon()
+    i.poly([(9, 3), (23, 3), (29, 10), (27, 29), (5, 29), (3, 10)], "set")
+    i.poly([(13, 3), (19, 3), (16, 9)], "cream")
+    for y in (12, 18, 24):
+        i.line([(5, y), (27, y)], 1, "set", shade="none", tone=0)
+    i.line([(16, 9), (16, 29)], 1, "set", shade="none", tone=0)
+    return i
+
+
+def thick_skin():
+    i = Icon()
+    i.ellipse(3, 3, 29, 29, "set")
+    for cx, cy in ((10, 11), (19, 9), (14, 18), (23, 17), (9, 22), (18, 25)):
+        i.line(arc(cx, cy, 5, 4, 200, 340, 6), 1.2, "set", shade="none", tone=3)
+    i.line(arc(16, 16, 13, 13, 200, 260, 6), 1, "cream", shade="none", tone=3)
+    return i
+
+
+def close_shave():
+    i = Icon()
+    i.ellipse(4, 8, 20, 26, "cream")
+    i.ellipse(7, 12, 11, 16, "dark", shade="none", tone=0)
+    bullet(i, 14, 4, 15, 4, angle=0)
+    for y, x0 in ((2, 4), (6, 7)):
+        i.line([(x0, y), (x0 + 7, y)], 1, "set", shade="none", tone=2)
+    i.line([(22, 12), (28, 18)], 1.2, "set", shade="none", tone=3)
+    return i
+
+
+def poultice():
+    i = Icon()
+    i.rect(5, 12, 27, 20, "cream")
+    i.rect(12, 5, 20, 27, "cream")
+    i.ellipse(13, 13, 19, 19, "set")
+    i.poly([(22, 2), (31, 1), (29, 9), (22, 9)], "set")
+    i.line([(21, 10), (29, 2)], 1, "set", shade="none", tone=0)
+    return i
+
+
+def scoop():
+    i = Icon()
+    i.line([(2, 4), (14, 14)], 2.6, "wood")
+    i.poly([(12, 13), (30, 13), (27, 25), (15, 25)], "metal")
+    for x, y in ((18, 11), (24, 11), (21, 7)):
+        i.ellipse(x - 3, y - 3, x + 3, y + 3, "set")
+    return i
+
+
+def deep_pockets():
+    i = Icon()
+    i.poly([(4, 8), (28, 8), (26, 30), (6, 30)], "wood")
+    i.poly([(4, 8), (28, 8), (24, 16), (8, 16)], "wood", shade="none", tone=3)
+    i.line([(9, 12), (23, 12)], 1, "wood", shade="none", tone=0)
+    for x, y in ((12, 5), (18, 3), (24, 6), (8, 24)):
+        i.ellipse(x - 3, y - 3, x + 3, y + 3, "set")
+    return i
+
+
+def feather_balls():
+    i = Icon()
+    i.line([(5, 28), (25, 4)], 1.2, "cream", shade="none", tone=1)
+    i.poly([(25, 4), (14, 10), (8, 22), (12, 22), (22, 14), (27, 6)], "cream")
+    for k in range(4):
+        y = 10 + k * 3.5
+        i.line([(19 - k * 3, y), (14 - k * 3, y + 2)], 1, "cream", shade="none", tone=0)
+    i.ellipse(20, 20, 30, 30, "set")
+    return i
+
+
+def haggler():
+    i = Icon()
+    i.poly([(4, 10), (12, 3), (29, 3), (29, 17), (12, 17)], "cream")
+    i.ellipse(9, 8, 13, 12, "dark", shade="none", tone=0)
+    i.line([(16, 10), (25, 10)], 2, "set", shade="none", tone=1)
+    i.line([(10, 10), (3, 24)], 1, "wood", shade="none", tone=2)
+    i.ellipse(9, 19, 23, 31, "gold")
+    i.ellipse(12, 22, 20, 28, "gold", shade="none", tone=1)
+    return i
+
+
+def extra_shelf():
+    i = Icon()
+    i.rect(1, 22, 31, 26, "wood")
+    i.rect(3, 26, 6, 31, "wood")
+    i.rect(26, 26, 29, 31, "wood")
+    for x in (3, 10, 17):
+        i.rect(x, 9, x + 6, 22, "cream")
+    i.rect(24, 9, 30, 22, "set")
+    i.line([(27, 12), (27, 19)], 1.2, "cream", shade="none", tone=3)
+    i.line([(25, 15.5), (29, 15.5)], 1.2, "cream", shade="none", tone=3)
+    return i
+
+
+def second_look():
+    i = Icon()
+    i.rect(2, 4, 16, 24, "cream")
+    i.line([(5, 9), (13, 9)], 1, "set", shade="none", tone=1)
+    i.line([(5, 13), (11, 13)], 1, "set", shade="none", tone=1)
+    i.line([(21, 22), (29, 30)], 3, "wood")
+    i.ellipse(11, 9, 27, 25, "metal")
+    i.ellipse(14, 12, 24, 22, "glow")
+    return i
+
+
 ITEMS = {
     "twin_barrel": ("pattern", twin_barrel),
     "fan_choke": ("pattern", fan_choke),
@@ -684,6 +896,26 @@ ITEMS = {
     "knockback_slug": ("hit", knockback_slug),
     "marked_rounds": ("hit", marked_rounds),
     "wild_eye": ("flight", wild_eye),
+    "shaky_hands": ("pattern", shaky_hands),
+    "hollow_point": ("feed", hollow_point),
+    "big_shot": ("feed", big_shot),
+    "big_game": ("feed", big_game),
+    "glass_jaw": ("feed", glass_jaw),
+    "loaded_dice": ("feed", loaded_dice),
+    "tunnel_vision": ("flight", tunnel_vision),
+    "copper_wire": ("hit", copper_wire),
+    "deep_freeze": ("hit", deep_freeze),
+    "dig_in": ("body", dig_in),
+    "padded_coat": ("body", padded_coat),
+    "thick_skin": ("body", thick_skin),
+    "close_shave": ("body", close_shave),
+    "poultice": ("body", poultice),
+    "scoop": ("balls", scoop),
+    "deep_pockets": ("balls", deep_pockets),
+    "feather_balls": ("balls", feather_balls),
+    "haggler": ("shop", haggler),
+    "extra_shelf": ("shop", extra_shelf),
+    "second_look": ("shop", second_look),
 }
 
 

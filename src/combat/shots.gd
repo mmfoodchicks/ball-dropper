@@ -30,10 +30,11 @@ func begin_step(dt: float) -> void:
 
 func hit(b, e) -> void:
 	## A shot (or shard) lands on e: damage, then the on-hit payloads.
-	var crit: bool = b.sure_crit or arena.rng.randf() < run.crit_chance
+	var crit: bool = b.sure_crit or roll_crit()
 	# The live bucket (docs/ITEM_WEB.md section 3): every "+X% damage" read
-	# at the moment adds up before it multiplies the shot once.
-	var live: float = 1.0 + b.live + fast_wind_bonus(e)
+	# at the moment adds up before it multiplies the shot once. The hero's
+	# part rode in on the shot; the target's is read now.
+	var live: float = 1.0 + b.live + fast_wind_bonus(e) + big_game_bonus(e)
 	var dmg: float = b.dmg * maxf(0.0, live) * (run.crit_mult if crit else 1.0)
 	if crit:
 		run.crits += 1
@@ -65,6 +66,20 @@ func hit(b, e) -> void:
 		_chain(e, dmg * BalanceS.CHAIN_SHARE, b.pay_chain, b.pay_burn, b.pay_chill)
 	if b.gen == 0 and b.pay_split > 0:
 		_spawn_shards(b, e)
+
+
+func roll_crit() -> bool:
+	## Loaded Dice: a missed crit roll gets one more try.
+	if arena.rng.randf() < run.crit_chance:
+		return true
+	return run.crit_reroll and arena.rng.randf() < run.crit_chance
+
+
+func big_game_bonus(e) -> float:
+	## Big Game: read at the hit, against elites and the boss.
+	if run.big_game <= 0.0 or e == null:
+		return 0.0
+	return run.big_game if (e.is_elite or e.is_boss) else 0.0
 
 
 func fast_wind_bonus(e) -> float:
@@ -110,7 +125,7 @@ func _statuses(e, dmg: float, spawned := false, burn := -1, chill := -1) -> void
 		chill = run.chill
 	if burn > 0:
 		e.status.add_burn(dmg * BalanceS.BURN_SHARE * burn)
-	if chill > 0 and e.status.add_chill(chill, spawned):
+	if chill > 0 and e.status.add_chill(chill, spawned, run.freeze_mult):
 		arena.fx.burst(e.position, Color(0.7, 0.9, 1.0), 8, 90.0)
 		Sfx.play("freeze", 0.1, -6.0)
 
@@ -169,14 +184,17 @@ func self_blast() -> void:
 
 func _chain(from_e, dmg: float, copies := -1, burn := -1, chill := -1) -> void:
 	## Arcs from the enemy hit to the nearest others in reach, one per copy.
+	## Copper Wire: farther reach and one more jump.
 	if copies < 0:
 		copies = run.chain
+	if copies > 0:
+		copies += run.chain_extra
 	var near: Array = []
 	for other in _targets():
 		if other == from_e or not other.alive:
 			continue
 		var d: float = other.position.distance_to(from_e.position)
-		if d < BalanceS.CHAIN_REACH:
+		if d < run.chain_reach:
 			near.append([d, other])
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(copies, near.size()):
@@ -212,7 +230,7 @@ func lob_burst(b) -> void:
 		if k == 0:
 			hit(b, e)
 		else:
-			var crit: bool = arena.rng.randf() < run.crit_chance
+			var crit: bool = roll_crit()
 			var splash: float = b.dmg * maxf(0.0, 1.0 + b.live)
 			e.take_hit(splash * (run.crit_mult if crit else 1.0), crit)
 			_statuses(e, splash, true, b.pay_burn, b.pay_chill)

@@ -65,16 +65,16 @@ func _ready() -> void:
 			ids.append(str(def["id"]))
 	# Singles first: every flag compares against them.
 	for id: String in ids:
-		_trial_both([id])
+		await _trial_both([id])
 		var most := Pool.max_stacks(Pool.find(id))
 		if most > 1:
 			var many: Array = []
 			for k in most:
 				many.append(id)
-			_trial_both(many)
+			await _trial_both(many)
 	if mode != "singles":
 		for pair: Array in _pairs(mode, ids):
-			_trial_both(pair)
+			await _trial_both(pair)
 	_write(out)
 	get_tree().quit()
 
@@ -91,6 +91,9 @@ func _pairs(mode: String, ids: Array) -> Array:
 func _trial_both(items: Array) -> void:
 	for style: String in ["contact", "kite"]:
 		_rows.append(_trial(items, style))
+		# Let a frame pass so freed shots, enemies and effects really go:
+		# thousands of trials in one frame ran the engine out of IDs.
+		await get_tree().process_frame
 
 
 func _trial(items: Array, style: String) -> Dictionary:

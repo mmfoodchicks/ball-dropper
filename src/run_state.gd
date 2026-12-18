@@ -102,6 +102,23 @@ var start_dmg := 10.0
 var wild_eye := false
 var fast_wind := 0
 var mending := 0.0
+## Batch 1b (docs/ITEM_WEB.md section 5): Big Game's live bonus against
+## elites and the boss; Loaded Dice; Tunnel Vision's aim reach (also Wild
+## Eye's and the nearest-enemy search's); Copper Wire's arc reach and
+## extra jump; Deep Freeze; Dig In and Padded Coat (damage taken while
+## still, and from enemy shots); Thick Skin's extra safe time; Close
+## Shave's miss chance; Poultice's share on every heal.
+var big_game := 0.0
+var crit_reroll := false
+var aim_reach := BalanceS.AIM_REACH
+var chain_reach := BalanceS.CHAIN_REACH
+var chain_extra := 0
+var freeze_mult := 1.0
+var still_taken_mult := 1.0
+var shot_taken_mult := 1.0
+var iframe_bonus := 0.0
+var dodge := 0.0
+var heal_mult := 1.0
 ## Forms: the families completed, those not yet announced, and their powers.
 var forms: Array = []
 var pending_forms: Array = []
@@ -127,6 +144,18 @@ var golden_touch := 0.0
 var ball_gravity_mult := 1.0
 var ball_restitution_mult := 1.0
 var magnet_strength := 0.0
+## Scoop (pickup reach, a share of Pickups.REACH), Deep Pockets (bonus on
+## balls picked up, with the fraction carried) and the shop's own items:
+## Haggler's price share, Extra Shelf's cards and Second Look's free
+## rerolls. The fourth-card unlock is copied in so Extra Shelf is only
+## offered while the shop has room.
+var pickup_reach := 1.0
+var pickup_bonus := 0.0
+var pickup_carry := 0.0
+var price_mult := 1.0
+var shop_extra := 0
+var free_rerolls := 0
+var fourth_card := false
 
 ## The item-driven fields as they stood before any item (src/upgrades.gd,
 ## recompute).
@@ -266,6 +295,7 @@ static func build(
 
 	if unlocks.get("mystery", false):
 		run.mystery_guaranteed = true
+	run.fourth_card = bool(unlocks.get("fourth", false))
 	# Gear last: its twists bend the innate traits above. Its set grants are
 	# items, taken once the base is fixed.
 	var grants: Array = GearS.apply(run, gear)
@@ -300,8 +330,34 @@ func dropper_waves() -> Array:
 
 
 func upgrade_price() -> int:
-	## Every upgrade bought this run raises the price of the next one.
-	return BalanceS.upgrade_cost(picked_upgrades.size())
+	## Every upgrade bought this run raises the price of the next one,
+	## except the shop's own items (Haggler, Extra Shelf, Second Look), so
+	## buying them is never a hidden loss. Haggler takes a share off.
+	var bought := 0
+	for id: String in picked_upgrades:
+		if str(UpgradesS.find(id).get("stage", "")) != "shop":
+			bought += 1
+	return maxi(1, int(round(BalanceS.upgrade_cost(bought) * price_mult)))
+
+
+func pocket(picked: int) -> int:
+	## Balls picked up off the floor, plus Deep Pockets' share (never on
+	## the wave-end sweep or on its own bonus), the fraction carried so
+	## small piles still count.
+	if picked <= 0 or pickup_bonus <= 0.0:
+		return picked
+	pickup_carry += picked * pickup_bonus
+	var extra := int(pickup_carry)
+	pickup_carry -= extra
+	return picked + extra
+
+
+func reroll_cost() -> int:
+	## Second Look: the first rerolls in each shop are free; paid ones
+	## then start from the first price.
+	if rerolls_this_phase < free_rerolls:
+		return 0
+	return BalanceS.reroll_cost(upgrade_price(), rerolls_this_phase - free_rerolls)
 
 
 func balls_earned() -> int:
@@ -335,8 +391,18 @@ func gold_balls() -> int:
 	return maxi(0, balls_earned())
 
 
+func heal(amount: float) -> float:
+	## Every heal goes through here, so Poultice reads them all. Returns
+	## what was actually restored.
+	if amount <= 0.0:
+		return 0.0
+	var before := hp
+	hp = minf(max_hp, hp + amount * heal_mult)
+	return hp - before
+
+
 func heal_fraction(frac: float) -> void:
-	hp = minf(max_hp, hp + max_hp * frac)
+	heal(max_hp * frac)
 
 
 func hp_frac() -> float:

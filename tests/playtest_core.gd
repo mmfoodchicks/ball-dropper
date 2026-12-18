@@ -333,10 +333,18 @@ func _ready() -> void:
 	await test_heroes()
 	await test_campaign()
 	# A script error aborts a test silently, so each one must reach its end.
-	# The menu cases live in tests/playtest.gd and playtest_gear.gd, and the
-	# shot pipeline's in playtest_shots.gd, which extend this file.
+	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
+	# shot pipeline's in playtest_shots.gd and the items' in
+	# playtest_items.gd, which extend this file.
 	for t_name: String in [
-		"test_menu", "test_frame", "test_map", "test_town", "test_decor", "test_gear", "test_shots"
+		"test_menu",
+		"test_frame",
+		"test_map",
+		"test_town",
+		"test_decor",
+		"test_gear",
+		"test_shots",
+		"test_items"
 	]:
 		var t := Callable(self, t_name)
 		_finished = false

@@ -74,10 +74,29 @@ const FIELDS := [
 	"ball_gravity_mult",
 	"ball_restitution_mult",
 	"magnet_strength",
+	"crit_mult",
+	"big_game",
+	"crit_reroll",
+	"aim_reach",
+	"chain_reach",
+	"chain_extra",
+	"freeze_mult",
+	"still_taken_mult",
+	"shot_taken_mult",
+	"iframe_bonus",
+	"dodge",
+	"heal_mult",
+	"pickup_reach",
+	"pickup_bonus",
+	"price_mult",
+	"shop_extra",
+	"free_rerolls",
 ]
 
 ## Costs can't stack a stat below this share of its base.
-const FLOORS := {"move_speed": 0.4, "fire_rate": 0.2, "dmg": 0.15, "max_hp": 0.25}
+const FLOORS := {
+	"move_speed": 0.4, "fire_rate": 0.2, "dmg": 0.15, "max_hp": 0.25, "price_mult": 0.6
+}
 ## Any other stat that starts above zero keeps at least this share.
 const GENERAL_FLOOR := 0.1
 ## And gains can't push a stat past this (volleys a second: the worst-case
@@ -89,7 +108,8 @@ const CEILS := {"fire_rate": 12.0}
 ## what the rules happen to do (docs/ITEM_WEB.md, section 7).
 ## Items the gate's bot never buys on their own: they ask the player to
 ## change how they move (Orbit Ring wants you close), which the bot can't.
-const BOT_AVOID_ALONE := ["orbit_ring"]
+## Seeker Eye is here until its low kiting damage is understood (section 7).
+const BOT_AVOID_ALONE := ["orbit_ring", "seeker_eye"]
 const BOT_AVOID := [
 	["lob_shell", "orbit_ring"],
 	["ember_rounds", "frost_rounds"],
@@ -108,6 +128,7 @@ const STAGE_COLORS := {
 	"hit": Color("d8503c"),
 	"body": Color("6cc070"),
 	"balls": Color("c07ce8"),
+	"shop": Color("e8d24a"),
 }
 
 
@@ -151,11 +172,15 @@ static func owned(run) -> Array:
 static func eligible(run, def: Dictionary) -> bool:
 	if stacks_of(run, str(def["id"])) >= max_stacks(def):
 		return false
-	# No more boards after the last Sieve; ball income still pays out.
-	if run.wave >= run.dropper_waves().back() and def["stage"] == "balls":
-		if def["id"] not in ["golden", "hoarder"]:
+	# No more boards (or shops) after the last Sieve; ball income still
+	# pays out.
+	if run.wave >= run.dropper_waves().back() and def["stage"] in ["balls", "shop"]:
+		if def["id"] not in ["golden", "hoarder", "scoop", "deep_pockets"]:
 			return false
 	if def["id"] == "mystery_plus" and run.mystery_guaranteed:
+		return false
+	# Extra Shelf only while the shop has room for one more card.
+	if def["id"] == "extra_shelf" and run.fourth_card:
 		return false
 	return true
 
@@ -222,6 +247,11 @@ static func grant(run, id: String) -> Array:
 static func bot_avoids(run, id: String) -> bool:
 	if id in BOT_AVOID_ALONE:
 		return true
+	# Items that need another to do anything ("needs"): the average bot
+	# waits until it holds one.
+	var needs := str(find(id).get("needs", ""))
+	if needs != "" and float(run.get(needs)) <= 0.0:
+		return true
 	for pair: Array in BOT_AVOID:
 		if id in pair:
 			var other: String = pair[1] if pair[0] == id else pair[0]
@@ -235,9 +265,9 @@ static func _take(run, id: String) -> void:
 	recompute(run)
 	var take: Dictionary = find(id).get("take", {})
 	if take.has("heal"):
-		run.hp = minf(run.max_hp, run.hp + float(take["heal"]))
+		run.heal(float(take["heal"]))
 	if take.has("heal_gain"):
-		run.hp = minf(run.max_hp, run.hp + maxf(0.0, run.max_hp - before))
+		run.heal(maxf(0.0, run.max_hp - before))
 	if take.has("second_wind"):
 		run.second_wind_ready = true
 		run.second_wind_frac = float(take["second_wind"])

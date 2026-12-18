@@ -120,8 +120,9 @@ We plan only what keeps the game working, not the combinations:
 - **No loops.** Spawned hits never spawn more of themselves.
 - **No farms.** Nothing created by an item drops balls or gold unless the
   gate has checked it (doubled enemies drop nothing).
-- **Staples stay small** (+10%, additive, stack to 3), so "buy everything
-  plain" is safe but weak.
+- **Staples stay plain** (+20% damage or fire rate, +12% speed, +25 HP,
+  +10% crit; additive, stack to 3), so "buy everything plain" is safe but
+  never the best build.
 - **Floors** (share of the base): speed 0.4, fire rate 0.2, damage 0.15,
   max HP 0.25, shop price 0.6. Glass Jaw on top of every −max HP item
   still leaves a body; Haggler can't make the shop free.
@@ -153,10 +154,10 @@ We plan only what keeps the game working, not the combinations:
   keeps your stance from that moment. What belongs to the target or the
   world (Fast as the Wind, Big Game, Straggler) is read when it hits. Each
   new live item says which it is; Crowd Surfer and Red Line are read when
-  fired. Those are Crowd
-  Surfer, Red Line, Ball Feed, Fast as the Wind, Momentum Coil, Anchor,
-  Big Game, Opening Shot, Stare Down, Straggler, Long Shot and Spotless. Multiplied with each other they could reach about 6×; summed
-  they stay near 3×.
+  fired. The live items are Crowd Surfer, Red Line, Ball Feed, Fast as the
+  Wind, Momentum Coil, Anchor, Big Game, Opening Shot, Stare Down,
+  Straggler, Long Shot and Spotless. Multiplied with each other they could
+  reach about 6×; summed they stay near 3×.
 - **What stacks:**
   - "×N" items and flight items are one copy each; a second Needle Feed or
     Lob Shell is never offered.
@@ -510,6 +511,26 @@ Gold Round and Debt Pact go through the no-farms check before they ship.
   fire. It never burns you.
 - **Poultice** comes with one heal function that every heal goes through
   (wave clears, Fern, Coal Heart, items, the Medic).
+- **Batch 1b as built (D2b-i):**
+  - Copies: Glass Jaw, Tunnel Vision, Loaded Dice, Shaky Hands, Copper
+    Wire, Deep Freeze, Dig In, Padded Coat, Feather Balls, Extra Shelf and
+    Second Look take one copy; Thick Skin, Close Shave, Scoop and Big Game
+    take two; the rest take three.
+  - Close Shave: a miss gives the same safe time a hit would, so it
+    really replaces a hit (a shorter beat let the next touch land at once,
+    and the item did nothing in contact).
+  - Padded Coat counts enemy bullets only; touches, exploders and hazards
+    are not shots.
+  - Extra Shelf brings the shop to four items plus the staple and is only
+    offered without the fourth-card unlock: five cards fill the phone.
+  - Shop items (and Sieve-only items) are not offered after the last
+    Sieve, since no shop or board follows; Scoop and Deep Pockets still
+    are, because balls still pay gold.
+  - Second Look's free reroll comes first; paid ones then start from the
+    first price.
+  - Big Game and Fast as the Wind are read at the hit, so a shot fired at
+    a grunt that lands on an elite gets the bonus. Big Game stops at two
+    copies: three would be +105% at the boss, where runs are decided.
 - **Batch 2's statuses** (Blight, Static Charge, Hex) are counters and
   timers on the enemy's status, beside burn, chill and the mark. An enemy
   shows one tint, so they need a priority order.
@@ -550,7 +571,8 @@ record, not a requirement. Known from the rules so far:
   - Seeker Eye alone, kited, deals about 18–21 dps against a plain 22–26.
     It is the one item besides Orbit Ring that makes a kiting player worse
     on its own. A faster turn (3, 6 and 10 rad/s) changed nothing, so the
-    cause is not the turn rate; to look at in D2b.
+    cause is not the turn rate. Until it is found, the gate's bot does not
+    buy it on its own (like Orbit Ring), so it does not drag the gate.
 
 ## 8. The outside list (revision 5)
 

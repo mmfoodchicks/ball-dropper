@@ -480,7 +480,10 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(id))
 		box.add_child(b)
 	_spacer(box, 4)
-	var reroll := _button("REROLL  (-%s balls)" % BalanceS.fmt(reroll_cost), 15)
+	var reroll_text := (
+		"REROLL  (free)" if reroll_cost == 0 else "REROLL  (-%s balls)" % BalanceS.fmt(reroll_cost)
+	)
+	var reroll := _button(reroll_text, 15)
 	reroll.disabled = balls < reroll_cost
 	reroll.pressed.connect(func() -> void: reroll_requested.emit())
 	box.add_child(reroll)

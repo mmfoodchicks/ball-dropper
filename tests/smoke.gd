@@ -275,7 +275,7 @@ func _test_upgrades() -> void:
 func _test_items() -> void:
 	## Stats are rebuilt from what you own (docs/ITEM_WEB.md section 2,
 	## rule 7): order never matters, costs stop at floors, gains at caps.
-	_check(UpgradePoolS.POOL.size() >= 51, "pool has 51+ items (%d)" % UpgradePoolS.POOL.size())
+	_check(UpgradePoolS.POOL.size() >= 71, "pool has 71+ items (%d)" % UpgradePoolS.POOL.size())
 	var staples := 0
 	for def: Dictionary in UpgradePoolS.POOL:
 		staples += 1 if UpgradePoolS.is_staple(def) else 0
@@ -345,6 +345,86 @@ func _test_items() -> void:
 	var plain = RunStateS.build("ranger", {}, {})
 	UpgradePoolS.apply(plain, "recoil_spring")
 	_check(UpgradePoolS.bot_avoids(plain, "cannon_bore"), "the bot learned recoil + bore")
+	_test_items_1b()
+
+
+func _test_items_1b() -> void:
+	## Batch 1b (docs/ITEM_WEB.md section 5): rebuilt like the rest, plus
+	## the shop's own rules and "needs". Arena cases: playtest_items.gd.
+	var jaw = RunStateS.build("ranger", {}, {})
+	var hp0: float = jaw.max_hp
+	UpgradePoolS.apply(jaw, "glass_jaw")
+	_check(
+		is_equal_approx(jaw.dmg, 18.0) and is_equal_approx(jaw.max_hp, hp0 * 0.55),
+		"glass jaw: x1.8 damage, x0.55 health"
+	)
+	UpgradePoolS.apply(jaw, "tunnel_vision")
+	_check(
+		jaw.aim_reach == 260.0 and is_equal_approx(jaw.dmg, 10.0 * 1.4 * 1.8),
+		"tunnel vision: reach 260, +40%% damage (%.1f)" % jaw.dmg
+	)
+	_check(UpgradePoolS.stacks_of(jaw, "glass_jaw") == 1, "one glass jaw")
+	_check(not UpgradePoolS.eligible(jaw, UpgradePoolS.find("glass_jaw")), "never a second")
+
+	var shop = RunStateS.build("ranger", {}, {})
+	var p0: int = shop.upgrade_price()
+	UpgradePoolS.apply(shop, "haggler")
+	_check(shop.upgrade_price() == roundi(p0 * 0.85), "haggler: 15% off, no price rise")
+	UpgradePoolS.apply(shop, "haggler")
+	UpgradePoolS.apply(shop, "haggler")
+	_check(is_equal_approx(shop.price_mult, 0.6), "haggler stops at 60%% (%.2f)" % shop.price_mult)
+	UpgradePoolS.apply(shop, "whetstone")
+	_check(
+		shop.upgrade_price() == roundi(BalanceS.upgrade_cost(1) * 0.6),
+		"other items still raise the price"
+	)
+	_check(shop.reroll_cost() > 0, "a plain reroll costs")
+	UpgradePoolS.apply(shop, "second_look")
+	shop.rerolls_this_phase = 0
+	_check(shop.reroll_cost() == 0, "second look: the first reroll is free")
+	shop.rerolls_this_phase = 1
+	_check(
+		shop.reroll_cost() == BalanceS.reroll_cost(shop.upgrade_price(), 0),
+		"then rerolls start at the first price"
+	)
+	var shelf = RunStateS.build("ranger", {}, {})
+	var full = RunStateS.build("ranger", {}, {"fourth": true})
+	var shelf_def := UpgradePoolS.find("extra_shelf")
+	_check(UpgradePoolS.eligible(shelf, shelf_def), "extra shelf while the shop has room")
+	_check(not UpgradePoolS.eligible(full, shelf_def), "not with the fourth card")
+	shelf.wave = shelf.dropper_waves().back()
+	_check(not UpgradePoolS.eligible(shelf, shelf_def), "no shop items after the last sieve")
+	_check(UpgradePoolS.eligible(shelf, UpgradePoolS.find("scoop")), "but scoop still pays")
+	_check(not UpgradePoolS.eligible(shelf, UpgradePoolS.find("feather_balls")), "feather doesn't")
+
+	var wire = RunStateS.build("ranger", {}, {})
+	_check(UpgradePoolS.bot_avoids(wire, "copper_wire"), "needs: the bot waits for arcs")
+	_check(UpgradePoolS.bot_avoids(wire, "deep_freeze"), "and for chill")
+	UpgradePoolS.apply(wire, "chain_coil")
+	_check(not UpgradePoolS.bot_avoids(wire, "copper_wire"), "and buys it once it has them")
+	UpgradePoolS.apply(wire, "copper_wire")
+	_check(
+		wire.chain_extra == 1 and is_equal_approx(wire.chain_reach, BalanceS.CHAIN_REACH * 1.6),
+		"copper wire: one more jump, 60% farther"
+	)
+
+	var pockets = RunStateS.build("ranger", {}, {})
+	_check(pockets.pocket(7) == 7, "plain pickups pay what they are")
+	UpgradePoolS.apply(pockets, "deep_pockets")
+	var got := 0
+	for i in 3:
+		got += pockets.pocket(7)
+	_check(
+		got == 23 and is_equal_approx(pockets.pickup_carry, 0.1),
+		"deep pockets: 21 balls pay 23, 0.1 carried (%d)" % got
+	)
+	var balm = RunStateS.build("ranger", {}, {})
+	UpgradePoolS.apply(balm, "poultice")
+	balm.hp = 10.0
+	balm.heal(10.0)
+	_check(is_equal_approx(balm.hp, 23.0), "poultice: heals 30%% more (%.1f)" % balm.hp)
+	UpgradePoolS.apply(balm, "heart_jar")
+	_check(is_equal_approx(balm.hp, 23.0 + 25.0 * 1.3), "item heals go through it too")
 
 
 # ---------------------------------------------------------------- meta save
