@@ -76,6 +76,7 @@ func _ready() -> void:
 			add_child(d)
 			d.set_aim(d.auto_aim_x())
 			d.begin_drop()
+			d.hold(true)
 			var t := 0.0
 			for tick in 3600:
 				var t0 := Time.get_ticks_usec()

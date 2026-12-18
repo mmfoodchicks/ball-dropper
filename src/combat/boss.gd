@@ -6,6 +6,8 @@ extends Node2D
 ##   P1  (100-70%): radial bullet rings + aimed fans
 ##   P2  (70-35%):  adds telegraphed charges and peon summons
 ##   P3  (35-0%):   adds a rotating bullet spiral and burning hazard zones
+## After BOSS_ENRAGE_AFTER seconds (twice that for the mega boss) it
+## enrages: faster attacks and harder hits, ramping every 15 seconds.
 
 const BalanceS := preload("res://src/balance.gd")
 
@@ -52,6 +54,8 @@ var mega := false
 var _pace := 1.0
 var _extra := 0
 var _draw_scale := 1.0
+## Enrage steps so far (0: calm).
+var enrage := 0
 
 
 func setup(area: int, is_mega: bool) -> void:
@@ -76,6 +80,7 @@ func step(dt: float, hero) -> void:
 	_strike_t = maxf(0, _strike_t - dt)
 	var pre := position
 	_update_phase()
+	_update_enrage()
 	_move(dt, hero)
 	position = arena.terrain.slide(pre, position - pre, radius)
 	_attacks(dt, hero)
@@ -98,6 +103,33 @@ func _update_phase() -> void:
 		arena.fx.floater(
 			position + Vector2(0, -radius - 16), "PHASE %d" % phase, Color(1, 0.5, 0.4), 20
 		)
+
+
+func _update_enrage() -> void:
+	var after := BalanceS.BOSS_ENRAGE_AFTER * (2.0 if mega else 1.0)
+	if elapsed < after:
+		return
+	var stage := mini(
+		1 + int((elapsed - after) / BalanceS.BOSS_ENRAGE_STEP), BalanceS.BOSS_ENRAGE_MAX
+	)
+	if stage == enrage:
+		return
+	if enrage == 0:
+		Sfx.play("boss_roar")
+		arena.fx.shake(12.0)
+		arena.fx.floater(position + Vector2(0, -radius - 24), "ENRAGED", Color(1, 0.25, 0.2), 30)
+		if arena.run.autoplay:
+			print("AUTOPLAY: boss enraged at %ds" % int(elapsed))
+	enrage = stage
+
+
+func _rate() -> float:
+	## Attack timer scale: the mega boss's pace, faster as it enrages.
+	return _pace / (1.0 + BalanceS.BOSS_ENRAGE_RATE * enrage)
+
+
+func _harder(damage: float) -> float:
+	return damage * (1.0 + BalanceS.BOSS_ENRAGE_DMG * enrage)
 
 
 func _move(dt: float, hero) -> void:
@@ -150,7 +182,7 @@ func _move(dt: float, hero) -> void:
 func _attacks(dt: float, hero) -> void:
 	_ring_t -= dt
 	if _ring_t <= 0.0:
-		_ring_t = (2.6 if phase < 3 else 3.4) * _pace
+		_ring_t = (2.6 if phase < 3 else 3.4) * _rate()
 		_strike_t = 0.5
 		var count := (14 if phase < 3 else 18) + _extra
 		var base: float = arena.rng.randf() * TAU
@@ -162,7 +194,7 @@ func _attacks(dt: float, hero) -> void:
 		_aimed_t <= 0.0
 		and not arena.terrain.blocked(position, hero.position, BalanceS.BOSS_LINE_OF_FIRE)
 	):
-		_aimed_t = 1.5 * _pace
+		_aimed_t = 1.5 * _rate()
 		_strike_t = 0.5
 		var aim: Vector2 = (hero.position - position).normalized()
 		var fan := [-0.44, -0.22, 0.0, 0.22, 0.44] if mega else [-0.22, 0.0, 0.22]
@@ -172,7 +204,7 @@ func _attacks(dt: float, hero) -> void:
 		if _move_state == "drift":
 			_charge_cd -= dt
 			if _charge_cd <= 0.0:
-				_charge_cd = 4.2 * _pace
+				_charge_cd = 4.2 * _rate()
 				_move_state = "windup"
 				_charge_t = 0.6
 				Sfx.play("charge_warn", 0.0, -2.0)
@@ -189,14 +221,16 @@ func _attacks(dt: float, hero) -> void:
 			_shoot(Vector2.from_angle(_spiral_angle + PI))
 		_hazard_t -= dt
 		if _hazard_t <= 0.0:
-			_hazard_t = 5.0 * _pace
+			_hazard_t = 5.0 * _rate()
 			arena.spawn_hazard(hero.position)
 			arena.spawn_hazard(arena.random_arena_point())
 
 
 func _shoot(dir: Vector2) -> void:
 	arena.spawn_enemy_bullet(
-		position + dir * (radius + 6.0), dir * BalanceS.ENEMY_BULLET_SPEED, BalanceS.BOSS_BULLET_DMG
+		position + dir * (radius + 6.0),
+		dir * BalanceS.ENEMY_BULLET_SPEED,
+		_harder(BalanceS.BOSS_BULLET_DMG)
 	)
 
 
@@ -204,7 +238,7 @@ func _contact(hero) -> void:
 	if contact_cd > 0.0 or not hero.alive:
 		return
 	if position.distance_to(hero.position) < radius + hero.radius():
-		hero.take_damage(BalanceS.BOSS_CONTACT_DMG)
+		hero.take_damage(_harder(BalanceS.BOSS_CONTACT_DMG))
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		if arena.run.thorns > 0.0:
 			take_hit(arena.run.thorns_damage(), false)
@@ -260,6 +294,12 @@ func _draw() -> void:
 	var pose := _pose()
 	var aura := radius * _draw_scale
 	draw_circle(Vector2.ZERO, aura + 6.0, Color(core.r, core.g, core.b, 0.16))
+	if enrage > 0:
+		# Enraged: a red ring that pulses faster as it ramps.
+		var beat := 0.5 + 0.5 * sin(elapsed * (5.0 + enrage))
+		draw_arc(
+			Vector2.ZERO, aura + 10.0, 0, TAU, 48, Color(1.0, 0.2, 0.15, 0.4 + 0.4 * beat), 3.0
+		)
 	draw_arc(Vector2.ZERO, aura + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
 	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
 	if mega and flash_t <= 0:

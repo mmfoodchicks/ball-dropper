@@ -55,6 +55,8 @@ def draw_board(img, ox, oy, board, stats, f_small, f_title):
     title = board["id"]
     if stats:
         title += "  spread %.2f  p95 %.1fs" % (stats["spread"], stats["p95"])
+        if "best_est" in stats:
+            title += "  ~x%.1f" % stats["best_est"]
     d.text((ox + 6, oy + 6), title, fill=TEXT, font=f_title)
     d.line([p(L, TOP - 20), p(L, EXIT)], fill=WALL, width=2)
     d.line([p(R, TOP - 20), p(R, EXIT)], fill=WALL, width=2)
@@ -123,11 +125,14 @@ def draw_board(img, ox, oy, board, stats, f_small, f_title):
                 fill=col,
                 width=1,
             )
-        for c in (a, b):
-            rad = 13 * SCALE
-            d.ellipse([c[0] - rad, c[1] - rad, c[0] + rad, c[1] + rad], outline=col, width=2)
+        # One-way: the entry (a) is a ring, the exit (b) a ring with an arrow.
+        rad = 13 * SCALE
+        d.ellipse([a[0] - rad, a[1] - rad, a[0] + rad, a[1] + rad], outline=col, width=3)
+        d.ellipse([b[0] - rad, b[1] - rad, b[0] + rad, b[1] + rad], outline=col, width=1)
+        tip = (b[0], b[1] + rad + 6)
+        d.line([b, tip], fill=col, width=1)
+        d.polygon([tip, (tip[0] - 3, tip[1] - 4), (tip[0] + 3, tip[1] - 4)], fill=col)
         d.text((a[0] - 3, a[1] - 6), "AB"[k % 2], fill=col, font=f_small)
-        d.text((b[0] - 3, b[1] - 6), "AB"[k % 2], fill=col, font=f_small)
 
 
 def main():

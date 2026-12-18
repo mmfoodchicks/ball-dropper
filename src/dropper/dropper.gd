@@ -54,10 +54,10 @@ var _timeout := 0.0
 var _settle_t := 0.0
 var _auto_t := 0.0
 var _bot_aim := -1.0
-## Hold to pour (Fable): a finger on the board pours, lifting it pauses,
-## until the pauses of this Sieve use up POUR_PAUSE_MAX. The pour starts
-## running, so tapping DROP and watching still works.
-var _pouring := true
+## Hold to pour, lift to wait (Fable): after DROP the pour runs only while
+## a finger is on the board. The waits of one Sieve add up to at most
+## POUR_PAUSE_MAX; when that runs out the pour carries on by itself.
+var _pouring := false
 var _pause_left := 0.0
 var _drop_rate := 38.0
 ## Where a ball dropped at the aim goes first (shown while aiming).
@@ -136,13 +136,27 @@ func begin_drop() -> void:
 		drops_total / BalanceS.DROP_TIME, BalanceS.DROP_RATE_MIN, BalanceS.DROP_RATE
 	)
 	_pause_left = BalanceS.POUR_PAUSE_MAX
-	_pouring = true
+	_pouring = false
 	_timeout = BalanceS.BOARD_TIMEOUT
 	Sfx.play("drop_start")
 
 
 func set_aim(x: float) -> void:
 	aim_x = clampf(x, 40.0, 440.0)
+
+
+func hold(on: bool) -> void:
+	## A finger on the board (or a tool standing in for one): pour while on.
+	_pouring = on
+
+
+func pour_waiting() -> bool:
+	## The pour is paused, waiting for a finger.
+	return phase == "dropping" and drops_left > 0 and not _is_pouring()
+
+
+func _is_pouring() -> bool:
+	return _pouring or _pause_left <= 0.0 or run.autoplay
 
 
 # ---------------------------------------------------------------- stepping
@@ -216,13 +230,15 @@ func status() -> Dictionary:
 		"in_flight": in_flight,
 		"collected": collected,
 		"on_screen": balls.size(),
+		"waiting": pour_waiting(),
+		"wait_left": maxf(0.0, _pause_left),
 	}
 
 
 func _spawn_tick(dt: float) -> void:
 	if drops_left <= 0:
 		return
-	if not _pouring and _pause_left > 0.0 and not run.autoplay:
+	if not _is_pouring():
 		_pause_left -= dt
 		return
 	# A full screen holds the drop back; it resumes at the normal rate.
@@ -535,7 +551,7 @@ func _unhandled_input(raw: InputEvent) -> void:
 		if touch.pressed and touch.position.y > 92.0:
 			set_aim(touch.position.x)
 		if phase == "dropping":
-			_pouring = touch.pressed
+			hold(touch.pressed)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.position.y > 92.0:
@@ -600,6 +616,8 @@ func _draw() -> void:
 
 	if phase == "aim":
 		_draw_preview()
+	if pour_waiting():
+		_draw_wait(font)
 	if phase == "aim" or phase == "dropping":
 		var ax := aim_x
 		var tri := PackedVector2Array(
@@ -713,6 +731,31 @@ func _draw_gate_label(font: Font, gate: Dictionary) -> void:
 	draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lightened(0.35))
 
 
+func _draw_wait(font: Font) -> void:
+	## The pour is waiting for a finger: say so, with what is left of the
+	## Sieve's waiting time as a draining bar.
+	var mid := (BalanceS.BOARD_LEFT + BalanceS.BOARD_RIGHT) * 0.5
+	var y := BalanceS.BOARD_TOP + 40.0
+	var text := "HOLD TO POUR"
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var beat := 0.75 + 0.25 * sin(float(board.get("t", 0.0)) * 6.0)
+	draw_string(
+		font,
+		Vector2(mid - tw * 0.5, y),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		20,
+		Color(1.0, 0.84, 0.3, beat)
+	)
+	var frac := clampf(_pause_left / BalanceS.POUR_PAUSE_MAX, 0.0, 1.0)
+	var bar := Rect2(mid - 80.0, y + 8.0, 160.0, 6.0)
+	draw_rect(bar, Color(1, 1, 1, 0.15))
+	draw_rect(
+		Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(1.0, 0.84, 0.3, 0.9)
+	)
+
+
 func _draw_preview() -> void:
 	## The first stretch of a ball's path from the aim, so the player sees
 	## which lane the pour goes into (Fable).
@@ -768,11 +811,28 @@ func _draw_portals(font: Font, pair: Dictionary, index: int) -> void:
 	var col: Color = PORTAL_COLORS[index % PORTAL_COLORS.size()]
 	var flash: float = pair["flash"]
 	var glyph := "AB"[index % 2]
-	for c: Vector2 in [pair["a"], pair["b"]]:
-		draw_circle(c, BoardGenS.PORTAL_R + 3.0, Color(col.r, col.g, col.b, 0.15 + 0.3 * flash))
-		draw_arc(c, BoardGenS.PORTAL_R, 0.0, TAU, 24, col, 3.0)
-		draw_arc(c, BoardGenS.PORTAL_R * 0.55, 0.0, TAU, 16, Color(col.r, col.g, col.b, 0.6), 2.0)
-		var tw := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(
-			font, c + Vector2(-tw * 0.5, 4.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col
-		)
+	# One-way (Fable): the entry is a swirling ring that takes balls in; the
+	# exit is a fainter ring with an arrow showing where they come out.
+	var a: Vector2 = pair["a"]
+	draw_circle(a, BoardGenS.PORTAL_R + 3.0, Color(col.r, col.g, col.b, 0.15 + 0.3 * flash))
+	draw_arc(a, BoardGenS.PORTAL_R, 0.0, TAU, 24, col, 3.0)
+	var spin := float(board.get("t", 0.0)) * 3.0
+	draw_arc(
+		a,
+		BoardGenS.PORTAL_R * 0.55,
+		spin,
+		spin + PI * 1.4,
+		12,
+		Color(col.r, col.g, col.b, 0.8),
+		2.0
+	)
+	var tw := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string(font, a + Vector2(-tw * 0.5, 4.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+	var b: Vector2 = pair["b"]
+	var faint := Color(col.r, col.g, col.b, 0.55 + 0.4 * flash)
+	draw_arc(b, BoardGenS.PORTAL_R, 0.0, TAU, 24, faint, 2.0)
+	var tip := b + Vector2(0.0, BoardGenS.PORTAL_R + 9.0)
+	draw_line(b + Vector2(0.0, 4.0), tip, faint, 2.0)
+	draw_line(tip, tip + Vector2(-4.0, -5.0), faint, 2.0)
+	draw_line(tip, tip + Vector2(4.0, -5.0), faint, 2.0)
+	draw_string(font, b + Vector2(-tw * 0.5, 0.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, faint)

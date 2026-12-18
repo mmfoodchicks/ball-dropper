@@ -301,7 +301,10 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 		by_tier[t].append(si)
 	var tier_keys: Array = by_tier.keys()
 	tier_keys.sort()
-	var mult_levels: Array = tier_keys.filter(func(t: int) -> bool: return t > 0)
+	# A level of one lane (a final gate every ball passes) gets none.
+	var mult_levels: Array = tier_keys.filter(
+		func(t: int) -> bool: return t > 0 and by_tier[t].size() >= 2
+	)
 	_shuffle(rng, mult_levels)
 	mult_levels = mult_levels.slice(0, BalanceS.MULT_LEVELS_MAX)
 	var plan: Array = []
@@ -315,6 +318,8 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 			var kind := "add"
 			if t == 0:
 				kind = "mult" if rng.randf() < BalanceS.MOVING_MULT_CHANCE else "sub"
+			elif group.size() == 1:
+				kind = "sub" if rng.randf() < 0.5 else "add"
 			elif j < mults:
 				kind = "mult"
 			elif (j - mults) % 2 == 0:
@@ -476,13 +481,13 @@ static func index(board: Dictionary) -> void:
 	for j in board["jumps"].size():
 		for key: int in _cells_in(jump_sense(board["jumps"][j]).grow(r)):
 			_cell(cells, key)["sensors"].append([S_JUMP, j])
+	# Teleports are one-way (Fable): only the entry, "a", takes balls in; a
+	# ball passing the exit, "b", just falls on.
 	for i in board["portals"].size():
-		var pair: Dictionary = board["portals"][i]
-		for side in 2:
-			var c: Vector2 = pair["a"] if side == 0 else pair["b"]
-			var g := PORTAL_R + r
-			for key: int in _cells_in(Rect2(c - Vector2(g, g), Vector2(g, g) * 2.0)):
-				_cell(cells, key)["sensors"].append([S_PORTAL, i, side])
+		var c: Vector2 = board["portals"][i]["a"]
+		var g := PORTAL_R + r
+		for key: int in _cells_in(Rect2(c - Vector2(g, g), Vector2(g, g) * 2.0)):
+			_cell(cells, key)["sensors"].append([S_PORTAL, i, 0])
 	board["cells"] = cells
 
 
@@ -742,15 +747,12 @@ static func phantom_run(
 			if ball.used_port & (1 << k):
 				continue
 			var pair: Dictionary = board["portals"][k]
-			for side in 2:
-				var c: Vector2 = pair["a"] if side == 0 else pair["b"]
-				if ball.pos.distance_squared_to(c) < PORTAL_R * PORTAL_R:
-					ball.used_port |= 1 << k
-					ports += 1
-					var out := portal_exit(pair, side, ball.vel)
-					ball.pos = out[0]
-					ball.vel = out[1]
-					break
+			if ball.pos.distance_squared_to(pair["a"]) < PORTAL_R * PORTAL_R:
+				ball.used_port |= 1 << k
+				ports += 1
+				var out := portal_exit(pair, 0, ball.vel)
+				ball.pos = out[0]
+				ball.vel = out[1]
 	if has_motion:
 		board["t"] = saved_t
 		pose(board)

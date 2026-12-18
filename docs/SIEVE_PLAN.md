@@ -1,6 +1,6 @@
 # The Sieve overhaul and the shop — plan
 
-Status: revision 4. Fable agreed with revision 1 subject to changes; they
+Status: revision 4c. Fable agreed with revision 1 subject to changes; they
 are applied below and marked (Fable). The owner then decided three things,
 marked (owner): a third Sieve before the Warden, no floor, and no double
 dipping. Revision 4 replaces the peg boards with route boards after the
@@ -160,14 +160,41 @@ So every board is now a **route map made of bars**:
 - **Families** (as built): ladder (four lanes over three: outer lanes keep
   their stream, middle lanes split on a peak), split (two lanes over three,
   the lower peaks under the upper lanes), merge (four lanes over two, outer
-  lanes bending inward), crossfire (three over three with bent lanes and a
-  drifting bumper in the top field), loop (a teleport from a bottom lane
-  back to the top, and pads), gauntlet (three levels with a sliding bar to
-  time), mixer (spinners in the top field and between levels) and drift
-  (two moving gates and a sliding bar). Five boards each plus mirrors.
+  lanes bending inward, then one big final gate every ball passes),
+  crossfire (three over three, bent lanes meeting in the middle, a drifting
+  bumper in the top field), loop (a teleport from a bottom lane back to the
+  top, and pads), gauntlet (three levels with a sliding bar to time),
+  mixer (spinners in the top field and between levels), drift (two moving
+  gates and a sliding bar) and lopsided (two narrow lanes on one side, one
+  wide lane that splits on the other). 51 boards plus mirrors (102).
 - Data: `src/dropper/boards.json`, written by `tools/make_boards.gd` (in
   GDScript, so the check uses the game's own physics), reviewed on a
   contact sheet from `tools/board_sheet.py`.
+
+**Revision 4c (Fable's review of the first route boards):**
+
+- **The whole height is used.** Levels spread down the board: the last
+  level starts near y 570-600, and the slack goes to the open field,
+  longer lanes and wider gaps. The lowest gate now sits at a median y of
+  657 (it was 550), with pads below it on about a third of the boards.
+- **Teleports are one-way.** Only the entry (a ring in a bottom lane,
+  under its gate) takes balls in; the exit above a top lane is a fainter
+  ring with an arrow, and poured balls fall past it. (Two-way, a pour that
+  hit the top end skipped every gate.)
+- **Hold to pour, lift to wait.** After DROP the pour waits for a finger
+  ("HOLD TO POUR" with a draining wait bar); lifting pauses it; when the
+  Sieve's 10 seconds of waiting are used up, it pours on its own.
+- **Validator:** every lane gate sees 15-70% of all balls (a moving gate at
+  least 5%; a level of one lane is exempt). Long ramps across the board
+  were tried and dropped: on a lane board they also catch the lanes they
+  pass under and starve the lane below their start.
+- **No board a good player farms:** tests/payouts.gd measures every board,
+  and bases whose best-aim median is over x4.5 are left out at merge
+  (`--drop`; this set: crossfire_2, drift_5). The generator's own
+  best-aim estimate is only a loose sanity cap (x6).
+- **Measured** over the 102 boards (16 drops each, throw 120): best aim
+  median x3.1, 0.7% below x1, jackpot 1.0%; random aim median x1.9, 7.5%
+  below x1, jackpot 0.2%.
 
 **Fable's changes to revision 4 (agreed):**
 
@@ -212,10 +239,10 @@ best aim, because a route through two multipliers was always there):
 Values: x2 80%, x3 15%, x4 4%, x5 1% (capped at x4 in a run's first
 Sieve); adds +2 to +5 with 2-5 uses.
 
-Measured with `tests/payouts.gd` over all 80 boards (16 drops each, throw
-120): best aim median x3.2, 1.2% below x1, jackpot 1.2%; random aim median
-x1.9, 8.5% below x1, jackpot 0.5%. Pads lift a board's best-aim median from
-about x3.1 to x3.9, so about a third of the boards have one.
+Measured with `tests/payouts.gd`: see revision 4c above. Pads lift a
+board's best-aim median from about x3.1 to x3.9, so about a third of the
+boards have one. A level of one lane (merge's final gate) never gets a
+multiplier: it is a subtract or an add, half and half.
 
 - **Multiplier, xN** (never runs out):
   - A ball that passes becomes N balls: it keeps going and N-1 copies spawn
@@ -238,8 +265,8 @@ about x3.1 to x3.9, so about a third of the boards have one.
 - **Every spawned ball inherits the passing ball's used set** (multipliers,
   adds, jump bars and teleports), whether a multiplier or an add spawned
   it (Fable).
-- **Teleport pair** (fixed): a ball entering either portal comes out of the
-  other with its speed, heading down. Each ball uses each pair once, and
+- **Teleport pair** (fixed, one-way since revision 4c): a ball entering the
+  entry portal comes out below the exit, heading down. Each ball uses each pair once, and
   copies inherit that.
 - **Add, +N** (runs out): each ball that passes adds N new balls beside it.
   N is 2–5. It has 2–5 uses (revision 4b), shown as pips, then switches
@@ -314,7 +341,10 @@ touch over a quarter of Bastion's fights) its attacks come faster and hit
 harder, ramping gently every 15 seconds, with a red "ENRAGED" banner. The
 mega boss, with five times the health, enrages after 360 seconds. The
 gate re-run reports fight lengths and enrage deaths, and ring 1 new-player
-fights are checked too.
+fights are checked too. **Built:** each 15 s step divides the boss's attack
+timers by 1 + 0.1 x step and multiplies its bullet and contact damage by
+1 + 0.1 x step, up to 10 steps; "ENRAGED" floats over it with a roar and
+it wears a pulsing red ring; autoplay logs "boss enraged at Ns".
 
 ## 7. Tests and balance
 

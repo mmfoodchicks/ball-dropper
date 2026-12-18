@@ -180,13 +180,18 @@ func _process(_delta: float) -> void:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
-				_drop_info.text = "Aim, DROP, then hold to pour & drag to steer"
+				_drop_info.text = "Aim, DROP, then hold the board to pour & drag to steer"
 			"dropping":
 				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
-				_drop_info.text = (
-					"In play  %s    /    Drag to steer" % BalanceS.fmt(s["in_flight"])
-				)
+				if s["waiting"]:
+					_drop_info.text = (
+						"Lift to wait (%.0fs left)  /  hold to pour" % ceilf(s["wait_left"])
+					)
+				else:
+					_drop_info.text = (
+						"In play  %s    /    Drag to steer" % BalanceS.fmt(s["in_flight"])
+					)
 			_:
 				_drop_btn.visible = false
 				_drop_btn.text = "DONE"

@@ -4,7 +4,7 @@ extends SceneTree
 ##     godot --headless --path . --script res://tools/make_boards.gd -- \
 ##         --families=classic,lanes [--per=5] [--tries=80] --parts=DIR
 ##     godot --headless --path . --script res://tools/make_boards.gd -- \
-##         --merge=DIR [--out=res://src/dropper/boards.json]
+##         --merge=DIR [--out=res://src/dropper/boards.json] [--drop=ID,ID]
 ##
 ## The first form shapes candidate boards for each family from fixed seeds
 ## and keeps `per` that pass every check, each with its mirror, in
@@ -29,15 +29,21 @@ extends SceneTree
 ##   help: 12 aims x 17 balls all drain within 12 s, and again under Heavy
 ##   Balls, Rubber Balls and Magnet Gates; every slot is reached by 5% of
 ##   some aim's balls and from at least two aims; every pad and portal is
-##   used and a pad's throw meets a gate; every slot sees 5-55% of all
-##   balls and a ball meets at most 2.2 gates on average; aim matters; the
-##   stream is quick.
+##   used and a pad's throw meets a gate; every lane gate sees 15-70% of
+##   all balls (a moving gate at least 5%; a level of one lane is exempt);
+##   aim matters; the stream is quick; and a rough estimate of the best
+##   aim's payout over sample gate rolls stays under --best (a sanity cap:
+##   it tracks tests/payouts.gd only loosely).
+##
+## Then tests/payouts.gd measures every board at best and random aim, and
+## any base whose best-aim median is over x4.5 (BOARD_OUTLIER) is left out
+## at merge with --drop (Fable: no board a good player farms).
 
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
 
 const FAMILIES := [
-	"ladder", "split", "merge", "crossfire", "loop", "gauntlet", "mixer", "drift"
+	"ladder", "split", "merge", "crossfire", "loop", "gauntlet", "mixer", "drift", "lopsided"
 ]
 const L := 16.0
 const R := 464.0
@@ -66,6 +72,7 @@ var args := {}
 var min_spread := 0.25
 var max_p95 := 8.0
 var max_gates := 3.6
+var max_best := 6.0
 
 
 func _init() -> void:
@@ -75,6 +82,7 @@ func _init() -> void:
 	min_spread = float(args.get("spread", str(min_spread)))
 	max_p95 = float(args.get("p95", str(max_p95)))
 	max_gates = float(args.get("gates", str(max_gates)))
+	max_best = float(args.get("best", str(max_best)))
 	if args.has("merge"):
 		_merge(str(args["merge"]), str(args.get("out", "res://src/dropper/boards.json")))
 	elif args.has("parts"):
@@ -128,20 +136,23 @@ func _build_family(fam: String, per: int, tries: int) -> void:
 		stats.append(res)
 		print(
 			(
-				"KEPT %s (seed %d): slots %d pegs %d rails %d pads %d portals %d"
-				+ " spread %.2f p95 %.1fs"
+				(
+					"KEPT %s (seed %d): slots %d pegs %d rails %d pads %d portals %d"
+					+ " spread %.2f p95 %.1fs best ~x%.2f"
+				)
+				% [
+					base,
+					seed_v,
+					def["slots"].size(),
+					def["pegs"].size(),
+					def["rails"].size(),
+					def["jumps"].size(),
+					def["portals"].size(),
+					res["spread"],
+					res["p95"],
+					res["best_est"],
+				]
 			)
-			% [
-				base,
-				seed_v,
-				def["slots"].size(),
-				def["pegs"].size(),
-				def["rails"].size(),
-				def["jumps"].size(),
-				def["portals"].size(),
-				res["spread"],
-				res["p95"],
-			]
 		)
 	print(
 		(
@@ -159,14 +170,20 @@ func _build_family(fam: String, per: int, tries: int) -> void:
 func _merge(dir: String, out_path: String) -> void:
 	var boards: Array = []
 	var stats: Array = []
+	var drop: PackedStringArray = str(args.get("drop", "")).split(",", false)
 	for fam: String in FAMILIES:
 		var path := dir.path_join(fam + ".json")
 		if not FileAccess.file_exists(path):
 			print("merge: no part for %s" % fam)
 			continue
 		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-		boards.append_array(data["boards"])
-		stats.append_array(data["stats"])
+		for b: Dictionary in data["boards"]:
+			var base := str(b["mirror"]) if str(b["mirror"]) != "" else str(b["id"])
+			if not drop.has(base):
+				boards.append(b)
+		for st: Dictionary in data["stats"]:
+			if not drop.has(str(st["id"])):
+				stats.append(st)
 	var lines: PackedStringArray = []
 	for b: Dictionary in boards:
 		lines.append(JSON.stringify(_ints(b)))
@@ -326,7 +343,12 @@ func _slot_sweep(sl: Dictionary) -> Rect2:
 
 
 func _jump_rect(j: Vector2) -> Rect2:
-	return Rect2(j.x - BoardGenS.JUMP_W * 0.5, j.y - BoardGenS.JUMP_H * 0.5, BoardGenS.JUMP_W, BoardGenS.JUMP_H)
+	return Rect2(
+		j.x - BoardGenS.JUMP_W * 0.5,
+		j.y - BoardGenS.JUMP_H * 0.5,
+		BoardGenS.JUMP_W,
+		BoardGenS.JUMP_H
+	)
 
 
 func _keeps(c: Dictionary) -> Array:
@@ -455,7 +477,9 @@ func _add_slot(c: Dictionary, p: Vector2, w: float, amp: float, tier: int) -> bo
 	## A gate slot; `amp` > 0 makes it a moving gate sliding side to side.
 	## `tier` is its level (0: the top field), for placing gates by level.
 	p = p.round()
-	var sl := {"p": p, "w": roundf(w), "amp": roundf(amp), "period": 0.0, "phase": 0.0, "tier": tier}
+	var sl := {
+		"p": p, "w": roundf(w), "amp": roundf(amp), "period": 0.0, "phase": 0.0, "tier": tier
+	}
 	if amp > 0.0:
 		sl["period"] = _rf(2.6, 4.2)
 		sl["phase"] = _rf(0.0, TAU)
@@ -693,16 +717,19 @@ func _simulate(def: Dictionary) -> Dictionary:
 	port_hits.fill(0)
 	var thrown := 0
 	var thrown_gate := 0
+	var traces: Array = []
 	board["phys"] = {}
 	for ai in AIMS:
 		var x := 40.0 + 400.0 * ai / (AIMS - 1)
 		var row: Array = []
 		row.resize(n_slots)
 		row.fill(0)
+		var runs: Array = []
 		for k in PER_AIM:
 			var r := BoardGenS.phantom_run(board, x, prng, 12.0)
 			if r["end"] != "exit":
 				return {"why": "%s (aim %d)" % [r["end"], int(x)]}
+			runs.append(r["passed"])
 			times.append(r["t"])
 			var uniq := {}
 			var after_throw := false
@@ -725,6 +752,7 @@ func _simulate(def: Dictionary) -> Dictionary:
 				thrown += 1
 				thrown_gate += int(gate_after)
 		counts.append(row)
+		traces.append(runs)
 	for vname: String in VARIANTS:
 		board["phys"] = VARIANTS[vname]
 		for ai in AIMS:
@@ -735,6 +763,7 @@ func _simulate(def: Dictionary) -> Dictionary:
 					return {"why": "%s %s (aim %d)" % [vname, r["end"], int(x)]}
 	board["phys"] = {}
 	var total := AIMS * PER_AIM
+	var tiers: Array = def["tiers"]
 	var share: Array = []
 	var spread := 0.0
 	for s in n_slots:
@@ -752,11 +781,14 @@ func _simulate(def: Dictionary) -> Dictionary:
 			return {"why": "slot unreached (slot %d)" % s}
 		if aims_hit < 2:
 			return {"why": "slot from one aim (slot %d)" % s}
-		# No near-dead gate, and no gate that decides every ball.
+		# No near-dead gate (a lane gate needs 15%, Fable: a level's only
+		# multiplier there would be wasted), and no gate that decides every
+		# ball, except a level of one lane.
 		var overall := sum / float(total)
-		if overall < 0.05:
+		var floor_share := 0.15 if int(tiers[s]) > 0 else 0.05
+		if overall < floor_share:
 			return {"why": "slot rarely used (slot %d, %.0f%%)" % [s, overall * 100.0]}
-		if overall > 0.55:
+		if overall > 0.7 and tiers.count(tiers[s]) > 1:
 			return {"why": "slot takes most balls (slot %d, %.0f%%)" % [s, overall * 100.0]}
 		spread += best - worst
 		share.append(snappedf(overall, 0.001))
@@ -788,7 +820,11 @@ func _simulate(def: Dictionary) -> Dictionary:
 	var ports_rate: Array = []
 	for t in n_ports:
 		ports_rate.append(snappedf(port_hits[t] / float(total), 0.001))
+	var best_est := _best_estimate(board, traces)
+	if best_est > max_best:
+		return {"why": "best aim too rich (x%.2f)" % best_est}
 	return {
+		"best_est": snappedf(best_est, 0.01),
 		"why": "",
 		"spread": snappedf(spread, 0.001),
 		"gates": snappedf(per_ball, 0.01),
@@ -797,6 +833,46 @@ func _simulate(def: Dictionary) -> Dictionary:
 		"pads": pads_rate,
 		"portals": ports_rate,
 	}
+
+
+func _best_estimate(board: Dictionary, traces: Array) -> float:
+	## A rough stand-in for tests/payouts.gd at best aim: over 24 sample gate
+	## rolls, the best aim's mean payout along the phantom paths; returns the
+	## median. A pad's throw lets multipliers count again, as in the game.
+	var bests: Array = []
+	var grng := RandomNumberGenerator.new()
+	for g in 24:
+		grng.seed = 9100 + g
+		BoardGenS.place_gates(grng, board, {"sieve": 1, "area": 1})
+		var by_slot := {}
+		for gate: Dictionary in board["gates"]:
+			by_slot[int(gate["slot"])] = gate
+		var best := 0.0
+		for runs: Array in traces:
+			var total := 0.0
+			for passed: Array in runs:
+				var v := 1.0
+				var used_mult := {}
+				var used := {}
+				for idx: int in passed:
+					if idx < 0:
+						used_mult = {}
+						continue
+					var gate: Dictionary = by_slot.get(idx, {})
+					if gate.is_empty():
+						continue
+					if gate["type"] == "mult":
+						if not used_mult.has(idx):
+							used_mult[idx] = true
+							v *= float(gate["value"])
+					elif not used.has(idx):
+						used[idx] = true
+						v = v + 0.1 if gate["type"] == "add" else v * 0.95
+				total += v
+			best = maxf(best, total / runs.size())
+		bests.append(best)
+	bests.sort()
+	return bests[bests.size() / 2]
 
 
 # ---------------------------------------------------------------- building blocks
@@ -822,13 +898,14 @@ func _xs(k: int, jitter := 8.0) -> Array:
 	return xs
 
 
-func _level(c: Dictionary, xs: Array, y_top: float, last: bool, tier: int) -> Array:
+func _level(c: Dictionary, xs: Array, y_top: float, last: bool, tier: int, extra := 0.0) -> Array:
 	## One level of lanes: a hopper over each cell (two hoppers meet in a
 	## peak at an interior edge, and the outer ones lean on the walls), then
 	## a lane with straight walls and one gate slot spanning it. The last
 	## level's lanes run down to the bottom. Returns the lanes.
 	var lanes: Array = []
-	var off := _rf(28.0, 40.0)
+	# `extra` makes the lanes longer, the gate sitting lower in them.
+	var off := _rf(28.0, 40.0) + extra * 0.5
 	var lowest := 0.0
 	for i in xs.size() - 1:
 		var x0: float = xs[i]
@@ -839,7 +916,7 @@ func _level(c: Dictionary, xs: Array, y_top: float, last: bool, tier: int) -> Ar
 		var hw := minf(52.0, minf(cw * 0.36, cw * 0.5 - 18.0))
 		if hw < 34.0:
 			c["bad"] = "narrow cell"
-		var depth := clampf((cw * 0.5 - hw) * tan(deg_to_rad(38.0)), 16.0, 60.0)
+		var depth := clampf((cw * 0.5 - hw) * tan(deg_to_rad(38.0)), 16.0, 110.0)
 		var lane := {
 			"x0": x0,
 			"x1": x1,
@@ -853,7 +930,7 @@ func _level(c: Dictionary, xs: Array, y_top: float, last: bool, tier: int) -> Ar
 		lanes.append(lane)
 	var y_bot := LOW
 	if not last:
-		y_bot = roundf(lowest + BoardGenS.GATE_H * 0.5 + SLOT_KEEP + _rf(14.0, 30.0))
+		y_bot = roundf(lowest + BoardGenS.GATE_H * 0.5 + SLOT_KEEP + _rf(14.0, 30.0) + extra * 0.5)
 	for lane: Dictionary in lanes:
 		lane["y_bot"] = y_bot
 		var cx: float = lane["cx"]
@@ -891,6 +968,22 @@ func _deflect(c: Dictionary, lane: Dictionary, dir: float) -> bool:
 	var start := Vector2(cx - dir * hw, lane["y_bot"])
 	var run := 2.0 * hw + _rf(10.0, 26.0)
 	var end := start + Vector2(dir * run, run * tan(deg_to_rad(_rf(24.0, 32.0))))
+	return _add_rail(c, start, end)
+
+
+func _ramp(c: Dictionary, lane: Dictionary, dir: float) -> bool:
+	## A long bar from under a lane's exit carrying its stream, and any it
+	## catches on the way, across the board. Unused for now: on a lane
+	## board a long ramp also catches the lanes it passes under and starves
+	## the lane below its start (no family passed the share checks with it).
+	var cx: float = lane["cx"]
+	var hw: float = lane["hw"]
+	var start := Vector2(cx - dir * hw, lane["y_bot"])
+	var end_x := clampf(start.x + dir * _rf(170.0, 240.0), L + 34.0, R - 34.0)
+	var run := absf(end_x - start.x)
+	if run < 130.0:
+		return false
+	var end := start + Vector2(dir * run, run * tan(deg_to_rad(_rf(21.0, 25.0))))
 	return _add_rail(c, start, end)
 
 
@@ -985,6 +1078,8 @@ func _transfer(c: Dictionary, kind: String, lane: Dictionary, gap: float) -> boo
 		match kind:
 			"deflect":
 				ok = _deflect(c, lane, dir)
+			"ramp":
+				ok = _ramp(c, lane, dir)
 			"splitter":
 				ok = _splitter(c, cx + _rf(-10.0, 10.0), y_bot + _rf(24.0, 32.0))
 			"slide":
@@ -1048,25 +1143,51 @@ func _loop(c: Dictionary, tops: Array, bottoms: Array) -> bool:
 	return false
 
 
+func _depth_est(k: int) -> float:
+	## Rough hopper depth of a level of k lanes (see _level).
+	return float({1: 110.0, 2: 47.0, 3: 18.0}.get(k, 16.0))
+
+
 func _route(c: Dictionary, spec: Dictionary) -> void:
 	## A route board: moving gates and loose parts over two or three levels
-	## of lanes, with parts in the gaps between levels.
-	var y := _top_gates(c, int(spec.get("rows", 1)))
+	## of lanes, with parts in the gaps between levels. The levels spread
+	## down the whole board (Fable: no empty bottom third): the last level
+	## starts near y 570-600, and the slack goes to the open field, longer
+	## lanes and wider gaps.
+	var rows := int(spec.get("rows", 1))
+	var y := _top_gates(c, rows)
 	var extras: Array = spec.get("top", [])
 	var top_h := float(spec.get("field", 0.0 if extras.is_empty() else 100.0))
+	var ks: Array = spec["levels"]
+	var n := ks.size()
+	var gaps: Array = spec.get("gaps", [])
+	var gap_min: Array = []
+	for i in n - 1:
+		gap_min.append(float(gaps[i]) if i < gaps.size() else _rf(52.0, 70.0))
+	var last_top := _rf(570.0, 600.0) if int(ks[-1]) >= 2 else _rf(545.0, 565.0)
+	var natural := y + top_h + 12.0
+	for i in n - 1:
+		natural += _depth_est(ks[i]) + 79.0 + float(gap_min[i])
+	var slack := maxf(0.0, last_top - natural)
+	var field_extra := slack * (0.3 if not extras.is_empty() or rows > 1 else 0.12)
+	top_h += field_extra
 	for kind: String in extras:
 		if not _top_extra(c, kind, y + 36.0, y + top_h - 40.0):
 			c["bad"] = "top " + kind
 	y += top_h + _rf(6.0, 18.0)
-	var ks: Array = spec["levels"]
+	var share := (slack - field_extra) * 0.5 / maxf(1.0, n - 1.0)
 	var levels: Array = []
-	var gaps: Array = spec.get("gaps", [])
-	for i in ks.size():
+	for i in n:
 		var xs: Array = spec["xs"][i] if spec.has("xs") and spec["xs"][i] != null else _xs(ks[i])
-		var lanes := _level(c, xs, y, i == ks.size() - 1, i + 1)
+		var last := i == n - 1
+		var lanes := _level(c, xs, y, last, i + 1, 0.0 if last else share)
 		levels.append(lanes)
-		if i < ks.size() - 1:
-			y = float(lanes[0]["y_bot"]) + (float(gaps[i]) if i < gaps.size() else _rf(52.0, 70.0))
+		if not last:
+			var y_bot := float(lanes[0]["y_bot"])
+			var gap: float = gap_min[i] + share
+			if i == n - 2:
+				gap = maxf(gap_min[i], last_top - y_bot)
+			y = y_bot + roundf(gap)
 	var parts: Array = spec.get("transfer", [])
 	for p: Array in parts:
 		# [level index, kind, how many lanes]
@@ -1089,23 +1210,18 @@ func _route(c: Dictionary, spec: Dictionary) -> void:
 			c["bad"] = "loop"
 
 
-# ---------------------------------------------------------------- families
-
-
 func _fam_ladder(c: Dictionary) -> void:
 	## Four lanes over three: each outer lane feeds one lane below, each
 	## middle lane splits on a peak.
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"levels": [4, 3],
-				"gaps": [_rf(44.0, 70.0)],
-				"pad": 0.4,
-				"portal": 0.2,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 1,
+			"levels": [4, 3],
+			"gaps": [_rf(44.0, 70.0)],
+			"pad": 0.4,
+			"portal": 0.2,
+		}
 	)
 
 
@@ -1117,123 +1233,131 @@ func _fam_split(c: Dictionary) -> void:
 	var top := [L, roundf(MID + _rf(-8.0, 8.0)), R]
 	var low := [L, a, b, R]
 	var extra := ["pegs"] if rng.randf() < 0.5 else []
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"top": extra,
-				"levels": [2, 3],
-				"xs": [top, low],
-				"gaps": [_rf(40.0, 60.0)],
-				"pad": 0.4,
-				"portal": 0.3,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 1,
+			"top": extra,
+			"levels": [2, 3],
+			"xs": [top, low],
+			"gaps": [_rf(40.0, 60.0)],
+			"pad": 0.4,
+			"portal": 0.3,
+		}
 	)
 
 
 func _fam_merge(c: Dictionary) -> void:
-	## Four lanes over two, outer lanes bending inward.
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"levels": [4, 2],
-				"gaps": [_rf(78.0, 96.0)],
-				"transfer": [[0, "deflect", 2]],
-				"pad": 0.4,
-				"portal": 0.3,
-			}
-		)
+	## Four lanes over two, outer lanes bending inward, then everything
+	## into one big final gate (Fable).
+	_route(
+		c,
+		{
+			"rows": 1,
+			"levels": [4, 2, 1],
+			"gaps": [_rf(70.0, 90.0), _rf(36.0, 48.0)],
+			"transfer": [[0, "deflect", 2]],
+			"pad": 0.0,
+			"portal": 0.3,
+		}
 	)
 
 
 func _fam_crossfire(c: Dictionary) -> void:
-	## Three over three with bent lanes and a bumper kicking across.
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"top": ["bumper"],
-				"levels": [3, 3],
-				"gaps": [_rf(84.0, 100.0)],
-				"transfer": [[0, "deflect", 2]],
-				"pad": 0.3,
-				"portal": 0.2,
-			}
-		)
+	## Three over three with bent lanes meeting in the middle, and a bumper
+	## kicking across the open field.
+	_route(
+		c,
+		{
+			"rows": 1,
+			"top": ["bumper"],
+			"levels": [3, 3],
+			"gaps": [_rf(84.0, 100.0)],
+			"transfer": [[0, "deflect", 2]],
+			"pad": 0.3,
+			"portal": 0.2,
+		}
 	)
 
 
 func _fam_loop(c: Dictionary) -> void:
 	## A teleport loop from a bottom lane back to the top, and a pad.
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"levels": [3 if rng.randf() < 0.5 else 4, 3],
-				"field": 40.0,
-				"gaps": [_rf(60.0, 80.0)],
-				"transfer": [[0, "splitter", 1]] if rng.randf() < 0.5 else [],
-				"pad": 0.5,
-				"portal": 1.0,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 1,
+			"levels": [3 if rng.randf() < 0.5 else 4, 3],
+			"field": 40.0,
+			"gaps": [_rf(60.0, 80.0)],
+			"transfer": [[0, "splitter", 1]] if rng.randf() < 0.5 else [],
+			"pad": 0.5,
+			"portal": 1.0,
+		}
 	)
 
 
 func _fam_gauntlet(c: Dictionary) -> void:
 	## Three levels with sliding bars between them: time the pour.
-	(
-		_route(
-			c,
-			{
-				"rows": 1,
-				"levels": [3, 2, 3],
-				"gaps": [_rf(78.0, 90.0), _rf(40.0, 56.0)],
-				"transfer": [[0, "slide", 1]],
-				"pad": 0.0,
-				"portal": 0.0,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 1,
+			"levels": [3, 2, 3],
+			"gaps": [_rf(78.0, 90.0), _rf(40.0, 56.0)],
+			"transfer": [[0, "slide", 1]],
+			"pad": 0.0,
+			"portal": 0.0,
+		}
 	)
 
 
 func _fam_mixer(c: Dictionary) -> void:
 	## Spinners: one in the open field, one between the levels.
-	(
-		_route(
-			c,
-			{
-				"rows": 1 if rng.randf() < 0.6 else 0,
-				"top": ["spinner"],
-				"levels": [4, 3],
-				"gaps": [_rf(84.0, 100.0)],
-				"transfer": [[0, "spinner", 1]],
-				"pad": 0.3,
-				"portal": 0.2,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 1 if rng.randf() < 0.6 else 0,
+			"top": ["spinner"],
+			"levels": [4, 3],
+			"gaps": [_rf(84.0, 100.0)],
+			"transfer": [[0, "spinner", 1]],
+			"pad": 0.3,
+			"portal": 0.2,
+		}
 	)
 
 
 func _fam_drift(c: Dictionary) -> void:
 	## Two moving gates and a drifting bumper over three lanes and a slide.
-	(
-		_route(
-			c,
-			{
-				"rows": 2,
-				"top": ["bumper"] if rng.randf() < 0.5 else [],
-				"levels": [3, 3],
-				"gaps": [_rf(76.0, 92.0)],
-				"transfer": [[0, "slide", 1]],
-				"pad": 0.3,
-				"portal": 0.2,
-			}
-		)
+	_route(
+		c,
+		{
+			"rows": 2,
+			"top": ["bumper"] if rng.randf() < 0.5 else [],
+			"levels": [3, 3],
+			"gaps": [_rf(76.0, 92.0)],
+			"transfer": [[0, "slide", 1]],
+			"pad": 0.3,
+			"portal": 0.2,
+		}
+	)
+
+
+func _fam_lopsided(c: Dictionary) -> void:
+	## Unequal lanes: two narrow lanes on one side, one wide lane on the
+	## other that splits below.
+	var top := [L, roundf(_rf(132.0, 146.0)), roundf(_rf(244.0, 258.0)), R]
+	var low := [L, roundf(_rf(196.0, 214.0)), roundf(_rf(330.0, 344.0)), R]
+	_route(
+		c,
+		{
+			"rows": 1,
+			"top": ["bumper"] if rng.randf() < 0.5 else [],
+			"levels": [3, 3],
+			"xs": [top, low],
+			"gaps": [_rf(64.0, 84.0)],
+			"transfer": [[0, "splitter", 1]],
+			"pad": 0.4,
+			"portal": 0.2,
+		}
 	)

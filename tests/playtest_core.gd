@@ -366,6 +366,21 @@ func test_heroes() -> void:
 		boss._move_state = "charge"
 		boss._charge_t = 0.4
 		check(boss._pose() == Vector2i(3, (phase - 1) * 5 + 2), "phase charge")
+	# The boss enrages after 180 s: faster attacks, harder hits, in steps.
+	var calm_rate: float = boss._rate()
+	check(boss.enrage == 0 and boss._harder(10.0) == 10.0, "boss calm before 180 s")
+	var saved_elapsed: float = boss.elapsed
+	boss.elapsed = Bank.BOSS_ENRAGE_AFTER + 0.5
+	boss._update_enrage()
+	check(boss.enrage == 1, "boss enrages at 180 s")
+	check(
+		boss._rate() < calm_rate and boss._harder(10.0) > 10.0, "enraged boss is faster and harder"
+	)
+	boss.elapsed = Bank.BOSS_ENRAGE_AFTER + 10000.0
+	boss._update_enrage()
+	check(boss.enrage == Bank.BOSS_ENRAGE_MAX, "enrage stops ramping at its cap")
+	boss.enrage = 0
+	boss.elapsed = saved_elapsed
 	# Kill the boss out of pickup reach (the hero stays in the hazard), so
 	# the loot wait below doesn't depend on where the boss wandered.
 	boss.position = game.arena.hero.position + Vector2(0, 260)
@@ -428,6 +443,16 @@ func test_campaign() -> void:
 	if boss == null:
 		return
 	check(is_equal_approx(boss.max_hp, Bank.boss_hp(1, true)), "mega boss HP")
+	# The mega boss enrages after twice as long (360 s).
+	var mega_t: float = boss.elapsed
+	boss.elapsed = Bank.BOSS_ENRAGE_AFTER + 30.0
+	boss._update_enrage()
+	check(boss.enrage == 0, "mega boss still calm at 210 s")
+	boss.elapsed = Bank.BOSS_ENRAGE_AFTER * 2.0 + 1.0
+	boss._update_enrage()
+	check(boss.enrage == 1, "mega boss enrages at 360 s")
+	boss.enrage = 0
+	boss.elapsed = mega_t
 	# Summons use early-wave stats, and so do the mites they split into.
 	var early: int = Bank.SUMMON_STATS_WAVE
 	arena._spawn_enemy("sporeling", arena.hero.position + Vector2(300, 0), early)
@@ -556,6 +581,9 @@ func test_gates() -> void:
 	d.board = gen.build({"id": "test", "jumps": [[240, 600]]})
 	add_child(d)
 	d.begin_drop()
+	check(d.pour_waiting(), "after DROP the pour waits for a finger")
+	d.hold(true)
+	check(not d.pour_waiting(), "a finger on the board pours")
 	check(d.started_bank == 100 and d.cap == 100 * Bank.JACKPOT_MULT, "the throw and its cap")
 
 	# Multipliers never run out; each ball passes each one once, and a jump
@@ -623,14 +651,22 @@ func test_gates() -> void:
 	d.hit_gate(huge, top)
 	check(d.potential <= d.cap and d.jackpot, "the jackpot caps the payout")
 
-	# A teleport moves a ball out below its partner, once per ball.
+	# A teleport moves a ball out below its partner, once per ball, and
+	# only from its entry (one-way, Fable).
 	d.board["portals"] = [{"a": Vector2(100, 300), "b": Vector2(380, 500), "flash": 0.0}]
+	gen.index(d.board)
+	var sides := {}
+	for cell: Dictionary in d.board["cells"].values():
+		for sensor: Array in cell["sensors"]:
+			if int(sensor[0]) == gen.S_PORTAL:
+				sides[int(sensor[2])] = true
+	check(sides.keys() == [0], "only a teleport's entry takes balls in")
 	var hop = gen.make_ball(Vector2(100, 300), Vector2(0, 200), 1)
 	d.hit_portal(hop, 0, 0)
 	check(hop.pos.y > 500.0 and absf(hop.pos.x - 380.0) < 1.0, "a teleport moves the ball")
-	hop.pos = Vector2(380, 500)
-	d.hit_portal(hop, 0, 1)
-	check(hop.pos == Vector2(380, 500), "each teleport works once per ball")
+	hop.pos = Vector2(100, 300)
+	d.hit_portal(hop, 0, 0)
+	check(hop.pos == Vector2(100, 300), "each teleport works once per ball")
 	d.queue_free()
 
 

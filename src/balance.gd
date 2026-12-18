@@ -463,6 +463,17 @@ const BOSS_BULLET_DMG := 10.0
 const BOSS_BALL_DROP := 300
 const BOSS_PHASE2_FRAC := 0.7
 const BOSS_PHASE3_FRAC := 0.35
+## The boss enrages late (docs/SIEVE_PLAN.md, section 6), so a tanky hero
+## with little damage cannot stall forever: after BOSS_ENRAGE_AFTER seconds
+## (twice that for the mega boss) its attacks come faster and hit harder,
+## one step more every BOSS_ENRAGE_STEP seconds, up to BOSS_ENRAGE_MAX.
+const BOSS_ENRAGE_AFTER := 180.0
+const BOSS_ENRAGE_STEP := 15.0
+const BOSS_ENRAGE_MAX := 10
+## Per step: attack timers divide by (1 + RATE * step), damage multiplies by
+## (1 + DMG * step).
+const BOSS_ENRAGE_RATE := 0.1
+const BOSS_ENRAGE_DMG := 0.1
 const HAZARD_RADIUS := 64.0
 const HAZARD_WARN_TIME := 1.0
 const HAZARD_ACTIVE_TIME := 2.5
