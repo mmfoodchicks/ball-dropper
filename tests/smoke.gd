@@ -604,7 +604,9 @@ func _test_campaign() -> void:
 	ring3.set_campaign(3, false)
 	_check(
 		(
-			is_equal_approx(ring3.area_dmg_mult, BalanceS.area_dmg_mult(3))
+			is_equal_approx(
+				ring3.area_dmg_mult, BalanceS.area_dmg_mult(3) * BalanceS.ENEMY_DMG_SCALE
+			)
 			and is_equal_approx(ring3.area_hp_mult, BalanceS.area_hp_mult(3))
 		),
 		"a run takes its ring's scale"

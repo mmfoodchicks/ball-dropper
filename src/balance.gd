@@ -513,8 +513,9 @@ static func enemy_def(kind: String) -> Dictionary:
 ## keeps pace. The owner wants a win to take several attempts: sweeps with
 ## a quarter-second-reaction bot still won at these values but took damage
 ## most waves, so a person should need permanent meta upgrades to win.
-const ELITE_HP_GROWTH := 1.20
-const PEON_HP_GROWTH := 1.18
+## Phase E: slower, so overruns stop stacking into frantic block ends.
+const ELITE_HP_GROWTH := 1.18
+const PEON_HP_GROWTH := 1.16
 
 
 static func enemy_hp(kind: String, wave: int, area := 1) -> float:
@@ -575,7 +576,7 @@ static func clean_clear_bonus(wave: int, damage_taken: float, max_hp: float) -> 
 
 # ---------------------------------------------------------------- boss
 
-const BOSS_HP := 12000.0
+const BOSS_HP := 7000.0
 ## Boss summons spawn with this wave's enemy stats (see arena.spawn_summons).
 const SUMMON_STATS_WAVE := 6
 const BOSS_RADIUS := 34.0
@@ -583,8 +584,8 @@ const BOSS_RADIUS := 34.0
 ## is clear (also gates its aimed shots).
 const BOSS_LINE_OF_FIRE := 5.0
 const BOSS_SPEED := 55.0
-const BOSS_CONTACT_DMG := 13.0
-const BOSS_BULLET_DMG := 7.0
+const BOSS_CONTACT_DMG := 10.5
+const BOSS_BULLET_DMG := 5.5
 const BOSS_BALL_DROP := 300
 const BOSS_PHASE2_FRAC := 0.7
 const BOSS_PHASE3_FRAC := 0.35
@@ -761,10 +762,13 @@ const MEGA_BOSS_HP_MULT := 5.0
 ## because clearing ring 1 is the player's biggest jump in kept power (the
 ## Town fills out); a single compounding scale made ring 2 too easy and
 ## ring 4 too hard (docs/MENU_PLAN.md, 3d).
-const AREA_HP_FIRST := 2.25
-const AREA_HP_SCALE := 1.51
-const AREA_DMG_FIRST := 1.85
-const AREA_DMG_SCALE := 1.19
+## All damage the hero takes in every ring, the boss's too, is also scaled
+## by ENEMY_DMG_SCALE (run_state.set_campaign; phase E).
+const ENEMY_DMG_SCALE := 0.7
+const AREA_HP_FIRST := 2.0
+const AREA_HP_SCALE := 1.57
+const AREA_DMG_FIRST := 1.70
+const AREA_DMG_SCALE := 1.16
 ## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
 ## at 5), so from AREA_LATE_RING on each ring climbs only by the gentler
 ## AREA_HP_LATE and AREA_DMG_LATE: later rings stay a slow, endless climb
