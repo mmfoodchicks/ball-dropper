@@ -23,6 +23,35 @@ with changes (revision 2, below); they are folded into the sections.
 - Items arrive in two cuts.
 - An interim APK ships after the clock and the economy.
 
+**Revision 3 (the owner, during D1):**
+
+- "That's OK if they lose… that's why you lose, buy outside permanent
+  upgrades, go again." The loop is: play, lose, get gear, upgrade, lose,
+  upgrade, win; a ring clear resets the upgrades and the next ring starts
+  weak again. So a fresh ring is meant to be lost most of the time
+  (section 6 targets).
+- "I'm not saying you can't have gun upgrades like fire rate increase,
+  health increase, damage increase… Say if there was an item that lowered
+  your fire rate based on how much damage you deal. It would behoove them
+  to pick items or upgrades that give them higher fire rate." Plain stat
+  items come back as staples, and costs can scale (section 4b-ii).
+- "Like an item called Fast as the Wind, 'deal more damage the faster you
+  are than an enemy'… then if there was an item called Colossal that
+  'increases health massively, at the cost of movement speed' that would
+  be a huge detrimental decision." Both join the pool (section 4b-ii).
+- "Those are the kinds of items and buffs you want, by themselves those
+  ones are great! But if you got both and weren't thinking then. Ahh poo
+  for you." This is the test for the D2 pool: every item is worth buying
+  on its own, and the pool holds pairs that turn bad together for a player
+  who doesn't think. The D2 review lists, for each costly item, one item
+  it is good with and one it is bad with. The list stays in the docs and
+  never appears in the game.
+- "You need to be deliberate in your thinking of items and how they effect
+  one another, bad or good. Be creative." / "But again I don't want to copy
+  other games I want them to be unique to this game with unique effects
+  most if not all games haven't done." New items tie the game's own
+  systems to combat (docs/ITEM_WEB.md, section 2).
+
 The owner's words, in short:
 
 1. "I like it so far."
@@ -198,7 +227,8 @@ reward players, so they make players hunt items, never avoid them.
 
 - The 16 scripted `SYNERGIES` pairs and the "◆ SYNERGY?" hint.
 - Category tags on cards.
-- Every pure-upside stat bump.
+- The old pure-upside bumps (revision 3 brings back a small set of plain
+  staples, section 4b-ii, as the answer to the other items' costs).
 
 ### 4b. A shot in five stages
 
@@ -215,8 +245,13 @@ come from rules that hold for every item.
 | Balls | Greed Charm, Lucky Gates, Golden Touch, Ball Magnet, Loaded Dice |
 | Grows | Ember Pup, Spark Drone |
 | Pacts | Ember Pact, Blood Oath |
+| Staples (plain) | Hair Trigger, Whetstone, Heart Jar, Light Boots, Mending Moss, Keen Edge |
+| Unique (revision 3) | Doubling Gate, Crowd Surfer, Gatekeeper's Oath, Wild Eye, Red Line, Ball Feed; D4 after rework: Sieve Echo, Bruise Jar, Mason's Trowel |
 
-That is 41 items, each with its own icon.
+Revision 3 adds the owner's Recoil Spring, Fast as the Wind and Colossal,
+three staples (Whetstone, Light Boots, Mending Moss) and nine items unique
+to this game (docs/ITEM_WEB.md). That is 56 items, each with its own icon,
+arriving across the two cuts.
 
 **Costs.** Nearly every item pays for its gain, Brotato-style. Examples:
 
@@ -229,7 +264,36 @@ That is 41 items, each with its own icon.
 | Greed Charm | elites drop +40% balls | enemies +10% health |
 | Lucky Gates | better Sieve multipliers | the shop shows one card fewer |
 
-The few plain items (Heart Jar, Hair Trigger) are small.
+### 4b-ii. Staples, scaling costs and the item web (revision 3)
+
+The owner's point: plain upgrades are fine, and the costs on other items
+are what make them worth buying. Cannon Bore's slow fire makes fire rate
+precious; Sprint Boots' lost HP makes a Heart Jar precious.
+
+The full design is in docs/ITEM_WEB.md:
+
+- the bar each item must pass;
+- the axes items push and read;
+- the owner's three items and nine new ones tied to systems only this
+  game has (the Sieve, the clock, balls, cover, auto-aim);
+- the staples;
+- the deliberate bad pairs;
+- recomputed stats;
+- the pair check.
+
+Fable's changes (agreed):
+
+- **Staples** are small (+10%), additive on the base stat, and stack to 3.
+  One shop card is always a staple.
+- **Stats** are recomputed from item counts, so the order you buy in never
+  matters.
+- **Mending Moss** heals on a cleared wave, not per second, so it never
+  pays for kiting.
+- **The shop shows** damage, fire rate, speed and HP.
+- **Fast as the Wind** counts only the speed beyond the enemy's plus 100,
+  and gives +12% speed itself.
+- **Families:** Hair Trigger leaves Storm (Fast as the Wind joins) and
+  Heart Jar leaves Iron (Colossal joins).
 
 ### 4c. The rules that make combinations good or bad
 

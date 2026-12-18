@@ -1,0 +1,685 @@
+#!/usr/bin/env python3
+"""Item icons for the shop cards (docs/PLAYTEST2_PLAN.md, phase D3).
+
+One 32x32 drawing per item, made with the gear icons' parts and shading
+(tools/make_gear_icons.py: filled primitives, light from the top left, a
+dark outline), tinted with the colour of the item's stage, and written at
+twice the size as assets/sprites/items/<id>.png. The icons show what an
+item is, never what it combines with: that is for players to find.
+
+    python3 tools/make_item_icons.py                 # write the PNGs
+    python3 tools/make_item_icons.py --preview out.png
+"""
+
+import argparse
+import math
+import os
+import sys
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_gear_icons import N, Icon, arc, tint_palette  # noqa: E402
+
+SCALE = 2
+
+# The stage colours (cards and icons): pattern, feed, flight, on hit, body,
+# balls.
+STAGE_TINT = {
+    "pattern": "e8b04a",
+    "feed": "e8703c",
+    "flight": "5fb0e8",
+    "hit": "d8503c",
+    "body": "6cc070",
+    "balls": "c07ce8",
+}
+
+
+def star(cx, cy, r_out, r_in, points=5, rot=-90):
+    pts = []
+    for k in range(points * 2):
+        r = r_out if k % 2 == 0 else r_in
+        a = math.radians(rot + k * 180 / points)
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def bullet(i, x, y, length, width, mat="gold", tip="metal", angle=0.0):
+    """A shot lying along `angle` (degrees), tail at (x, y)."""
+    a = math.radians(angle)
+    dx, dy = math.cos(a), math.sin(a)
+    nx, ny = -dy, dx
+    hw = width / 2
+    body_end = (x + dx * length * 0.62, y + dy * length * 0.62)
+    tip_end = (x + dx * length, y + dy * length)
+    i.poly(
+        [
+            (x + nx * hw, y + ny * hw),
+            (body_end[0] + nx * hw, body_end[1] + ny * hw),
+            (body_end[0] - nx * hw, body_end[1] - ny * hw),
+            (x - nx * hw, y - ny * hw),
+        ],
+        mat,
+    )
+    i.poly(
+        [
+            (body_end[0] + nx * hw, body_end[1] + ny * hw),
+            tip_end,
+            (body_end[0] - nx * hw, body_end[1] - ny * hw),
+        ],
+        tip,
+    )
+
+
+# ------------------------------------------------------------- pattern
+
+
+def twin_barrel():
+    i = Icon()
+    i.poly([(4, 18), (12, 18), (10, 29), (3, 29)], "wood")
+    i.rect(3, 6, 29, 11, "metal")
+    i.rect(3, 13, 29, 18, "metal")
+    i.rect(27, 5, 31, 12, "set")
+    i.rect(27, 12, 31, 19, "set")
+    i.ellipse(28.5, 7, 30.5, 10, "dark", shade="none", tone=0)
+    i.ellipse(28.5, 14, 30.5, 17, "dark", shade="none", tone=0)
+    i.rect(8, 10, 12, 14, "gold")
+    return i
+
+
+def fan_choke():
+    i = Icon()
+    i.poly([(2, 13), (12, 11), (12, 21), (2, 19)], "metal")
+    i.poly([(11, 10), (19, 4), (19, 28), (11, 22)], "set")
+    for ang in (-34, 0, 34):
+        a = math.radians(ang)
+        bullet(i, 20 + 2 * math.cos(a), 16 + 7 * math.sin(a), 10, 3.2, angle=ang)
+    return i
+
+
+def rear_guard():
+    i = Icon()
+    i.ellipse(8, 6, 24, 26, "set")
+    i.ellipse(12, 10, 20, 22, "cream")
+    i.ellipse(14, 13, 18, 19, "dark", shade="none", tone=0)
+    i.dot(15, 14, "w")
+    bullet(i, 24, 16, 8, 3, angle=0)
+    bullet(i, 8, 16, 8, 3, angle=180)
+    return i
+
+
+# ------------------------------------------------------------- feed
+
+
+def needle_feed():
+    i = Icon()
+    for k, (x, y) in enumerate([(4, 24), (8, 27), (6, 19), (11, 22), (9, 15)]):
+        i.line([(x, y), (x + 17, y - 14)], 1.6, "metal")
+        i.dot(int(x + 17), int(y - 14), "h")
+    i.rect(2, 24, 11, 30, "set")
+    return i
+
+
+def cannon_bore():
+    i = Icon()
+    i.ellipse(5, 5, 27, 27, "dark")
+    i.ellipse(9, 8, 15, 14, "metal", shade="none", tone=2)
+    i.ellipse(10, 9, 12, 11, "metal", shade="none", tone=3)
+    i.rect(13, 1, 19, 6, "set")
+    i.line([(16, 1), (20, -1)], 1, "cream", shade="none", tone=0)
+    return i
+
+
+def hair_trigger():
+    i = Icon()
+    i.line(arc(14, 18, 9, 9, 200, 340, 10), 2.2, "metal")
+    i.line([(14, 12), (12, 22), (16, 27)], 3, "set")
+    i.poly([(22, 2), (17, 12), (21, 12), (18, 22), (27, 9), (23, 9), (26, 2)], "flame")
+    return i
+
+
+def heavy_slug():
+    i = Icon()
+    i.poly([(4, 10), (18, 10), (18, 24), (4, 24)], "gold")
+    i.ellipse(12, 10, 28, 24, "metal")
+    i.rect(4, 10, 8, 24, "set")
+    i.line([(6, 27), (24, 27)], 2, "dark", shade="none", tone=0)
+    return i
+
+
+# ------------------------------------------------------------- flight
+
+
+def lob_shell():
+    i = Icon()
+    pts = arc(16, 26, 13, 20, 180, 360, 14)
+    for k in range(0, len(pts) - 1, 2):
+        i.line([pts[k], pts[k + 1]], 1.2, "cream", shade="none", tone=1)
+    i.ellipse(20, 15, 30, 25, "dark")
+    i.rect(23, 12, 27, 16, "set")
+    i.dot(25, 11, "F")
+    i.rect(1, 27, 10, 30, "wood")
+    return i
+
+
+def orbit_ring():
+    i = Icon()
+    i.line(arc(16, 16, 13, 13, 0, 360, 28), 1.6, "set", shade="none", tone=2)
+    i.ellipse(11, 11, 21, 21, "cream")
+    for ang in (30, 150, 270):
+        a = math.radians(ang)
+        x, y = 16 + 13 * math.cos(a), 16 + 13 * math.sin(a)
+        i.ellipse(x - 3, y - 3, x + 3, y + 3, "gold")
+    return i
+
+
+def boomerang():
+    i = Icon()
+    i.line([(5, 26), (16, 7), (27, 26)], 5, "wood")
+    i.line([(5, 26), (16, 7), (27, 26)], 2, "set", shade="none", tone=2)
+    i.line(arc(16, 18, 13, 10, 200, 340, 8), 1, "cream", shade="none", tone=1)
+    return i
+
+
+def seeker_eye():
+    i = Icon()
+    i.poly([(2, 16), (10, 8), (22, 8), (30, 16), (22, 24), (10, 24)], "cream")
+    i.ellipse(10, 9, 22, 23, "set")
+    i.ellipse(13.5, 12.5, 18.5, 19.5, "dark", shade="none", tone=0)
+    i.dot(14, 13, "w")
+    i.line(arc(16, 30, 12, 5, 200, 330, 8), 1.4, "gold", shade="none", tone=2)
+    return i
+
+
+def phase_rounds():
+    i = Icon()
+    i.rect(13, 2, 19, 30, "wood")
+    for y in (6, 13, 20, 27):
+        i.line([(13, y), (19, y)], 1, "wood", shade="none", tone=0)
+    bullet(i, 2, 16, 14, 5, mat="set", tip="set")
+    bullet(i, 17, 16, 13, 5, mat="glow", tip="glow")
+    return i
+
+
+def long_barrel():
+    i = Icon()
+    i.poly([(1, 20), (9, 18), (9, 25), (2, 28)], "wood")
+    i.rect(8, 15, 31, 19, "metal")
+    i.rect(10, 9, 20, 13, "dark")
+    i.ellipse(8, 8, 12, 14, "set")
+    i.ellipse(18, 8, 22, 14, "set")
+    i.line([(14, 13), (14, 15)], 1.4, "metal", shade="none", tone=1)
+    return i
+
+
+def short_fuse():
+    i = Icon()
+    i.ellipse(4, 9, 24, 29, "dark")
+    i.ellipse(8, 13, 13, 18, "metal", shade="none", tone=2)
+    i.rect(11, 6, 17, 10, "set")
+    i.line([(14, 6), (18, 3)], 1.4, "cream", shade="none", tone=0)
+    i.poly(star(21, 3, 4, 1.6, 4), "flame")
+    i.dot(21, 3, "F")
+    return i
+
+
+# ------------------------------------------------------------- on hit
+
+
+def blast_caps():
+    i = Icon()
+    i.poly(star(16, 15, 14, 6, 8, rot=-90), "set")
+    i.poly(star(16, 15, 9, 4, 8, rot=-68), "flame")
+    i.ellipse(12, 11, 20, 19, "flame", shade="none", tone=3)
+    i.rect(10, 24, 22, 30, "metal")
+    return i
+
+
+def ember_rounds():
+    i = Icon()
+    i.poly([(14, 3), (21, 11), (23, 20), (16, 29), (8, 22), (9, 13), (12, 15)], "set")
+    i.poly([(15, 10), (19, 16), (19, 22), (15, 26), (11, 21), (12, 16)], "flame")
+    bullet(i, 2, 27, 14, 4, angle=-45)
+    return i
+
+
+def frost_rounds():
+    i = Icon()
+    for ang in (0, 60, 120):
+        a = math.radians(ang)
+        dx, dy = 12 * math.cos(a), 12 * math.sin(a)
+        i.line([(16 - dx, 16 - dy), (16 + dx, 16 + dy)], 2.4, "set")
+        for s in (-1, 1):
+            bx, by = 16 + s * dx * 0.6, 16 + s * dy * 0.6
+            for t in (-35, 35):
+                b = a + math.radians(t) + (0 if s > 0 else math.pi)
+                i.line([(bx, by), (bx + 4 * math.cos(b), by + 4 * math.sin(b))], 1.4, "cream")
+    i.ellipse(13, 13, 19, 19, "cream")
+    return i
+
+
+def chain_coil():
+    i = Icon()
+    for k in range(4):
+        y = 7 + k * 5
+        i.line(arc(12, y, 8, 3, 0, 360, 14), 1.8, "metal")
+    i.rect(10, 2, 14, 6, "set")
+    i.line([(20, 8), (26, 13), (22, 16), (29, 23)], 2, "glow", shade="none", tone=3)
+    i.dot(29, 24, "L")
+    return i
+
+
+def splinter():
+    i = Icon()
+    bullet(i, 2, 16, 15, 5)
+    for ang, d in ((-40, 5), (0, 7), (40, 5)):
+        a = math.radians(ang)
+        x, y = 21 + d * math.cos(a), 16 + d * math.sin(a)
+        i.poly(
+            [(x, y - 2), (x + 5 * math.cos(a), y + 5 * math.sin(a)), (x, y + 2)],
+            "set",
+        )
+    return i
+
+
+def drill_tip():
+    i = Icon()
+    i.rect(2, 12, 10, 20, "set")
+    i.poly([(10, 10), (30, 16), (10, 22)], "metal")
+    for x in (13, 18, 23):
+        i.line([(x, 11 + (x - 10) * 0.3), (x + 3, 21 - (x - 10) * 0.3)], 1, "dark", shade="none", tone=0)
+    return i
+
+
+def ricochet():
+    i = Icon()
+    i.rect(26, 2, 30, 30, "wood")
+    i.line([(3, 26), (25, 14), (8, 4)], 1.4, "cream", shade="none", tone=1)
+    bullet(i, 12, 9, 9, 3.6, angle=-150)
+    i.poly(star(25, 14, 4, 1.5, 4), "set")
+    return i
+
+
+# ------------------------------------------------------------- body
+
+
+def iron_plating():
+    i = Icon()
+    i.poly([(4, 5), (28, 5), (28, 18), (16, 29), (4, 18)], "metal")
+    i.poly([(8, 9), (24, 9), (24, 17), (16, 24), (8, 17)], "set")
+    for x, y in ((6, 7), (26, 7), (6, 17), (26, 17), (16, 27)):
+        i.dot(x, y, "h")
+    return i
+
+
+def blast_plate():
+    i = Icon()
+    i.poly(star(16, 16, 15, 7, 8), "flame", shade="none", tone=1)
+    i.poly([(6, 6), (26, 6), (26, 18), (16, 28), (6, 18)], "metal")
+    i.poly([(10, 10), (22, 10), (22, 17), (16, 23), (10, 17)], "set")
+    return i
+
+
+def thornhide():
+    i = Icon()
+    i.ellipse(6, 8, 26, 28, "set")
+    for ang in range(0, 360, 45):
+        a = math.radians(ang)
+        x0, y0 = 16 + 9 * math.cos(a), 18 + 9 * math.sin(a)
+        x1, y1 = 16 + 15 * math.cos(a), 18 + 15 * math.sin(a)
+        i.poly([(x0 - 2 * math.sin(a), y0 + 2 * math.cos(a)), (x1, y1),
+                (x0 + 2 * math.sin(a), y0 - 2 * math.cos(a))], "cream")  # fmt: skip
+    i.ellipse(12, 14, 20, 22, "dark", shade="none", tone=1)
+    return i
+
+
+def kinetic_ward():
+    i = Icon()
+    hexagon = [(16 + 14 * math.cos(math.radians(30 + 60 * k)),
+                16 + 14 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]  # fmt: skip
+    i.poly(hexagon, "set")
+    inner = [(16 + 9 * math.cos(math.radians(30 + 60 * k)),
+              16 + 9 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]  # fmt: skip
+    i.poly(inner, "glow", shade="none", tone=1)
+    i.line([(11, 12), (16, 17), (21, 12)], 1.4, "cream", shade="none", tone=3)
+    return i
+
+
+def second_wind():
+    i = Icon()
+    i.poly([(6, 28), (12, 16), (20, 6), (28, 2), (24, 12), (18, 22)], "cream")
+    i.line([(6, 28), (24, 6)], 1.4, "set", shade="none", tone=1)
+    for t in (0.3, 0.5, 0.7):
+        x, y = 6 + 18 * t, 28 - 22 * t
+        i.line([(x, y), (x - 4, y - 4)], 1, "cream", shade="none", tone=1)
+    return i
+
+
+def heart_jar():
+    i = Icon()
+    i.rect(9, 3, 23, 7, "wood")
+    i.poly([(7, 8), (25, 8), (27, 13), (27, 28), (5, 28), (5, 13)], "glow", shade="none", tone=1)
+    i.ellipse(9, 12, 17, 20, "set")
+    i.ellipse(15, 12, 23, 20, "set")
+    i.poly([(9.5, 17), (22.5, 17), (16, 25)], "set")
+    i.dot(12, 14, "L")
+    return i
+
+
+def coal_heart():
+    i = Icon()
+    i.ellipse(5, 9, 17, 21, "dark")
+    i.ellipse(15, 9, 27, 21, "dark")
+    i.poly([(5.5, 17), (26.5, 17), (16, 29)], "dark")
+    i.line([(10, 14), (14, 19), (18, 15), (22, 21)], 1.4, "flame", shade="none", tone=2)
+    i.poly([(12, 2), (16, 8), (20, 3), (19, 10), (13, 10)], "flame")
+    return i
+
+
+def static_field():
+    i = Icon()
+    i.ellipse(8, 8, 24, 24, "set")
+    i.ellipse(11, 11, 17, 17, "glow", shade="none", tone=1)
+    for ang in (20, 140, 260):
+        a = math.radians(ang)
+        x, y = 16 + 11 * math.cos(a), 16 + 11 * math.sin(a)
+        i.line([(x, y), (x + 4 * math.cos(a + 0.8), y + 4 * math.sin(a + 0.8)),
+                (x + 6 * math.cos(a), y + 6 * math.sin(a))], 1.2, "glow", shade="none", tone=3)  # fmt: skip
+    return i
+
+
+def sprint_boots():
+    i = Icon()
+    i.poly([(9, 4), (17, 4), (17, 19), (27, 22), (28, 28), (7, 28)], "set")
+    i.rect(6, 26, 29, 30, "dark")
+    i.poly([(17, 7), (28, 3), (24, 9), (30, 9), (20, 14)], "cream")
+    for y in (12, 17, 22):
+        i.line([(1, y), (5, y)], 1, "cream", shade="none", tone=1)
+    return i
+
+
+def momentum_coil():
+    i = Icon()
+    for k in range(5):
+        x = 8 + k * 4
+        i.line(arc(x, 16, 3, 9, -90, 270, 12), 1.6, "metal")
+    i.rect(2, 13, 7, 19, "set")
+    i.poly([(27, 9), (31, 16), (27, 23)], "set")
+    return i
+
+
+def anchor():
+    i = Icon()
+    i.ellipse(13, 1, 19, 7, "metal")
+    i.line([(16, 6), (16, 27)], 3, "metal")
+    i.line([(9, 10), (23, 10)], 2.4, "set")
+    i.line(arc(16, 19, 11, 9, 20, 160, 10), 2.6, "metal")
+    i.poly([(3, 21), (8, 19), (5, 26)], "metal")
+    i.poly([(29, 21), (24, 19), (27, 26)], "metal")
+    return i
+
+
+def keen_edge():
+    i = Icon()
+    i.poly([(4, 28), (24, 4), (28, 2), (27, 7), (8, 29)], "metal")
+    i.line([(5, 27), (26, 3)], 1, "metal", shade="none", tone=3)
+    i.rect(3, 24, 9, 30, "set")
+    i.poly(star(22, 9, 5, 1.4, 4), "glow", shade="none", tone=3)
+    return i
+
+
+# ------------------------------------------------- revision 3 (owner)
+
+
+def whetstone():
+    i = Icon()
+    i.poly([(3, 21), (24, 15), (29, 20), (8, 27)], "dark")
+    i.line([(5, 21), (24, 16)], 1, "dark", shade="none", tone=3)
+    i.poly([(4, 13), (22, 5), (27, 3), (25, 8), (6, 16)], "metal")
+    i.line([(6, 13), (25, 4)], 1, "metal", shade="none", tone=3)
+    i.poly(star(25, 13, 4, 1.2, 4), "glow", shade="none", tone=3)
+    i.poly(star(19, 11, 2.5, 0.8, 4), "glow", shade="none", tone=3)
+    return i
+
+
+def light_boots():
+    i = Icon()
+    # A low running shoe (heel left, toe right), not a tall boot, with a
+    # feather riding above it.
+    i.poly([(4, 15), (11, 15), (14, 19), (24, 21), (29, 24), (29, 27), (4, 27)], "set")
+    i.rect(3, 26, 30, 29, "cream")
+    for x in (13, 17, 21):
+        i.line([(x, 18.5), (x + 2, 21.5)], 1, "cream", shade="none", tone=2)
+    i.poly([(8, 11), (18, 4), (29, 2), (23, 8), (11, 13)], "cream")
+    i.line([(10, 11), (27, 3)], 1, "cream", shade="none", tone=0)
+    return i
+
+
+def mending_moss():
+    i = Icon()
+    i.ellipse(3, 17, 15, 29, "set")
+    i.ellipse(11, 14, 25, 28, "set")
+    i.ellipse(19, 18, 30, 29, "set")
+    i.rect(3, 26, 30, 30, "wood")
+    i.rect(13, 2, 18, 15, "glow", shade="none", tone=2)
+    i.rect(9, 6, 22, 11, "glow", shade="none", tone=2)
+    return i
+
+
+def recoil_spring():
+    i = Icon()
+    pts = []
+    for k in range(9):
+        pts.append((3 + k * 2, 9 if k % 2 == 0 else 23))
+    i.line(pts, 1.8, "metal")
+    i.rect(1, 8, 3, 24, "set")
+    i.rect(20, 10, 23, 22, "set")
+    bullet(i, 23, 16, 9, 6, "gold", "metal")
+    i.line([(9, 28), (2, 28)], 1, "cream", shade="none", tone=2)
+    i.poly([(1, 28), (4, 26), (4, 30)], "cream", shade="none", tone=2)
+    return i
+
+
+def fast_wind():
+    i = Icon()
+    i.line(arc(12, 12, 7, 7, 200, 470, 14), 1.8, "cream")
+    i.line([(12, 19), (29, 19)], 1.8, "cream")
+    i.line(arc(20, 25, 4, 4, -90, 180, 10), 1.6, "cream")
+    i.line([(4, 25), (20, 25)], 1.6, "cream")
+    i.poly(star(26, 9, 5, 1.4, 4), "glow", shade="none", tone=3)
+    i.line([(2, 14), (6, 14)], 1, "set", shade="none", tone=2)
+    i.line([(1, 30), (8, 30)], 1, "set", shade="none", tone=2)
+    return i
+
+
+def colossal():
+    i = Icon()
+    # A squat iron weight that fills the frame, with a heart stamped on it.
+    i.poly([(8, 9), (24, 9), (30, 27), (2, 27)], "metal")
+    i.rect(1, 26, 31, 30, "dark")
+    i.line(arc(16, 8, 6, 5, 180, 360, 10), 2.4, "metal")
+    i.ellipse(10, 14, 16.5, 20, "set")
+    i.ellipse(15.5, 14, 22, 20, "set")
+    i.poly([(10.5, 18), (21.5, 18), (16, 24)], "set")
+    i.dot(12, 15, "L")
+    return i
+
+# ------------------------------------------------------------- balls
+
+
+def hoarder():
+    i = Icon()
+    i.poly([(6, 12), (26, 12), (29, 28), (3, 28)], "wood")
+    i.rect(10, 8, 22, 13, "wood")
+    for x, y in ((9, 3), (15, 1), (21, 4), (12, 7), (19, 8)):
+        i.ellipse(x - 3, y - 3, x + 3, y + 3, "set")
+    return i
+
+
+def lucky():
+    i = Icon()
+    for dx, dy in ((0, -6), (6, 0), (0, 6), (-6, 0)):
+        i.ellipse(16 + dx - 6, 14 + dy - 6, 16 + dx + 6, 14 + dy + 6, "set")
+    i.line([(16, 16), (20, 30)], 1.8, "set")
+    i.ellipse(14, 12, 18, 16, "glow", shade="none", tone=2)
+    return i
+
+
+def hacker():
+    i = Icon()
+    i.rect(3, 6, 29, 14, "set")
+    i.rect(3, 6, 6, 30, "metal")
+    i.rect(26, 6, 29, 30, "metal")
+    i.ellipse(10, 17, 18, 25, "gold")
+    i.ellipse(12.5, 19.5, 15.5, 22.5, "dark", shade="none", tone=0)
+    i.line([(17, 21), (25, 21), (25, 25)], 2, "gold")
+    return i
+
+
+def mystery_plus():
+    i = Icon()
+    i.ellipse(4, 4, 28, 28, "set")
+    i.line(arc(16, 12, 5, 4.5, 180, 400, 10) + [(16, 18), (16, 20)], 2.6, "cream")
+    i.ellipse(14.5, 22, 17.5, 25, "cream")
+    return i
+
+
+def golden():
+    i = Icon()
+    i.ellipse(6, 3, 26, 23, "gold")
+    i.ellipse(10, 7, 22, 19, "gold", shade="none", tone=1)
+    i.poly(star(16, 13, 5, 2), "gold", shade="none", tone=3)
+    i.poly([(2, 24), (12, 22), (22, 26), (30, 24), (30, 30), (2, 30)], "set")
+    return i
+
+
+def heavy_balls():
+    i = Icon()
+    i.ellipse(7, 9, 25, 27, "set")
+    i.ellipse(10, 12, 15, 17, "glow", shade="none", tone=2)
+    for x in (8, 16, 24):
+        i.line([(x, 1), (x, 6)], 1.4, "cream", shade="none", tone=1)
+    i.poly([(13, 26), (19, 26), (20, 31), (12, 31)], "metal")
+    return i
+
+
+def rubber_balls():
+    i = Icon()
+    i.ellipse(12, 3, 24, 15, "set")
+    i.ellipse(14.5, 5.5, 17.5, 8.5, "glow", shade="none", tone=2)
+    i.line(arc(10, 24, 8, 12, 200, 340, 8), 1, "cream", shade="none", tone=1)
+    i.rect(1, 27, 31, 30, "wood")
+    return i
+
+
+def magnet_gates():
+    i = Icon()
+    i.line(arc(16, 14, 10, 10, 180, 360, 12), 6, "set")
+    i.rect(3, 13, 9, 24, "set")
+    i.rect(23, 13, 29, 24, "set")
+    i.rect(3, 22, 9, 27, "metal")
+    i.rect(23, 22, 29, 27, "metal")
+    for x in (12, 16, 20):
+        i.line([(x, 22), (x, 28)], 1, "glow", shade="none", tone=3)
+    return i
+
+
+ITEMS = {
+    "twin_barrel": ("pattern", twin_barrel),
+    "fan_choke": ("pattern", fan_choke),
+    "rear_guard": ("pattern", rear_guard),
+    "needle_feed": ("feed", needle_feed),
+    "cannon_bore": ("feed", cannon_bore),
+    "hair_trigger": ("feed", hair_trigger),
+    "heavy_slug": ("feed", heavy_slug),
+    "lob_shell": ("flight", lob_shell),
+    "orbit_ring": ("flight", orbit_ring),
+    "boomerang": ("flight", boomerang),
+    "seeker_eye": ("flight", seeker_eye),
+    "phase_rounds": ("flight", phase_rounds),
+    "long_barrel": ("flight", long_barrel),
+    "short_fuse": ("flight", short_fuse),
+    "blast_caps": ("hit", blast_caps),
+    "ember_rounds": ("hit", ember_rounds),
+    "frost_rounds": ("hit", frost_rounds),
+    "chain_coil": ("hit", chain_coil),
+    "splinter": ("hit", splinter),
+    "drill_tip": ("hit", drill_tip),
+    "ricochet": ("hit", ricochet),
+    "iron_plating": ("body", iron_plating),
+    "blast_plate": ("body", blast_plate),
+    "thornhide": ("body", thornhide),
+    "kinetic_ward": ("body", kinetic_ward),
+    "second_wind": ("body", second_wind),
+    "heart_jar": ("body", heart_jar),
+    "coal_heart": ("body", coal_heart),
+    "static_field": ("body", static_field),
+    "sprint_boots": ("body", sprint_boots),
+    "momentum_coil": ("body", momentum_coil),
+    "anchor": ("body", anchor),
+    "keen_edge": ("body", keen_edge),
+    "hoarder": ("balls", hoarder),
+    "lucky": ("balls", lucky),
+    "hacker": ("balls", hacker),
+    "mystery_plus": ("balls", mystery_plus),
+    "golden": ("balls", golden),
+    "heavy_balls": ("balls", heavy_balls),
+    "rubber_balls": ("balls", rubber_balls),
+    "magnet_gates": ("balls", magnet_gates),
+    "whetstone": ("feed", whetstone),
+    "light_boots": ("body", light_boots),
+    "mending_moss": ("body", mending_moss),
+    "recoil_spring": ("feed", recoil_spring),
+    "fast_wind": ("body", fast_wind),
+    "colossal": ("body", colossal),
+}
+
+
+def to_image(rows, tint, scale=SCALE):
+    pal = tint_palette(tint)
+    img = Image.new("RGBA", (N * scale, N * scale), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in pal:
+                d.rectangle(
+                    [x * scale, y * scale, x * scale + scale - 1, y * scale + scale - 1],
+                    fill=pal[ch] + (255,),
+                )
+    return img
+
+
+def preview(path, scale=4):
+    cols = 8
+    names = list(ITEMS)
+    cell = N * scale + 30
+    rows = (len(names) + cols - 1) // cols
+    img = Image.new("RGB", (cols * cell + 10, rows * cell + 10), (36, 30, 48))
+    d = ImageDraw.Draw(img)
+    for k, name in enumerate(names):
+        stage, fn = ITEMS[name]
+        ox, oy = 10 + (k % cols) * cell, 10 + (k // cols) * cell
+        d.rectangle([ox - 2, oy - 2, ox + N * scale + 1, oy + N * scale + 1], fill=(22, 18, 30))
+        icon = to_image(fn().letters(), STAGE_TINT[stage], scale)
+        img.paste(icon, (ox, oy), icon)
+        d.text((ox, oy + N * scale + 4), name[:18], fill=(255, 240, 200))
+    img.save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview")
+    args = ap.parse_args()
+    if args.preview:
+        preview(args.preview)
+        return
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = os.path.join(root, "assets", "sprites", "items")
+    os.makedirs(out, exist_ok=True)
+    for name, (stage, fn) in ITEMS.items():
+        to_image(fn().letters(), STAGE_TINT[stage]).save(os.path.join(out, name + ".png"))
+    print("wrote %d icons to %s" % (len(ITEMS), out))
+
+
+if __name__ == "__main__":
+    main()
