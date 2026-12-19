@@ -92,6 +92,27 @@ def measure(rows, overhead):
             if p["first_win"] is None:
                 p["first_win"] = k + 1
                 p["first_win_h"] = hours[k]
+    # Eclipse (mega) tries. A try is idle when no Lantern step or building
+    # level was bought since this ring's last try (row k's spend came
+    # before run k); the streak of idle tries resets at a new ring. The
+    # gold (and Shards) a ring clear wipes is what the clearing run held.
+    streak = best = 0
+    since = False
+    ring_now = None
+    for r in rows:
+        ring = int(r.get("ring", 1))
+        if ring != ring_now:
+            ring_now, streak, since = ring, 0, False
+        spent = r.get("spent") or {}
+        if "lantern" in spent or "building" in spent:
+            since = True
+        if int(r.get("mega", 0)):
+            streak = 0 if since else streak + 1
+            best = max(best, streak)
+            since = False
+        if r.get("result") == "ring clear":
+            per_ring[ring]["wiped"] = (int(r.get("gold_bank", 0)), int(r.get("mats", 0)))
+    out["idle_megas"] = best
     out["rings"] = per_ring
     out["pact_runs"] = sum(any(x in str(r.get("items", "")) for x in PACTS) for r in rows)
     return out
@@ -144,6 +165,7 @@ def main():
         ("Longest no-progress streak (nothing bought, no gear, no win)", "dry_streak"),
         ("No-progress runs", "dry_runs"),
         ("Longest streak with no permanent purchase or win", "dry_streak_perm"),
+        ("Eclipse tries in a row with no Lantern or building bought", "idle_megas"),
     ]
     for label, key in rows:
         vals = [m[n][key] for n in m]
@@ -178,6 +200,20 @@ def main():
         hs = [m[n]["rings"].get(ring, {}).get("first_win_h") for n in m]
         print("  ring %d: median %s   per career: %s" % (
             ring, fmt(median(hs), "%.1f"), " ".join(fmt(v, "%.1f") for v in hs)))
+
+    print("\nEclipse tries per ring (ceiling: p90 <= 6) and gold wiped at the clear:")
+    for ring in range(1, 6):
+        tries = [m[n]["rings"][ring]["megas"] for n in m
+                 if ring in m[n]["rings"] and ring + 1 in m[n]["rings"]]
+        wiped = [m[n]["rings"][ring]["wiped"][0] for n in m
+                 if "wiped" in m[n]["rings"].get(ring, {})]
+        if not tries:
+            continue
+        srt = sorted(tries)
+        p90 = srt[max(0, int(round(0.9 * (len(srt) - 1))))]
+        print("  ring %d: tries median %s p90 %d (%s); gold wiped median %s (%s)" % (
+            ring, fmt(median(tries), "%.1f"), p90, " ".join(str(t) for t in tries),
+            fmt(median(wiped), "%d"), " ".join(format(w, ",") for w in wiped)))
 
     print("\nEclipse (mega) tries: ring, result, wave, Lantern, Shards, hero level at the try:")
     for name, rows in careers.items():
