@@ -362,10 +362,20 @@ func show_lantern() -> void:
 			var met := TownS.need_met(need, Meta.upgrade_levels, Meta.area_wins)
 			box.add_child(_need_row(TownS.need_text(need), met))
 		var gold := int(step["gold"])
-		box.add_child(_need_row("%s gold" % BalanceS.fmt(gold), Meta.gold >= gold))
+		var text := "%s gold" % BalanceS.fmt(gold)
+		if Meta.gold < gold:
+			text += "  (%s to go)" % BalanceS.fmt(gold - Meta.gold)
+		box.add_child(_need_row(text, Meta.gold >= gold))
 		var shards := int(step["shards"])
 		if shards > 0:
-			box.add_child(_need_row("%d shards" % shards, Meta.materials >= shards))
+			text = TownS.shards_text(shards)
+			if Meta.materials < shards:
+				text += "  (%d to go)" % (shards - Meta.materials)
+			box.add_child(_need_row(text, Meta.materials >= shards))
+			if Meta.materials < shards:
+				var hint := UiTheme.label(TownS.SHARDS_HINT, 11, UiTheme.MUTED)
+				hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				box.add_child(hint)
 		raise.disabled = Meta.lantern_blocker() != ""
 	box.add_child(raise)
 	_fill(card, box)

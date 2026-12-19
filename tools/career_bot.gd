@@ -224,12 +224,16 @@ func _buy_guided() -> bool:
 
 
 func _buy_cheapest() -> bool:
-	## The cheapest purchase of any kind; never saves.
+	## The cheapest purchase of any kind; never saves. The Lantern comes
+	## first when it can rise: the Town and the Eclipse confirm name its
+	## next step, so even a careless spender sees it.
+	var g := Meta.gold
+	if Meta.raise_lantern():
+		_note("lantern", "lantern%d" % Meta.lantern_level(), g)
+		return true
 	var best := ""
 	var best_cost := 1 << 40
 	var options := {}
-	if Meta.lantern_blocker() == "":
-		options["lantern"] = int(TownS.next_step(Meta.lantern_level())["gold"])
 	for b: Dictionary in TownS.BUILDINGS:
 		var id: String = b["id"]
 		if TownS.upgrade_blocker(id, Meta.town, Meta.upgrade_levels, Meta.gold) == "":
@@ -251,11 +255,6 @@ func _buy_cheapest() -> bool:
 			best_cost = int(options[key])
 	if best == "":
 		return _place_statue()
-	if best == "lantern":
-		var g := Meta.gold
-		Meta.raise_lantern()
-		_note("lantern", "lantern%d" % Meta.lantern_level(), g)
-		return true
 	if best.begins_with("b:"):
 		return _buy_building([best.trim_prefix("b:")])
 	if best.begins_with("s:"):

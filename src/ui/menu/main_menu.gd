@@ -561,6 +561,19 @@ func _confirm_mega(hero: String) -> void:
 			UiTheme.CREAM
 		)
 	)
+	# The Lantern can still rise in this ring: say what it needs.
+	var nudge := TownS.lantern_nudge(
+		Meta.lantern_level(),
+		Meta.area,
+		Meta.upgrade_levels,
+		Meta.area_wins,
+		Meta.gold,
+		Meta.materials
+	)
+	for i in nudge.size():
+		var line := UiTheme.center_label(nudge[i], 12, UiTheme.AMBER if i == 0 else UiTheme.SOFT)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(line)
 	var go := UiTheme.button("START MEGA RUN", "MegaButton", 19)
 	go.custom_minimum_size.y = 56
 	go.pressed.connect(func() -> void: start_requested.emit(hero, true))

@@ -18,6 +18,8 @@ extends RefCounted
 
 const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
+## Where Shards come from, for the Lantern panels.
+const SHARDS_HINT := "Shards come from beating this ring's Warden."
 
 const GRID := Vector2i(24, 32)
 const TILE := 32
@@ -517,6 +519,40 @@ static func lantern_blocker(
 	if shards < int(step["shards"]):
 		return "Needs %d shards" % int(step["shards"])
 	return ""
+
+
+static func lantern_nudge(
+	lantern: int, area: int, levels: Dictionary, area_wins: int, gold: int, shards: int
+) -> Array:
+	## Short lines on what the next Lantern step this ring allows still
+	## needs, for the Eclipse confirm; empty at the ring's cap.
+	var step := next_step(lantern)
+	if step.is_empty() or lantern >= lantern_cap(area):
+		return []
+	var cost := int(step["gold"])
+	var need_sh := int(step["shards"])
+	var head := "Next Lantern (level %d): %s gold" % [lantern + 1, BalanceS.fmt(cost)]
+	if need_sh > 0:
+		head += ", %s" % shards_text(need_sh)
+	var short: Array = []
+	if gold < cost:
+		short.append("%s gold" % BalanceS.fmt(cost - gold))
+	if shards < need_sh:
+		short.append(shards_text(need_sh - shards))
+	for need: Array in step["needs"]:
+		if not need_met(need, levels, area_wins):
+			short.append(need_text(need))
+	var lines: Array = [head]
+	lines.append(
+		"Ready to raise in the Town." if short.is_empty() else "To go: " + ", ".join(short)
+	)
+	if shards < need_sh:
+		lines.append(SHARDS_HINT)
+	return lines
+
+
+static func shards_text(n: int) -> String:
+	return "%d shard%s" % [n, "" if n == 1 else "s"]
 
 
 static func upgrade_blocker(id: String, town: Dictionary, levels: Dictionary, gold: int) -> String:

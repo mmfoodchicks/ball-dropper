@@ -774,6 +774,16 @@ func _test_town() -> void:
 	_check(TownS.lantern_cap(1) == 3 and TownS.lantern_cap(2) == 5, "Lantern caps by ring")
 	_check(TownS.lantern_cap(9) == TownS.LANTERN_MAX, "Lantern cap tops out")
 	_check(TownS.LANTERN_STEPS.size() == TownS.LANTERN_MAX - 1, "a step for every level")
+	# The Eclipse confirm's nudge: what the next step still needs, the
+	# Shards hint when Shards are short, nothing at the ring's cap.
+	var lv := {"vital": 3, "power": 3, "headstart": 3, "rapid": 3, "swift": 3, "bounty": 1}
+	var nudge := TownS.lantern_nudge(5, 3, lv, 3, 5000, 1)
+	_check(nudge.size() == 3 and str(nudge[1]).contains("2.5K gold"), "nudge: gold to go")
+	_check(str(nudge[1]).contains("2 shards") and nudge[2] == TownS.SHARDS_HINT, "nudge: shards")
+	_check(TownS.lantern_nudge(7, 3, lv, 3, 0, 0).is_empty(), "nudge: none at the ring's cap")
+	lv["bounty"] = 4
+	nudge = TownS.lantern_nudge(5, 3, lv, 3, 9000, 5)
+	_check(nudge.size() == 2 and str(nudge[1]).begins_with("Ready"), "nudge: ready to raise")
 	# Every building maps to a permanent upgrade, and every Lantern step can
 	# be met with what the level before it allows (buildings unlocked, levels
 	# within their caps). Ring 1 steps cost no Shards.

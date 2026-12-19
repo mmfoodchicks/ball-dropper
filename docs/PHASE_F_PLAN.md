@@ -216,6 +216,11 @@ the same columns, and prints:
   nor pays for a permanent purchase. Streaks are reported by hero, bot
   and spend rule.
 - Median attempts per ring, for boss wins and for mega tries.
+- **The Eclipse ceiling:** the p90 of Eclipse tries per ring stays at
+  most 6 (guided, eager).
+- Eclipse tries in a row with no Lantern step or building bought since
+  the last try.
+- Gold held when an Eclipse win clears the ring (the wipe).
 - The slowest 10% of careers.
 - Gold per hour by ring, to see where players will farm.
 - Hours to each ring against GPT's timeline: ring 1 in 1–3 h, ring 2
@@ -287,10 +292,33 @@ provisional.
   - every fresh run reaches wave 10 (target 70–85%).
 - **Each ring is lopsided.** The ring's three boss wins come quickly,
   then the Eclipse takes 10 to 60+ tries, broken mostly by buying hero
-  levels between tries. Most tries die to the Eclipse boss at wave 20,
-  with the Lantern already at the ring's cap, so it isn't a Shard
-  shortage. The patient rule takes fewer Eclipse tries and fewer hours
-  (17.7 h against 18.6–22.0 h).
+  levels between tries. The patient rule takes fewer Eclipse tries and
+  fewer hours (17.7 h against 18.6–22.0 h).
+- **The Eclipse wall is partly the bot (corrected reading).**
+  - Only in ring 2 was the Lantern at the ring's cap on most tries: 79
+    tries at cap, 8 wins (10%). That wall is real.
+  - In rings 3–5 almost no try was at cap. Of 625 tries below cap, 497
+    lacked gold only, 107 gold and Shards, 21 Shards only.
+  - At cap, rings 3–5 won 4 of 15 tries (27%); below cap, 29 of 625
+    (4.6%).
+  - Why: the eager bot never saved gold before an Eclipse run, and its
+    Shards froze, because Shards come only from Warden wins and eager
+    careers stopped playing normal runs.
+  - Fixed in the bot: it now saves before an Eclipse run when this
+    ring's last Eclipse try was lost, and plays a normal run while the
+    next Lantern step lacks Shards. Careers c01, c06 and c09 are re-run
+    to see the true wall.
+- **Normal runs are too easy once a ring opens.** The first normal run
+  of rings 2–5 wins 36–55% (target 10–20%), and ring 6's first run won
+  4 of 11 (target 2–5%). Normal runs at the ring's caps win 75–100%
+  (target 45–65%).
+- **Eclipse losses:** 46–68% die at wave 20, with a median of 41–44% of
+  the boss's HP left.
+- **Eclipse tries in a row with no Lantern step or building bought:**
+  7–33, median 12.
+- **Gold wiped at each clear** is small until ring 5: medians of about
+  200, 500, 700 and 800 gold for rings 1–4, then about 17,000 (1,000 to
+  80,000) at ring 5.
 - **Cheapest-first is 1.6–1.9× guided** (the bar is 1.5×). It ends with
   about the same Town, but it raises the Lantern late, and the Lantern
   caps every building, so each Eclipse takes more tries.
@@ -310,6 +338,56 @@ provisional.
 
 The experienced bot is +22 points over average, so it passes the
 10-point rule.
+
+## F3: the agreed method
+
+**Tune against a target curve**, on four conditions:
+
+1. **Measure today's slope first.** Fixed cells at f = 0, ½ and 1 of
+   the ring's upgrades, for rings 2 and 4, 32 seeds each, plus the
+   Eclipse at f = 0 and 1. The target endpoints are adopted only if
+   that slope can reach them.
+2. **f includes hero levels** (about 20,000 gold a ring), not only the
+   Town and gear.
+3. **Income comes from B1's gold** by ring, result and wave, as a
+   lookup weighted by the target mix of wins and losses. Shards follow
+   Warden wins.
+4. **The bot is fixed first** (done: saving after an Eclipse loss,
+   normal runs while short of Shards), and c01, c06 and c09 re-run.
+
+**Runs per ring (tuned in runs, checked in hours):**
+
+| Ring | Runs | Ring | Runs |
+|---|---|---|---|
+| 1 | 15–20 | 4 | 35–45 |
+| 2 | 20–25 | 5 | 45–60 |
+| 3 | 25–35 | 6 | 15–25 to the first boss win |
+
+That is 155–230 runs in total.
+
+**The Eclipse:**
+- At the ring's caps it should win 35–50%.
+- **Ceiling:** the p90 of Eclipse tries per ring stays at most 6
+  (guided, eager).
+- **The F5 combat target:** cut its gap to a normal run at the same
+  power from about 85 points to about 15. The knobs are
+  `MEGA_BOSS_HP_MULT` (5.0 today) and the scaling of waves 16–20.
+
+**A nudge, not prices,** for cheapest-first spenders (done):
+- The Eclipse confirm shows the next Lantern step, what is still to
+  go, and, when Shards are short, that they come from beating this
+  ring's Warden. The Town's Lantern panel shows how much gold and how
+  many Shards are still to go, with the same hint.
+- The bot learns the nudge: cheapest-first raises the Lantern first
+  whenever it can. Cheapest-first is then measured again. If it still
+  misses the 1.5× bar, the lever is Shards.
+
+**Held for the owner** until the nudge is measured: should an Eclipse
+loss that reaches its boss give 1 Shard?
+
+**Then the economy knobs:** defeat gold against victory gold, the
+Lantern steps, building cost growth, hero level cost, and ring gold.
+`tools/career_model.py` (F2b) tunes them; spot careers check them.
 
 ## F3–F5 in brief
 
