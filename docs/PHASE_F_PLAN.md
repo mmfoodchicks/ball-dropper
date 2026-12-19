@@ -76,18 +76,20 @@ Names as the code has them:
 
 **Guided (the main one):**
 1. **The Lantern.** If a step is blocked only by gold or Shards and
-   about two runs' income would pay for it, guided saves for it and
-   buys nothing else. If a step needs building levels, guided buys
-   those first. A step that needs a Warden win just waits; guided
-   spends on the rest of the list meanwhile.
+   about two runs' income would pay for it, guided saves for it. If a
+   step needs building levels, guided buys those first. A step that
+   needs a Warden win just waits; guided spends on the rest of the list
+   meanwhile. While it saves, a third of the last run's gold stays free
+   for the rest of the list; the rest is held.
 2. **The combat buildings:** Forge, Hearth, Gunsmith, Scout Lodge,
    cheapest level first.
 3. **The run-ball buildings:** Orb Cellar, Hunters' Hall.
-4. **Statues:** placed as soon as earned, then raised, cheapest first.
-5. **Glow ornaments,** up to the Glow cap (2 × the Lantern level), the
+4. **Hero levels:** the most power per gold in a ring (+2% HP and
+   damage each).
+5. **Statues:** placed as soon as earned, then raised, cheapest first.
+6. **Glow ornaments,** up to the Glow cap (2 × the Lantern level), the
    most Glow per gold first. They add run gold, not power.
-6. **Gear merges.**
-7. **Hero levels.**
+7. **Gear merges.**
 
 **Cheapest-first:** the cheapest purchase of any kind, every time, and
 it never saves. This is the lazy contrast.
@@ -416,6 +418,18 @@ That is 155–210 runs in total.
 - The bot learns the nudge: cheapest-first raises the Lantern first
   whenever it can. Cheapest-first is then measured again. If it still
   misses the 1.5× bar, the lever is Shards.
+- **Measured (closed for now):** with the nudge and the Shards rule,
+  c06 took 86 runs (22.5 h) and c07 104 (24.4 h): about 1.2–1.3× guided
+  in runs and 1.1–1.3× in hours. B1's 1.6–1.9× came from Shard
+  starvation, not poor buying. On today's easy combat, buying badly
+  costs little, so the bar is checked again on the final combat
+  (validation careers 6–7).
+- **Whole-step saving starved hero levels.** Re-run with it, c01 made
+  29 Eclipse tries in ring 4 at hero level 2 (B1: 9 tries at 7–8), with
+  a dry streak of 7. The guided list bought hero levels last, after
+  statues, Glow and merges. Hero levels now come right after the
+  buildings, and a third of each run's gold stays free while saving;
+  c01 is re-run with both.
 
 **Dry streaks (the frustration gate):** a dry run neither wins nor pays
 for anything bought before the next run: a Lantern step, a building
