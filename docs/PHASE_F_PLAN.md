@@ -358,8 +358,9 @@ gold at today's prices (the Lantern steps, the building levels and the
 hero levels), and stays at today's prices when F3 changes them, so a
 price change never moves a win rate by itself. Below 0 the shortfall
 is measured against the last ring's upgrades, because those are what is
-missing: f = −1 means a whole ring behind. (Ring 6 adds no Town, so
-dividing by its own hero levels alone put ring 6 careers at f −3 to −7.)
+missing: f = −1 is the last ring's whole sink behind, hero levels
+included. (Ring 6 adds no Town, so dividing by its own hero levels alone
+put ring 6 careers at f −3 to −7.)
 
 **Tune against a target curve**, on four conditions:
 
@@ -455,6 +456,27 @@ have a p90 of at most 5.
 
 **Held for the owner** until the nudge is measured: should an Eclipse
 loss that reaches its boss give 1 Shard?
+
+**The ring 6 Lantern lock (for the owner).** A career that clears ring 5
+below Lantern 10 cannot raise the Lantern in ring 6 until it beats ring
+6's Warden: the steps need a win in this ring and Shards, and a clear
+wipes both. With hero level 15 and every building at its Lantern cap,
+nothing is left to buy, and gold piles up. In the model (target curve,
+eager, 1,000 careers), 14% of careers enter ring 6 this way: ring 6
+takes them a median of 39 runs (p90 122), with a longest dry streak p90
+of 106. Careers entering at Lantern 10 take 21 (p90 40), dry p90 9.
+Today's easy combat hides it: 13 of the 14 real ring 6 entries came in
+at Lantern 7–9 and won in 1–7 runs. The options:
+- (a) A warning on ring 5's Eclipse confirm that the Lantern cannot rise
+  in ring 6 before a win there.
+- (b) In ring 6, the Lantern steps need only gold and building levels
+  (no win, no Shards). In the model: those careers take 33 runs (p90
+  59), dry p90 13; the overall dry p90 falls from 28 to 15; total runs
+  barely move (162 to 161). Clearing early still costs about 10 runs.
+- (c) Shards the Lantern still needs survive a ring clear.
+The reviewer and I lean to (b), with (a) if no rule should change. F3
+reports rings 4–6 split by entry (at the last ring's cap or below) and
+tunes ring 6's gold against careers that entered at the cap.
 
 **Ring 6's progression (settled, the owner):** hero levels and gear
 only. The Town is finished in ring 5 (the Lantern tops out at 10), so

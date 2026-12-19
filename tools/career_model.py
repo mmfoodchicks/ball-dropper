@@ -388,6 +388,9 @@ def summarize(careers, overhead):
     dry = {k: [] for k in ("all", "all45", "town", "town45")}
     first, town3, early = [], [], []
     total, hours, done = [], [], 0
+    # Rings 4-6 by how they were entered: the Lantern at the last ring's cap
+    # or below it (cleared early). (runs in the ring, its longest dry streak)
+    split = {(r, g): [] for r in (4, 5, 6) for g in ("cap", "below")}
     for c in careers:
         # A dry run neither wins nor pays for anything bought before the
         # next run (as tools/career_report.py counts it). "all": any
@@ -420,6 +423,17 @@ def summarize(careers, overhead):
             n = sum(1 for x in c.log if x[0] == r)
             if r < 6 and any(x[0] == r + 1 for x in c.log) or r == 6 and c.ring == 6 and n:
                 runs[r].append(n)
+            if r >= 4 and n and (r < 6 and any(x[0] == r + 1 for x in c.log) or r == 6):
+                streak = longest = 0
+                for x, nxt in zip(c.log, c.log[1:] + [None]):
+                    if x[0] != r:
+                        continue
+                    idle = nxt is not None and not (x[2] or nxt[6] or nxt[7])
+                    streak = streak + 1 if idle else 0
+                    longest = max(longest, streak)
+                entry = next(x[8] for x in c.log if x[0] == r)
+                group = "cap" if entry >= c.eco.cap(r - 1) else "below"
+                split[(r, group)].append((n, longest))
             if r < 6 and any(x[0] == r + 1 for x in c.log):
                 megas[r].append(sum(1 for x in c.log if x[0] == r and x[1]))
                 at = [x for x in c.log if x[0] == r and x[1] and x[5] >= AT_CAPS]
@@ -430,7 +444,8 @@ def summarize(careers, overhead):
             total.append(len(c.log))
             hours.append(sum(a * x[4] + b for x in c.log) / 3600.0)
     return {"runs": runs, "megas": megas, "capped": capped, "dry": dry, "first": first,
-            "town3": town3, "early": early, "total": total, "hours": hours, "done": done}
+            "town3": town3, "early": early, "total": total, "hours": hours, "done": done,
+            "split": split}
 
 
 def pct(xs, q):
@@ -542,6 +557,12 @@ def main():
     for r in range(1, 6):
         fs = [x[5] for c in sims for x in c.log if x[0] == r and x[1]]
         show("ring %d f at Eclipse tries" % r, fs, "%.2f")
+    print("  rings 4-6 by entry (the Lantern at the last ring's cap, or below it):")
+    for (r, g), xs in sorted(m["split"].items(), key=lambda kv: (kv[0][0], kv[0][1] != "cap")):
+        if xs:
+            print("    ring %d, %-5s %4d careers: runs median %d p90 %d; longest dry p90 %d" % (
+                r, g, len(xs), statistics.median([n for n, _ in xs]), pct([n for n, _ in xs], 0.9),
+                pct([d for _, d in xs], 0.9)))
     show("early runs in a row, nothing bought (<= 2)", m["early"])
     show("runs before the first Town buy (<= 2)", m["first"])
     show("runs before Lantern 3 (6-10)", m["town3"])
