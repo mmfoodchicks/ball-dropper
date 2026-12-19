@@ -210,7 +210,8 @@ func _buy_guided() -> bool:
 		if _buy_need():
 			return true
 		var need := _need_cost()
-		if _may_save and need > 0 and need - Meta.gold <= SAVE_RUNS * _income():
+		var near := need - Meta.gold <= SAVE_RUNS * _income()
+		if _may_save and need > 0 and (near or _eclipse_saving()):
 			return false
 	elif why.ends_with("gold") or why.ends_with("shards"):
 		if _may_save and _worth_saving():
@@ -268,15 +269,25 @@ func _buy_cheapest() -> bool:
 
 func _worth_saving() -> bool:
 	## A Lantern step blocked only by gold or Shards, which about SAVE_RUNS
-	## runs' income would pay for (income: the last few runs' gold).
+	## runs' income would pay for (income: the last few runs' gold). Once
+	## the Eclipse is open, after a lost try or while Shards are short, it
+	## saves for the whole step (the Eclipse confirm names it).
 	var step := TownS.next_step(Meta.lantern_level())
 	if step.is_empty():
 		return false
+	if _eclipse_saving():
+		return true
 	if Meta.materials < int(step["shards"]):
 		# Shards come only from Warden wins: saving gold does not help yet.
 		return false
 	var short := int(step["gold"]) - Meta.gold
 	return short <= SAVE_RUNS * _income()
+
+
+func _eclipse_saving() -> bool:
+	## Save for the whole next Lantern step: the Eclipse is open and its
+	## last try in this ring was lost, or the step still lacks Shards.
+	return Meta.mega_unlocked() and (_lost_last_mega() or _short_of_shards())
 
 
 func _income() -> float:
