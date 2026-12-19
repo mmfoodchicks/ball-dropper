@@ -32,8 +32,10 @@ var hero := "ranger"
 var mega := false
 ## What was bought before this run: [kind, id, gold].
 var bought: Array = []
-## Guided may hold gold back for a Lantern step or a level it needs; never
-## before a mega run, whose win wipes the gold.
+## Guided may hold gold back for a Lantern step or a level it needs. Not
+## before a mega run, whose win wipes the gold, unless the last mega try in
+## this ring was lost (a loss keeps the gold, so the bot saves to come back
+## stronger).
 var _may_save := true
 
 
@@ -66,11 +68,11 @@ func begin(args: Array, fresh: bool) -> bool:
 	# its win. Patient checks again once spent, in case that reached the
 	# caps (no Lantern step or level is left to save for then).
 	mega = _pick_mega()
-	_may_save = not mega
+	_may_save = not mega or _lost_last_mega()
 	_spend()
 	if not mega and _pick_mega():
 		mega = true
-		_may_save = false
+		_may_save = _lost_last_mega()
 		_spend()
 	Meta.save()
 	return true
@@ -116,9 +118,32 @@ func row_extra() -> Dictionary:
 func _pick_mega() -> bool:
 	if not Meta.mega_unlocked():
 		return false
+	if _short_of_shards():
+		# Shards come only from Warden wins: a normal run earns them.
+		return false
 	if advance == "eager":
 		return true
 	return _at_caps() or _quiet_runs() >= PATIENT_QUIET
+
+
+func _short_of_shards() -> bool:
+	## The next Lantern step this ring allows needs more Shards than held.
+	var lantern := Meta.lantern_level()
+	if lantern >= mini(TownS.lantern_cap(Meta.area), TownS.LANTERN_MAX):
+		return false
+	var step := TownS.next_step(lantern)
+	return not step.is_empty() and Meta.materials < int(step["shards"])
+
+
+func _lost_last_mega() -> bool:
+	## This ring's latest mega try was a loss.
+	for i in range(Meta.run_log.size() - 1, -1, -1):
+		var e: Dictionary = Meta.run_log[i]
+		if int(e.get("ring", 0)) != Meta.area:
+			return false
+		if int(e.get("mega", 0)) == 1:
+			return str(e.get("result", "")) == "loss"
+	return false
 
 
 func _at_caps() -> bool:
