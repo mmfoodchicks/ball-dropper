@@ -292,8 +292,9 @@ provisional.
   - every fresh run reaches wave 10 (target 70–85%).
 - **Each ring is lopsided.** The ring's three boss wins come quickly,
   then the Eclipse takes 10 to 60+ tries, broken mostly by buying hero
-  levels between tries. The patient rule takes fewer Eclipse tries and
-  fewer hours (17.7 h against 18.6–22.0 h).
+  levels between tries. In rings 3–5, 454 of the 640 tries were already
+  at hero level 15, and 19 of the 33 wins came there. The patient rule
+  takes fewer Eclipse tries and fewer hours (17.7 h against 18.6–22.0 h).
 - **The Eclipse wall is partly the bot (corrected reading).**
   - Only in ring 2 was the Lantern at the ring's cap on most tries: 79
     tries at cap, 8 wins (10%). That wall is real.
@@ -304,10 +305,12 @@ provisional.
   - Why: the eager bot never saved gold before an Eclipse run, and its
     Shards froze, because Shards come only from Warden wins and eager
     careers stopped playing normal runs.
-  - Fixed in the bot: it now saves before an Eclipse run when this
-    ring's last Eclipse try was lost, and plays a normal run while the
-    next Lantern step lacks Shards. Careers c01, c06 and c09 are re-run
-    to see the true wall.
+  - Fixed in the bot: it plays a normal run while the next Lantern
+    step lacks Shards, and once the Eclipse is open, after a lost try or
+    while Shards are short, the guided bot saves for the whole Lantern
+    step (and the building levels it needs). Careers c01 and c09 are
+    re-run with this, c06 and c07 (cheapest-first) with the Shards rule
+    and the Lantern first, to see the true wall.
 - **Normal runs are too easy once a ring opens.** The first normal run
   of rings 2–5 wins 36–55% (target 10–20%), and ring 6's first run won
   4 of 11 (target 2–5%). Normal runs at the ring's caps win 75–100%
@@ -352,8 +355,10 @@ The experienced bot is +22 points over average, so it passes the
 3. **Income comes from B1's gold** by ring, result and wave, as a
    lookup weighted by the target mix of wins and losses. Shards follow
    Warden wins.
-4. **The bot is fixed first** (done: saving after an Eclipse loss,
-   normal runs while short of Shards), and c01, c06 and c09 re-run.
+4. **The bot is fixed first** (done: normal runs while short of
+   Shards, and saving for the whole Lantern step once the Eclipse is
+   open, after a lost try or while Shards are short), and c01, c06, c07
+   and c09 re-run.
 
 **Runs per ring (tuned in runs, checked in hours):**
 
@@ -363,7 +368,7 @@ The experienced bot is +22 points over average, so it passes the
 | 2 | 20–25 | 5 | 45–60 |
 | 3 | 25–35 | 6 | 15–25 to the first boss win |
 
-That is 155–230 runs in total.
+That is 155–210 runs in total.
 
 **The Eclipse:**
 - At the ring's caps it should win 35–50%.

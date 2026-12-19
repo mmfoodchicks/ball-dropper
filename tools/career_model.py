@@ -201,6 +201,10 @@ class Career:
             return True
         return self.at_caps() or self.quiet >= PATIENT_QUIET
 
+    def eclipse_saving(self):
+        """Save for the whole next Lantern step (the bot's _eclipse_saving)."""
+        return self.wins >= 3 and (self.lost_last_mega or self.short_of_shards())
+
     def income(self):
         last = [x[3] for x in self.log[-3:]]
         return sum(last) / len(last) if last else 300.0
@@ -254,8 +258,11 @@ class Career:
                 if ids and self.buy_building(ids):
                     return "perm"
                 costs = [self.eco.bcost(b, self.levels[b]) for b in ids]
-                if may_save and costs and min(costs) - self.gold <= SAVE_RUNS * self.income():
+                near = costs and min(costs) - self.gold <= SAVE_RUNS * self.income()
+                if may_save and costs and (near or self.eclipse_saving()):
                     return None
+            elif may_save and self.eclipse_saving():
+                return None
             elif may_save and self.shards >= s["shards"]:
                 if s["gold"] - self.gold <= SAVE_RUNS * self.income():
                     return None
@@ -414,7 +421,7 @@ def main():
     for r in range(1, 6):
         fs = [x[5] for c in sims for x in c.log if x[0] == r and x[1]]
         show("ring %d f at Eclipse tries" % r, fs, "%.2f")
-    show("runs to the first ring 6 win (155-230)", total)
+    show("runs to the first ring 6 win (155-210)", total)
     show("hours (provisional overhead)", hours, "%.1f")
 
 
