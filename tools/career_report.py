@@ -67,16 +67,17 @@ def measure(rows, overhead):
     out["town3_after"] = None if i is None else i - 1
     ring1 = [r for r in rows if int(r.get("ring", 1)) == 1 and int(r.get("lantern", 1)) == 1]
     out["fresh_w10"] = (sum(int(r.get("wave", 0)) >= 10 for r in ring1), len(ring1))
-    # No-progress: no win, no gear drop, and the next spend bought nothing
-    # (row k+1's purchases were paid for by run k). A second count uses only
-    # permanent purchases (Lantern, buildings, statues, merges).
+    # A dry run: no win, and the next spend bought nothing of any kind (row
+    # k+1's purchases were paid for by run k). Gear drops don't count: nearly
+    # every loss drops a 1-star piece. A second count, a guide to step size,
+    # uses only permanent purchases (Lantern, buildings, statues, merges).
     flags = []
     strict = []
     for k, r in enumerate(rows[:-1]):
         nxt = rows[k + 1]
-        idle = r.get("result") not in WINS and int(r.get("gear", 0)) == 0
-        flags.append(idle and int(nxt.get("buys_all", 0)) == 0)
-        strict.append(r.get("result") not in WINS and int(nxt.get("buys", 0)) == 0)
+        lost = r.get("result") not in WINS
+        flags.append(lost and int(nxt.get("buys_all", 0)) == 0)
+        strict.append(lost and int(nxt.get("buys", 0)) == 0)
     out["dry_streak"] = longest(flags)
     out["dry_runs"] = sum(flags)
     out["dry_streak_perm"] = longest(strict)
@@ -177,9 +178,9 @@ def main():
         ("Early runs in a row with nothing bought (target <= 2)", "early_dry"),
         ("Runs before the first meaningful purchase (target <= 2)", "first_buy_after"),
         ("Runs before Town 3 (target 6-10)", "town3_after"),
-        ("Longest no-progress streak (nothing bought, no gear, no win)", "dry_streak"),
-        ("No-progress runs", "dry_runs"),
-        ("Longest streak with no permanent purchase or win", "dry_streak_perm"),
+        ("Longest dry streak: no win, nothing bought (p90 <= 5)", "dry_streak"),
+        ("Dry runs", "dry_runs"),
+        ("Guide: no win, no Lantern/building/statue/merge bought", "dry_streak_perm"),
         ("Eclipse tries in a row with no Lantern or building bought", "idle_megas"),
     ]
     for label, key in rows:

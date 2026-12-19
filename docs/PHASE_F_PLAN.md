@@ -212,9 +212,10 @@ the same columns, and prints:
 | Exceptional builds | can still dominate (top run share stays) |
 
 **Also tracked:**
-- **Runs in a row without progress.** A no-progress run neither wins
-  nor pays for a permanent purchase. Streaks are reported by hero, bot
-  and spend rule.
+- **Runs in a row without progress (dry streaks).** A dry run neither
+  wins nor pays for anything bought, of any kind; gear drops don't
+  count. The p90 should be at most 5 (F3 has the detail). Streaks are
+  reported by hero, bot and spend rule.
 - Median attempts per ring, for boss wins and for mega tries.
 - **The Eclipse ceiling:** the p90 of Eclipse tries per ring stays at
   most 6 (guided, eager).
@@ -416,12 +417,24 @@ That is 155–210 runs in total.
   whenever it can. Cheapest-first is then measured again. If it still
   misses the 1.5× bar, the lever is Shards.
 
-**Dry streaks:** the longest run of runs with no permanent purchase and
-no win should have a p90 of about 5. The first model run (today's
-prices, the curves above) gives a median of 10 and a p90 of 17 in rings
-4–5, overstated because the model leaves out statues and merges. The
-Lantern steps (16,000–30,000 gold, saved for whole, at about 3,000–4,000
-a run) are the cause, so step size against income is an F3 knob.
+**Dry streaks (the frustration gate):** a dry run neither wins nor pays
+for anything bought before the next run: a Lantern step, a building
+level, a hero level, Glow, a statue or a merge. Gear drops don't count
+(nearly every loss drops a 1-star piece). The longest dry streak should
+have a p90 of at most 5.
+- The Town-only streak (no win, no Lantern step or building level) is
+  reported as a guide to step size, not a gate. Losses alone make it
+  long: the expected longest losing streak in a 40-run ring is about 8
+  at 25% wins and 12 at 15%.
+- In today's prices on the target curves, half the Town-only dry runs
+  in rings 4–5 wait for Shards: they are wiped at each clear, and the
+  first step of a ring needs 4–5 at a 15% win rate. Most of the rest
+  wait for a 16,000–30,000 gold step with every building already at the
+  Lantern's level.
+- The model leaves out Glow, statues and merges, so it overstates both
+  streaks until the B3 careers show by how much.
+- A saving run is not counted as progress: whether a run covers 20% of
+  the step it saves for changed the streak by at most one run.
 
 **Held for the owner** until the nudge is measured: should an Eclipse
 loss that reaches its boss give 1 Shard?
@@ -430,6 +443,22 @@ loss that reaches its boss give 1 Shard?
 only. The Town is finished in ring 5 (the Lantern tops out at 10), so
 ring 6's run target (15–25 to the first Warden win) is tuned with hero
 level cost and ring 6's gold, not with Town prices.
+
+**The F3 direction (agreed):**
+1. Halve the Lantern steps' Shards. Halving only each ring's first step
+   is worse, since eager careers still buy the last ring's steps.
+2. Count hero levels, Glow, statues and merges as progress (above).
+3. Tune with the Lantern steps' gold, defeat gold, hero level cost by
+   ring (`hero.N`: hero levels are the fine-grained sink that refills
+   each ring) and each ring's gold.
+4. Flatter building growth only sparingly: dearer early levels push the
+   first purchase and Town 3 late.
+
+A first try (`shards=0.5 lantern=0.6 loss_gold=1.3`, hero levels ×1.6,
+2.2, 2.8, 3.4 and 4.0 in rings 2–6) gives a median of 154 runs and a
+dry-streak p90 of 7 (5 in rings 4–5). It still needs work: Town 3 comes
+at run 3 (target 6–10), rings 4–5 are short of their targets, and ring
+6 swells to 40 runs.
 
 **Then the economy knobs**, per ring where the rings differ:
 - The Town's added cost per ring at today's prices is 8.8k, 24.3k,

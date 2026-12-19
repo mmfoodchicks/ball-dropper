@@ -28,7 +28,7 @@ A career ends at its first ring 6 Warden win.
 Knobs (TODAY): win_gold, loss_gold (run gold by result), ring_gold (every
 ring's gold; ring_gold.N for ring N), lantern (Lantern step gold; lantern.N
 for the step to level N), building (building level gold), growth (added to
-every building's cost growth, e.g. 0.05), hero (hero level gold), shards
+every building's cost growth, e.g. 0.05), hero (hero level gold; hero.N for ring N), shards
 (Lantern step Shards; shards.N), boss_loss_shards (Shards for a loss that
 reached its boss, 0 today). f is always measured at today's prices. A curve file is JSON: {"normal": {"2": [[f, p], ...]},
 "mega": {...}}; rings it leaves out are filled from their neighbours.
@@ -81,6 +81,10 @@ class Economy:
         self.steps = econ["lantern_steps"]
         self.hero_costs = [round(c * knobs["hero"]) for c in econ["hero_level_costs"]]
 
+    def hero_cost(self, ring, lvl):
+        """Hero level lvl -> lvl + 1 in a ring (hero.N scales ring N)."""
+        return round(self.hero_costs[lvl] * self.k.get("hero.%d" % ring, 1.0))
+
     def cap(self, ring):
         return min(self.caps[ring - 1], self.e["lantern_max"])
 
@@ -90,7 +94,8 @@ class Economy:
         s = self.steps[lantern - 1]
         mult = self.k["lantern"] * self.k.get("lantern.%d" % (lantern + 1), 1.0)
         sh = self.k["shards"] * self.k.get("shards.%d" % (lantern + 1), 1.0)
-        return {"gold": round(s["gold"] * mult), "shards": round(s["shards"] * sh),
+        # Halves round up, as GDScript's roundi does (Python's round() goes to even).
+        return {"gold": round(s["gold"] * mult), "shards": int(s["shards"] * sh + 0.5),
                 "needs": s["needs"]}
 
     def bcost(self, bid, lvl):
@@ -287,8 +292,9 @@ class Career:
         for ids in (COMBAT, RUN_BALLS):
             if self.buy_building(ids):
                 return "perm"
-        if self.hero < len(self.eco.hero_costs) and self.gold >= self.eco.hero_costs[self.hero]:
-            self.gold -= self.eco.hero_costs[self.hero]
+        cost = None if self.hero >= len(self.eco.hero_costs) else self.eco.hero_cost(self.ring, self.hero)
+        if cost is not None and self.gold >= cost:
+            self.gold -= cost
             self.hero += 1
             return "hero"
         return None
@@ -306,11 +312,13 @@ class Career:
                 saved = got == "save"
                 break
             perm = perm or got == "perm"
+            self.hero_bought = self.hero_bought or got == "hero"
         return perm, saved
 
     def play(self, max_runs=400):
         while len(self.log) < max_runs:
             mega = self.pick_mega()
+            self.hero_bought = False
             perm, saved = self.spend(not mega or self.lost_last_mega)
             if not mega and self.advance == "patient" and self.pick_mega():
                 mega = True
@@ -323,7 +331,10 @@ class Career:
             pool = self.table.get((self.ring, int(mega), won)) or self.table.get(
                 (min(self.ring, 5), int(mega), won)) or [(0.0, 400.0, 0)]
             gold, play_s, wave = self.rng.choice(pool)
-            self.log.append((self.ring, mega, won, gold, play_s, f, perm))
+            # 0 ring, 1 mega, 2 won, 3 gold, 4 play_s, 5 f, 6 Town bought
+            # before the run, 7 hero level bought before it, 8 Lantern.
+            self.log.append((self.ring, mega, won, gold, play_s, f, perm, self.hero_bought,
+                             self.lantern))
             if mega:
                 self.lost_last_mega = not won
                 if won:
@@ -333,8 +344,10 @@ class Career:
                     continue
             self.gold += int(gold)
             if not won and wave >= (20 if mega else 15):
-                # A loss that reached its boss (the held owner question).
-                self.shards += int(self.eco.k["boss_loss_shards"])
+                # A loss that reached its boss (the held owner question);
+                # a fraction is a chance of one more.
+                k = self.eco.k["boss_loss_shards"]
+                self.shards += int(k) + (self.rng.random() < k - int(k))
             if won and not mega:
                 self.wins += 1
                 self.shards += 4 if self.rng.random() < FLAWLESS else 3
@@ -347,19 +360,37 @@ def summarize(careers, overhead):
     runs = {r: [] for r in range(1, 7)}
     megas = {r: [] for r in range(1, 6)}
     capped = {r: [] for r in range(1, 6)}
-    dry, dry_late = [], []
+    dry = {k: [] for k in ("all", "all45", "town", "town45")}
+    first, town3, early = [], [], []
     total, hours, done = [], [], 0
     for c in careers:
-        # Runs in a row with no Town purchase before them and no win.
-        best = cur = late = cur_late = 0
-        for x in c.log:
-            idle = not (x[6] or x[2])
-            cur = cur + 1 if idle else 0
-            best = max(best, cur)
-            cur_late = cur_late + 1 if idle and x[0] in (4, 5) else 0
-            late = max(late, cur_late)
-        dry.append(best)
-        dry_late.append(late)
+        # A dry run neither wins nor pays for anything bought before the
+        # next run (as tools/career_report.py counts it). "all": any
+        # purchase the model knows (Town or hero level; Glow, statues and
+        # merges are left out, so it overstates); "town": Lantern steps and
+        # building levels only, a guide to step size.
+        best = {k: 0 for k in dry}
+        cur = {k: 0 for k in dry}
+        for x, nxt in zip(c.log, c.log[1:]):
+            for k, bought in (("all", nxt[6] or nxt[7]), ("town", nxt[6])):
+                idle = not (x[2] or bought)
+                cur[k] = cur[k] + 1 if idle else 0
+                best[k] = max(best[k], cur[k])
+                cur[k + "45"] = cur[k + "45"] + 1 if idle and x[0] in (4, 5) else 0
+                best[k + "45"] = max(best[k + "45"], cur[k + "45"])
+        for k in dry:
+            dry[k].append(best[k])
+        # Early measures: runs played before the first Town purchase and
+        # before Lantern 3; the longest early streak with nothing bought.
+        i = next((i for i, x in enumerate(c.log) if x[6]), None)
+        first.append(len(c.log) if i is None else i)
+        i = next((i for i, x in enumerate(c.log) if x[8] >= 3), None)
+        town3.append(len(c.log) if i is None else i)
+        run = e = 0
+        for x in c.log[1:15]:
+            run = run + 1 if not (x[6] or x[7]) else 0
+            e = max(e, run)
+        early.append(e)
         for r in range(1, 7):
             n = sum(1 for x in c.log if x[0] == r)
             if r < 6 and any(x[0] == r + 1 for x in c.log) or r == 6 and c.ring == 6 and n:
@@ -373,8 +404,8 @@ def summarize(careers, overhead):
             done += 1
             total.append(len(c.log))
             hours.append(sum(a * x[4] + b for x in c.log) / 3600.0)
-    return {"runs": runs, "megas": megas, "capped": capped, "dry": dry, "dry_late": dry_late,
-            "total": total, "hours": hours, "done": done}
+    return {"runs": runs, "megas": megas, "capped": capped, "dry": dry, "first": first,
+            "town3": town3, "early": early, "total": total, "hours": hours, "done": done}
 
 
 def pct(xs, q):
@@ -432,8 +463,8 @@ def main():
         k, v = kv.split("=")
         # ring_gold.N: ring N's gold; lantern.N: the step to Lantern level N.
         if k.split(".")[0] not in base or "." in k and k.split(".")[0] not in (
-                "ring_gold", "lantern", "shards"):
-            raise SystemExit("unknown knob %s (have %s, ring_gold.N, lantern.N, shards.N)" % (
+                "ring_gold", "lantern", "shards", "hero"):
+            raise SystemExit("unknown knob %s (have %s, ring_gold.N, lantern.N, shards.N, hero.N)" % (
                 k, ", ".join(base)))
         knobs[k] = float(v)
     econ = json.load(open(args.econ))
@@ -474,8 +505,13 @@ def main():
     for r in range(1, 6):
         fs = [x[5] for c in sims for x in c.log if x[0] == r and x[1]]
         show("ring %d f at Eclipse tries" % r, fs, "%.2f")
-    show("no Town buy and no win, longest (p90 ~5)", m["dry"])
-    show("  the same in rings 4-5 only", m["dry_late"])
+    show("early runs in a row, nothing bought (<= 2)", m["early"])
+    show("runs before the first Town buy (<= 2)", m["first"])
+    show("runs before Lantern 3 (6-10)", m["town3"])
+    show("dry: no win, nothing bought (p90 <= 5)", m["dry"]["all"])
+    show("  the same in rings 4-5", m["dry"]["all45"])
+    show("  no win, no Town buy (a guide)", m["dry"]["town"])
+    show("  the same in rings 4-5", m["dry"]["town45"])
     show("runs to the first ring 6 win (155-210)", m["total"])
     show("hours (provisional overhead)", m["hours"], "%.1f")
 
