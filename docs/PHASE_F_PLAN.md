@@ -255,9 +255,8 @@ career save raised to its caps.
   enemy idea needs another name.
 - **"The Eclipse" is already the mega run.** The menus say "Beat a
   ring's Warden three times to draw out the Eclipse". The owner named
-  the ring 6 twist "The Eclipse" too. Either the ring 6 twist gets
-  another name (proposal: **The Long Night**), or the mega run is
-  renamed. The owner chooses.
+  the ring 6 twist "The Eclipse" too. **Settled (the owner): the mega
+  run keeps "the Eclipse", and the ring 6 twist is "The Long Night".**
 
 ## F3–F5 in brief
 
@@ -275,7 +274,7 @@ career save raised to its caps.
     Magnet as an elite.
   - ring 4: cursed gates.
   - ring 5: modifier combinations.
-  - ring 6 (the owner's "Eclipse"; its name is settled under Two name clashes):
+  - ring 6, **The Long Night**:
     - bosses gain an extra attack phase;
     - elites can carry three compatible modifiers;
     - occasional corrupted waves;
