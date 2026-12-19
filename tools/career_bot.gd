@@ -37,6 +37,8 @@ var bought: Array = []
 ## this ring was lost (a loss keeps the gold, so the bot saves to come back
 ## stronger).
 var _may_save := true
+## This run's spending stopped to save for a Lantern step or a level.
+var saving := false
 
 
 func begin(args: Array, fresh: bool) -> bool:
@@ -109,6 +111,7 @@ func row_extra() -> Dictionary:
 		"spent": by_kind,
 		"bought": ";".join(ids),
 		"area_wins": Meta.area_wins,
+		"saving": int(saving),
 	}
 
 
@@ -165,7 +168,8 @@ func _quiet_runs() -> int:
 		var e: Dictionary = Meta.run_log[i]
 		if not e.has("buys"):
 			continue
-		if int(e["buys"]) > 0:
+		# Saving on purpose is not quiet: the patient bot waits for the step.
+		if int(e["buys"]) > 0 or int(e.get("saving", 0)) == 1:
 			break
 		n += 1
 	return n
@@ -175,6 +179,7 @@ func _quiet_runs() -> int:
 
 
 func _spend() -> void:
+	saving = false
 	# Earned statues stand first, free, whatever the policy.
 	while _place_statue():
 		pass
@@ -212,9 +217,11 @@ func _buy_guided() -> bool:
 		var need := _need_cost()
 		var near := need - Meta.gold <= SAVE_RUNS * _income()
 		if _may_save and need > 0 and (near or _eclipse_saving()):
+			saving = true
 			return false
 	elif why.ends_with("gold") or why.ends_with("shards"):
 		if _may_save and _worth_saving():
+			saving = true
 			return false
 	for list: Array in [COMBAT, RUN_BALLS]:
 		if _buy_building(list):

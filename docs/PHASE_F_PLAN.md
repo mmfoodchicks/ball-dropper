@@ -291,9 +291,9 @@ provisional.
   - ring 2 is reached at 1.2 h (target 4–7);
   - every fresh run reaches wave 10 (target 70–85%).
 - **Each ring is lopsided.** The ring's three boss wins come quickly,
-  then the Eclipse takes 10 to 60+ tries, broken mostly by buying hero
-  levels between tries. In rings 3–5, 454 of the 640 tries were already
-  at hero level 15, and 19 of the 33 wins came there. The patient rule
+  then the Eclipse takes 10 to 60+ tries: broken by hero levels in rings
+  1–2, and in rings 3–5 mostly by luck at hero level 15 (454 of the 640
+  tries were already at level 15, and 19 of the 33 wins came there). The patient rule
   takes fewer Eclipse tries and fewer hours (17.7 h against 18.6–22.0 h).
 - **The Eclipse wall is partly the bot (corrected reading).**
   - Only in ring 2 was the Lantern at the ring's cap on most tries: 79
@@ -370,10 +370,26 @@ The experienced bot is +22 points over average, so it passes the
 
 That is 155–210 runs in total.
 
+**The win curves** (the model's default, `TARGET` in
+`tools/career_model.py`):
+- **Normal runs** rise in a straight line from the first-attempt target
+  at f = 0 to the at-caps target at f = 1, and keep falling below f = 0
+  (4% at f = −1 in rings 2–5). A career that clears a ring by luck
+  below its caps enters the next ring behind and pays for it there.
+- **The Eclipse is convex with a small floor:** 0% at f = −1, 1.5% at
+  0, 10% at ½, 22% at ¾, 42.5% at 1. In B1, ring 5 tries below f = 0
+  won 2.2% (8 of 366), and rings 2–3 at f 0–0.25 won 4–7%. The floor
+  stays above zero, so an exceptional build can still win early.
+- **No gate** on the Eclipse: it stays open after the third Warden
+  win. The falling curve and the nudge do the gate's job more softly.
+
 **The Eclipse:**
 - At the ring's caps it should win 35–50%.
-- **Ceiling:** the p90 of Eclipse tries per ring stays at most 6
-  (guided, eager).
+- **Ceiling:** the p90 of Eclipse tries made at the caps (f ≥ 0.9 in the
+  model; the Lantern at the ring's cap in the report) stays at most 6.
+  An eager player makes more tries below the caps by choice while
+  building; those are reported, and frustration is guarded by the
+  streak measure below.
 - **The F5 combat target:** cut its gap to a normal run at the same
   power from about 85 points to about 15. The knobs are
   `MEGA_BOSS_HP_MULT` (5.0 today) and the scaling of waves 16–20.
@@ -387,12 +403,34 @@ That is 155–210 runs in total.
   whenever it can. Cheapest-first is then measured again. If it still
   misses the 1.5× bar, the lever is Shards.
 
+**Dry streaks:** the longest run of runs with no permanent purchase and
+no win should have a p90 of about 5. The first model run (today's
+prices, the curves above) gives a median of 10 and a p90 of 17 in rings
+4–5, overstated because the model leaves out statues and merges. The
+Lantern steps (16,000–30,000 gold, saved for whole, at about 3,000–4,000
+a run) are the cause, so step size against income is an F3 knob.
+
 **Held for the owner** until the nudge is measured: should an Eclipse
 loss that reaches its boss give 1 Shard?
 
-**Then the economy knobs:** defeat gold against victory gold, the
-Lantern steps, building cost growth, hero level cost, and ring gold.
-`tools/career_model.py` (F2b) tunes them; spot careers check them.
+**Open owner question:** ring 6 adds nothing to the Town (the Lantern
+tops out at 10 in ring 5). Is its progression meant to be hero levels
+and gear only?
+
+**Then the economy knobs**, per ring where the rings differ:
+- The Town's added cost per ring at today's prices is 8.8k, 24.3k,
+  53.8k, 109.2k, 90.1k and 0, plus 20.4k of hero levels every ring.
+  Ring 5 is cheaper than ring 4 (the Lantern cap is cut to 10, and the
+  Gunsmith and Scout Lodge are finished by ring 4), and ring 6 adds
+  nothing. Uniform knobs can't give 35–45, then 45–60, then 15–25 runs.
+- So the knobs are: each ring's gold (`ring_gold.N`, over today's
+  `area_gold_mult` of 1.0–2.5), each Lantern step's gold
+  (`lantern.N`), defeat gold against victory gold, building cost
+  growth, and hero level cost.
+- `tools/career_model.py` tunes them; spot careers check them. The
+  patient rule is reported beside eager (a saving run doesn't count as
+  quiet), but humans aren't assumed to be patient: the Eclipse opens
+  right after the third win.
 
 ## F3–F5 in brief
 

@@ -16,6 +16,8 @@ import os
 import statistics
 
 WINS = ("win", "ring clear")
+# The Lantern's cap by ring: the Eclipse ceiling counts tries made there.
+LANTERN_CAP = {1: 3, 2: 5, 3: 7, 4: 9, 5: 10, 6: 10}
 PACTS = ("ember_pact", "blood_oath", "debt_pact")
 
 
@@ -87,6 +89,8 @@ def measure(rows, overhead):
         p["gold"] += int(r.get("gold", 0))
         if int(r.get("mega", 0)):
             p["megas"] += 1
+            if int(r.get("lantern", 1)) >= LANTERN_CAP[ring]:
+                p["capped"] = p.get("capped", 0) + 1
         if r.get("result") == "win":
             p["wins"] += 1
             if p["first_win"] is None:
@@ -201,18 +205,21 @@ def main():
         print("  ring %d: median %s   per career: %s" % (
             ring, fmt(median(hs), "%.1f"), " ".join(fmt(v, "%.1f") for v in hs)))
 
-    print("\nEclipse tries per ring (ceiling: p90 <= 6) and gold wiped at the clear:")
+    print("\nEclipse tries per ring, all and with the Lantern at the ring's cap (ceiling: p90 <= 6"
+          " at the cap), and gold wiped at the clear:")
     for ring in range(1, 6):
-        tries = [m[n]["rings"][ring]["megas"] for n in m
-                 if ring in m[n]["rings"] and ring + 1 in m[n]["rings"]]
+        done = [n for n in m if ring in m[n]["rings"] and ring + 1 in m[n]["rings"]]
+        capped = sorted(m[n]["rings"][ring].get("capped", 0) for n in done)
+        tries = [m[n]["rings"][ring]["megas"] for n in done]
         wiped = [m[n]["rings"][ring]["wiped"][0] for n in m
                  if "wiped" in m[n]["rings"].get(ring, {})]
         if not tries:
             continue
         srt = sorted(tries)
         p90 = srt[max(0, int(round(0.9 * (len(srt) - 1))))]
-        print("  ring %d: tries median %s p90 %d (%s); gold wiped median %s (%s)" % (
-            ring, fmt(median(tries), "%.1f"), p90, " ".join(str(t) for t in tries),
+        cap90 = capped[max(0, int(round(0.9 * (len(capped) - 1))))]
+        print("  ring %d: tries median %s p90 %d (%s); at the cap p90 %d; gold wiped median %s (%s)" % (
+            ring, fmt(median(tries), "%.1f"), p90, " ".join(str(t) for t in tries), cap90,
             fmt(median(wiped), "%d"), " ".join(format(w, ",") for w in wiped)))
 
     print("\nEclipse (mega) tries: ring, result, wave, Lantern, Shards, hero level at the try:")

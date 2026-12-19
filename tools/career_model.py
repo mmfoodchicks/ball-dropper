@@ -46,16 +46,23 @@ PATIENT_QUIET = 3
 FLAWLESS = 0.25
 UNLOCKS = [5, 3]  # Wider Choice, Mystery Magnet: rebought each ring
 
-# GPT's win-rate targets (docs/PHASE_F_PLAN.md), as a straight line in f.
-# Ring 1 starts from a brand-new character; rings 2-5 from a first attempt;
-# ring 6 from its first attempt to the fully upgraded endgame. The Eclipse
-# reaches 35-50% at the caps (F3, agreed).
+# GPT's win-rate targets (docs/PHASE_F_PLAN.md) as curves in f. Ring 1
+# starts from a brand-new character; rings 2-5 from a first attempt; ring 6
+# from its first attempt to the fully upgraded endgame. Below f = 0 (behind
+# the last ring's caps) the chance keeps falling, so a lucky skip is paid
+# back. The Eclipse is convex with a small floor: 42.5% at the caps (35-50%,
+# agreed), rare but possible far below them (an exceptional build).
+_ECLIPSE = [[-1, 0.0], [0, 0.015], [0.5, 0.10], [0.75, 0.22], [1, 0.425]]
 TARGET = {
-    "normal": {"1": [[0, 0.055], [1, 0.475]], "2": [[0, 0.15], [1, 0.55]],
-               "3": [[0, 0.15], [1, 0.55]], "4": [[0, 0.15], [1, 0.55]],
-               "5": [[0, 0.15], [1, 0.55]], "6": [[0, 0.035], [1, 0.725]]},
-    "mega": {str(r): [[0, 0.05], [1, 0.425]] for r in range(1, 6)},
+    "normal": {"1": [[-1, 0.02], [0, 0.055], [1, 0.475]],
+               "2": [[-1, 0.04], [0, 0.15], [1, 0.55]],
+               "3": [[-1, 0.04], [0, 0.15], [1, 0.55]],
+               "4": [[-1, 0.04], [0, 0.15], [1, 0.55]],
+               "5": [[-1, 0.04], [0, 0.15], [1, 0.55]],
+               "6": [[-1, 0.01], [0, 0.035], [1, 0.725]]},
+    "mega": {str(r): _ECLIPSE for r in range(1, 6)},
 }
+AT_CAPS = 0.9
 
 
 class Economy:
@@ -75,8 +82,8 @@ class Economy:
         if lantern >= self.e["lantern_max"] or lantern - 1 >= len(self.steps):
             return None
         s = self.steps[lantern - 1]
-        return {"gold": round(s["gold"] * self.k["lantern"]), "shards": s["shards"],
-                "needs": s["needs"]}
+        mult = self.k["lantern"] * self.k.get("lantern.%d" % (lantern + 1), 1.0)
+        return {"gold": round(s["gold"] * mult), "shards": s["shards"], "needs": s["needs"]}
 
     def bcost(self, bid, lvl):
         u = self.ups[bid]
@@ -161,7 +168,7 @@ def income_table(careers, knobs):
             ring = int(r["ring"])
             won = r.get("result") in ("win", "ring clear")
             g = float(r.get("gold", 0)) * (knobs["win_gold"] if won else knobs["loss_gold"])
-            g *= knobs["ring_gold"]
+            g *= knobs["ring_gold"] * knobs.get("ring_gold.%d" % ring, 1.0)
             table.setdefault((ring, int(r.get("mega", 0)), won), []).append(
                 (g, float(r.get("play_s", 0)), int(r.get("wave", 0))))
     return table
@@ -260,12 +267,12 @@ class Career:
                 costs = [self.eco.bcost(b, self.levels[b]) for b in ids]
                 near = costs and min(costs) - self.gold <= SAVE_RUNS * self.income()
                 if may_save and costs and (near or self.eclipse_saving()):
-                    return None
+                    return "save"
             elif may_save and self.eclipse_saving():
-                return None
+                return "save"
             elif may_save and self.shards >= s["shards"]:
                 if s["gold"] - self.gold <= SAVE_RUNS * self.income():
-                    return None
+                    return "save"
         for ids in (COMBAT, RUN_BALLS):
             if self.buy_building(ids):
                 return "perm"
@@ -281,28 +288,31 @@ class Career:
         while self.unlocks < len(UNLOCKS) and self.shards - UNLOCKS[self.unlocks] >= reserve:
             self.shards -= UNLOCKS[self.unlocks]
             self.unlocks += 1
-        perm = False
+        perm = saved = False
         for _ in range(400):
             got = self.buy_one(may_save)
-            if got is None:
+            if got in (None, "save"):
+                saved = got == "save"
                 break
             perm = perm or got == "perm"
-        return perm
+        return perm, saved
 
     def play(self, max_runs=400):
         while len(self.log) < max_runs:
             mega = self.pick_mega()
-            perm = self.spend(not mega or self.lost_last_mega)
+            perm, saved = self.spend(not mega or self.lost_last_mega)
             if not mega and self.advance == "patient" and self.pick_mega():
                 mega = True
-                perm = self.spend(self.lost_last_mega) or perm
-            self.quiet = 0 if perm else self.quiet + 1
+                p2, saved = self.spend(self.lost_last_mega)
+                perm = perm or p2
+            # Saving on purpose is not a quiet run: the patient bot waits.
+            self.quiet = 0 if perm or saved else self.quiet + 1
             f = self.eco.f(self.ring, self.lantern, self.levels, self.hero)
             won = self.rng.random() < self.curve.p("mega" if mega else "normal", self.ring, f)
             pool = self.table.get((self.ring, int(mega), won)) or self.table.get(
                 (min(self.ring, 5), int(mega), won)) or [(0.0, 400.0, 0)]
             gold, play_s, _ = self.rng.choice(pool)
-            self.log.append((self.ring, mega, won, gold, play_s, f))
+            self.log.append((self.ring, mega, won, gold, play_s, f, perm))
             if mega:
                 self.lost_last_mega = not won
                 if won:
@@ -322,19 +332,33 @@ def summarize(careers, overhead):
     a, b = overhead
     runs = {r: [] for r in range(1, 7)}
     megas = {r: [] for r in range(1, 6)}
+    capped = {r: [] for r in range(1, 6)}
+    dry, dry_late = [], []
     total, hours, done = [], [], 0
     for c in careers:
+        # Runs in a row with no Town purchase before them and no win.
+        best = cur = late = cur_late = 0
+        for x in c.log:
+            idle = not (x[6] or x[2])
+            cur = cur + 1 if idle else 0
+            best = max(best, cur)
+            cur_late = cur_late + 1 if idle and x[0] in (4, 5) else 0
+            late = max(late, cur_late)
+        dry.append(best)
+        dry_late.append(late)
         for r in range(1, 7):
             n = sum(1 for x in c.log if x[0] == r)
             if r < 6 and any(x[0] == r + 1 for x in c.log) or r == 6 and c.ring == 6 and n:
                 runs[r].append(n)
             if r < 6 and any(x[0] == r + 1 for x in c.log):
                 megas[r].append(sum(1 for x in c.log if x[0] == r and x[1]))
+                capped[r].append(sum(1 for x in c.log if x[0] == r and x[1] and x[5] >= AT_CAPS))
         if c.log and c.log[-1][0] == 6 and c.log[-1][2] and not c.log[-1][1]:
             done += 1
             total.append(len(c.log))
             hours.append(sum(a * x[4] + b for x in c.log) / 3600.0)
-    return runs, megas, total, hours, done
+    return {"runs": runs, "megas": megas, "capped": capped, "dry": dry, "dry_late": dry_late,
+            "total": total, "hours": hours, "done": done}
 
 
 def pct(xs, q):
@@ -388,10 +412,12 @@ def main():
     args = p.parse_args()
     knobs = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0,
              "building": 1.0, "growth": 0.0, "hero": 1.0}
+    base = set(knobs)
     for kv in args.knob:
         k, v = kv.split("=")
-        if k not in knobs:
-            raise SystemExit("unknown knob %s (have %s)" % (k, ", ".join(knobs)))
+        # ring_gold.N: ring N's gold; lantern.N: the step to Lantern level N.
+        if k.split(".")[0] not in base or "." in k and k.split(".")[0] not in ("ring_gold", "lantern"):
+            raise SystemExit("unknown knob %s (have %s, ring_gold.N, lantern.N)" % (k, ", ".join(base)))
         knobs[k] = float(v)
     econ = json.load(open(args.econ))
     eco = Economy(econ, knobs)
@@ -407,22 +433,26 @@ def main():
         c = Career(eco, curve, table, rng, args.advance)
         c.play()
         sims.append(c)
-    runs, megas, total, hours, done = summarize(sims, tuple(float(x) for x in args.overhead.split(",")))
+    m = summarize(sims, tuple(float(x) for x in args.overhead.split(",")))
     print("Model: %d careers, %s, curve %s, knobs %s" % (
         args.careers, args.advance, args.curve,
         ", ".join("%s=%g" % kv for kv in knobs.items() if kv[1] != (0.0 if kv[0] == "growth" else 1.0))
         or "today's"))
-    print("Finished (first ring 6 win within 400 runs): %d of %d" % (done, args.careers))
+    print("Finished (first ring 6 win within 400 runs): %d of %d" % (m["done"], args.careers))
     targets = {1: "15-20", 2: "20-25", 3: "25-35", 4: "35-45", 5: "45-60", 6: "15-25"}
     for r in range(1, 7):
-        show("ring %d runs (target %s)" % (r, targets[r]), runs[r])
+        show("ring %d runs (target %s)" % (r, targets[r]), m["runs"][r])
     for r in range(1, 6):
-        show("ring %d Eclipse tries (p90 <= 6)" % r, megas[r])
+        show("ring %d Eclipse tries, all" % r, m["megas"][r])
+    for r in range(1, 6):
+        show("ring %d Eclipse tries at caps (p90 <= 6)" % r, m["capped"][r])
     for r in range(1, 6):
         fs = [x[5] for c in sims for x in c.log if x[0] == r and x[1]]
         show("ring %d f at Eclipse tries" % r, fs, "%.2f")
-    show("runs to the first ring 6 win (155-210)", total)
-    show("hours (provisional overhead)", hours, "%.1f")
+    show("no Town buy and no win, longest (p90 ~5)", m["dry"])
+    show("  the same in rings 4-5 only", m["dry_late"])
+    show("runs to the first ring 6 win (155-210)", m["total"])
+    show("hours (provisional overhead)", m["hours"], "%.1f")
 
 
 if __name__ == "__main__":
