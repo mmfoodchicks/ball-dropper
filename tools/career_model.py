@@ -123,9 +123,15 @@ class Economy:
         return self.town_value(lan, {b: self.bcap(b, lan) for b in self.ups})
 
     def f(self, ring, lantern, levels, hero):
+        """0 at the last ring's caps with no hero levels, 1 at this ring's
+        caps with hero level 15. Below 0 the shortfall is the last ring's
+        unbought sink, so it is measured against that ring's sink (ring 6
+        adds no Town, and its own sink is hero levels alone)."""
         base = self.caps_value(ring - 1)
-        top = self.caps_value(ring) + sum(self.hero_costs)
         own = self.town_value(lantern, levels) + sum(self.hero_costs[:hero])
+        if own < base:
+            return (own - base) / max(1, base - self.caps_value(ring - 2) + sum(self.hero_costs))
+        top = self.caps_value(ring) + sum(self.hero_costs)
         return (own - base) / max(1, top - base)
 
 

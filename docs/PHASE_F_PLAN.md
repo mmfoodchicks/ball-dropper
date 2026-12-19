@@ -356,7 +356,10 @@ ring's caps with no hero levels, 1 at this ring's caps with hero level
 15, below 0 when it is behind the last ring's caps. It is weighted by
 gold at today's prices (the Lantern steps, the building levels and the
 hero levels), and stays at today's prices when F3 changes them, so a
-price change never moves a win rate by itself.
+price change never moves a win rate by itself. Below 0 the shortfall
+is measured against the last ring's upgrades, because those are what is
+missing: f = −1 means a whole ring behind. (Ring 6 adds no Town, so
+dividing by its own hero levels alone put ring 6 careers at f −3 to −7.)
 
 **Tune against a target curve**, on four conditions:
 
