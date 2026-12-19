@@ -413,9 +413,10 @@ a run) are the cause, so step size against income is an F3 knob.
 **Held for the owner** until the nudge is measured: should an Eclipse
 loss that reaches its boss give 1 Shard?
 
-**Open owner question:** ring 6 adds nothing to the Town (the Lantern
-tops out at 10 in ring 5). Is its progression meant to be hero levels
-and gear only?
+**Ring 6's progression (settled, the owner):** hero levels and gear
+only. The Town is finished in ring 5 (the Lantern tops out at 10), so
+ring 6's run target (15–25 to the first Warden win) is tuned with hero
+level cost and ring 6's gold, not with Town prices.
 
 **Then the economy knobs**, per ring where the rings differ:
 - The Town's added cost per ring at today's prices is 8.8k, 24.3k,
