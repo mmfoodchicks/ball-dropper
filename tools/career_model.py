@@ -21,7 +21,8 @@ Each modelled run:
     run type and result, scaled by the gold knobs; a normal win also pays
     3 Shards (4 when flawless) and a Warden win;
   - then spends like the guided bot: the Lantern, the levels it needs (or
-    saves for them), combat buildings, run-ball buildings, hero levels.
+    saves for them, spending at most a third of the last run's gold
+    meanwhile), combat buildings, run-ball buildings, hero levels.
 An Eclipse win wipes gold, Shards and hero levels and opens the next ring.
 A career ends at its first ring 6 Warden win.
 
@@ -44,6 +45,7 @@ import statistics
 COMBAT = ["power", "vital", "rapid", "swift"]
 RUN_BALLS = ["headstart", "bounty"]
 SAVE_RUNS = 2.0
+SAVE_SHARE = 1 / 3  # of the last run's gold, free to spend while saving
 PATIENT_QUIET = 3
 FLAWLESS = 0.25
 UNLOCKS = [5, 3]  # Wider Choice, Mystery Magnet: rebought each ring
@@ -198,9 +200,10 @@ class Career:
         self.lantern, self.hero = 1, 0
         self.levels = {b: 0 for b in eco.ups}
         self.unlocks = 0
-        self.log = []  # (ring, mega, won, gold, play_s, bought_perm)
+        self.log = []  # see play()
         self.lost_last_mega = False
         self.quiet = 0
+        self.share = 0  # gold left free this run while saving
 
     # -- the run
     def next_step(self):
@@ -283,12 +286,27 @@ class Career:
                 costs = [self.eco.bcost(b, self.levels[b]) for b in ids]
                 near = costs and min(costs) - self.gold <= SAVE_RUNS * self.income()
                 if may_save and costs and (near or self.eclipse_saving()):
-                    return "save"
+                    return self.buy_from_share()
             elif may_save and self.eclipse_saving():
-                return "save"
+                return self.buy_from_share()
             elif may_save and self.shards >= s["shards"]:
                 if s["gold"] - self.gold <= SAVE_RUNS * self.income():
-                    return "save"
+                    return self.buy_from_share()
+        return self.buy_list()
+
+    def buy_from_share(self):
+        """Saving: buy only with what is left of this run's free share."""
+        budget = min(self.share, self.gold)
+        if budget <= 0:
+            return "save"
+        held = self.gold - budget
+        self.gold = budget
+        got = self.buy_list()
+        self.share -= budget - self.gold
+        self.gold += held
+        return got or "save"
+
+    def buy_list(self):
         for ids in (COMBAT, RUN_BALLS):
             if self.buy_building(ids):
                 return "perm"
@@ -319,6 +337,7 @@ class Career:
         while len(self.log) < max_runs:
             mega = self.pick_mega()
             self.hero_bought = False
+            self.share = int(SAVE_SHARE * (self.log[-1][3] if self.log else 0))
             perm, saved = self.spend(not mega or self.lost_last_mega)
             if not mega and self.advance == "patient" and self.pick_mega():
                 mega = True
@@ -421,8 +440,10 @@ def show(label, xs, spec="%.0f"):
         label, spec % pct(xs, 0.1), spec % statistics.median(xs), spec % pct(xs, 0.9)))
 
 
-def fit(eco, careers, bins=(0, 0.25, 0.5, 0.75, 1.01)):
-    """Real careers' win rate by ring, run type and f band."""
+def fit(eco, careers, out=None, min_n=20, bins=(0, 0.25, 0.5, 0.75, 1.01)):
+    """Real careers' win rate by ring, run type and f band. With out, write
+    a curve file: a point (mean f, win rate) for each band with at least
+    min_n runs (thinner bands are left for slope cells to fill)."""
     print("Win rate the careers saw, by ring and f (wins/runs):")
     cells = {}
     for rows in careers.values():
@@ -430,14 +451,23 @@ def fit(eco, careers, bins=(0, 0.25, 0.5, 0.75, 1.01)):
             kind = "mega" if int(r.get("mega", 0)) else "normal"
             band = next((i for i in range(len(bins) - 1) if f < bins[i + 1]), len(bins) - 2)
             band = max(0, band) if f >= bins[0] else -1
-            c = cells.setdefault((kind, int(r["ring"]), band), [0, 0])
+            c = cells.setdefault((kind, int(r["ring"]), band), [0, 0, 0.0])
             c[0] += r.get("result") in ("win", "ring clear")
             c[1] += 1
+            c[2] += f
+    if out:
+        curve = {"normal": {}, "mega": {}}
+        for (kind, ring, band), (w, n, fsum) in sorted(cells.items()):
+            if n >= min_n:
+                curve[kind].setdefault(str(ring), []).append([round(fsum / n, 3), round(w / n, 3)])
+        with open(out, "w") as fh:
+            json.dump(curve, fh, indent=1)
+        print("wrote %s (bands with at least %d runs)" % (out, min_n))
     for kind in ("normal", "mega"):
         for ring in range(1, 7):
             line = []
             for band in range(-1, len(bins) - 1):
-                w, n = cells.get((kind, ring, band), [0, 0])
+                w, n, _ = cells.get((kind, ring, band), [0, 0, 0.0])
                 if n:
                     lo = "<0" if band < 0 else "%.2f" % bins[band]
                     line.append("f%s: %d/%d (%.0f%%)" % (lo, w, n, 100.0 * w / n))
@@ -456,6 +486,7 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--overhead", default="1.15,45")
     p.add_argument("--fit", action="store_true", help="print the real careers' win rates by f")
+    p.add_argument("--fit-out", help="with --fit: write those rates as a curve file")
     args = p.parse_args()
     knobs = dict(TODAY)
     base = set(knobs)
@@ -471,7 +502,7 @@ def main():
     eco = Economy(econ, knobs)
     careers = load_rows(args.rows)
     if args.fit:
-        fit(Economy(econ, TODAY), careers)
+        fit(Economy(econ, TODAY), careers, args.fit_out)
         return
     curve = Curve(TARGET if args.curve == "target" else json.load(open(args.curve)))
     table = income_table(careers, knobs)

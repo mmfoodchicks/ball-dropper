@@ -22,6 +22,9 @@ const SAVE_RUNS := 2.0
 ## Patient: try the mega run after this many runs in a row with no
 ## permanent purchase, even below the ring's caps.
 const PATIENT_QUIET := 3
+## While guided saves for a Lantern step, this share of the last run's gold
+## stays free to spend, hero levels first: a player still buys a little.
+const SAVE_SHARE := 1.0 / 3.0
 
 var career := ""
 var policy := "guided"
@@ -39,6 +42,8 @@ var bought: Array = []
 var _may_save := true
 ## This run's spending stopped to save for a Lantern step or a level.
 var saving := false
+## What is left of this run's free share while saving.
+var _share := 0
 
 
 func begin(args: Array, fresh: bool) -> bool:
@@ -69,6 +74,7 @@ func begin(args: Array, fresh: bool) -> bool:
 	# Pick the run first: gold saved before a mega run would be wiped by
 	# its win. Patient checks again once spent, in case that reached the
 	# caps (no Lantern step or level is left to save for then).
+	_share = int(SAVE_SHARE * _last_gold())
 	mega = _pick_mega()
 	_may_save = not mega or _lost_last_mega()
 	_spend()
@@ -217,18 +223,35 @@ func _buy_guided() -> bool:
 		var need := _need_cost()
 		var near := need - Meta.gold <= SAVE_RUNS * _income()
 		if _may_save and need > 0 and (near or _eclipse_saving()):
-			saving = true
-			return false
+			return _buy_from_share()
 	elif why.ends_with("gold") or why.ends_with("shards"):
 		if _may_save and _worth_saving():
-			saving = true
-			return false
+			return _buy_from_share()
+	return _buy_list()
+
+
+func _buy_list() -> bool:
+	## Combat buildings, run-ball buildings, then hero levels (the most
+	## power per gold in a ring), then statues, Glow and merges.
 	for list: Array in [COMBAT, RUN_BALLS]:
 		if _buy_building(list):
 			return true
-	if _buy_statue() or _buy_glow() or _buy_merge():
-		return true
-	return _buy_hero_level()
+	return _buy_hero_level() or _buy_statue() or _buy_glow() or _buy_merge()
+
+
+func _buy_from_share() -> bool:
+	## Saving for a Lantern step: buy from the guided list with what is
+	## left of this run's free share only; the rest of the gold is held.
+	saving = true
+	var budget := mini(_share, Meta.gold)
+	if budget <= 0:
+		return false
+	var held := Meta.gold - budget
+	Meta.gold = budget
+	var done := _buy_list()
+	_share -= budget - Meta.gold
+	Meta.gold += held
+	return done
 
 
 func _buy_cheapest() -> bool:
@@ -295,6 +318,14 @@ func _eclipse_saving() -> bool:
 	## Save for the whole next Lantern step: the Eclipse is open and its
 	## last try in this ring was lost, or the step still lacks Shards.
 	return Meta.mega_unlocked() and (_lost_last_mega() or _short_of_shards())
+
+
+func _last_gold() -> int:
+	## The gold the last run earned (0 before the first run).
+	for i in range(Meta.run_log.size() - 1, -1, -1):
+		if Meta.run_log[i].has("gold"):
+			return int(Meta.run_log[i]["gold"])
+	return 0
 
 
 func _income() -> float:

@@ -1,12 +1,173 @@
 {
-  "_about": "Win chance by f for today's combat (0.5.0), average bot. Rings 2 and 4 from the slope cells (32 seeds each, d6e9e6a); ring 1 f=0 from the fresh ring 1 cells (11/32); below f=0 and the Eclipse middles from B1 careers' --fit. Rings left out are filled from their neighbours. For checking tools/career_model.py against real careers, not a target.",
-  "normal": {
-    "1": [[0, 0.34], [0.5, 0.80], [1, 0.95]],
-    "2": [[-1, 0.20], [0, 0.50], [0.5, 0.84], [1, 0.97]],
-    "4": [[-1, 0.30], [0, 0.69], [0.5, 0.96], [1, 0.96]]
-  },
-  "mega": {
-    "2": [[-1, 0.0], [0, 0.03], [0.5, 0.13], [1, 0.84]],
-    "4": [[-1, 0.03], [0, 0.09], [0.5, 0.20], [1, 0.50]]
-  }
+ "normal": {
+  "1": [
+   [
+    0.092,
+    0.689
+   ],
+   [
+    0.3,
+    0.839
+   ],
+   [
+    1.0,
+    0.969
+   ]
+  ],
+  "2": [
+   [
+    0.089,
+    0.63
+   ],
+   [
+    0.3,
+    0.839
+   ],
+   [
+    1.0,
+    0.969
+   ]
+  ],
+  "3": [
+   [
+    -0.161,
+    0.478
+   ],
+   [
+    0.053,
+    0.639
+   ],
+   [
+    0.3,
+    0.839
+   ],
+   [
+    1.0,
+    0.969
+   ]
+  ],
+  "4": [
+   [
+    -0.255,
+    0.484
+   ],
+   [
+    0.0,
+    0.688
+   ],
+   [
+    0.7,
+    0.953
+   ]
+  ],
+  "5": [
+   [
+    -1.093,
+    0.294
+   ],
+   [
+    0.0,
+    0.688
+   ],
+   [
+    0.7,
+    0.953
+   ]
+  ],
+  "6": [
+   [
+    -7.062,
+    0.323
+   ],
+   [
+    0.0,
+    0.688
+   ],
+   [
+    0.7,
+    0.953
+   ]
+  ]
+ },
+ "mega": {
+  "1": [
+   [
+    0.0,
+    0.031
+   ],
+   [
+    0.344,
+    0.37
+   ],
+   [
+    1.0,
+    0.844
+   ]
+  ],
+  "2": [
+   [
+    0.0,
+    0.031
+   ],
+   [
+    0.386,
+    0.039
+   ],
+   [
+    0.58,
+    0.135
+   ],
+   [
+    1.0,
+    0.844
+   ]
+  ],
+  "3": [
+   [
+    0.0,
+    0.031
+   ],
+   [
+    0.16,
+    0.062
+   ],
+   [
+    0.41,
+    0.092
+   ],
+   [
+    1.0,
+    0.844
+   ]
+  ],
+  "4": [
+   [
+    -0.126,
+    0.086
+   ],
+   [
+    0.091,
+    0.114
+   ],
+   [
+    1.0,
+    0.5
+   ]
+  ],
+  "5": [
+   [
+    -0.581,
+    0.022
+   ],
+   [
+    0.048,
+    0.091
+   ],
+   [
+    1.0,
+    0.5
+   ]
+  ]
+ },
+ "_about": "Win chance by f for today's combat (0.5.0), average bot, for checking tools/career_model.py against real careers (not a target). Points: B1 careers' rate in each f band with at least 20 runs, at the band's mean f; the slope cells (32 seeds, d6e9e6a: ring 2 for rings 1-3, ring 4 for rings 4-6) where no such band lies within 0.1; then a run-weighted monotone fit."
 }
