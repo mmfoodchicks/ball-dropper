@@ -296,8 +296,12 @@ provisional.
   tries were already at level 15, and 19 of the 33 wins came there). The patient rule
   takes fewer Eclipse tries and fewer hours (17.7 h against 18.6–22.0 h).
 - **The Eclipse wall is partly the bot (corrected reading).**
-  - Only in ring 2 was the Lantern at the ring's cap on most tries: 79
-    tries at cap, 8 wins (10%). That wall is real.
+  - Only in ring 2 was the Lantern at the ring's cap on most tries (79
+    tries, 8 wins), but its buildings and hero levels mostly weren't:
+    by f, 33 of those tries were below 0.5 (1 win), 44 at 0.5–0.9 (6
+    wins, 14%) and 2 at 0.9 or more. 14% is low, not clearly a wall.
+  - Across B1, only 3 careers ever tried the Eclipse at the caps
+    (f ≥ 0.9).
   - In rings 3–5 almost no try was at cap. Of 625 tries below cap, 497
     lacked gold only, 107 gold and Shards, 21 Shards only.
   - At cap, rings 3–5 won 4 of 15 tries (27%); below cap, 29 of 625
@@ -344,6 +348,13 @@ The experienced bot is +22 points over average, so it passes the
 
 ## F3: the agreed method
 
+**f** is how much of a ring's upgrades a career owns: 0 at the last
+ring's caps with no hero levels, 1 at this ring's caps with hero level
+15, below 0 when it is behind the last ring's caps. It is weighted by
+gold at today's prices (the Lantern steps, the building levels and the
+hero levels), and stays at today's prices when F3 changes them, so a
+price change never moves a win rate by itself.
+
 **Tune against a target curve**, on four conditions:
 
 1. **Measure today's slope first.** Fixed cells at f = 0, ½ and 1 of
@@ -385,8 +396,10 @@ That is 155–210 runs in total.
 
 **The Eclipse:**
 - At the ring's caps it should win 35–50%.
-- **Ceiling:** the p90 of Eclipse tries made at the caps (f ≥ 0.9 in the
-  model; the Lantern at the ring's cap in the report) stays at most 6.
+- **Ceiling:** the p90 of Eclipse tries made at the caps (f ≥ 0.9, at
+  today's prices, in both the model and the report) stays at most 6,
+  counted over careers that tried there (the report says how many). The
+  pooled win rate at the caps checks the 35–50% directly.
   An eager player makes more tries below the caps by choice while
   building; those are reported, and frustration is guarded by the
   streak measure below.

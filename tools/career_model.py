@@ -25,10 +25,12 @@ Each modelled run:
 An Eclipse win wipes gold, Shards and hero levels and opens the next ring.
 A career ends at its first ring 6 Warden win.
 
-Knobs (all 1.0 today): win_gold, loss_gold (run gold by result), ring_gold
-(every ring's gold), lantern (Lantern step gold), building (building level
-gold), growth (added to every building's cost growth, e.g. 0.05), hero
-(hero level gold). A curve file is JSON: {"normal": {"2": [[f, p], ...]},
+Knobs (TODAY): win_gold, loss_gold (run gold by result), ring_gold (every
+ring's gold; ring_gold.N for ring N), lantern (Lantern step gold; lantern.N
+for the step to level N), building (building level gold), growth (added to
+every building's cost growth, e.g. 0.05), hero (hero level gold), shards
+(Lantern step Shards; shards.N), boss_loss_shards (Shards for a loss that
+reached its boss, 0 today). f is always measured at today's prices. A curve file is JSON: {"normal": {"2": [[f, p], ...]},
 "mega": {...}}; rings it leaves out are filled from their neighbours.
 """
 
@@ -65,6 +67,10 @@ TARGET = {
 AT_CAPS = 0.9
 
 
+TODAY = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0, "building": 1.0,
+         "growth": 0.0, "hero": 1.0, "shards": 1.0, "boss_loss_shards": 0.0}
+
+
 class Economy:
     def __init__(self, econ, knobs):
         self.e = econ
@@ -83,7 +89,9 @@ class Economy:
             return None
         s = self.steps[lantern - 1]
         mult = self.k["lantern"] * self.k.get("lantern.%d" % (lantern + 1), 1.0)
-        return {"gold": round(s["gold"] * mult), "shards": s["shards"], "needs": s["needs"]}
+        sh = self.k["shards"] * self.k.get("shards.%d" % (lantern + 1), 1.0)
+        return {"gold": round(s["gold"] * mult), "shards": round(s["shards"] * sh),
+                "needs": s["needs"]}
 
     def bcost(self, bid, lvl):
         u = self.ups[bid]
@@ -175,8 +183,11 @@ def income_table(careers, knobs):
 
 
 class Career:
-    def __init__(self, eco, curve, table, rng, advance="eager"):
+    def __init__(self, eco, curve, table, rng, advance="eager", ref=None):
         self.eco, self.curve, self.table, self.rng = eco, curve, table, rng
+        # f (power) is measured at today's prices, whatever the knobs: the
+        # knobbed prices drive spending only.
+        self.ref = ref or Economy(eco.e, TODAY)
         self.advance = advance
         self.ring, self.gold, self.shards, self.wins = 1, 0, 0, 0
         self.lantern, self.hero = 1, 0
@@ -307,11 +318,11 @@ class Career:
                 perm = perm or p2
             # Saving on purpose is not a quiet run: the patient bot waits.
             self.quiet = 0 if perm or saved else self.quiet + 1
-            f = self.eco.f(self.ring, self.lantern, self.levels, self.hero)
+            f = self.ref.f(self.ring, self.lantern, self.levels, self.hero)
             won = self.rng.random() < self.curve.p("mega" if mega else "normal", self.ring, f)
             pool = self.table.get((self.ring, int(mega), won)) or self.table.get(
                 (min(self.ring, 5), int(mega), won)) or [(0.0, 400.0, 0)]
-            gold, play_s, _ = self.rng.choice(pool)
+            gold, play_s, wave = self.rng.choice(pool)
             self.log.append((self.ring, mega, won, gold, play_s, f, perm))
             if mega:
                 self.lost_last_mega = not won
@@ -321,6 +332,9 @@ class Career:
                     self.lost_last_mega = False
                     continue
             self.gold += int(gold)
+            if not won and wave >= (20 if mega else 15):
+                # A loss that reached its boss (the held owner question).
+                self.shards += int(self.eco.k["boss_loss_shards"])
             if won and not mega:
                 self.wins += 1
                 self.shards += 4 if self.rng.random() < FLAWLESS else 3
@@ -352,7 +366,9 @@ def summarize(careers, overhead):
                 runs[r].append(n)
             if r < 6 and any(x[0] == r + 1 for x in c.log):
                 megas[r].append(sum(1 for x in c.log if x[0] == r and x[1]))
-                capped[r].append(sum(1 for x in c.log if x[0] == r and x[1] and x[5] >= AT_CAPS))
+                at = [x for x in c.log if x[0] == r and x[1] and x[5] >= AT_CAPS]
+                if at:
+                    capped[r].append((len(at), sum(1 for x in at if x[2])))
         if c.log and c.log[-1][0] == 6 and c.log[-1][2] and not c.log[-1][1]:
             done += 1
             total.append(len(c.log))
@@ -410,33 +426,35 @@ def main():
     p.add_argument("--overhead", default="1.15,45")
     p.add_argument("--fit", action="store_true", help="print the real careers' win rates by f")
     args = p.parse_args()
-    knobs = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0,
-             "building": 1.0, "growth": 0.0, "hero": 1.0}
+    knobs = dict(TODAY)
     base = set(knobs)
     for kv in args.knob:
         k, v = kv.split("=")
         # ring_gold.N: ring N's gold; lantern.N: the step to Lantern level N.
-        if k.split(".")[0] not in base or "." in k and k.split(".")[0] not in ("ring_gold", "lantern"):
-            raise SystemExit("unknown knob %s (have %s, ring_gold.N, lantern.N)" % (k, ", ".join(base)))
+        if k.split(".")[0] not in base or "." in k and k.split(".")[0] not in (
+                "ring_gold", "lantern", "shards"):
+            raise SystemExit("unknown knob %s (have %s, ring_gold.N, lantern.N, shards.N)" % (
+                k, ", ".join(base)))
         knobs[k] = float(v)
     econ = json.load(open(args.econ))
     eco = Economy(econ, knobs)
     careers = load_rows(args.rows)
     if args.fit:
-        fit(Economy(econ, {k: (0.0 if k == "growth" else 1.0) for k in knobs}), careers)
+        fit(Economy(econ, TODAY), careers)
         return
     curve = Curve(TARGET if args.curve == "target" else json.load(open(args.curve)))
     table = income_table(careers, knobs)
     rng = random.Random(args.seed)
     sims = []
+    ref = Economy(econ, TODAY)
     for _ in range(args.careers):
-        c = Career(eco, curve, table, rng, args.advance)
+        c = Career(eco, curve, table, rng, args.advance, ref)
         c.play()
         sims.append(c)
     m = summarize(sims, tuple(float(x) for x in args.overhead.split(",")))
     print("Model: %d careers, %s, curve %s, knobs %s" % (
         args.careers, args.advance, args.curve,
-        ", ".join("%s=%g" % kv for kv in knobs.items() if kv[1] != (0.0 if kv[0] == "growth" else 1.0))
+        ", ".join("%s=%g" % kv for kv in knobs.items() if kv[1] != TODAY.get(kv[0], 1.0))
         or "today's"))
     print("Finished (first ring 6 win within 400 runs): %d of %d" % (m["done"], args.careers))
     targets = {1: "15-20", 2: "20-25", 3: "25-35", 4: "35-45", 5: "45-60", 6: "15-25"}
@@ -444,8 +462,15 @@ def main():
         show("ring %d runs (target %s)" % (r, targets[r]), m["runs"][r])
     for r in range(1, 6):
         show("ring %d Eclipse tries, all" % r, m["megas"][r])
+    print("  Eclipse at the caps (f >= %.1f): tries p90 <= 6 over careers that tried there;"
+          " pooled win rate 35-50%%:" % AT_CAPS)
     for r in range(1, 6):
-        show("ring %d Eclipse tries at caps (p90 <= 6)" % r, m["capped"][r])
+        cap = m["capped"][r]
+        tries = [t for t, _ in cap]
+        won = sum(w for _, w in cap)
+        print("    ring %d: %d careers tried there, tries p90 %s, won %s" % (
+            r, len(cap), "-" if not tries else pct(tries, 0.9),
+            "-" if not tries else "%d/%d (%.0f%%)" % (won, sum(tries), 100.0 * won / sum(tries))))
     for r in range(1, 6):
         fs = [x[5] for c in sims for x in c.log if x[0] == r and x[1]]
         show("ring %d f at Eclipse tries" % r, fs, "%.2f")

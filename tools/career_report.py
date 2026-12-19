@@ -14,10 +14,11 @@ import glob
 import json
 import os
 import statistics
+import sys
 
 WINS = ("win", "ring clear")
-# The Lantern's cap by ring: the Eclipse ceiling counts tries made there.
-LANTERN_CAP = {1: 3, 2: 5, 3: 7, 4: 9, 5: 10, 6: 10}
+# Eclipse tries "at the caps": f at least this (tools/career_model.py).
+AT_CAPS = 0.9
 PACTS = ("ember_pact", "blood_oath", "debt_pact")
 
 
@@ -89,8 +90,9 @@ def measure(rows, overhead):
         p["gold"] += int(r.get("gold", 0))
         if int(r.get("mega", 0)):
             p["megas"] += 1
-            if int(r.get("lantern", 1)) >= LANTERN_CAP[ring]:
+            if r.get("_f", -9) >= AT_CAPS:
                 p["capped"] = p.get("capped", 0) + 1
+                p["capped_won"] = p.get("capped_won", 0) + (r.get("result") == "ring clear")
         if r.get("result") == "win":
             p["wins"] += 1
             if p["first_win"] is None:
@@ -135,12 +137,21 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("dirs", nargs="+")
     p.add_argument("--overhead", default="1.15,45", help="hours = A x play_s + B s a run")
+    p.add_argument("--econ", help="tools/dump_economy.gd JSON: adds f and the Eclipse at the caps")
     args = p.parse_args()
     overhead = tuple(float(x) for x in args.overhead.split(","))
     careers = load(args.dirs)
     if not careers:
         print("no careers")
         return
+    if args.econ:
+        # f per row, rebuilt from each career's purchases at today's prices.
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import career_model
+        eco = career_model.Economy(json.load(open(args.econ)), career_model.TODAY)
+        for rows in careers.values():
+            for r, f in zip(rows, career_model.replay_f(eco, rows)):
+                r["_f"] = f
     m = {name: measure(rows, overhead) for name, rows in careers.items()}
 
     print("Hours are provisional: %.2f x play time + %.0f s a run.\n" % overhead)
@@ -205,11 +216,9 @@ def main():
         print("  ring %d: median %s   per career: %s" % (
             ring, fmt(median(hs), "%.1f"), " ".join(fmt(v, "%.1f") for v in hs)))
 
-    print("\nEclipse tries per ring, all and with the Lantern at the ring's cap (ceiling: p90 <= 6"
-          " at the cap), and gold wiped at the clear:")
+    print("\nEclipse tries per ring, and gold wiped at the clear:")
     for ring in range(1, 6):
         done = [n for n in m if ring in m[n]["rings"] and ring + 1 in m[n]["rings"]]
-        capped = sorted(m[n]["rings"][ring].get("capped", 0) for n in done)
         tries = [m[n]["rings"][ring]["megas"] for n in done]
         wiped = [m[n]["rings"][ring]["wiped"][0] for n in m
                  if "wiped" in m[n]["rings"].get(ring, {})]
@@ -217,10 +226,20 @@ def main():
             continue
         srt = sorted(tries)
         p90 = srt[max(0, int(round(0.9 * (len(srt) - 1))))]
-        cap90 = capped[max(0, int(round(0.9 * (len(capped) - 1))))]
-        print("  ring %d: tries median %s p90 %d (%s); at the cap p90 %d; gold wiped median %s (%s)" % (
-            ring, fmt(median(tries), "%.1f"), p90, " ".join(str(t) for t in tries), cap90,
+        print("  ring %d: tries median %s p90 %d (%s); gold wiped median %s (%s)" % (
+            ring, fmt(median(tries), "%.1f"), p90, " ".join(str(t) for t in tries),
             fmt(median(wiped), "%d"), " ".join(format(w, ",") for w in wiped)))
+    if args.econ:
+        print("\nEclipse at the caps (f >= %.1f): tries p90 <= 6 over careers that tried there;"
+              " pooled win rate 35-50%%:" % AT_CAPS)
+        for ring in range(1, 6):
+            cap = [(m[n]["rings"][ring]["capped"], m[n]["rings"][ring].get("capped_won", 0))
+                   for n in m if m[n]["rings"].get(ring, {}).get("capped")]
+            tries = sorted(t for t, _ in cap)
+            won = sum(w for _, w in cap)
+            print("  ring %d: %d careers tried there, tries p90 %s, won %s" % (
+                ring, len(cap), "-" if not tries else tries[int(round(0.9 * (len(tries) - 1)))],
+                "-" if not tries else "%d/%d (%.0f%%)" % (won, sum(tries), 100.0 * won / sum(tries))))
 
     print("\nEclipse (mega) tries: ring, result, wave, Lantern, Shards, hero level at the try:")
     for name, rows in careers.items():
