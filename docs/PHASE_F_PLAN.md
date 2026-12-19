@@ -258,6 +258,59 @@ career save raised to its caps.
   the ring 6 twist "The Eclipse" too. **Settled (the owner): the mega
   run keeps "the Eclipse", and the ring 6 twist is "The Long Night".**
 
+## Baseline (batch B1, today's game)
+
+There were 11 careers, played on a frozen copy of d6e9e6a. Hours are
+provisional.
+
+| Career | Runs to the first ring 6 win | Hours |
+|---|---|---|
+| ranger, average, guided | 71 | 18.6 |
+| bastion, average, guided | 72 | 22.0 |
+| jinx, average, guided | 84 | 20.6 |
+| ember, average, guided | 87 | 21.9 |
+| fern, average, guided | 132 | 58.8 |
+| ranger, average, cheapest-first | 140 | 53.9 |
+| volt, average, cheapest-first | 121 | 31.0 |
+| ranger, average, hero-level-heavy | 89 | 20.5 |
+| ranger, novice, guided | 237 | 39.1 |
+| ranger, experienced, guided | 81 | 27.2 |
+| ranger, average, guided, patient | 95 | 17.7 |
+
+**Against the targets:**
+- **Too short overall.** The first ring 6 win comes at a median of 89
+  runs and 22 h, against 150–250 runs and 40–60 h.
+- **Far too easy early:**
+  - the first ring 1 boss win comes at run 1 (target 8–15);
+  - Town 3 comes after 3 runs (target 6–10);
+  - ring 2 is reached at 1.2 h (target 4–7);
+  - every fresh run reaches wave 10 (target 70–85%).
+- **Each ring is lopsided.** The ring's three boss wins come quickly,
+  then the Eclipse takes 10 to 60+ tries, broken mostly by buying hero
+  levels between tries. Most tries die to the Eclipse boss at wave 20,
+  with the Lantern already at the ring's cap, so it isn't a Shard
+  shortage. The patient rule takes fewer Eclipse tries and fewer hours
+  (17.7 h against 18.6–22.0 h).
+- **Cheapest-first is 1.6–1.9× guided** (the bar is 1.5×). It ends with
+  about the same Town, but it raises the Lantern late, and the Lantern
+  caps every building, so each Eclipse takes more tries.
+- **Fern is slow.** It took 132 runs against 71–87 for the other guided
+  heroes (the bar is ±35%).
+- **The novice takes 237 runs** (2.7× guided) and took pacts in 60 runs.
+- **The frustration measures are fine today:** a purchase after every
+  run, and no dry streaks.
+
+**Fresh ring 1 cells, 32 seeds:**
+
+| Bot | Wins | Reached the boss | Reached wave 10 |
+|---|---|---|---|
+| Novice | 1 | 2 | 29 |
+| Average | 11 | 20 | 31 |
+| Experienced | 18 | 26 | 31 |
+
+The experienced bot is +22 points over average, so it passes the
+10-point rule.
+
 ## F3–F5 in brief
 
 - **F3, economy:**
