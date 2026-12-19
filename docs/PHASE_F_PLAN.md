@@ -473,7 +473,9 @@ at Lantern 7–9 and won in 1–7 runs. The options:
   (no win, no Shards). In the model: those careers take 33 runs (p90
   59), dry p90 13; the overall dry p90 falls from 28 to 15; total runs
   barely move (162 to 161). Clearing early still costs about 10 runs.
-- (c) Shards the Lantern still needs survive a ring clear.
+- (c) A clear keeps the Shards the Lantern still needs, and ring 6
+  drops the win need. Same result as (b), but it also changes the wipe.
+  (Keeping the Shards alone changes nothing: the win need still locks.)
 The reviewer and I lean to (b), with (a) if no rule should change. F3
 reports rings 4–6 split by entry (at the last ring's cap or below) and
 tunes ring 6's gold against careers that entered at the cap.

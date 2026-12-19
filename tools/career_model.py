@@ -560,7 +560,7 @@ def main():
     print("  rings 4-6 by entry (the Lantern at the last ring's cap, or below it):")
     for (r, g), xs in sorted(m["split"].items(), key=lambda kv: (kv[0][0], kv[0][1] != "cap")):
         if xs:
-            print("    ring %d, %-5s %4d careers: runs median %d p90 %d; longest dry p90 %d" % (
+            print("    ring %d, %-5s %4d careers: runs median %g p90 %d; longest dry p90 %d" % (
                 r, g, len(xs), statistics.median([n for n, _ in xs]), pct([n for n, _ in xs], 0.9),
                 pct([d for _, d in xs], 0.9)))
     show("early runs in a row, nothing bought (<= 2)", m["early"])
