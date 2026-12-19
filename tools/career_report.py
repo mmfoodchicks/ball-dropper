@@ -64,15 +64,19 @@ def measure(rows, overhead):
     out["town3_after"] = None if i is None else i - 1
     ring1 = [r for r in rows if int(r.get("ring", 1)) == 1 and int(r.get("lantern", 1)) == 1]
     out["fresh_w10"] = (sum(int(r.get("wave", 0)) >= 10 for r in ring1), len(ring1))
-    # No-progress: no win, and the next spend bought nothing permanent.
+    # No-progress: no win, no gear drop, and the next spend bought nothing
+    # (row k+1's purchases were paid for by run k). A second count uses only
+    # permanent purchases (Lantern, buildings, statues, merges).
     flags = []
-    for k, r in enumerate(rows):
-        nxt = rows[k + 1] if k + 1 < len(rows) else None
-        if nxt is None:
-            break
-        flags.append(r.get("result") not in WINS and int(nxt.get("buys", 0)) == 0)
+    strict = []
+    for k, r in enumerate(rows[:-1]):
+        nxt = rows[k + 1]
+        idle = r.get("result") not in WINS and int(r.get("gear", 0)) == 0
+        flags.append(idle and int(nxt.get("buys_all", 0)) == 0)
+        strict.append(r.get("result") not in WINS and int(nxt.get("buys", 0)) == 0)
     out["dry_streak"] = longest(flags)
     out["dry_runs"] = sum(flags)
+    out["dry_streak_perm"] = longest(strict)
     per_ring = {}
     for k, r in enumerate(rows):
         ring = int(r.get("ring", 1))
@@ -137,8 +141,9 @@ def main():
         ("Early runs in a row with nothing bought (target <= 2)", "early_dry"),
         ("Runs before the first meaningful purchase (target <= 2)", "first_buy_after"),
         ("Runs before Town 3 (target 6-10)", "town3_after"),
-        ("Longest no-progress streak", "dry_streak"),
+        ("Longest no-progress streak (nothing bought, no gear, no win)", "dry_streak"),
         ("No-progress runs", "dry_runs"),
+        ("Longest streak with no permanent purchase or win", "dry_streak_perm"),
     ]
     for label, key in rows:
         vals = [m[n][key] for n in m]
@@ -162,7 +167,13 @@ def main():
         k = max(0, int(round(0.9 * (len(done) - 1))))
         print("  %-58s %d" % ("Slowest 10% of careers: first ring 6 win at run", done[k]))
 
-    print("\nHours to each ring's first boss win (GPT: 1-3, 4-7, 8-13, 15-22, 25-35, 40-60):")
+    print("\nHours to reach each ring (GPT: ring 2 at 4-7, 3 at 8-13, 4 at 15-22, 5 at 25-35,"
+          " 6 at 40-60):")
+    for ring in range(2, 7):
+        hs = [m[n]["rings"].get(ring, {}).get("enter_h") for n in m]
+        print("  ring %d: median %s   per career: %s" % (
+            ring, fmt(median(hs), "%.1f"), " ".join(fmt(v, "%.1f") for v in hs)))
+    print("\nHours to each ring's first boss win (GPT: ring 1 at 1-3):")
     for ring in range(1, 7):
         hs = [m[n]["rings"].get(ring, {}).get("first_win_h") for n in m]
         print("  ring %d: median %s   per career: %s" % (

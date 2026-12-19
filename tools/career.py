@@ -15,6 +15,7 @@ Run several side by side with xargs -P (one career per core).
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -40,6 +41,38 @@ def finished(rows, max_runs):
         if int(r.get("ring", 0)) >= 6 and r.get("result") == "win":
             return "first ring 6 win"
     return ""
+
+
+def files_of(save):
+    """The save and its run log: the career's whole state."""
+    return [save, save[:-5] + "_runs.json"]
+
+
+def runs_played(path):
+    try:
+        with open(path) as f:
+            return int(json.load(f).get("runs_played", 0))
+    except (OSError, ValueError):
+        return -1
+
+
+def keep(save):
+    """Copy the state before an attempt to .good files."""
+    for path in files_of(save):
+        if os.path.exists(path):
+            shutil.copyfile(path, path + ".good")
+        elif os.path.exists(path + ".good"):
+            os.remove(path + ".good")
+
+
+def restore(save):
+    """Put the state back as it was before the last attempt (a fresh career
+    has no .good files: its attempt's files are removed)."""
+    for path in files_of(save):
+        if os.path.exists(path + ".good"):
+            shutil.copyfile(path + ".good", path)
+        elif os.path.exists(path):
+            os.remove(path)
 
 
 def play(args, save, seed):
@@ -79,17 +112,30 @@ def main():
     rows_path = os.path.join(args.dir, args.name + ".jsonl")
     save = os.path.join(os.path.abspath(args.dir), args.name + ".json")
     rows = rows_of(rows_path)
+    # An attempt spends before it plays, so one that was killed (or whose row
+    # was never written) leaves the save ahead of the rows: put it back.
+    good = save + ".good"
+    if os.path.exists(good) and runs_played(good) == len(rows):
+        restore(save)
+    elif os.path.exists(save) and runs_played(save) != len(rows):
+        print("%s: save holds %d runs but %d rows; stopping" % (
+            args.name, runs_played(save), len(rows)), file=sys.stderr)
+        return 1
     while not finished(rows, args.max_runs):
         run = len(rows) + 1
         seed = args.index * 1000 + run
         started = time.time()
+        keep(save)
         row, out = play(args, save, seed)
         if row is None:
-            # One retry on another seed; a second failure stops the career.
+            # One retry on another seed from the same state; a second
+            # failure stops the career.
             with open(os.path.join(args.dir, "%s_fail_%d.log" % (args.name, run)), "w") as f:
                 f.write(out)
+            restore(save)
             row, out = play(args, save, seed + 500)
             if row is None:
+                restore(save)
                 print("%s: run %d failed twice, stopping" % (args.name, run), file=sys.stderr)
                 return 1
             seed += 500

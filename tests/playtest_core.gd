@@ -305,7 +305,9 @@ func _ready() -> void:
 	await settle()
 	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
 	check(game.state == "combat" and arena.state in ["banner", "fight"], "arena carries on")
-	# A clean clear pays more than a messy one.
+	# A clean clear pays more than a messy one (Fool's Gold, if the random
+	# picks took it, would raise the bonus: this checks the plain rule).
+	game.run.fools_gold = false
 	game.run.balls = 0
 	game.run.wave_damage = 0.0
 	arena.enemies.clear()
@@ -326,11 +328,15 @@ func _ready() -> void:
 	game._on_dropper_ready(7)
 	await settle()
 	if game.state == "upgrade":
-		# A free pact on show keeps the shop open with an empty bank (the
-		# offer is random); that is the only reason it may open.
+		# The shop may still open: a free pact on show (the offer is random),
+		# or balls paid in after the bank was emptied (Ball Bank interest,
+		# Bruise Jar) that buy a card. Nothing else opens it.
 		check(
-			game.current_offer.any(func(d: Dictionary) -> bool: return Pool.is_pact(d)),
-			"an empty bank opens the shop only for a free pact"
+			(
+				game.current_offer.any(func(d: Dictionary) -> bool: return Pool.is_pact(d))
+				or game.run.balls >= game.run.upgrade_price()
+			),
+			"an empty bank opens the shop only for a free pact or paid-in balls"
 		)
 		game._on_shop_continue()
 		await settle()

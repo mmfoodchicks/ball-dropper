@@ -67,6 +67,8 @@ var hero_levels := {}
 ## leaves it, with a "wipe" entry where the new career starts.
 const RUN_LOG_MAX := 300
 var run_log: Array = []
+## The kept power the current run started with (career_snapshot at its start).
+var run_start := {}
 
 
 func _ready() -> void:
@@ -148,6 +150,10 @@ func run_log_text() -> String:
 			row.append(str(e.get(c, "")).replace(",", ";"))
 		lines.append(",".join(row))
 	return "\n".join(lines)
+
+
+func mark_run_start() -> void:
+	run_start = career_snapshot()
 
 
 func career_snapshot() -> Dictionary:

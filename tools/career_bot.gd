@@ -32,6 +32,9 @@ var hero := "ranger"
 var mega := false
 ## What was bought before this run: [kind, id, gold].
 var bought: Array = []
+## Guided may hold gold back for a Lantern step or a level it needs; never
+## before a mega run, whose win wipes the gold.
+var _may_save := true
 
 
 func begin(args: Array, fresh: bool) -> bool:
@@ -59,10 +62,28 @@ func begin(args: Array, fresh: bool) -> bool:
 			Meta.unlocks[req] = true
 		Meta.seed_starter_gear()
 	Meta.selected_character = hero
-	_spend()
+	# Pick the run first: gold saved before a mega run would be wiped by
+	# its win. Patient checks again once spent, in case that reached the
+	# caps (no Lantern step or level is left to save for then).
 	mega = _pick_mega()
+	_may_save = not mega
+	_spend()
+	if not mega and _pick_mega():
+		mega = true
+		_may_save = false
+		_spend()
 	Meta.save()
 	return true
+
+
+func print_row(gear_drops: int) -> void:
+	## The run's log row for tools/career.py, with the gear it dropped
+	## (granted after the row is logged).
+	if Meta.run_log.is_empty():
+		return
+	var row: Dictionary = Meta.run_log.back().duplicate()
+	row["gear"] = gear_drops
+	print("CAREER_ROW %s" % JSON.stringify(row))
 
 
 func row_extra() -> Dictionary:
@@ -129,6 +150,9 @@ func _quiet_runs() -> int:
 
 
 func _spend() -> void:
+	# Earned statues stand first, free, whatever the policy.
+	while _place_statue():
+		pass
 	_equip_best()
 	_spend_shards()
 	for _i in 400:
@@ -157,11 +181,14 @@ func _buy_guided() -> bool:
 		return true
 	var why := Meta.lantern_blocker()
 	if why.begins_with("Needs: "):
-		# Buy the building levels the step asks for.
+		# Buy the building levels the step asks for, or save for one.
 		if _buy_need():
 			return true
+		var need := _need_cost()
+		if _may_save and need > 0 and need - Meta.gold <= SAVE_RUNS * _income():
+			return false
 	elif why.ends_with("gold") or why.ends_with("shards"):
-		if _worth_saving():
+		if _may_save and _worth_saving():
 			return false
 	for list: Array in [COMBAT, RUN_BALLS]:
 		if _buy_building(list):
@@ -261,6 +288,26 @@ func _buy_need() -> bool:
 				if _buy_building(below):
 					return true
 	return false
+
+
+func _need_cost() -> int:
+	## The cheapest building level the next Lantern step needs that the
+	## Lantern allows now (gold aside), or 0.
+	var best := 0
+	var step := TownS.next_step(Meta.lantern_level())
+	for need: Array in step.get("needs", []):
+		if TownS.need_met(need, Meta.upgrade_levels, Meta.area_wins) or need[0] == "wins":
+			continue
+		var ids: Array = [str(need[1])] if need[0] == "level" else []
+		if need[0] == "many":
+			for b: Dictionary in TownS.BUILDINGS:
+				if Meta.upgrade_level(b["id"]) < int(need[2]):
+					ids.append(b["id"])
+		for id: String in ids:
+			var why := TownS.upgrade_blocker(id, Meta.town, Meta.upgrade_levels, 1 << 40)
+			if why == "" and (best == 0 or _building_cost(id) < best):
+				best = _building_cost(id)
+	return best
 
 
 func _building_cost(id: String) -> int:

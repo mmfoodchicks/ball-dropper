@@ -386,6 +386,7 @@ func _set_joysticks(shown: bool) -> void:
 
 func start_run(character_id: String, mega := false) -> void:
 	_shops = 0
+	Meta.mark_run_start()
 	run = RunStateS.build(
 		character_id,
 		Meta.snapshot_levels(),
@@ -753,7 +754,7 @@ func _on_gameover_retry() -> void:
 func _log_run(result: String, gold: int, boss_left: float) -> void:
 	## One line in the run log (Meta.run_log): how the run went and the kept
 	## power it started with.
-	var e := Meta.career_snapshot()
+	var e: Dictionary = Meta.run_start.duplicate()
 	(
 		e
 		. merge(
@@ -774,7 +775,6 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"frantic": run.frantic_waves,
 				"balls": run.balls_earned(),
 				"gold": gold,
-				"hero_lvl": Meta.hero_level(run.character_id),
 				"items": "+".join(run.picked_upgrades),
 				"t0": _run_started_unix,
 				"sieves": "/".join(_sieve_mults),
@@ -991,8 +991,8 @@ func _finish_autoplay(won: bool) -> void:
 			summary["boss_left"] = snappedf(_boss_left, 0.01)
 			summary["boss_time"] = snappedf(_boss_time, 0.1)
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
-		if career != null and not Meta.run_log.is_empty():
-			print("CAREER_ROW %s" % JSON.stringify(Meta.run_log.back()))
+		if career != null:
+			career.print_row(new_gear.size())
 		get_tree().quit(0 if won else 1)
 	else:
 		_go_title()
