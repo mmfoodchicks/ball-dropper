@@ -22,7 +22,7 @@ Each modelled run:
     3 Shards (4 when flawless) and a Warden win;
   - then spends like the guided bot: the Lantern, the levels it needs (or
     saves for them, spending at most a third of the last run's gold
-    meanwhile), combat buildings, run-ball buildings, hero levels.
+    meanwhile, plus what earlier saving runs left of theirs), combat buildings, run-ball buildings, hero levels.
 An Eclipse win wipes gold, Shards and hero levels and opens the next ring.
 A career ends at its first ring 6 Warden win.
 
@@ -210,6 +210,7 @@ class Career:
         self.lost_last_mega = False
         self.quiet = 0
         self.share = 0  # gold left free this run while saving
+        self.carry = 0  # its unspent part, kept while saving goes on
 
     # -- the run
     def next_step(self):
@@ -343,12 +344,15 @@ class Career:
         while len(self.log) < max_runs:
             mega = self.pick_mega()
             self.hero_bought = False
-            self.share = int(SAVE_SHARE * (self.log[-1][3] if self.log else 0))
+            self.share = int(SAVE_SHARE * (self.log[-1][3] if self.log else 0)) + self.carry
             perm, saved = self.spend(not mega or self.lost_last_mega)
             if not mega and self.advance == "patient" and self.pick_mega():
                 mega = True
                 p2, saved = self.spend(self.lost_last_mega)
                 perm = perm or p2
+            # An unspent share carries over while the saving goes on, so a
+            # hero level dearer than one run's share is bought in the end.
+            self.carry = self.share if saved else 0
             # Saving on purpose is not a quiet run: the patient bot waits.
             self.quiet = 0 if perm or saved else self.quiet + 1
             f = self.ref.f(self.ring, self.lantern, self.levels, self.hero)
@@ -366,6 +370,7 @@ class Career:
                     self.ring += 1
                     self.gold = self.shards = self.wins = self.hero = self.unlocks = 0
                     self.lost_last_mega = False
+                    self.carry = 0
                     continue
             self.gold += int(gold)
             if not won and wave >= (20 if mega else 15):

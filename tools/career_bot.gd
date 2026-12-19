@@ -42,7 +42,8 @@ var bought: Array = []
 var _may_save := true
 ## This run's spending stopped to save for a Lantern step or a level.
 var saving := false
-## What is left of this run's free share while saving.
+## What is left of this run's free share while saving (a third of the
+## last run's gold, plus what earlier saving runs left unspent).
 var _share := 0
 
 
@@ -74,7 +75,7 @@ func begin(args: Array, fresh: bool) -> bool:
 	# Pick the run first: gold saved before a mega run would be wiped by
 	# its win. Patient checks again once spent, in case that reached the
 	# caps (no Lantern step or level is left to save for then).
-	_share = int(SAVE_SHARE * _last_gold())
+	_share = int(SAVE_SHARE * _last_gold()) + _carried_share()
 	mega = _pick_mega()
 	_may_save = not mega or _lost_last_mega()
 	_spend()
@@ -118,6 +119,7 @@ func row_extra() -> Dictionary:
 		"bought": ";".join(ids),
 		"area_wins": Meta.area_wins,
 		"saving": int(saving),
+		"share_left": _share if saving else 0,
 	}
 
 
@@ -318,6 +320,18 @@ func _eclipse_saving() -> bool:
 	## Save for the whole next Lantern step: the Eclipse is open and its
 	## last try in this ring was lost, or the step still lacks Shards.
 	return Meta.mega_unlocked() and (_lost_last_mega() or _short_of_shards())
+
+
+func _carried_share() -> int:
+	## What the last run left of its free share, if it was saving too (a
+	## hero level dearer than one run's share is bought in the end). A ring
+	## clear wipes the gold, and the carried share with it.
+	if Meta.run_log.is_empty():
+		return 0
+	var e: Dictionary = Meta.run_log.back()
+	if int(e.get("saving", 0)) != 1 or str(e.get("result", "")) == "ring clear":
+		return 0
+	return int(e.get("share_left", 0))
 
 
 func _last_gold() -> int:
