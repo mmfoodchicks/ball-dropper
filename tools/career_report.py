@@ -179,6 +179,14 @@ def main():
         print("  ring %d: median %s   per career: %s" % (
             ring, fmt(median(hs), "%.1f"), " ".join(fmt(v, "%.1f") for v in hs)))
 
+    print("\nEclipse (mega) tries: ring, result, wave, Lantern, Shards, hero level at the try:")
+    for name, rows in careers.items():
+        tries = ["r%s %s w%s L%s S%s h%s" % (
+            r.get("ring"), "WON" if r.get("result") == "ring clear" else "lost", r.get("wave"),
+            r.get("lantern"), r.get("mats"), r.get("hero_lvl")) for r in rows if int(r.get("mega", 0))]
+        if tries:
+            print("  %-5s %s" % (name, ", ".join(tries)))
+
     print("\nGold per hour of play time by ring (all careers):")
     for ring in range(1, 7):
         gold = sum(m[n]["rings"].get(ring, {}).get("gold", 0) for n in m)
