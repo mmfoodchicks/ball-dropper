@@ -441,7 +441,7 @@ func lantern_blocker() -> String:
 func raise_lantern() -> bool:
 	if lantern_blocker() != "":
 		return false
-	var step := TownS.next_step(lantern_level())
+	var step := TownS.next_step(lantern_level(), area)
 	gold -= int(step["gold"])
 	materials -= int(step["shards"])
 	town["lantern"] = lantern_level() + 1

@@ -6,9 +6,9 @@ save to ring 6, and how that journey feels. The owner's order:
 
 1. **F1, done:** Guard Pup pack rest, Seeker Eye for the bot, the run
    log in the game (Settings > Records > COPY), the 0.5.0 baseline APK.
-2. **F2:** the career simulator (this document).
-3. **F3:** the economy pass. Defeat gold, meta prices and Lantern steps,
-   tuned against the career sim.
+2. **F2, done:** the career simulator (this document).
+3. **F3, done (0.5.1):** the economy pass. Lantern and ring gold, tuned
+   against the career sim.
 4. **F4:** the new enemies, the elite modifiers, the ring twists, then
    treasure balls and cursed gates, with a rough combat tune. Astra draws
    all of their art (docs/EFFECTS_HANDOFF.md has the rules).
@@ -149,51 +149,42 @@ The report gives mega attempts per ring for both.
 
 - A career on a locked hero starts with that hero unlocked, as if the
   player chose to unlock it first. The report says so.
-- **Cost:**
-  - About 10 s of wall time per run on one core (measured, with
-    `--fixed-fps 60`).
-  - After F3 a career should be 150–250 runs, about 25–45 minutes.
-  - So 10 careers on 4 cores take about 2 hours.
+- **Cost:** about 20 s of wall time per run on one core (measured, with
+  `--fixed-fps 60`). Today's careers take about 25 minutes. After F5 one
+  should be about 200 runs, a little over an hour, so 10 careers on 4
+  cores take about 3 hours.
 - **When they run:**
-  - now, as the before picture and to calibrate the model;
-  - after each F3 price change that the model likes;
-  - again at the end of F5, as the final check.
+  - before F3, as the before picture and to check the model (B1, done);
+  - after F3, as a spot check of the new prices;
+  - at the end of F5, as the final check.
 
 ## F2b: the fast model (for the bulk)
 
-Real careers are too slow to tune prices with. The model splits the
+Real careers are too slow to tune prices with (about 25 minutes each).
+`tools/career_model.py` plays 1,000 in a few seconds. It splits the
 journey in two:
 
-- **The economy side**, which F3 changes. Prices, Lantern steps,
-  defeat gold, drops and wipes are read from the game itself:
-  `tools/dump_economy.gd` writes them to JSON, so the model can never
-  drift from the code.
-- **The combat side**, which F3 doesn't change. For each ring, run
-  type, bot and power point, it holds:
-  - the chance to win and to reach the boss;
-  - the wave reached;
-  - balls, gold, Shards and gear drops.
-- **Power points come from saves the real careers reached.** One
-  number (hp × damage × rate) would leave out:
-  - speed;
-  - the run-ball buildings (more balls means more items);
-  - Glow;
-  - gear-set effects.
+- **The economy side** comes from the game itself. `tools/dump_economy.gd`
+  writes the prices, caps and rules to JSON, so the model can't drift
+  from the code. The model spends as the bot does, by the same three
+  policies: Lantern, buildings, hero levels, statues (opened by deeds),
+  Glow and gear merges (from simulated drops).
+- **The combat side** is one curve per ring and run type: the chance to
+  win at f, the share of the ring's upgrades owned (F3 defines f). Two
+  curves exist: the targets, and today's combat
+  (`tools/curves/measured_0.5.0.json`, from the B1 careers and the fixed
+  cells).
+- **Gold and play time** are drawn from real career rows of the same
+  ring, run type and result, moved to the current ring multiplier.
 
-  So the grid is not a made-up ladder. It is about 5 saves per ring,
-  sampled along the guided and cheapest-first careers, each played on
-  16 seeds. The careers' own runs add to it. Between points, the model
-  interpolates by gold spent in the ring.
-- **Heroes and policies get their own offsets.** Cheapest-first builds
-  lopsided Towns, and Bastion is not Jinx.
-- **The model plays** 1,000 careers per bot × policy × hero × advance
-  rule in seconds, with the real prices.
-- **Check:** a single real career can't give a "real median". So each
-  real career is checked against the model's p10–p90 band for the same
-  bot, policy and hero. Across the 10 careers, the median error in runs
-  per ring must be within 25%. If not, the model is wrong, not the game.
+**Checked against the real careers**, on today's combat:
+- Guided careers take a median of 88 runs in the model. The real ones
+  took 71–87 (Fern: 132).
+- Cheapest-first takes 1.16× guided in the model, about 1.2× for real.
+- Statue levels at runs 5, 10, 20, 40 and 60 are 2, 4, 8, 10 and 12 in
+  the model; the real careers had 2, 3, 8, 8–10 and 12.
 
-F4's new threats change the combat side, so F5 refits it from cells.
+F4 changes the combat, so F5 measures the curves again.
 
 ## Measures (one report for real and model careers)
 
@@ -266,7 +257,7 @@ career save raised to its caps.
   the ring 6 twist "The Eclipse" too. **Settled (the owner): the mega
   run keeps "the Eclipse", and the ring 6 twist is "The Long Night".**
 
-## Baseline (batch B1, today's game)
+## Baseline (batch B1, version 0.5.0)
 
 There were 11 careers, played on a frozen copy of d6e9e6a. Hours are
 provisional.
@@ -349,44 +340,86 @@ provisional.
 The experienced bot is +22 points over average, so it passes the
 10-point rule.
 
-## F3: the agreed method
+## F3: the economy (done, 0.5.1)
+
+**What changed in the game:**
+
+| | 0.5.0 | 0.5.1 |
+|---|---|---|
+| Raising the Lantern to level 3 | 1,500 gold | 2,500 gold |
+| Run gold in ring 5 | ×2.0 | ×2.25 |
+| Run gold in ring 6 | ×2.25 | ×2.75 |
+| Lantern steps from ring 6 on | gold, buildings, Shards, sometimes a Warden win | gold and buildings only |
+
+Run gold still grows by 25% a ring up to ring 4, and now by 50% a ring
+from ring 5 on (`AREA_GOLD_LATE_RING`).
+
+**What it gives** (the model on the target win rates, 1,000 careers):
+
+| Measure | Target | 0.5.0 prices | 0.5.1 prices |
+|---|---|---|---|
+| Runs in rings 1–6 | 15–20, 20–25, 25–35, 35–45, 45–60, 15–25 | 21, 20, 24, 38, 62, 33 | 22, 19, 23, 39, 58, 27 |
+| Runs in all | 155–210 | 207 (p90 248) | 197 (p90 226) |
+| Hours to rings 2–6 | 4–7, 8–13, 15–22, 25–35, 40–60 | 3, 7, 13, 24, 42 | 4, 7, 13, 24, 41 |
+| Runs before Lantern 3 | 6–10 | 5 | 6 |
+| Runs before the first buy, p90 | at most 2 | 1 | 1 |
+| Longest dry streak, p90 | at most 5 | 5 | 4 |
+| Ring 6 runs when entered below Lantern 10 | — | 56 (p90 156) | 52 (p90 86) |
+
+Rings 1 and 6 stay two runs over their targets and rings 2–3 one or two
+under. The targets are starting guesses, so that is close enough until
+F5 sets the real win rates.
+
+The other ways to play stay in range too: patient 199 runs,
+cheapest-first and hero-levels-first 212 (1.08× guided, inside the 1.5×
+bar), win odds 1.4× easier 174, 1.4× harder 219. On today's easy combat
+the median is 88, so the length of the journey now waits on F5's
+combat, not on prices.
+
+**The prices should survive F5.** Today losses die at waves 12–14
+whatever the win rate, so a ring's gold per loss is steady. If F5's
+harder combat ends losses much earlier, ring gold needs a small
+correction, so F5 measures gold per loss again.
+
+**Tried and left alone:**
+- **Defeat gold.** The plan was to raise it. At +15% the whole career
+  drops to 178 runs, Lantern 3 comes at run 5 and rings 4–6 open too
+  early; at +30% it is 162 runs. The dry streak stays at 4 either way,
+  so a raise buys nothing.
+- **The Lantern's Shards.** Halving them barely helps: the relative
+  misses against the targets add up to 0.89, against 0.94 at 0.5.0's
+  prices and about 0.45 for the change above.
+- **Hero level prices, and cheaper Lantern steps to 9 and 10:** less
+  gain than ring gold.
+- **A Shard for an Eclipse loss that reaches its boss** (once held for
+  the owner; closed, no). Over three seeds it moved the median by at
+  most 3 runs and the dry streak not at all.
+
+An earlier direction (half the Shards, Lantern steps at 0.6×, defeat
+gold 1.3×, dearer hero levels) came from a model without statues, Glow
+and merges. It showed dry streaks of about 30 runs that real careers
+don't have, so it was dropped.
+
+**The ring 6 Lantern rule (settled).** A clear wipes Shards and Warden
+wins. A career that cleared ring 5 below Lantern 10 could raise it only
+after beating ring 6's Warden, which it was too weak to do. From ring 6
+on the steps therefore ask only for gold and building levels
+(`TownS.catch_up_ring`), and the Lantern panel says so. Clearing ring 5
+early still costs about 25 runs.
+
+**Ring 6's progression (settled, the owner):** hero levels and gear
+only. The Town is finished in ring 5 (the Lantern tops out at 10).
+
+### How it was tuned
 
 **f** is how much of a ring's upgrades a career owns: 0 at the last
 ring's caps with no hero levels, 1 at this ring's caps with hero level
 15, below 0 when it is behind the last ring's caps. It is weighted by
-gold at today's prices (the Lantern steps, the building levels and the
-hero levels), and stays at today's prices when F3 changes them, so a
-price change never moves a win rate by itself. Below 0 the shortfall
-is measured against the last ring's upgrades, because those are what is
-missing: f = −1 is the last ring's whole sink behind, hero levels
-included. (Ring 6 adds no Town, so dividing by its own hero levels alone
-put ring 6 careers at f −3 to −7.)
-
-**Tune against a target curve**, on four conditions:
-
-1. **Measure today's slope first.** Fixed cells at f = 0, ½ and 1 of
-   the ring's upgrades, for rings 2 and 4, 32 seeds each, plus the
-   Eclipse at f = 0 and 1. The target endpoints are adopted only if
-   that slope can reach them.
-2. **f includes hero levels** (about 20,000 gold a ring), not only the
-   Town and gear.
-3. **Income comes from B1's gold** by ring, result and wave, as a
-   lookup weighted by the target mix of wins and losses. Shards follow
-   Warden wins.
-4. **The bot is fixed first** (done: normal runs while short of
-   Shards, and saving for the whole Lantern step once the Eclipse is
-   open, after a lost try or while Shards are short), and c01, c06, c07
-   and c09 re-run.
-
-**Runs per ring (tuned in runs, checked in hours):**
-
-| Ring | Runs | Ring | Runs |
-|---|---|---|---|
-| 1 | 15–20 | 4 | 35–45 |
-| 2 | 20–25 | 5 | 45–60 |
-| 3 | 25–35 | 6 | 15–25 to the first boss win |
-
-That is 155–210 runs in total.
+gold (the Lantern steps, the building levels and the hero levels). Below
+0 the shortfall is measured against the last ring's upgrades: f = −1 is
+the last ring's whole sink behind, hero levels included. **f is always
+counted at 0.5.0's prices** (`tools/curves/economy_0.5.0.json`), so a
+price change never moves a win rate by itself.
 
 **The win curves** (the model's default, `TARGET` in
 `tools/career_model.py`):
@@ -395,134 +428,42 @@ That is 155–210 runs in total.
   (4% at f = −1 in rings 2–5). A career that clears a ring by luck
   below its caps enters the next ring behind and pays for it there.
 - **The Eclipse is convex with a small floor:** 0% at f = −1, 1.5% at
-  0, 10% at ½, 22% at ¾, 42.5% at 1. In B1, ring 5 tries below f = 0
-  won 2.2% (8 of 366), and rings 2–3 at f 0–0.25 won 4–7%. The floor
-  stays above zero, so an exceptional build can still win early.
+  0, 10% at ½, 22% at ¾, 42.5% at 1. The floor stays above zero, so an
+  exceptional build can still win early.
 - **No gate** on the Eclipse: it stays open after the third Warden
   win. The falling curve and the nudge do the gate's job more softly.
 
-**The Eclipse:**
-- At the ring's caps it should win 35–50%.
-- **Ceiling:** the p90 of Eclipse tries made at the caps (f ≥ 0.9, at
-  today's prices, in both the model and the report) stays at most 6,
-  counted over careers that tried there (the report says how many). The
-  pooled win rate at the caps checks the 35–50% directly.
-  An eager player makes more tries below the caps by choice while
-  building; those are reported, and frustration is guarded by the
-  streak measure below.
-- **The F5 combat target:** cut its gap to a normal run at the same
-  power from about 85 points to about 15. The knobs are
-  `MEGA_BOSS_HP_MULT` (5.0 today) and the scaling of waves 16–20.
+**The Eclipse ceiling:** at the ring's caps it should win 35–50%, and
+the p90 of tries made there (f ≥ 0.9) stays at most 6, over the careers
+that tried there. An eager player makes more tries below the caps by
+choice while building; those are reported, and the dry streak guards
+the frustration.
 
-**A nudge, not prices,** for cheapest-first spenders (done):
-- The Eclipse confirm shows the next Lantern step, what is still to
-  go, and, when Shards are short, that they come from beating this
-  ring's Warden. The Town's Lantern panel shows how much gold and how
-  many Shards are still to go, with the same hint.
-- The bot learns the nudge: cheapest-first raises the Lantern first
-  whenever it can. Cheapest-first is then measured again. If it still
-  misses the 1.5× bar, the lever is Shards.
-- **Measured (closed for now):** with the nudge and the Shards rule,
-  c06 took 86 runs (22.5 h) and c07 104 (24.4 h): about 1.2–1.3× guided
-  in runs and 1.1–1.3× in hours. B1's 1.6–1.9× came from Shard
-  starvation, not poor buying. On today's easy combat, buying badly
-  costs little, so the bar is checked again on the final combat
-  (validation careers 6–7).
-- **Whole-step saving starved hero levels.** Re-run with it, c01 made
-  29 Eclipse tries in ring 4 at hero level 2 (B1: 9 tries at 7–8), with
-  a dry streak of 7. The guided list bought hero levels last, after
-  statues, Glow and merges. Hero levels now come right after the
-  buildings, and a third of each run's gold stays free while saving;
-  c01 is re-run with both.
+**The nudge** (done): the Eclipse confirm shows the next Lantern step,
+what is still to go, and, when Shards are short, that they come from
+beating this ring's Warden. The Town's Lantern panel says the same.
 
 **Dry streaks (the frustration gate):** a dry run neither wins nor pays
 for anything bought before the next run: a Lantern step, a building
 level, a hero level, Glow, a statue or a merge. Gear drops don't count
 (nearly every loss drops a 1-star piece). The longest dry streak should
-have a p90 of at most 5.
-- The Town-only streak (no win, no Lantern step or building level) is
-  reported as a guide to step size, not a gate. Losses alone make it
-  long: the expected longest losing streak in a 40-run ring is about 8
-  at 25% wins and 12 at 15%.
-- In today's prices on the target curves, half the Town-only dry runs
-  in rings 4–5 wait for Shards: they are wiped at each clear, and the
-  first step of a ring needs 4–5 at a 15% win rate. Most of the rest
-  wait for a 16,000–30,000 gold step with every building already at the
-  Lantern's level.
-- The model leaves out Glow, statues and merges, so it overstates both
-  streaks until the B3 careers show by how much.
-- A saving run is not counted as progress: whether a run covers 20% of
-  the step it saves for changed the streak by at most one run.
+have a p90 of at most 5. The Town-only streak (no win, no Lantern step
+or building level) is reported as a guide to step size, not a gate:
+losses alone make it long.
 
-**Held for the owner** until the nudge is measured: should an Eclipse
-loss that reaches its boss give 1 Shard?
+**What the re-run careers taught the bot:**
+- It plays a normal run while the next Lantern step lacks Shards.
+- Once the Eclipse is open, it saves for the whole Lantern step after a
+  lost try or while Shards are short.
+- It buys hero levels right after buildings, and keeps a third of each
+  run's gold free while saving (what is left carries over). Before that,
+  c01 made 29 Eclipse tries in ring 4 at hero level 2.
+- With these, cheapest-first takes 86 and 104 runs, about 1.2–1.3×
+  guided. B1's 1.6–1.9× was Shard starvation, not poor buying. The bar
+  is checked again on the final combat (validation careers 6–7).
 
-**The ring 6 Lantern lock (for the owner).** A career that clears ring 5
-below Lantern 10 cannot raise the Lantern in ring 6 until it beats ring
-6's Warden: the steps need a win in this ring and Shards, and a clear
-wipes both. With hero level 15 and every building at its Lantern cap,
-nothing is left to buy, and gold piles up. In the model (target curve,
-eager, 1,000 careers), 14% of careers enter ring 6 this way: ring 6
-takes them a median of 39 runs (p90 122), with a longest dry streak p90
-of 106. Careers entering at Lantern 10 take 21 (p90 40), dry p90 9.
-Today's easy combat hides it: 13 of the 14 real ring 6 entries came in
-at Lantern 7–9 and won in 1–7 runs. The options:
-- (a) A warning on ring 5's Eclipse confirm that the Lantern cannot rise
-  in ring 6 before a win there.
-- (b) In ring 6, the Lantern steps need only gold and building levels
-  (no win, no Shards). In the model: those careers take 33 runs (p90
-  59), dry p90 13; the overall dry p90 falls from 28 to 15; total runs
-  barely move (162 to 161). Clearing early still costs about 10 runs.
-- (c) A clear keeps the Shards the Lantern still needs, and ring 6
-  drops the win need. Same result as (b), but it also changes the wipe.
-  (Keeping the Shards alone changes nothing: the win need still locks.)
-The reviewer and I lean to (b), with (a) if no rule should change. F3
-reports rings 4–6 split by entry (at the last ring's cap or below) and
-tunes ring 6's gold against careers that entered at the cap.
+## F4 and F5 in brief
 
-**Ring 6's progression (settled, the owner):** hero levels and gear
-only. The Town is finished in ring 5 (the Lantern tops out at 10), so
-ring 6's run target (15–25 to the first Warden win) is tuned with hero
-level cost and ring 6's gold, not with Town prices.
-
-**The F3 direction (agreed):**
-1. Halve the Lantern steps' Shards. Halving only each ring's first step
-   is worse, since eager careers still buy the last ring's steps.
-2. Count hero levels, Glow, statues and merges as progress (above).
-3. Tune with the Lantern steps' gold, defeat gold, hero level cost by
-   ring (`hero.N`: hero levels are the fine-grained sink that refills
-   each ring) and each ring's gold.
-4. Flatter building growth only sparingly: dearer early levels push the
-   first purchase and Town 3 late.
-
-A first try (`shards=0.5 lantern=0.6 loss_gold=1.3`, hero levels ×1.6,
-2.2, 2.8, 3.4 and 4.0 in rings 2–6) gives a median of 154 runs and a
-dry-streak p90 of 7 (5 in rings 4–5). It still needs work: Town 3 comes
-at run 3 (target 6–10), rings 4–5 are short of their targets, and ring
-6 swells to 40 runs.
-
-**Then the economy knobs**, per ring where the rings differ:
-- The Town's added cost per ring at today's prices is 8.8k, 24.3k,
-  53.8k, 109.2k, 90.1k and 0, plus 20.4k of hero levels every ring.
-  Ring 5 is cheaper than ring 4 (the Lantern cap is cut to 10, and the
-  Gunsmith and Scout Lodge are finished by ring 4), and ring 6 adds
-  nothing. Uniform knobs can't give 35–45, then 45–60, then 15–25 runs.
-- So the knobs are: each ring's gold (`ring_gold.N`, over today's
-  `area_gold_mult` of 1.0–2.5), each Lantern step's gold
-  (`lantern.N`), defeat gold against victory gold, building cost
-  growth, and hero level cost.
-- `tools/career_model.py` tunes them; spot careers check them. The
-  patient rule is reported beside eager (a saving run doesn't count as
-  quiet), but humans aren't assumed to be patient: the Eclipse opens
-  right after the third win.
-
-## F3–F5 in brief
-
-- **F3, economy:**
-  - Defeat gold rises, so a lost run still moves the career on.
-  - Meta prices and the Lantern steps are set against the frustration
-    measures.
-  - Tuned in the model, then checked with spot careers.
 - **F4, new threats.** The reviewer's ring twists:
   - ring 2: elite modifiers. Volatile, Molten, Armoured (a shell that
     breaks after N hits), Vampiric, Regenerating, Hasted.
@@ -541,10 +482,46 @@ at run 3 (target 6–10), rings 4–5 are short of their targets, and ring
     Its design is agreed with the reviewer first.
   - Treasure balls join the Sieve.
   - Astra draws every sprite and effect.
-- **F5, the final tune:**
-  - combat constants against the win-rate cells and the career
-    measures, then the 10 validation careers, then the APK.
-  - Pacts are checked against their pass condition.
+- **F5, the final tune:** combat constants against the win-rate cells
+  and the career measures, then the 10 validation careers, then the APK.
+  Pacts are checked against their pass condition. The three jobs, from
+  the cells below:
+  - **Normal runs are far too easy:** 50–69% win at f = 0 (target
+    10–20%) and 94–97% at the ring's caps (target 45–65%).
+  - **The Eclipse's gap to a normal run at the same power** should fall
+    from 25–72 points to about 15. The knobs are `MEGA_BOSS_HP_MULT`
+    (5.0 today) and the scaling of waves 16–20.
+  - **Ring 5's Eclipse is a wall.** With everything the ring allows, it
+    wins 1 time in 32, and the losses at its boss leave 27% of its
+    health. Rings 2–4 win 72%, 53% and 50% there. A novice career made
+    125 tries there at full upgrades without a win. It needs its own
+    fix, not only the shared knobs.
+
+**Fixed cells on today's combat** (average bot, 32 seeds; Lantern and
+buildings at the level shown):
+
+| Run | Ring | Lantern | Hero level | f | Wins |
+|---|---|---|---|---|---|
+| Normal | 2 | 3 | 0 | 0 | 50% |
+| | 2 | 4 | 7 | 0.30 | 84% |
+| | 2 | 5 | 15 | 1 | 97% |
+| | 3 | 3 | 0 | −0.54 | 9% |
+| | 3 | 4 | 7 | −0.25 | 56% |
+| | 3 | 5 | 15 | 0.28 | 97% |
+| | 4 | 7 | 0 | 0 | 69% |
+| | 4 | 8 | 7 | 0.40 | 97% |
+| | 4 | 9 | 15 | 1 | 94% |
+| | 5 | 7 | 0 | −0.84 | 41% |
+| | 5 | 8 | 7 | −0.44 | 66% |
+| | 5 | 9 | 15 | 0.18 | 88% |
+| Eclipse | 2 | 3 | 0 | 0 | 3% |
+| | 2 | 4 | 7 | 0.30 | 22% |
+| | 2 | 5 | 15 | 1 | 72% |
+| | 3 | 7 | 15 | 1 | 53% |
+| | 4 | 7 | 0 | 0 | 9% |
+| | 4 | 8 | 7 | 0.40 | 25% |
+| | 4 | 9 | 15 | 1 | 50% |
+| | 5 | 10 | 15 | 1 | 3% |
 
 **Not in phase F:**
 - Prestige, which stays on the post-launch roadmap.

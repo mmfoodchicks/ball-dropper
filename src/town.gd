@@ -20,6 +20,8 @@ const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
 ## Where Shards come from, for the Lantern panels.
 const SHARDS_HINT := "Shards come from beating this ring's Warden."
+## The Lantern panel's note where catch_up_ring() holds.
+const CATCH_UP_HINT := "Past ring 5 the Lantern asks only for gold and buildings."
 
 const GRID := Vector2i(24, 32)
 const TILE := 32
@@ -50,7 +52,7 @@ const BUILDINGS := [
 ## Ring 1 asks only gold, so a new player is never blocked by Shards.
 const LANTERN_STEPS := [
 	{"gold": 625, "shards": 0, "needs": [["level", "vital", 1], ["level", "power", 1]]},
-	{"gold": 1500, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
+	{"gold": 2500, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
 	{
 		"gold": 3000,
 		"shards": 2,
@@ -465,11 +467,23 @@ static func _num(v: Variant, fallback: int) -> int:
 # ---------------------------------------------------------------- the Lantern
 
 
-static func next_step(lantern: int) -> Dictionary:
-	## Requirements for the next Lantern level, or {} at the top.
+static func catch_up_ring(area: int) -> bool:
+	## From ring 6 on, raising the Lantern is only catching up: the ring
+	## before already allowed the top. A clear wipes wins and Shards, and a
+	## hero that far behind might win neither back, so there the steps ask
+	## only for gold and building levels (docs/PHASE_F_PLAN.md, F3).
+	return lantern_cap(area - 1) >= LANTERN_MAX
+
+
+static func next_step(lantern: int, area: int) -> Dictionary:
+	## What the next Lantern level asks for in ring `area`, or {} at the top.
 	if lantern >= LANTERN_MAX or lantern - 1 >= LANTERN_STEPS.size():
 		return {}
-	return LANTERN_STEPS[lantern - 1]
+	var step: Dictionary = LANTERN_STEPS[lantern - 1]
+	if not catch_up_ring(area):
+		return step
+	var needs: Array = step["needs"].filter(func(need: Array) -> bool: return need[0] != "wins")
+	return {"gold": step["gold"], "shards": 0, "needs": needs}
 
 
 static func need_met(need: Array, levels: Dictionary, area_wins: int) -> bool:
@@ -506,7 +520,7 @@ static func lantern_blocker(
 	lantern: int, area: int, levels: Dictionary, area_wins: int, gold: int, shards: int
 ) -> String:
 	## Why the Lantern cannot rise right now, or "" when it can.
-	var step := next_step(lantern)
+	var step := next_step(lantern, area)
 	if step.is_empty():
 		return "The Lantern burns at its brightest."
 	if lantern >= lantern_cap(area):
@@ -526,7 +540,7 @@ static func lantern_nudge(
 ) -> Array:
 	## Short lines on what the next Lantern step this ring allows still
 	## needs, for the Eclipse confirm; empty at the ring's cap.
-	var step := next_step(lantern)
+	var step := next_step(lantern, area)
 	if step.is_empty() or lantern >= lantern_cap(area):
 		return []
 	var cost := int(step["gold"])

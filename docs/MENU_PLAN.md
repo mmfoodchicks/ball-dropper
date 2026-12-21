@@ -406,11 +406,12 @@ game.
 - **Placing is free.** A newly placed building is a foundation (level 0)
   until its first UPGRADE. Buying a level for a building that is not
   placed yet places it automatically in the nearest free spot.
-- **Lantern steps 2 and 3 cost gold only** (250 and 600, needing Hearth and
-  Forge at 1, then at 2). Shards start at step 4, which also needs a Warden
-  kill in the current ring. Later steps need a number of buildings at a
-  level ("3 buildings at level 4") or a named building, plus one Warden kill
-  in every other step.
+- **Lantern steps 2 and 3 cost gold only** (needing Hearth and Forge at 1,
+  then at 2). Shards start at step 4, which also needs a Warden kill in the
+  current ring. Later steps need a number of buildings at a level ("3
+  buildings at level 4") or a named building, plus one Warden kill in every
+  other step. The prices are in `TownS.LANTERN_STEPS`. From ring 6 on, the
+  steps ask only for gold and buildings (docs/PHASE_F_PLAN.md, F3).
 - Decor and Roads tabs are shown in the drawer but disabled until 2c.
 - `--town=N` sets the Lantern to N and every building it unlocks to its
   cap, for bot runs. It does not check the ring's cap; pass a level the
@@ -1242,7 +1243,8 @@ everything else."** So:
   per-ring climb (gold and hero levels) still starts fresh, so each ring
   stays a new challenge.
 - **Softening:** the first Store visit after a wipe is a cheap starter
-  stock, and the Lantern's +25% gold per ring still applies.
+  stock, and the Lantern's gold bonus still applies: +25% per ring, +50%
+  per ring from ring 5 on.
 - **The mega-run confirmation screen** lists exactly what will be wiped.
 - **In code since 2b-i:** a ring clear no longer wipes `upgrade_levels`
   (the building levels) or `town`. The toll text says so, and the ring 1–3

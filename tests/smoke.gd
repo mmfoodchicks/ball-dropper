@@ -617,7 +617,10 @@ func _test_campaign() -> void:
 		"thorns scale with the ring's enemy health"
 	)
 	_check(BalanceS.area_gold_mult(1) == 1.0, "no Lantern bonus in ring 1")
-	_check(BalanceS.area_gold_mult(3) > BalanceS.area_gold_mult(2), "Lantern bonus grows")
+	# +25% a ring up to ring 4, then +50% a ring (docs/PHASE_F_PLAN.md, F3).
+	var pays := [1.0, 1.25, 1.5, 1.75, 2.25, 2.75, 3.25]
+	for i in pays.size():
+		_check(is_equal_approx(BalanceS.area_gold_mult(i + 1), pays[i]), "ring %d gold" % (i + 1))
 
 	# Meta progression: wins unlock the mega run, a mega win clears the area.
 	var path := "user://smoke_campaign_save.json"
@@ -784,6 +787,25 @@ func _test_town() -> void:
 	lv["bounty"] = 4
 	nudge = TownS.lantern_nudge(5, 3, lv, 3, 9000, 5)
 	_check(nudge.size() == 2 and str(nudge[1]).begins_with("Ready"), "nudge: ready to raise")
+	# Ring 6 on: the Lantern asks only for gold and building levels, so a
+	# hero who cleared ring 5 early can always catch up. Rings 1-5 ask the
+	# full step.
+	_check(not TownS.catch_up_ring(5) and TownS.catch_up_ring(6), "ring 6 is for catching up")
+	for lantern in range(1, TownS.LANTERN_MAX):
+		var full: Dictionary = TownS.LANTERN_STEPS[lantern - 1]
+		_check(TownS.next_step(lantern, 5) == full, "ring 5 asks the full step %d" % lantern)
+		var open := TownS.next_step(lantern, 6)
+		_check(open["gold"] == full["gold"] and open["shards"] == 0, "ring 6 step costs only gold")
+		var asked: Array = full["needs"].map(TownS.need_text)
+		asked.erase("Beat this ring's Warden")
+		_check(open["needs"].map(TownS.need_text) == asked, "ring 6 keeps the building needs")
+	_check(TownS.next_step(TownS.LANTERN_MAX, 6).is_empty(), "no step past the top")
+	for b: Dictionary in TownS.BUILDINGS:
+		lv[b["id"]] = 9
+	_check(TownS.lantern_blocker(9, 5, lv, 0, 30000, 6).contains("Warden"), "ring 5 needs a win")
+	_check(TownS.lantern_blocker(9, 6, lv, 0, 30000, 0) == "", "ring 6 needs no win or shards")
+	nudge = TownS.lantern_nudge(9, 6, lv, 0, 10000, 0)
+	_check(nudge.size() == 2 and str(nudge[1]) == "To go: 20.0K gold", "ring 6 nudge: %s" % [nudge])
 	# Every building maps to a permanent upgrade, and every Lantern step can
 	# be met with what the level before it allows (buildings unlocked, levels
 	# within their caps). Ring 1 steps cost no Shards.
@@ -904,6 +926,14 @@ func _test_town() -> void:
 	_check(m.lantern_blocker().contains("Orb Cellar"), "next need named in ring 2")
 	_check(m.place_building("headstart", Vector2i(1, 1)), "place the Orb Cellar")
 	_check(not m.place_building("swift", Vector2i(5, 1)), "Scout Lodge locked until Lantern 4")
+	# Ring 6, below the top Lantern, with no win and no Shards: gold is enough.
+	m.area = 6
+	m.town["lantern"] = 9
+	m.upgrade_levels = lv
+	m.gold = 30500
+	_check(m.materials == 0 and m.area_wins == 0, "a ring starts with no Shards and no wins")
+	_check(m.raise_lantern() and m.lantern_level() == 10, "ring 6 raises the Lantern for gold")
+	_check(m.gold == 500 and m.materials == 0, "and takes only gold")
 	m.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 

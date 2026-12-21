@@ -339,7 +339,7 @@ func show_lantern() -> void:
 	var glow := UiTheme.label(_glow_text(), 12, UiTheme.SOFT)
 	glow.name = "LanternGlow"
 	names.add_child(glow)
-	var step := TownS.next_step(lantern)
+	var step := TownS.next_step(lantern, Meta.area)
 	var raise := UiTheme.button("RAISE THE LANTERN", "PrimaryButton", 15)
 	raise.name = "RaiseButton"
 	raise.custom_minimum_size.y = 48
@@ -372,10 +372,13 @@ func show_lantern() -> void:
 			if Meta.materials < shards:
 				text += "  (%d to go)" % (shards - Meta.materials)
 			box.add_child(_need_row(text, Meta.materials >= shards))
-			if Meta.materials < shards:
-				var hint := UiTheme.label(TownS.SHARDS_HINT, 11, UiTheme.MUTED)
-				hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				box.add_child(hint)
+		var hint := TownS.CATCH_UP_HINT if TownS.catch_up_ring(Meta.area) else ""
+		if Meta.materials < shards:
+			hint = TownS.SHARDS_HINT
+		if hint != "":
+			var line := UiTheme.label(hint, 11, UiTheme.MUTED)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(line)
 		raise.disabled = Meta.lantern_blocker() != ""
 	box.add_child(raise)
 	_fill(card, box)

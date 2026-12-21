@@ -12,15 +12,18 @@ f is the share of a ring's gold sink a career owns: from the previous
 ring's caps with no hero levels (f = 0) to this ring's caps with hero level
 15 (f = 1). The sink is the Lantern steps, the building levels and the hero
 levels. Statues, Glow and merges are bought too, as the bot buys them,
-but add no f (the curve's own careers owned a usual amount of them).
+but add no f (the curve's own careers owned a usual amount of them). f is a
+measure of power, so it is always counted at version 0.5.0's prices, which
+the measured curves were fitted on (REFERENCE), whatever --econ costs.
 
 Each modelled run:
   - picks the run like tools/career_bot.gd (eager or patient; a normal run
     while the next Lantern step lacks Shards);
   - wins with the curve's chance at (ring, run type, f);
   - takes its gold and play time from a real career row of the same ring,
-    run type and result, scaled by the gold knobs; a normal win also pays
-    3 Shards (4 when flawless) and a Warden win;
+    run type and result, moved to --econ's ring multiplier and scaled by the
+    gold knobs; a normal win also pays 3 Shards (4 when flawless) and a
+    Warden win;
   - then spends like the guided bot: the Lantern, the levels it needs (or
     saves for them, spending at most a third of the last run's gold
     meanwhile, plus what earlier saving runs left of theirs), combat
@@ -29,16 +32,13 @@ Each modelled run:
 An Eclipse win wipes gold, Shards and hero levels and opens the next ring.
 A career ends at its first ring 6 Warden win.
 
-Knobs (TODAY): win_gold, loss_gold (run gold by result), ring_gold (every
-ring's gold; ring_gold.N for ring N), lantern (Lantern step gold; lantern.N
-for the step to level N), building (building level gold), growth (added to
-every building's cost growth, e.g. 0.05), hero (hero level gold; hero.N
-for ring N), shards (Lantern step Shards; shards.N), boss_loss_shards
-(Shards for a loss that reached its boss, 0 today), ring6_open (1: ring
-6's Lantern steps need no win and no Shards, an open owner question). f is
-always measured at today's prices. A curve file is JSON:
-{"normal": {"2": [[f, p], ...]}, "mega": {...}}; rings it leaves out are
-filled from their neighbours.
+Knobs, over --econ's prices (TODAY): win_gold, loss_gold (run gold by
+result), ring_gold (every ring's gold; ring_gold.N for ring N), lantern
+(Lantern step gold; lantern.N for the step to level N), building (building
+level gold), growth (added to every building's cost growth, e.g. 0.05), hero
+(hero level gold; hero.N for ring N), shards (Lantern step Shards; shards.N).
+A curve file is JSON: {"normal": {"2": [[f, p], ...]}, "mega": {...}}; rings
+it leaves out are filled from their neighbours.
 """
 
 import argparse
@@ -48,6 +48,8 @@ import os
 import random
 import statistics
 
+CURVES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "curves")
+REFERENCE = os.path.join(CURVES, "economy_0.5.0.json")  # f's prices
 COMBAT = ["power", "vital", "rapid", "swift"]
 RUN_BALLS = ["headstart", "bounty"]
 SAVE_RUNS = 2.0
@@ -86,8 +88,7 @@ AT_CAPS = 0.9
 
 
 TODAY = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0, "building": 1.0,
-         "growth": 0.0, "hero": 1.0, "shards": 1.0, "boss_loss_shards": 0.0,
-         "ring6_open": 0.0}
+         "growth": 0.0, "hero": 1.0, "shards": 1.0}
 
 
 class Economy:
@@ -98,6 +99,7 @@ class Economy:
         self.unlock_at = {b["id"]: int(b["lantern"]) for b in econ["buildings"]}
         self.caps = econ["lantern_caps"]
         self.steps = econ["lantern_steps"]
+        self.catch_up = econ.get("catch_up_rings", [])
         self.hero_costs = [round(c * knobs["hero"]) for c in econ["hero_level_costs"]]
         self._caps_value = {}
         self._bcost = {}
@@ -109,15 +111,20 @@ class Economy:
     def cap(self, ring):
         return min(self.caps[ring - 1], self.e["lantern_max"])
 
-    def step(self, lantern):
+    def step(self, lantern, ring=1):
+        """The step past this Lantern level in a ring (TownS.next_step)."""
         if lantern >= self.e["lantern_max"] or lantern - 1 >= len(self.steps):
             return None
         s = self.steps[lantern - 1]
         mult = self.k["lantern"] * self.k.get("lantern.%d" % (lantern + 1), 1.0)
         sh = self.k["shards"] * self.k.get("shards.%d" % (lantern + 1), 1.0)
         # Halves round up, as GDScript's roundi does (Python's round() goes to even).
-        return {"gold": round(s["gold"] * mult), "shards": int(s["shards"] * sh + 0.5),
+        step = {"gold": round(s["gold"] * mult), "shards": int(s["shards"] * sh + 0.5),
                 "needs": s["needs"]}
+        if self.catch_up and self.catch_up[ring - 1]:
+            step["shards"] = 0
+            step["needs"] = [n for n in s["needs"] if n[0] != "wins"]
+        return step
 
     def glow_price(self, kind, bought):
         return round(kind["gold"] * self.e["ornament_growth"] ** bought)
@@ -163,6 +170,11 @@ class Economy:
             return (own - base) / max(1, base - self.caps_value(ring - 2) + sum(self.hero_costs))
         top = self.caps_value(ring) + sum(self.hero_costs)
         return (own - base) / max(1, top - base)
+
+
+def reference():
+    """The prices f is measured at."""
+    return Economy(json.load(open(REFERENCE)), TODAY)
 
 
 class Curve:
@@ -211,14 +223,23 @@ def replay_f(eco, rows):
     return out
 
 
-def income_table(careers, knobs):
-    """Real rows by (ring, mega, won): gold (scaled by the gold knobs) and play time."""
+def income_table(careers, knobs, econ):
+    """Real rows by (ring, mega, won): gold, play time and wave. A row's gold
+    moves from the ring multiplier of the build it was played on (its "v",
+    if tools/curves keeps that version's dump) to econ's, then takes the
+    gold knobs."""
+    now = econ["area_gold_mult"]
+    paid = {}
+    for path in glob.glob(os.path.join(CURVES, "economy_*.json")):
+        paid[os.path.basename(path)[len("economy_"):-len(".json")]] = json.load(
+            open(path))["area_gold_mult"]
     table = {}
     for rows in careers.values():
         for r in rows:
             ring = int(r["ring"])
             won = r.get("result") in ("win", "ring clear")
-            g = float(r.get("gold", 0)) * (knobs["win_gold"] if won else knobs["loss_gold"])
+            g = float(r.get("gold", 0)) * now[ring - 1] / paid.get(r.get("v"), now)[ring - 1]
+            g *= knobs["win_gold"] if won else knobs["loss_gold"]
             g *= knobs["ring_gold"] * knobs.get("ring_gold.%d" % ring, 1.0)
             table.setdefault((ring, int(r.get("mega", 0)), won), []).append(
                 (g, float(r.get("play_s", 0)), int(r.get("wave", 0))))
@@ -226,11 +247,11 @@ def income_table(careers, knobs):
 
 
 class Career:
-    def __init__(self, eco, curve, table, rng, advance="eager", ref=None, policy="guided"):
+    def __init__(self, eco, curve, table, rng, advance, ref, policy="guided"):
         self.eco, self.curve, self.table, self.rng = eco, curve, table, rng
-        # f (power) is measured at today's prices, whatever the knobs: the
-        # knobbed prices drive spending only.
-        self.ref = ref or Economy(eco.e, TODAY)
+        # f (power) is measured at the reference prices; eco's prices and
+        # knobs drive spending only.
+        self.ref = ref
         self.advance = advance
         self.policy = policy
         self.ring, self.gold, self.shards, self.wins = 1, 0, 0, 0
@@ -254,10 +275,7 @@ class Career:
     def next_step(self):
         if self.lantern >= self.eco.cap(self.ring):
             return None
-        s = self.eco.step(self.lantern)
-        if s and self.ring == 6 and self.eco.k["ring6_open"]:
-            s = dict(s, shards=0, needs=[n for n in s["needs"] if n[0] != "wins"])
-        return s
+        return self.eco.step(self.lantern, self.ring)
 
     def short_of_shards(self):
         s = self.next_step()
@@ -506,8 +524,8 @@ class Career:
             self.drop(min(self.ring + 1, self.eco.e["star_max"]))
 
     def spend(self, may_save):
-        reserve = sum(self.eco.step(lv)["shards"] for lv in range(self.lantern, self.eco.cap(self.ring))
-                      if self.eco.step(lv))
+        reserve = sum(self.eco.step(lv, self.ring)["shards"]
+                      for lv in range(self.lantern, self.eco.cap(self.ring)))
         while self.unlocks < len(UNLOCKS) and self.shards - UNLOCKS[self.unlocks] >= reserve:
             self.shards -= UNLOCKS[self.unlocks]
             self.unlocks += 1
@@ -561,11 +579,6 @@ class Career:
                     self.carry = 0
                     continue
             self.gold += int(gold)
-            if not won and wave >= (20 if mega else 15):
-                # A loss that reached its boss (the held owner question);
-                # a fraction is a chance of one more.
-                k = self.eco.k["boss_loss_shards"]
-                self.shards += int(k) + (self.rng.random() < k - int(k))
             if won and not mega:
                 self.wins += 1
                 self.shards += 4 if self.rng.random() < FLAWLESS else 3
@@ -690,7 +703,7 @@ def fit(eco, careers, out=None, min_n=20, bins=(0, 0.25, 0.5, 0.75, 1.01)):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--econ", required=True)
+    p.add_argument("--econ", required=True, help="tools/dump_economy.gd JSON: the prices to play")
     p.add_argument("--rows", nargs="+", required=True, help="career dirs (income, play time)")
     p.add_argument("--curve", default="target", help="'target' or a curve JSON file")
     p.add_argument("--knob", action="append", default=[], help="name=value")
@@ -714,15 +727,15 @@ def main():
         knobs[k] = float(v)
     econ = json.load(open(args.econ))
     eco = Economy(econ, knobs)
+    ref = reference()
     careers = load_rows(args.rows)
     if args.fit:
-        fit(Economy(econ, TODAY), careers, args.fit_out)
+        fit(ref, careers, args.fit_out)
         return
     curve = Curve(TARGET if args.curve == "target" else json.load(open(args.curve)))
-    table = income_table(careers, knobs)
+    table = income_table(careers, knobs, econ)
     rng = random.Random(args.seed)
     sims = []
-    ref = Economy(econ, TODAY)
     for _ in range(args.careers):
         c = Career(eco, curve, table, rng, args.advance, ref, args.policy)
         c.play()

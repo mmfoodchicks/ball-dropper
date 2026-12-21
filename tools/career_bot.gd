@@ -142,7 +142,7 @@ func _short_of_shards() -> bool:
 	var lantern := Meta.lantern_level()
 	if lantern >= mini(TownS.lantern_cap(Meta.area), TownS.LANTERN_MAX):
 		return false
-	var step := TownS.next_step(lantern)
+	var step := TownS.next_step(lantern, Meta.area)
 	return not step.is_empty() and Meta.materials < int(step["shards"])
 
 
@@ -304,7 +304,7 @@ func _worth_saving() -> bool:
 	## runs' income would pay for (income: the last few runs' gold). Once
 	## the Eclipse is open, after a lost try or while Shards are short, it
 	## saves for the whole step (the Eclipse confirm names it).
-	var step := TownS.next_step(Meta.lantern_level())
+	var step := TownS.next_step(Meta.lantern_level(), Meta.area)
 	if step.is_empty():
 		return false
 	if _eclipse_saving():
@@ -359,7 +359,7 @@ func _income() -> float:
 
 func _buy_need() -> bool:
 	## A building level the next Lantern step needs.
-	var step := TownS.next_step(Meta.lantern_level())
+	var step := TownS.next_step(Meta.lantern_level(), Meta.area)
 	for need: Array in step.get("needs", []):
 		if TownS.need_met(need, Meta.upgrade_levels, Meta.area_wins):
 			continue
@@ -381,7 +381,7 @@ func _need_cost() -> int:
 	## The cheapest building level the next Lantern step needs that the
 	## Lantern allows now (gold aside), or 0.
 	var best := 0
-	var step := TownS.next_step(Meta.lantern_level())
+	var step := TownS.next_step(Meta.lantern_level(), Meta.area)
 	for need: Array in step.get("needs", []):
 		if TownS.need_met(need, Meta.upgrade_levels, Meta.area_wins) or need[0] == "wins":
 			continue
@@ -538,7 +538,7 @@ func _spend_shards() -> void:
 	var lantern := Meta.lantern_level()
 	var cap := mini(TownS.lantern_cap(Meta.area), TownS.LANTERN_MAX)
 	for lvl in range(lantern, cap):
-		reserve += int(TownS.next_step(lvl).get("shards", 0))
+		reserve += int(TownS.next_step(lvl, Meta.area).get("shards", 0))
 	var req := str(BalanceS.CHARACTERS[hero].get("unlock", ""))
 	var wanted: Array = []
 	if req != "":

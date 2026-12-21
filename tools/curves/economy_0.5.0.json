@@ -1,0 +1,471 @@
+{
+  "area_gold_mult": [
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.25,
+    2.5
+  ],
+  "buildings": [
+    {
+      "icon": "campfire",
+      "id": "vital",
+      "lantern": 1,
+      "name": "Hearth"
+    },
+    {
+      "icon": "anvil",
+      "id": "power",
+      "lantern": 1,
+      "name": "Forge"
+    },
+    {
+      "icon": "gold",
+      "id": "headstart",
+      "lantern": 2,
+      "name": "Orb Cellar"
+    },
+    {
+      "icon": "stat_rate",
+      "id": "rapid",
+      "lantern": 2,
+      "name": "Gunsmith"
+    },
+    {
+      "icon": "trophy",
+      "id": "bounty",
+      "lantern": 3,
+      "name": "Hunters' Hall"
+    },
+    {
+      "icon": "stat_speed",
+      "id": "swift",
+      "lantern": 4,
+      "name": "Scout Lodge"
+    }
+  ],
+  "forge_per_star": 2,
+  "glow_copies": 3,
+  "glow_gold": 0.005,
+  "glow_per_lantern": 2,
+  "hero_level_costs": [
+    240,
+    293,
+    357,
+    436,
+    532,
+    649,
+    791,
+    965,
+    1178,
+    1437,
+    1753,
+    2139,
+    2609,
+    3183,
+    3884
+  ],
+  "hero_level_dmg": 0.02,
+  "hero_level_hp": 0.02,
+  "lantern_caps": [
+    3,
+    5,
+    7,
+    9,
+    10,
+    10,
+    10
+  ],
+  "lantern_max": 10,
+  "lantern_steps": [
+    {
+      "gold": 625,
+      "needs": [
+        [
+          "level",
+          "vital",
+          1
+        ],
+        [
+          "level",
+          "power",
+          1
+        ]
+      ],
+      "shards": 0
+    },
+    {
+      "gold": 1500,
+      "needs": [
+        [
+          "level",
+          "vital",
+          2
+        ],
+        [
+          "level",
+          "power",
+          2
+        ]
+      ],
+      "shards": 0
+    },
+    {
+      "gold": 3000,
+      "needs": [
+        [
+          "level",
+          "headstart",
+          2
+        ],
+        [
+          "level",
+          "rapid",
+          2
+        ],
+        [
+          "wins",
+          1
+        ]
+      ],
+      "shards": 2
+    },
+    {
+      "gold": 5000,
+      "needs": [
+        [
+          "many",
+          3,
+          4
+        ]
+      ],
+      "shards": 3
+    },
+    {
+      "gold": 7500,
+      "needs": [
+        [
+          "level",
+          "bounty",
+          4
+        ],
+        [
+          "wins",
+          1
+        ]
+      ],
+      "shards": 3
+    },
+    {
+      "gold": 11250,
+      "needs": [
+        [
+          "many",
+          4,
+          5
+        ]
+      ],
+      "shards": 4
+    },
+    {
+      "gold": 16250,
+      "needs": [
+        [
+          "level",
+          "swift",
+          5
+        ],
+        [
+          "wins",
+          1
+        ]
+      ],
+      "shards": 4
+    },
+    {
+      "gold": 22500,
+      "needs": [
+        [
+          "many",
+          5,
+          7
+        ]
+      ],
+      "shards": 5
+    },
+    {
+      "gold": 30000,
+      "needs": [
+        [
+          "many",
+          5,
+          8
+        ],
+        [
+          "wins",
+          1
+        ]
+      ],
+      "shards": 6
+    }
+  ],
+  "mega_unlock_wins": 3,
+  "merge_cost": [
+    0,
+    200,
+    600,
+    1800,
+    5000
+  ],
+  "monument_max": 5,
+  "monument_raise": [
+    400,
+    1200,
+    3000,
+    6000
+  ],
+  "monuments": [
+    {
+      "deed": "waves",
+      "id": "bulwark",
+      "lantern": 2,
+      "marks": [
+        12,
+        35,
+        90,
+        200,
+        440
+      ],
+      "name": "Bulwark Statue",
+      "per": 0.03
+    },
+    {
+      "deed": "crits",
+      "id": "mage",
+      "lantern": 3,
+      "marks": [
+        300,
+        1000,
+        2800,
+        6300,
+        14000
+      ],
+      "name": "Mage Statue",
+      "per": 0.01
+    },
+    {
+      "deed": "elites",
+      "id": "huntress",
+      "lantern": 4,
+      "marks": [
+        40,
+        115,
+        300,
+        680,
+        1500
+      ],
+      "name": "Huntress Statue",
+      "per": 0.08
+    },
+    {
+      "deed": "wardens",
+      "id": "sun",
+      "lantern": 5,
+      "marks": [
+        1,
+        2,
+        6,
+        13,
+        28
+      ],
+      "name": "Sun Shrine",
+      "per": 0.2
+    }
+  ],
+  "ornament_growth": 1.15,
+  "ornaments": [
+    {
+      "glow": 1,
+      "gold": 120,
+      "id": "flag",
+      "lantern": 1,
+      "name": "Flag",
+      "turns": [
+        0,
+        3
+      ]
+    },
+    {
+      "glow": 1,
+      "gold": 80,
+      "id": "shrub",
+      "lantern": 1,
+      "name": "Shrub",
+      "turns": [
+        0
+      ]
+    },
+    {
+      "glow": 2,
+      "gold": 150,
+      "id": "lamp",
+      "lantern": 1,
+      "name": "Lamp Post",
+      "turns": [
+        0
+      ]
+    },
+    {
+      "glow": 1,
+      "gold": 120,
+      "id": "bench",
+      "lantern": 2,
+      "name": "Bench",
+      "turns": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "glow": 1,
+      "gold": 100,
+      "id": "flower",
+      "lantern": 2,
+      "name": "Flower Bed",
+      "turns": [
+        0
+      ]
+    },
+    {
+      "glow": 2,
+      "gold": 250,
+      "id": "brazier",
+      "lantern": 3,
+      "name": "Brazier",
+      "turns": [
+        0
+      ]
+    },
+    {
+      "glow": 1,
+      "gold": 200,
+      "id": "banner",
+      "lantern": 3,
+      "name": "Banner Pole",
+      "turns": [
+        0,
+        3
+      ]
+    },
+    {
+      "glow": 6,
+      "gold": 1500,
+      "id": "fountain",
+      "lantern": 5,
+      "name": "Orb Fountain",
+      "size": "(2, 2)",
+      "turns": [
+        0
+      ]
+    }
+  ],
+  "star_max": 5,
+  "unlocks": [
+    {
+      "cost": 3,
+      "desc": "A ? gate spawns on every Sieve board",
+      "id": "mystery",
+      "name": "Mystery Magnet"
+    },
+    {
+      "cost": 5,
+      "desc": "Upgrade phases offer 4 options instead of 3",
+      "id": "fourth",
+      "name": "Wider Choice"
+    },
+    {
+      "cost": 8,
+      "desc": "New playable character: fast, fragile, bullet hose",
+      "id": "char_blitz",
+      "name": "Unlock BLITZ"
+    },
+    {
+      "cost": 6,
+      "desc": "New playable character: armored juggernaut",
+      "id": "char_bastion",
+      "name": "Unlock BASTION"
+    },
+    {
+      "cost": 7,
+      "desc": "New playable character: crits, luck and gold",
+      "id": "char_jinx",
+      "name": "Unlock JINX"
+    },
+    {
+      "cost": 9,
+      "desc": "New playable character: innate piercing shots",
+      "id": "char_volt",
+      "name": "Unlock VOLT"
+    }
+  ],
+  "upgrades": [
+    {
+      "base_cost": 250,
+      "desc": "+12 Max HP per level",
+      "growth": 1.55,
+      "id": "vital",
+      "max": 10,
+      "name": "Vitality",
+      "per": 12.0
+    },
+    {
+      "base_cost": 300,
+      "desc": "+8% Damage per level",
+      "growth": 1.6,
+      "id": "power",
+      "max": 10,
+      "name": "Power",
+      "per": 0.08
+    },
+    {
+      "base_cost": 300,
+      "desc": "+6% Fire Rate per level",
+      "growth": 1.6,
+      "id": "rapid",
+      "max": 8,
+      "name": "Rapid Fire",
+      "per": 0.06
+    },
+    {
+      "base_cost": 225,
+      "desc": "+4% Move Speed per level",
+      "growth": 1.5,
+      "id": "swift",
+      "max": 6,
+      "name": "Swiftness",
+      "per": 0.04
+    },
+    {
+      "base_cost": 200,
+      "desc": "+5 starting Balls per level",
+      "growth": 1.5,
+      "id": "headstart",
+      "max": 10,
+      "name": "Head Start",
+      "per": 5.0
+    },
+    {
+      "base_cost": 275,
+      "desc": "+12% Balls from elites per level",
+      "growth": 1.6,
+      "id": "bounty",
+      "max": 10,
+      "name": "Elite Bounty",
+      "per": 0.12
+    }
+  ]
+}

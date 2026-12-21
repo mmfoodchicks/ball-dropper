@@ -22,14 +22,17 @@ func _init() -> void:
 	for area in range(1, 8):
 		lantern_caps.append(TownS.lantern_cap(area))
 	var area_gold: Array = []
+	var catch_up: Array = []
 	for area in range(1, 8):
 		area_gold.append(BalanceS.area_gold_mult(area))
+		catch_up.append(TownS.catch_up_ring(area))
 	var data := {
 		"buildings": TownS.BUILDINGS,
 		"upgrades": BalanceS.META_UPGRADES,
 		"lantern_steps": TownS.LANTERN_STEPS,
 		"lantern_max": TownS.LANTERN_MAX,
 		"lantern_caps": lantern_caps,
+		"catch_up_rings": catch_up,
 		"monuments": DecorS.MONUMENTS,
 		"monument_raise": DecorS.MONUMENT_RAISE,
 		"monument_max": DecorS.MONUMENT_MAX,

@@ -770,14 +770,14 @@ const AREA_HP_SCALE := 1.57
 const AREA_DMG_FIRST := 1.70
 const AREA_DMG_SCALE := 1.16
 ## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
-## at 5), so from AREA_LATE_RING on each ring climbs only by the gentler
-## AREA_HP_LATE and AREA_DMG_LATE: later rings stay a slow, endless climb
-## rather than a wall with nothing left to buy (Fable).
+## at 5), so from AREA_LATE_RING on each ring climbs only by AREA_HP_LATE and
+## AREA_DMG_LATE: a slow, endless climb, not a wall with nothing left to buy.
 const AREA_LATE_RING := 6
 const AREA_HP_LATE := 1.15
 const AREA_DMG_LATE := 1.07
-## Gold bonus per cleared area (the Lantern grows); never wiped.
+## Gold bonus per cleared ring, never wiped; double from AREA_GOLD_LATE_RING.
 const AREA_GOLD_BONUS := 0.25
+const AREA_GOLD_LATE_RING := 5
 
 
 static func dropper_waves(wave_count: int) -> Array:
@@ -813,7 +813,7 @@ static func boss_hp(area: int, mega: bool) -> float:
 
 
 static func area_gold_mult(area: int) -> float:
-	return 1.0 + AREA_GOLD_BONUS * maxi(0, area - 1)
+	return 1.0 + AREA_GOLD_BONUS * (maxi(0, area - 1) + maxi(0, area + 1 - AREA_GOLD_LATE_RING))
 
 
 # ---------------------------------------------------------------- meta shop
