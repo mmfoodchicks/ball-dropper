@@ -376,16 +376,21 @@ bar), win odds 1.4× easier 174, 1.4× harder 219. On today's easy combat
 the median is 88, so the length of the journey now waits on F5's
 combat, not on prices.
 
-**The prices should survive F5.** Today losses die at waves 12–14
-whatever the win rate, so a ring's gold per loss is steady. If F5's
-harder combat ends losses much earlier, ring gold needs a small
-correction, so F5 measures gold per loss again.
+**The prices should survive F5, if a loss still pays the same.** Today
+the median loss reaches wave 14 or 15 in every ring, whatever its win
+rate, so a ring's gold per loss is steady. F5's harder combat will end
+losses earlier, and defeat gold then rises to make up for it (below).
+
+**Defeat gold moves to F5.** The owner approved better rewards for
+failed runs. Raised now, they overshoot: at +15% the whole career drops
+to 178 runs, Lantern 3 comes at run 5 and rings 4–6 open too early; at
++30% it is 162 runs, and the dry streak stays at 4 either way. So F5
+measures gold per loss after the combat tune and raises defeat gold
+until a loss pays what it does now: 1,000, 1,080, 1,710, 1,970, 2,320
+and 2,880 gold in rings 1–6 (the B1 averages at today's multipliers).
+Rings 5 and 6 already pay 12% and 22% more per loss than in 0.5.0.
 
 **Tried and left alone:**
-- **Defeat gold.** The plan was to raise it. At +15% the whole career
-  drops to 178 runs, Lantern 3 comes at run 5 and rings 4–6 open too
-  early; at +30% it is 162 runs. The dry streak stays at 4 either way,
-  so a raise buys nothing.
 - **The Lantern's Shards.** Halving them barely helps: the relative
   misses against the targets add up to 0.89, against 0.94 at 0.5.0's
   prices and about 0.45 for the change above.
@@ -484,7 +489,8 @@ losses alone make it long.
   - Astra draws every sprite and effect.
 - **F5, the final tune:** combat constants against the win-rate cells
   and the career measures, then the 10 validation careers, then the APK.
-  Pacts are checked against their pass condition. The three jobs, from
+  Pacts are checked against their pass condition. Defeat gold rises
+  until a loss pays what it does now (F3). The three combat jobs, from
   the cells below:
   - **Normal runs are far too easy:** 50–69% win at f = 0 (target
     10–20%) and 94–97% at the ring's caps (target 45–65%).
