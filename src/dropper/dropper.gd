@@ -13,6 +13,8 @@ extends Node2D
 ## a Sieve pays at most JACKPOT_MULT times its throw.
 
 signal finished(result)
+## A Sieve threat is on this board (an id in Threats.TIPS).
+signal threat_met(id)
 
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")

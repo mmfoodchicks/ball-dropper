@@ -15,6 +15,8 @@ signal shop_ready(wave)
 signal dropper_ready(wave)
 signal boss_defeated
 signal hero_down
+## A threat came into view (an id in Threats.TIPS).
+signal threat_met(id)
 
 const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")

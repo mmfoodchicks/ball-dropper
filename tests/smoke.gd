@@ -25,6 +25,8 @@ const SmokeDecorS := preload("res://tests/smoke_decor.gd")
 const SmokeGearS := preload("res://tests/smoke_gear.gd")
 const SmokeSieveS := preload("res://tests/smoke_sieve.gd")
 const SmokeItemsS := preload("res://tests/smoke_items.gd")
+const SmokeThreatsS := preload("res://tests/smoke_threats.gd")
+const SmokeStoryS := preload("res://tests/smoke_story.gd")
 
 var checks := 0
 var fails := 0
@@ -37,6 +39,8 @@ func _init() -> void:
 	_test_upgrades()
 	_test_items()
 	SmokeItemsS.new().run(_check)
+	SmokeThreatsS.new().run(_check)
+	SmokeStoryS.new().run(_check)
 	_test_meta()
 	_test_town()
 	SmokeDecorS.new().run(_check)

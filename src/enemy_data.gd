@@ -35,7 +35,9 @@ const BIOMES := {
 
 ## Enemy roster. "class" peon|elite decides ball drops and scaling curve;
 ## "behavior" picks the AI: chase, weave, hop, turret, blink, charge,
-## orbit_ranged, burst_ranged, spawner, shieldcycle, exploder.
+## orbit_ranged, burst_ranged, spawner, shieldcycle, exploder; and magnet,
+## mimic and thief, which src/combat/brains.gd plays. "pieces" is what it
+## breaks into, twice, when it falls (the Splitter).
 const KINDS := {
 	# -------- foundry (mechanical)
 	"scrapper":
@@ -226,5 +228,74 @@ const KINDS := {
 		"shot_dmg": 8.0,
 		"shot_interval": 2.4,
 		"burst": 3,
+	},
+	# -------- the F4 four, in any biome (docs/THREATS_PLAN.md section 3)
+	"splitter":
+	{
+		"class": "elite",
+		"behavior": "chase",
+		"hp": 46.0,
+		"speed": 44.0,
+		"dmg": 9.0,
+		"radius": 17.0,
+		"shape": "circle",
+		"color": Color(0.95, 0.52, 0.72),
+		"pieces": "splitter_half",
+	},
+	"splitter_half":
+	{
+		"class": "peon",
+		"behavior": "chase",
+		"hp": 17.0,
+		"speed": 62.0,
+		"dmg": 6.0,
+		"radius": 12.0,
+		"shape": "circle",
+		"color": Color(0.95, 0.52, 0.72),
+		"pieces": "splitter_bit",
+	},
+	"splitter_bit":
+	{
+		"class": "peon",
+		"behavior": "chase",
+		"hp": 6.0,
+		"speed": 84.0,
+		"dmg": 4.0,
+		"radius": 8.0,
+		"shape": "circle",
+		"color": Color(1.0, 0.68, 0.82),
+	},
+	"magnet":
+	{
+		"class": "elite",
+		"behavior": "magnet",
+		"hp": 80.0,
+		"speed": 46.0,
+		"dmg": 6.0,
+		"radius": 15.0,
+		"shape": "hex",
+		"color": Color(0.45, 0.62, 0.95),
+	},
+	"mimic":
+	{
+		"class": "elite",
+		"behavior": "mimic",
+		"hp": 40.0,
+		"speed": 74.0,
+		"dmg": 15.0,
+		"radius": 11.0,
+		"shape": "circle",
+		"color": Color(1.0, 0.85, 0.38),
+	},
+	"thief":
+	{
+		"class": "elite",
+		"behavior": "thief",
+		"hp": 60.0,
+		"speed": 128.0,
+		"dmg": 0.0,
+		"radius": 12.0,
+		"shape": "triangle",
+		"color": Color(0.5, 0.42, 0.62),
 	},
 }

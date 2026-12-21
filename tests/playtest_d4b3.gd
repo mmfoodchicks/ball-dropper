@@ -1,7 +1,6 @@
 extends "res://tests/playtest_d4b2.gd"
 ## The pacts in a live run (D4b-iii; docs/ITEM_WEB.md section 6): free,
 ## one a shop, never in the last, curse first and reward at the next Sieve.
-## tests/playtest.tscn runs this script, which inherits every other case.
 
 const PACTS := ["ember_pact", "blood_oath", "debt_pact"]
 

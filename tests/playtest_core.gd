@@ -9,6 +9,7 @@ const Game := preload("res://main.tscn")
 const Bank := preload("res://src/balance.gd")
 const Pool := preload("res://src/upgrades.gd")
 const TownS := preload("res://src/town.gd")
+const ThreatsS := preload("res://src/threats.gd")
 var game
 var failed := 0
 var checked := 0
@@ -361,7 +362,9 @@ func _ready() -> void:
 	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
 	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
 	# playtest_body2.gd, playtest_d4b.gd, playtest_d4b2.gd and
-	# playtest_d4b3.gd, which extend this file.
+	# playtest_d4b3.gd, and the F4 threats' in playtest_threats.gd,
+	# playtest_sieve2.gd, playtest_night.gd and playtest_tips.gd, which
+	# extend this file.
 	for t_name: String in [
 		"test_menu",
 		"test_frame",
@@ -376,7 +379,11 @@ func _ready() -> void:
 		"test_body2",
 		"test_systems",
 		"test_balls",
-		"test_pacts"
+		"test_pacts",
+		"test_threats",
+		"test_sieve2",
+		"test_night",
+		"test_tips"
 	]:
 		var t := Callable(self, t_name)
 		_finished = false
@@ -590,6 +597,10 @@ func test_campaign() -> void:
 
 func test_creatures(arena) -> void:
 	for kind in Bank.ENEMY_KINDS:
+		if not ResourceLoader.exists("res://assets/sprites/enemy_%s.png" % kind):
+			# The F4 enemies are drawn as plain shapes until their art lands.
+			check(kind in ThreatsS.KINDS, kind + " has its sheet")
+			continue
 		arena._spawn_enemy(kind, arena.hero.position + Vector2(140, 0))
 		var e = arena.enemies.back()
 		check(e._tex != null and e._tex.get_size() == Vector2(320, 200), kind + " atlas")

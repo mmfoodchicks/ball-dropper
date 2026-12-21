@@ -1,0 +1,249 @@
+extends RefCounted
+## The F4 threats' numbers and pure rules (docs/THREATS_PLAN.md): what each
+## ring brings, the elites' powers, the four new enemies, the Sieve's
+## treasure ball and cursed gate, and The Long Night. No state here: the
+## director, the powers, the brains and the Sieve read it.
+
+# ---------------------------------------------------------------- the rings
+
+## The ring each threat first shows up in (earlier ones stay).
+const RING_POWERS := 2
+const RING_ENEMIES := 3
+const RING_CURSED := 4
+const RING_TWO := 5
+const RING_NIGHT := 6
+
+## What a ring adds, in one line: its map card and the screen that opens it.
+const TWISTS := {
+	1: "Treasure balls can drop last in the Sieve.",
+	2: "Elites can carry a power.",
+	3: "New: Splitter, Magnet, Mimic, Ball Thief.",
+	4: "Cursed gates on the Sieve.",
+	5: "Elites can carry two powers.",
+	6: "Corrupted waves, three powers, Nightfall.",
+}
+## Told once, the first time each threat is met (Meta.met remembers): its
+## name and a line. arena.gd and dropper.gd send the ids (threat_met).
+const TIPS := {
+	"volatile": ["VOLATILE", "Bursts after it falls. Let it blow, then grab the balls."],
+	"molten": ["MOLTEN", "Leaves burning ground behind it. Don't cross its path."],
+	"armoured": ["ARMOURED", "Its plates stop one hit each. Keep shooting."],
+	"vampiric": ["VAMPIRIC", "Heals when it hits you. Keep your distance."],
+	"regenerating": ["REGENERATING", "Heals when left alone. Finish it off."],
+	"hasted": ["HASTED", "Flashes, then sprints. Step aside at the flash."],
+	"splitter": ["SPLITTER", "Breaks in two, then in four. The last bits hold the balls."],
+	"magnet": ["MAGNET", "Bends your shots while its field is on."],
+	"mimic": ["MIMIC", "A false ball. Real balls don't blink."],
+	"thief": ["BALL THIEF", "Stop it before it leaves: you get it all back, and more."],
+	"treasure": ["TREASURE BALL", "Drops last and pays gold. Every × gate multiplies it."],
+	"cursed": ["CURSED GATE", "Eats the first balls, then pays ×5 for the rest."],
+	"corrupt": ["CORRUPTED WAVE", "The fallen leave dark pools. Clear it in time for a cache."],
+	"nightfall": ["NIGHTFALL", "The ring closes on where you stood. Slip out by the gap."],
+}
+
+# ---------------------------------------------------------------- powers
+
+## The six elite powers. A combination takes at most one from each family,
+## so the worst pairs can't happen.
+const POWERS := {
+	"volatile": {"name": "VOLATILE", "family": "ground", "color": Color("ff5a4a")},
+	"molten": {"name": "MOLTEN", "family": "ground", "color": Color("e8356d")},
+	"armoured": {"name": "ARMOURED", "family": "shell", "color": Color("a9bccb")},
+	"vampiric": {"name": "VAMPIRIC", "family": "hunger", "color": Color("c22b45")},
+	"regenerating": {"name": "REGENERATING", "family": "shell", "color": Color("6fe08a")},
+	"hasted": {"name": "HASTED", "family": "hunger", "color": Color("7fe3ff")},
+}
+const FAMILIES := ["shell", "ground", "hunger"]
+## Kinds that don't fit a power (Detonant's hit kills it and it already
+## explodes; Forgemaster's shield already cycles; a Splitter's pieces would
+## come out inside the blast).
+const NOT_FOR := {
+	"detonant": ["volatile", "vampiric", "hasted"],
+	"forgemaster": ["armoured"],
+	"splitter": ["volatile"],
+}
+## Extras never carry a power.
+const EXTRAS := ["mimic", "thief"]
+const POWER_FROM_WAVE := 2
+## Chance that an elite carries a power, by ring (the last entry holds on).
+const POWER_CHANCE := {2: 0.25, 3: 0.3, 4: 0.35, 5: 0.45, 6: 0.55}
+## Of those, the odds of one, two and three powers.
+const POWER_COUNTS := {5: [0.6, 0.4, 0.0], 6: [0.4, 0.35, 0.25]}
+## Extra balls for each power carried.
+const POWER_PAY := 0.5
+
+const PLATES := 5
+const REGEN_AFTER := 2.5
+const REGEN_RATE := 0.06
+const VOLATILE_FUSE := 1.0
+const VOLATILE_R := 76.0
+const VOLATILE_DMG := 14.0
+const MOLTEN_EVERY := 34.0
+const MOLTEN_WARM := 0.45
+const MOLTEN_LIFE := 2.8
+const MOLTEN_R := 18.0
+const MOLTEN_DPS := 9.0
+const VAMP_HEAL := 0.15
+const HASTE_EVERY := 4.2
+const HASTE_FLASH := 0.35
+const HASTE_TIME := 1.3
+const HASTE_SPEED := 1.7
+
+# ---------------------------------------------------------------- enemies
+
+## The new kinds (src/enemy_data.gd holds their stats).
+const KINDS := ["splitter", "splitter_half", "splitter_bit", "magnet", "mimic", "thief"]
+
+const SPLITTER_SHARE := 0.14
+const SPLITTER_PER_WAVE := 2
+const SPLITTER_PAY := 1.25
+## How far the pieces are thrown, and how long before they act.
+const SPLIT_THROW := 34.0
+const SPLIT_REST := 0.35
+
+const MAGNET_SHARE := 0.10
+const MAGNET_HOLD := 150.0
+const MAGNET_R := 140.0
+const MAGNET_ON := 3.0
+const MAGNET_OFF := 2.0
+## A beat of warning before the field comes on.
+const MAGNET_WARN := 0.5
+const MAGNET_TURN := 4.5
+
+const MIMIC_CHANCE := 0.06
+const MIMIC_NEAR := 45.0
+const MIMIC_FAR := 70.0
+const MIMIC_REACH := 46.0
+const MIMIC_OPEN := 0.5
+const MIMIC_LEAP := 90.0
+const MIMIC_LEAP_TIME := 0.28
+const MIMIC_REST := 0.8
+const MIMIC_STUN := 1.4
+const MIMIC_STUN_TAKEN := 1.5
+const MIMIC_CAUGHT_PAY := 1.5
+## In disguise and the last one left: it gives up after this long.
+const MIMIC_GIVE_UP := 1.5
+
+const THIEF_CHANCE := 0.4
+## Seconds into its wave before it comes (sooner when the field runs dry).
+const THIEF_AT := 6.0
+const THIEF_FEW := 3
+const THIEF_PAUSE := 0.25
+const THIEF_GRAB := 14.0
+const THIEF_STAY := 18.0
+const THIEF_EXIT_D := 300.0
+## Never faster than this, whatever speeds enemies up: the slowest hero
+## runs at 148.
+const THIEF_TOP := 140.0
+const THIEF_TOUCH_SHARE := 0.1
+const THIEF_TOUCH_MIN := 3
+const THIEF_TOUCH_MAX := 40
+const THIEF_TOUCHES := 2
+## After a touch it backs off this long before it comes again.
+const THIEF_SHY := 2.5
+const THIEF_LURK := 230.0
+
+## Both extras add an elite's time to the wave clock.
+const EXTRA_CLOCK := 3.0
+
+# ---------------------------------------------------------------- the Sieve
+
+const TREASURE_CHANCE := 0.3
+const TREASURE_SHARD := 0.18
+const TREASURE_GOLD := 40
+const TREASURE_CAP := 12
+const TREASURE_SHARD_CAP := 3
+## How long after the last ball it drops.
+const TREASURE_WAIT := 0.6
+
+const CURSED_CHANCE := 0.55
+const CURSED_TOLL := 30
+const CURSED_MULT := 5
+
+# ---------------------------------------------------------------- the night
+
+const CORRUPT_CHANCE := 0.5
+const CORRUPT_POWERS := 2
+const POOL_WARM := 0.6
+const POOL_LIFE := 2.6
+const POOL_R := 20.0
+const POOL_DPS := 8.0
+const CACHE_SHARDS := 1
+const CACHE_STAR := 3
+const NIGHT_WIN_SHARDS := 1
+const NIGHT_WIN_STAR := 2
+
+const NIGHTFALL_AT := 0.2
+const NIGHTFALL_EVERY := 3.0
+const NIGHTFALL_SHOTS := 24
+const NIGHTFALL_GAP := 4
+const NIGHTFALL_R := 230.0
+const NIGHTFALL_WAIT := 0.8
+
+## Patches of hostile ground at once (molten and dark); the oldest goes.
+const PATCH_CAP := 24
+
+# ---------------------------------------------------------------- rules
+
+
+static func by_ring(table: Dictionary, ring: int, none: Variant) -> Variant:
+	## The entry for `ring`, or for the highest ring below it that has one.
+	var best = none
+	var best_ring := -1
+	for r: int in table:
+		if r <= ring and r > best_ring:
+			best = table[r]
+			best_ring = r
+	return best
+
+
+static func twist(ring: int) -> String:
+	return str(by_ring(TWISTS, ring, ""))
+
+
+static func power_chance(ring: int, wave: int) -> float:
+	if ring < RING_POWERS or wave < POWER_FROM_WAVE:
+		return 0.0
+	return float(by_ring(POWER_CHANCE, ring, 0.0))
+
+
+static func power_count(ring: int, roll: float) -> int:
+	## How many powers an elite that carries any has, from a roll in [0, 1).
+	var odds: Array = by_ring(POWER_COUNTS, ring, [1.0, 0.0, 0.0])
+	for i in odds.size():
+		roll -= float(odds[i])
+		if roll < 0.0:
+			return i + 1
+	return 1
+
+
+static func fits(kind: String, power: String) -> bool:
+	return kind not in EXTRAS and power not in NOT_FOR.get(kind, [])
+
+
+static func roll_powers(kind: String, count: int, rng: RandomNumberGenerator) -> Array:
+	## Up to `count` powers that fit the kind, one from a family at most.
+	var pool: Array = POWERS.keys().filter(func(p): return fits(kind, p))
+	var out: Array = []
+	while out.size() < count and not pool.is_empty():
+		var pick: String = pool[rng.randi_range(0, pool.size() - 1)]
+		var family: String = POWERS[pick]["family"]
+		out.append(pick)
+		pool = pool.filter(func(p): return POWERS[p]["family"] != family)
+	return out
+
+
+static func pay_mult(powers: int) -> float:
+	return 1.0 + POWER_PAY * powers
+
+
+static func touch_take(thrown: int) -> int:
+	## What a Ball Thief's touch takes from the balls earned since the last
+	## Sieve (never the bank).
+	var n := clampi(int(round(thrown * THIEF_TOUCH_SHARE)), THIEF_TOUCH_MIN, THIEF_TOUCH_MAX)
+	return mini(n, maxi(0, thrown))
+
+
+static func treasure_mult(mults: float, shard: bool) -> int:
+	## What the × gates a treasure ball passed come to, capped.
+	return clampi(int(round(mults)), 1, TREASURE_SHARD_CAP if shard else TREASURE_CAP)

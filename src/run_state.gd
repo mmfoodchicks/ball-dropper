@@ -288,6 +288,23 @@ var wave_damage := 0.0
 ## Clean-clear bonus balls earned this run (the skill reward).
 var clean_bonus_total := 0
 var bonus_gold := 0
+## F4 (docs/THREATS_PLAN.md): the ring the threats follow (the run's own,
+## unless --threats=N sets another for a test); a Ball Thief fell, so the
+## next Sieve has a treasure ball; Shards and Night Caches found on the way,
+## paid when the run ends, won or lost; and counts for the run log.
+var threat_ring := 1
+var treasure_due := false
+var bonus_shards := 0
+var night_caches := 0
+var corrupt_waves := 0
+var treasure_gold := 0
+var treasure_shards := 0
+var thieves := 0
+var thieves_caught := 0
+var thieves_away := 0
+var thief_lost := 0
+var mimics := 0
+var mimic_bites := 0
 var kills := 0
 var elite_kills := 0
 ## Critical hits landed: a deed for the Mage Statue.
@@ -411,6 +428,7 @@ static func build(
 
 func set_campaign(area_number: int, is_mega: bool) -> void:
 	area = maxi(1, area_number)
+	threat_ring = area
 	area_dmg_mult = BalanceS.area_dmg_mult(area) * BalanceS.ENEMY_DMG_SCALE
 	area_hp_mult = BalanceS.area_hp_mult(area)
 	mega = is_mega
