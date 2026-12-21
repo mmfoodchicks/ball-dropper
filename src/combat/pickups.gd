@@ -34,6 +34,21 @@ func scatter(origin: Vector2, value: int) -> void:
 	queue_redraw()
 
 
+func landed(drop: Dictionary) -> bool:
+	return float(drop["age"]) >= LAND_TIME
+
+
+func take(drop: Dictionary) -> int:
+	## A Ball Thief stuffs a pile in its sack: off the ground, not paid.
+	var i := drops.find(drop)
+	if i < 0:
+		return 0
+	drops.remove_at(i)
+	remaining -= int(drop["value"])
+	queue_redraw()
+	return int(drop["value"])
+
+
 func closest(pos: Vector2) -> Vector2:
 	var best := pos
 	var dist := INF

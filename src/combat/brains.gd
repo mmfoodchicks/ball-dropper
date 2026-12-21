@@ -43,12 +43,20 @@ class Brain:
 	func taken_mult() -> float:
 		return 1.0
 
+	func wind_up() -> float:
+		## For the warning pose: under 1 just before it acts, 0 as it does.
+		return 1.0
+
 	func struck() -> void:
 		## A hit is landing on it.
 		pass
 
 	func fell() -> void:
 		pass
+
+	func draw_disguise() -> bool:
+		## True when it drew something else in the body's place.
+		return false
 
 	func draw_under(_a: float) -> void:
 		pass
@@ -65,7 +73,8 @@ class Brain:
 class Magnet:
 	extends Brain
 	## Keeps MAGNET_HOLD px off. Its field bends straight shots that cross it
-	## toward the Magnet (shots.gd asks `bend`).
+	## toward the Magnet (shots.gd asks `bend`), and it takes more damage
+	## while the field is on.
 	var _side := 1.0
 
 	func begin() -> void:
@@ -89,6 +98,9 @@ class Magnet:
 		var left := ThreatsS.MAGNET_OFF - cycle()
 		return clampf(1.0 - left / ThreatsS.MAGNET_WARN, 0.0, 1.0) if left > 0.0 else 0.0
 
+	func wind_up() -> float:
+		return 1.0 - warning()
+
 	func step(dt: float, hero, sf: float) -> void:
 		var was := cycle() >= ThreatsS.MAGNET_OFF
 		clock += dt
@@ -96,8 +108,8 @@ class Magnet:
 			Sfx.play("freeze", 0.0, -8.0)
 		var to: Vector2 = hero.position - e.position
 		var d := to.length()
-		var hidden: bool = arena.terrain.blocked(e.position, hero.position, e.radius)
-		if d > ThreatsS.MAGNET_HOLD + 25.0 or hidden:
+		var behind: bool = arena.terrain.blocked(e.position, hero.position, e.radius)
+		if d > ThreatsS.MAGNET_HOLD + 25.0 or behind:
 			go(hero.position, maxf(e.speed, 135.0) * sf if d > 390.0 else e.speed * sf, dt)
 			return
 		var dir := to / maxf(d, 0.01)
@@ -105,6 +117,9 @@ class Magnet:
 		if d < ThreatsS.MAGNET_HOLD - 25.0:
 			drift -= dir
 		e.position += (drift * e.speed * sf + e._separation()) * dt
+
+	func taken_mult() -> float:
+		return ThreatsS.MAGNET_TAKEN if on() else 1.0
 
 	func bend(b, dt: float) -> void:
 		## A straight shot inside the field turns toward the Magnet. One that
@@ -127,23 +142,27 @@ class Magnet:
 
 class Mimic:
 	extends Brain
-	## A false ball. In disguise nothing aims at it (arena._live_targets);
-	## a shot that touches it catches it, and coming close opens its mouth.
+	## A false ball. In disguise nothing aims at it and shots pass through,
+	## but for those aimed by hand (arena._live_targets); a hero who stands
+	## still near it spots it, and then auto-aim finds it too. A hit on the
+	## disguise catches it. Coming close opens its mouth.
 	enum { HIDDEN, OPEN, LEAP, REST, HUNT, STUNNED }
 	var state := HIDDEN
 	var t := 0.0
+	var spotted := false
 	var caught := false
 	var _dir := Vector2.RIGHT
 	var _alone := 0.0
+	var _look := 0.0
 
 	func begin() -> void:
-		e.hidden = true
+		e.disguised = true
 		t = arena.director.rng.randf_range(0.0, 2.0)
 
 	func _to(next: int, left: float) -> void:
 		state = next
 		t = left
-		e.hidden = false
+		e.disguised = false
 
 	func step(dt: float, hero, sf: float) -> void:
 		clock += dt
@@ -154,7 +173,9 @@ class Mimic:
 		var to: Vector2 = hero.position - e.position
 		match state:
 			OPEN:
-				_dir = to.normalized() if to.length() > 0.01 else _dir
+				# It turns with the hero, then its line locks: step aside.
+				if t > ThreatsS.MIMIC_LOCK and to.length() > 0.01:
+					_dir = to.normalized()
 				if t <= 0.0:
 					_to(LEAP, ThreatsS.MIMIC_LEAP_TIME)
 					e._strike_t = 0.4
@@ -175,10 +196,20 @@ class Mimic:
 
 	func _wait(dt: float, hero) -> void:
 		t += dt
-		if e.position.distance_to(hero.position) < ThreatsS.MIMIC_REACH:
+		var far: float = e.position.distance_to(hero.position)
+		if far < ThreatsS.MIMIC_REACH:
 			arena.run.mimic_bites += 1
 			_bite()
 			return
+		if not spotted:
+			var looks: bool = far < ThreatsS.MIMIC_LOOK and not hero.moving
+			if looks and arena.terrain.blocked(hero.position, e.position, 2.0):
+				looks = false
+			_look = _look + dt if looks else 0.0
+			if _look >= ThreatsS.MIMIC_LOOK_TIME:
+				spotted = true
+				e.disguised = false
+				arena.fx.floater(e.position + Vector2(0, -18), "?!", Color("ffda61"), 18)
 		_alone = _alone + dt if arena.director.only(e) else 0.0
 		if _alone >= ThreatsS.MIMIC_GIVE_UP:
 			# The last one left: the wave must not hang on a disguise.
@@ -203,17 +234,24 @@ class Mimic:
 	func taken_mult() -> float:
 		return ThreatsS.MIMIC_STUN_TAKEN if state == STUNNED else 1.0
 
+	func wind_up() -> float:
+		return maxf(0.0, t / ThreatsS.MIMIC_OPEN) if state == OPEN else 1.0
+
 	func touches() -> bool:
 		return state == LEAP or state == HUNT
 
 	func blinking() -> bool:
-		## Now and then, twice in a row.
+		## Now and then, twice in a row; its eyes stay open once spotted.
 		var at := fmod(t, 2.6)
-		return at < 0.16 or (at > 0.3 and at < 0.42)
+		return spotted or at < 0.16 or (at > 0.3 and at < 0.42)
 
-	func draw_disguise() -> void:
+	func draw_disguise() -> bool:
+		if state != HIDDEN:
+			return false
 		var wiggle := 1.0 if fmod(t, 1.9) < 0.22 else 0.0
-		ThreatFX.false_ball(e, t, blinking(), wiggle)
+		var flight: float = e.spawn_t / arena.pickups.LAND_TIME
+		ThreatFX.false_ball(e, t, blinking(), wiggle, clampf(1.0 - flight, 0.0, 1.0))
+		return true
 
 	func draw_over(a: float) -> void:
 		if state == OPEN:
@@ -240,6 +278,13 @@ class Thief:
 	var shy := 0.0
 	var way := Vector2.INF
 	var gone := false
+	## The part of the sack that came out of the hero's pockets.
+	var pocketed := 0
+	## How near its way out it has been, and for how long it got no nearer.
+	var _near := INF
+	var _stuck := 0.0
+	## Waving goodbye at its way out: the last chance.
+	var bow := 0.0
 	var _side := 1.0
 	## An elite's pay in its wave: the sack's sizes follow it.
 	var _pay := 1
@@ -271,8 +316,20 @@ class Thief:
 			return
 		var pace: float = minf(e.speed * sf, ThreatsS.THIEF_TOP)
 		if way != Vector2.INF:
-			go(way, pace, dt)
-			if e.position.distance_to(way) < 12.0:
+			var left: float = e.position.distance_to(way)
+			if left > 12.0:
+				go(way, pace, dt)
+				_stuck = 0.0 if left < _near - 2.0 else _stuck + dt
+				_near = minf(_near, left)
+				if _stuck > ThreatsS.THIEF_STUCK:
+					# Held up at a crate's edge: it leaves from right there,
+					# or the wave would wait for it for ever.
+					way = e.position
+				return
+			if bow <= 0.0:
+				Sfx.play("thief_laugh", 0.05)
+			bow += dt
+			if bow >= ThreatsS.THIEF_BOW:
 				_away()
 			return
 		var pile = _nearest()
@@ -281,7 +338,7 @@ class Thief:
 			if e.position.distance_to(pile["pos"]) < ThreatsS.THIEF_GRAB:
 				arena.pickups.take(pile)
 				_stuff(int(pile["value"]))
-		elif hands > 0 and shy <= 0.0:
+		elif hands > 0 and shy <= 0.0 and arena.run.sieve_throw() > 0:
 			go(hero.position, pace, dt)
 			if e.position.distance_to(hero.position) < e.radius + hero.radius():
 				_pick_pocket(hero)
@@ -312,9 +369,8 @@ class Thief:
 		var n := ThreatsS.touch_take(run.sieve_throw())
 		hands -= 1
 		shy = ThreatsS.THIEF_SHY
-		if n <= 0:
-			return
 		run.balls -= n
+		pocketed += n
 		_stuff(n)
 		arena.fx.floater(hero.position + Vector2(0, -34), "-%d BALLS" % n, Color("ff6b5e"), 18)
 
@@ -350,11 +406,16 @@ class Thief:
 		if sack > 0:
 			var note := "THE THIEF TOOK %s" % BalanceS.fmt(sack)
 			arena.fx.floater(arena.hero.position + Vector2(0, -52), note, Color("ff6b5e"), 17)
-		Sfx.play("thief_laugh", 0.05)
 
 	func fell() -> void:
 		## Everything back, an elite's pay, and a treasure ball next Sieve.
-		e.ball_drop += sack
+		## What it took from the pockets goes straight back there: picked up
+		## off the floor it would pay the pickup items a second time.
+		e.ball_drop += sack - pocketed
+		arena.run.balls += pocketed
+		if pocketed > 0:
+			var note := "+%s BACK" % BalanceS.fmt(pocketed)
+			arena.fx.floater(arena.hero.position + Vector2(0, -34), note, Color("ffda61"), 17)
 		arena.run.thieves_caught += 1
 		arena.run.treasure_due = true
 		arena.fx.floater(e.position + Vector2(0, -34), "GOT IT ALL BACK!", Color("ffda61"), 18)
@@ -369,6 +430,11 @@ class Thief:
 			return
 
 	func draw_over(a: float) -> void:
+		if bow > 0.0:
+			# A hand up, waving.
+			var tip := Vector2(sin(clock * 16.0) * 6.0, -e.radius - 14.0)
+			e.draw_line(Vector2(0, -e.radius * 0.6), tip, Color(0.36, 0.28, 0.5, a), 3.0)
+			e.draw_circle(tip, 3.0, Color(0.95, 0.85, 0.7, a))
 		if sack <= 0:
 			return
 		var font := ThemeDB.fallback_font

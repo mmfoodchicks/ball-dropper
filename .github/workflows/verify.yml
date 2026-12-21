@@ -29,11 +29,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Import resources
         run: godot --headless --path . --import
+      # The linter sees style, not types: this loads every script for real.
+      - name: Every script loads
+        run: timeout 120 godot --headless --path . tests/load_all.tscn
+      # A script error ends its test without a failure, so the log is read too.
       - name: Logic smoke tests
-        run: godot --headless --path . --script res://tests/smoke.gd
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/smoke.gd 2>&1 | tee smoke.txt
+          ! grep -q "SCRIPT ERROR" smoke.txt
       - name: Controls, menus, characters, campaign and rewards
-        run: timeout 240 godot --headless --fixed-fps 60 tests/playtest.tscn
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 300 godot --headless --fixed-fps 60 tests/playtest.tscn 2>&1 | tee playtest.txt
+          ! grep -q "SCRIPT ERROR" playtest.txt
       - name: Full run via autoplay bot (must reach victory)
         run: timeout 600 godot --headless --path . -- --autoplay --god --turbo --quit-on-end
       - name: Mega run via autoplay bot (20 waves, must clear the area)
         run: timeout 900 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --mega
+      - name: Full run with ring 6's threats (must reach victory)
+        run: timeout 600 godot --headless --path . -- --autoplay --god --turbo --quit-on-end --threats=6

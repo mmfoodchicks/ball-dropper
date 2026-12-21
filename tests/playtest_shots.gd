@@ -5,6 +5,10 @@ extends "res://tests/playtest_gear.gd"
 ## the other playtest files to keep them short; tests/playtest.tscn runs
 ## this script, which inherits every other case.
 
+## The most the worst item mix may cost a step, in _yardstick()s: about
+## twice what it costs today (13).
+const YARDSTICKS := 26.0
+
 var arena = null
 var run = null
 var hero = null
@@ -460,6 +464,7 @@ func test_shot_load() -> void:
 		e.max_hp = 3000.0
 	var worst := 0
 	var total := 0
+	var rod := 0
 	var peak := 0
 	for i in 180:
 		var t0 := Time.get_ticks_usec()
@@ -473,6 +478,7 @@ func test_shot_load() -> void:
 		var t := Time.get_ticks_usec() - t0
 		worst = maxi(worst, t)
 		total += t
+		rod += _yardstick()
 		peak = maxi(peak, arena.bullets.size())
 	print(
 		(
@@ -487,7 +493,11 @@ func test_shot_load() -> void:
 			% [fired, run.blasts_dropped, 100.0 * run.blasts_dropped / maxf(1.0, fired)]
 		)
 	)
-	check(total / 180.0 < 8000.0, "the worst item mix steps in under 8 ms on average")
+	# Held against a fixed bit of work measured in between: a busy machine
+	# slows both the same.
+	var cost := total / float(rod)
+	print("SHOT LOAD: a step costs %.2f yardsticks" % cost)
+	check(cost < YARDSTICKS, "the worst item mix steps fast enough (%.2f)" % cost)
 	clear_field()
 	reset_traits()
 
@@ -562,3 +572,12 @@ func test_chill_rules(spot: Vector2) -> void:
 	e1.status.add_chill(1, true)
 	check(e1.status.frozen(), "but still freezes in the end")
 	clear_field()
+
+
+func _yardstick() -> int:
+	## What a fixed bit of work costs now, in microseconds.
+	var t0 := Time.get_ticks_usec()
+	var x := 1.0
+	for i in 12000:
+		x = fmod(x * 1.01 + 0.5, 7.0)
+	return maxi(1, Time.get_ticks_usec() - t0)

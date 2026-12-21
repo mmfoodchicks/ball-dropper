@@ -269,7 +269,7 @@ const KINDS := {
 	{
 		"class": "elite",
 		"behavior": "magnet",
-		"hp": 80.0,
+		"hp": 60.0,
 		"speed": 46.0,
 		"dmg": 6.0,
 		"radius": 15.0,
@@ -280,7 +280,7 @@ const KINDS := {
 	{
 		"class": "elite",
 		"behavior": "mimic",
-		"hp": 40.0,
+		"hp": 30.0,
 		"speed": 74.0,
 		"dmg": 15.0,
 		"radius": 11.0,
@@ -291,7 +291,7 @@ const KINDS := {
 	{
 		"class": "elite",
 		"behavior": "thief",
-		"hp": 60.0,
+		"hp": 50.0,
 		"speed": 128.0,
 		"dmg": 0.0,
 		"radius": 12.0,

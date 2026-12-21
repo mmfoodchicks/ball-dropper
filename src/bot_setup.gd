@@ -43,7 +43,7 @@ static func apply(main, args: Array) -> bool:
 				var parts: PackedStringArray = entry.split("@")
 				main.bot_takes.append([parts[0], int(parts[1]) if parts.size() > 1 else 1])
 		if arg.begins_with("--threats="):
-			main.bot_threats = maxi(1, int(arg.trim_prefix("--threats=")))
+			main.bot_threats = maxi(0, int(arg.trim_prefix("--threats=")))
 		if arg.begins_with("--seed="):
 			main.bot_seed = int(arg.trim_prefix("--seed="))
 			main._rng.seed = main.bot_seed
