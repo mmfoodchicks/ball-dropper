@@ -484,9 +484,10 @@ losses alone make it long.
     - occasional corrupted waves;
     - more rare materials and gear.
 
-    Its design is agreed with the reviewer first.
   - Treasure balls join the Sieve.
   - Astra draws every sprite and effect.
+  - How each one works is in docs/THREATS_PLAN.md, agreed with the
+    reviewer before it is built.
 - **F5, the final tune:** combat constants against the win-rate cells
   and the career measures, then the 10 validation careers, then the APK.
   Pacts are checked against their pass condition. Defeat gold rises
