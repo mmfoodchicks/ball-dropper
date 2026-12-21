@@ -33,12 +33,17 @@ them. It always has. Nobody asks how many times.
 | 2 | The Ashfall | The Cinder Warden |
 | 3 | The Hollow | The Nameless |
 | 4 | The Heartward | The Last Engineer |
-| 5+ | The Heartward 2, 3, … | The Last Engineer |
+| 5 | The Emberheart | The Twice-Lit |
+| 6 | The Long Night | The Unlit |
+| 7+ | The Long Night 2, 3, … | The Unlit |
+
+What each ring adds to the fights is not story: it is one line from
+`ThreatsS.twist(ring)` (`src/threats.gd`), shown next to the ring's intro.
 
 ## The mystery (drip-fed memories)
 
 Each Warden shard and each Eclipse kill pays out one memory, in order
-(3 Wardens + 1 Eclipse per ring, 16 in all, then rotating endless lines):
+(3 Wardens + 1 Eclipse per ring, 24 in all, then rotating endless lines):
 
 1. **Ring 1:** a voice says the sun "was never meant to break, only open";
    a city cheered a machine built under the sun; that machine was the
@@ -56,6 +61,23 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
    before the Orbfall every Wick worked the Sieve, and the Lantern only
    relights its crew; the Lamplighter was the first one the Lantern relit;
    below the last ring, the sun's heart still beats.
+5. **Ring 5:** the Twice-Lit was a Wick who was relit and then swallowed a
+   shard, so any Wick could end up a Warden; it has counted how often you
+   were relit, and you don't let it say (the premise's "nobody asks how many
+   times"); the heart still keeps the Sieve's time, because nobody told it
+   the shift was over; the Eclipse reached the heart first and only shaded
+   it.
+6. **Ring 6:** the lever took two, and the Unlit is the one the Lantern
+   never relit; the Lantern was built for the Unlit, and the Wicks were the
+   practice; the sun was dying because nobody ever let it set, and the Unlit
+   had said so; the Eclipse closes over the heart like an eyelid, and the job
+   now is to bring light for when it wakes.
+
+So the arc turns on the premise's first line, "The sun did not set. It
+broke": the Eclipse was never the enemy of the sun, it was the night the sun
+was never given. What stays open: how many times you were relit, and whether
+the heart wakes. The endless lines ("somewhere below, a new sun waits for
+enough light") pick up from there.
 
 ## The Wicks' motives
 
@@ -73,11 +95,16 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
 
 - **Title:** the ring name and the current objective ("Defeat THE FOREMAN
   1 / 3 to draw out THE ECLIPSE"). Tapping it opens the story screen.
-- **Story screen:** premise, ring intro, objective, latest memory, and your
-  Wick's motive.
+- **Story screen:** premise, ring intro, what the ring adds, objective,
+  latest memory, and your Wick's motive.
+- **The map:** a ring's card has its intro, what the ring adds, the objective
+  and its gold bonus. The rings ahead tell nothing.
 - **Boss banner:** the Warden's or the Eclipse's name.
-- **Victory:** the shard's memory. A ring clear adds the toll and the
-  Lantern's new bonus.
+- **Victory:** the shard's memory. A ring clear adds the toll, the Lantern's
+  new bonus, and the next ring's name with what it adds.
+- **First meetings:** the first time ever a threat shows up, a small panel
+  names it and says what to do (`ThreatsS.TIPS`). These are rules, not story:
+  plain, and told once.
 - **Defeat:** the Lamplighter reacts to how the run ended (early, a new best
   wave, late, to a Warden, or to the Eclipse).
 - **The dropper** is labelled THE SIEVE in the HUD and the guide.
