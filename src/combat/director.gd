@@ -6,7 +6,6 @@ extends RefCounted
 
 const BalanceS := preload("res://src/balance.gd")
 const ThreatsS := preload("res://src/threats.gd")
-const HostileS := preload("res://src/combat/hostile_ground.gd")
 
 var arena = null
 var run = null
@@ -17,6 +16,8 @@ var thief_wave := 0
 var corrupt_wave := 0
 ## Is the current wave the corrupted one?
 var corrupt := false
+## Elites with two powers or more so far in this corrupted wave.
+var _doubles := 0
 ## Seconds until the Ball Thief comes (below 0: none on its way).
 var _thief_t := -1.0
 var _look_t := 0.0
@@ -30,22 +31,11 @@ func setup(arena_ref) -> void:
 		rng.seed = hash("threats %d" % arena.fixed_seed)
 	else:
 		rng.randomize()
-	var waves := block_waves(run.wave, run.dropper_waves(), run.wave_count)
+	var waves := ThreatsS.block_waves(run.wave, run.dropper_waves(), run.wave_count)
 	thief_wave = _pick(waves, ThreatsS.RING_ENEMIES, ThreatsS.THIEF_CHANCE)
 	waves.erase(thief_wave)
+	waves = waves.filter(func(w): return w >= ThreatsS.CORRUPT_FROM_WAVE)
 	corrupt_wave = _pick(waves, ThreatsS.RING_NIGHT, ThreatsS.CORRUPT_CHANCE)
-
-
-static func block_waves(from: int, sieves: Array, boss_wave: int) -> Array:
-	## The waves up to the next Sieve that can hold a surprise: never the
-	## run's first wave, never the boss.
-	var out: Array = []
-	for w in range(from, boss_wave):
-		if w > 1:
-			out.append(w)
-		if w in sieves:
-			break
-	return out
 
 
 func _pick(waves: Array, from_ring: int, chance: float) -> int:
@@ -93,9 +83,10 @@ func _cast(queue: Array) -> void:
 			if splitters < ThreatsS.SPLITTER_PER_WAVE:
 				splitters += 1
 				queue[i] = "splitter"
-		elif roll < ThreatsS.SPLITTER_SHARE + ThreatsS.MAGNET_SHARE and magnets < 1:
-			magnets += 1
-			queue[i] = "magnet"
+		elif roll < ThreatsS.SPLITTER_SHARE + ThreatsS.MAGNET_SHARE:
+			if ring >= ThreatsS.RING_MAGNET and magnets < 1:
+				magnets += 1
+				queue[i] = "magnet"
 
 
 func next_kind(kind: String) -> String:
@@ -112,23 +103,38 @@ func wave_started(w: int) -> void:
 	if w == thief_wave:
 		_thief_t = ThreatsS.THIEF_AT
 	if corrupt:
+		_doubles = 0
 		run.corrupt_waves += 1
 		arena.threat_met.emit("corrupt")
 
 
 func arrived(e) -> void:
-	## An enemy from the wave's queue: an elite may carry powers; in a
-	## corrupted wave they all do, and the rest leave a dark pool.
+	## An enemy from the wave's queue: an elite may carry powers, and in a
+	## corrupted wave they all do.
 	if not e.is_elite:
-		e.tainted = corrupt
 		return
 	var n := 0
 	if rng.randf() < ThreatsS.power_chance(ring, arena.wave):
 		n = ThreatsS.power_count(ring, rng.randf())
 	if corrupt:
 		n = maxi(n, ThreatsS.CORRUPT_POWERS)
-	if n > 0:
-		e.give_powers(ThreatsS.roll_powers(e.kind, n, rng))
+	if n <= 0:
+		return
+	# Limits: what is on the field must stay readable.
+	var triples := 0
+	var molten := 0
+	for other in arena.enemies:
+		if other.alive and other.powers != null:
+			triples += 1 if other.powers.list.size() > 2 else 0
+			molten += 1 if other.powers.has("molten") else 0
+	if triples >= ThreatsS.TRIPLES:
+		n = mini(n, 2)
+	if corrupt and _doubles >= ThreatsS.CORRUPT_DOUBLES:
+		n = 1
+	var barred: Array = ["molten"] if molten >= ThreatsS.MOLTEN_ALIVE else []
+	e.give_powers(ThreatsS.roll_powers(e.kind, n, rng, barred))
+	if e.powers != null and e.powers.list.size() > 1:
+		_doubles += 1
 
 
 func step(dt: float) -> void:
@@ -165,10 +171,10 @@ func _look() -> void:
 	## What has come into view for the first time this fight (the tips).
 	var view := Rect2(arena.camera_origin, arena.VIEW.size)
 	for e in arena.enemies:
-		if e.seen or e.hidden or not e.alive or not view.has_point(e.position):
+		if e.seen or e.disguised or not e.alive or not view.has_point(e.position):
 			continue
 		e.seen = true
-		if e.kind in ThreatsS.KINDS:
+		if ThreatsS.TIPS.has(e.kind):
 			arena.threat_met.emit(e.kind)
 		if e.powers != null:
 			for id: String in e.powers.list:
@@ -184,8 +190,6 @@ func fallen(e) -> bool:
 		e.powers.fell()
 	if e.brain != null:
 		e.brain.fell()
-	if e.tainted:
-		arena.hostile.add_patch(e.position, HostileS.DARK)
 	if e.def.has("pieces"):
 		_split(e)
 		return true
@@ -245,9 +249,11 @@ func _maybe_mimic(e) -> void:
 
 
 func wave_cleared(in_time: bool) -> void:
-	## A corrupted wave cleared in time leaves a Night Cache, paid when the
-	## run ends, won or lost.
+	## A corrupted wave cleared in time leaves a Night Cache, one a run,
+	## paid when the run ends, won or lost.
 	if corrupt and in_time:
+		run.corrupt_clean += 1
+	if corrupt and in_time and run.night_caches < ThreatsS.CACHES:
 		run.night_caches += 1
 		var at: Vector2 = arena.hero.position + Vector2(0, -72)
 		arena.fx.floater(at, "NIGHT CACHE!", Color("c9a6ff"), 24)
@@ -285,6 +291,6 @@ func only(e) -> bool:
 	if not arena._spawn_queue.is_empty() or arena.snooze_t > 0.0 or _thief_t >= 0.0:
 		return false
 	for other in arena.enemies:
-		if other != e and other.alive and not other.hidden:
+		if other != e and other.alive and not other.disguised:
 			return false
 	return true

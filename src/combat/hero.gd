@@ -26,6 +26,9 @@ var _last_hp := -1.0
 ## log's cause of death.
 var last_hit := ""
 var _heal_flash := 0.0
+## Aiming with the right stick now. Hostile ground burns it: a beat of glow.
+var by_hand := false
+var _scorch_t := 0.0
 var _anim_t := 0.0
 var _flip := false
 var _stride := 0.0
@@ -136,9 +139,11 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 			_stomp_d -= TuneS.STOMP_EVERY
 			arena.shots.stomp(position)
 	_stride = fmod(_stride + minf(distance / 15.0, dt * 12.0), 8.0)
+	by_hand = manual_aim.length() > 0.2
+	_scorch_t = maxf(0.0, _scorch_t - dt)
 	var target = _pick_target() if arena.state != "loot" else null
 	_aim_dist = position.distance_to(target.position) if target != null else -1.0
-	if manual_aim.length() > 0.2:
+	if by_hand:
 		_aim = manual_aim.normalized()
 	elif target != null:
 		# Lead the shot by projected bullet flight time, or orbiting enemies
@@ -156,7 +161,7 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 		_flip = _aim.x < 0.0
 
 	# Auto-fire while any target exists (or when manually aiming).
-	var want_fire := target != null or manual_aim.length() > 0.2
+	var want_fire := target != null or by_hand
 	_firing = want_fire
 	if run.hot_barrel:
 		# Heats while it has a target to fire at; cools without one.
@@ -483,7 +488,7 @@ func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 	if run.slipstream:
 		# Slipstream: your movement toward the shot's way is added to it.
 		speed += maxf(0.0, velocity.dot(dir)) * TuneS.SLIP_SHARE
-	arena.spawn_bullet(
+	var b = arena.spawn_bullet(
 		position + dir * (radius() - 2.0),
 		dir * speed,
 		dmg,
@@ -495,6 +500,7 @@ func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 		null,
 		_aim_dist
 	)
+	b.by_hand = by_hand
 
 
 func _near_burning() -> bool:
@@ -572,6 +578,8 @@ func take_damage(amount: float, from_hazard := false, from_shot := false, source
 	run.hp -= taken
 	run.wave_damage += taken
 	run.damage_taken += taken
+	var cause := source if source != "" else "other"
+	run.hurt_by[cause] = float(run.hurt_by.get(cause, 0.0)) + taken
 	if arena.frantic:
 		run.frantic_damage += taken
 	if arena.boss != null and run.hp < run.max_hp * 0.5:
@@ -587,6 +595,16 @@ func take_damage(amount: float, from_hazard := false, from_shot := false, source
 		_on_hit()
 	_check_down()
 	return not from_hazard
+
+
+func scorch(amount: float, source: String) -> void:
+	## Standing in hostile ground: a burn (no i-frames, no block), with its
+	## own sizzle and glow so it is never missed.
+	if _scorch_t <= 0.0:
+		Sfx.play("sizzle", 0.1)
+		_scorch_t = 0.2
+		arena.fx.burst(position + Vector2(0, 8), Color("ff4f7a"), 3, 70.0)
+	take_damage(amount, true, false, source)
 
 
 func _check_down() -> void:
@@ -687,6 +705,8 @@ func _draw() -> void:
 		var tint := Color(1, 1, 1, a)
 		if _hurt_t > 0:
 			tint = Color(1.0, 0.7, 0.35, a) if _self_hurt else Color(1.0, 0.56, 0.62, a)
+		elif _scorch_t > 0:
+			tint = Color(1.0, 0.45, 0.6, a)
 		draw_texture_rect_region(
 			_tex, Rect2(-28, -28, 56, 56), Rect2(pose * 40, Vector2i(40, 40)), tint
 		)

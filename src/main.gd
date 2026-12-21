@@ -100,8 +100,8 @@ var bot_takes: Array = []
 var _shops := 0
 ## --seed: seeds every arena and board from one stream (0: random).
 var bot_seed := 0
-## --threats=N: the ring the F4 threats follow (0: the run's own).
-var bot_threats := 0
+## --threats=N: the ring the F4 threats follow (0: none; -1: the run's own).
+var bot_threats := -1
 
 ## Gear found at the end of the last run (for the result screen and bot).
 var new_gear: Array = []
@@ -282,7 +282,7 @@ func start_run(character_id: String, mega := false) -> void:
 	)
 	run.glow_bonus = Meta.glow_bonus()
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
-	run.threat_ring = bot_threats if bot_threats > 0 else run.area
+	run.threat_ring = bot_threats if bot_threats >= 0 else run.area
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
 	run.bot_aim = bot_aim

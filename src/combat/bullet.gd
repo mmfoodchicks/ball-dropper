@@ -30,6 +30,8 @@ var gen := 0
 var doubled := false
 ## A companion's shot (shots.gd spawn_pal): no live bonus at the hit.
 var pal := false
+## Fired while aiming with the right stick: it finds a Mimic in disguise.
+var by_hand := false
 var mode := "straight"
 var range_left := BalanceS.SHOT_RANGE
 var travelled := 0.0

@@ -27,8 +27,10 @@ var _carry_live := 0.0
 var grab := ""
 var _stare_id := 0
 var _stare_n := 0
-## What player shots can hit this step (set in step_bullets).
+## What player shots can hit this step (set in step_bullets): those aimed
+## by hand also find a Mimic in disguise.
 var _hit_targets: Array = []
+var _hand_targets: Array = []
 
 
 func begin_step(dt: float) -> void:
@@ -101,10 +103,15 @@ func hit(b, e) -> void:
 func step_bullets(dt: float) -> void:
 	## Moved from arena.gd (D4b-i), unchanged.
 	_hit_targets = arena._live_targets()
+	_hand_targets = arena._live_targets(true) if arena.hero.by_hand else _hit_targets
+	var field = arena.director.field_magnet()
 	for b in arena.bullets.duplicate():
 		if not b.alive:
 			continue
 		var prior_bounces: int = b.bounces_left
+		if field != null and b.mode == "straight" and not b.returning and b.hang_t <= 0.0:
+			# A Magnet's field bends straight shots (brains.gd).
+			field.bend(b, dt)
 		b.step(dt)
 		if b.mode == "lob" or b.mode == "lob_orbit":
 			if b.landed:
@@ -140,8 +147,11 @@ func step_bullets(dt: float) -> void:
 			)
 			if near.distance_to(arena.hero.position) < b.radius + arena.hero.radius():
 				b.alive = false
-				if arena.hero.take_damage(b.dmg, false, true, _shot_by(b)) and run.return_sender:
-					send_back(b.shooter)
+				if arena.hero.take_damage(b.dmg, false, true, _shot_by(b)):
+					if is_instance_valid(b.shooter) and b.shooter.has_method("fed"):
+						b.shooter.fed()
+					if run.return_sender:
+						send_back(b.shooter)
 
 
 func _shot_by(b) -> String:
@@ -156,7 +166,9 @@ func hit_pass(b, targets: Array = []) -> void:
 	## point-blank enemy would otherwise sit in a dead zone between the hero
 	## and the first post-move collision check and never get hit.
 	if targets.is_empty():
-		targets = _hit_targets if not _hit_targets.is_empty() else arena._live_targets()
+		targets = _hand_targets if b.by_hand else _hit_targets
+		if targets.is_empty():
+			targets = arena._live_targets(b.by_hand)
 	var mid: Vector2 = (b.prev_position + b.position) * 0.5
 	# Near Miss looks a little wider, for shots that pass by.
 	var gap: float = TuneS.NEAR_GAP if b.can_near else 0.0
