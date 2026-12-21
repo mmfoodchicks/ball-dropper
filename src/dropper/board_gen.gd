@@ -55,6 +55,9 @@ class Ball:
 	var dead := false
 	## Split Peg: this ball has split (its twin is born split too).
 	var split := false
+	## The treasure ball (sieve_threats.gd): what its × gates have made of
+	## it so far. 0 on every other ball.
+	var prize := 0
 
 	func copy() -> Ball:
 		var b := Ball.new()
