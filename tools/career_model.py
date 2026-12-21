@@ -11,7 +11,8 @@
 f is the share of a ring's gold sink a career owns: from the previous
 ring's caps with no hero levels (f = 0) to this ring's caps with hero level
 15 (f = 1). The sink is the Lantern steps, the building levels and the hero
-levels, at the knobbed prices. Statues, Glow and merges are left out.
+levels. Statues, Glow and merges are bought too, as the bot buys them,
+but add no f (the curve's own careers owned a usual amount of them).
 
 Each modelled run:
   - picks the run like tools/career_bot.gd (eager or patient; a normal run
@@ -22,17 +23,22 @@ Each modelled run:
     3 Shards (4 when flawless) and a Warden win;
   - then spends like the guided bot: the Lantern, the levels it needs (or
     saves for them, spending at most a third of the last run's gold
-    meanwhile, plus what earlier saving runs left of theirs), combat buildings, run-ball buildings, hero levels.
+    meanwhile, plus what earlier saving runs left of theirs), combat
+    buildings, run-ball buildings, hero levels, statues (opened by the
+    Lantern and by deeds), Glow ornaments and gear merges (from drops).
 An Eclipse win wipes gold, Shards and hero levels and opens the next ring.
 A career ends at its first ring 6 Warden win.
 
 Knobs (TODAY): win_gold, loss_gold (run gold by result), ring_gold (every
 ring's gold; ring_gold.N for ring N), lantern (Lantern step gold; lantern.N
 for the step to level N), building (building level gold), growth (added to
-every building's cost growth, e.g. 0.05), hero (hero level gold; hero.N for ring N), shards
-(Lantern step Shards; shards.N), boss_loss_shards (Shards for a loss that
-reached its boss, 0 today). f is always measured at today's prices. A curve file is JSON: {"normal": {"2": [[f, p], ...]},
-"mega": {...}}; rings it leaves out are filled from their neighbours.
+every building's cost growth, e.g. 0.05), hero (hero level gold; hero.N
+for ring N), shards (Lantern step Shards; shards.N), boss_loss_shards
+(Shards for a loss that reached its boss, 0 today), ring6_open (1: ring
+6's Lantern steps need no win and no Shards, an open owner question). f is
+always measured at today's prices. A curve file is JSON:
+{"normal": {"2": [[f, p], ...]}, "mega": {...}}; rings it leaves out are
+filled from their neighbours.
 """
 
 import argparse
@@ -49,6 +55,16 @@ SAVE_SHARE = 1 / 3  # of the last run's gold, free to spend while saving
 PATIENT_QUIET = 3
 FLAWLESS = 0.25
 UNLOCKS = [5, 3]  # Wider Choice, Mystery Magnet: rebought each ring
+# Statue deeds per wave cleared, from the fixed-state cells (average bot);
+# waves and Wardens are counted from the run itself, as the game does.
+CRITS_PER_WAVE = 55
+CRITS_PER_RUN_MAX = 800
+ELITES_PER_WAVE = 2.7
+# Gear drops (src/gear.gd): 4 sets of 4 pieces a hero, half the drops from
+# the set being built (here set 0, the signature set the hero starts with).
+SETS, PIECES = 4, 4
+DROP_SET_BIAS = 0.5
+DROP_MIN_WAVE = 10
 
 # GPT's win-rate targets (docs/PHASE_F_PLAN.md) as curves in f. Ring 1
 # starts from a brand-new character; rings 2-5 from a first attempt; ring 6
@@ -70,7 +86,8 @@ AT_CAPS = 0.9
 
 
 TODAY = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0, "building": 1.0,
-         "growth": 0.0, "hero": 1.0, "shards": 1.0, "boss_loss_shards": 0.0}
+         "growth": 0.0, "hero": 1.0, "shards": 1.0, "boss_loss_shards": 0.0,
+         "ring6_open": 0.0}
 
 
 class Economy:
@@ -82,6 +99,8 @@ class Economy:
         self.caps = econ["lantern_caps"]
         self.steps = econ["lantern_steps"]
         self.hero_costs = [round(c * knobs["hero"]) for c in econ["hero_level_costs"]]
+        self._caps_value = {}
+        self._bcost = {}
 
     def hero_cost(self, ring, lvl):
         """Hero level lvl -> lvl + 1 in a ring (hero.N scales ring N)."""
@@ -100,9 +119,18 @@ class Economy:
         return {"gold": round(s["gold"] * mult), "shards": int(s["shards"] * sh + 0.5),
                 "needs": s["needs"]}
 
+    def glow_price(self, kind, bought):
+        return round(kind["gold"] * self.e["ornament_growth"] ** bought)
+
+    def star_cap(self, forge):
+        return max(1, min(self.e["star_max"], 1 + forge // self.e["forge_per_star"]))
+
     def bcost(self, bid, lvl):
-        u = self.ups[bid]
-        return round(u["base_cost"] * self.k["building"] * (u["growth"] + self.k["growth"]) ** lvl)
+        if (bid, lvl) not in self._bcost:
+            u = self.ups[bid]
+            self._bcost[(bid, lvl)] = round(
+                u["base_cost"] * self.k["building"] * (u["growth"] + self.k["growth"]) ** lvl)
+        return self._bcost[(bid, lvl)]
 
     def bcap(self, bid, lantern):
         if lantern < self.unlock_at[bid]:
@@ -119,8 +147,10 @@ class Economy:
         """Town value with the Lantern and every building at a ring's caps."""
         if ring <= 0:
             return 0
-        lan = self.cap(ring)
-        return self.town_value(lan, {b: self.bcap(b, lan) for b in self.ups})
+        if ring not in self._caps_value:
+            lan = self.cap(ring)
+            self._caps_value[ring] = self.town_value(lan, {b: self.bcap(b, lan) for b in self.ups})
+        return self._caps_value[ring]
 
     def f(self, ring, lantern, levels, hero):
         """0 at the last ring's caps with no hero levels, 1 at this ring's
@@ -196,12 +226,13 @@ def income_table(careers, knobs):
 
 
 class Career:
-    def __init__(self, eco, curve, table, rng, advance="eager", ref=None):
+    def __init__(self, eco, curve, table, rng, advance="eager", ref=None, policy="guided"):
         self.eco, self.curve, self.table, self.rng = eco, curve, table, rng
         # f (power) is measured at today's prices, whatever the knobs: the
         # knobbed prices drive spending only.
         self.ref = ref or Economy(eco.e, TODAY)
         self.advance = advance
+        self.policy = policy
         self.ring, self.gold, self.shards, self.wins = 1, 0, 0, 0
         self.lantern, self.hero = 1, 0
         self.levels = {b: 0 for b in eco.ups}
@@ -211,12 +242,22 @@ class Career:
         self.quiet = 0
         self.share = 0  # gold left free this run while saving
         self.carry = 0  # its unspent part, kept while saving goes on
+        # What f leaves out. All of it outlives a ring clear.
+        self.deeds = {"waves": 0, "crits": 0.0, "elites": 0.0, "wardens": 0}
+        self.statues = {}  # id: level
+        self.glow = {}  # ornament id: copies
+        self.gear = {(0, 0, 1): 1, (0, 1, 1): 1}  # (set, piece, star): copies
+        self.extra_gold = 0  # spent on these this run
+        self.extra_bought = False
 
     # -- the run
     def next_step(self):
         if self.lantern >= self.eco.cap(self.ring):
             return None
-        return self.eco.step(self.lantern)
+        s = self.eco.step(self.lantern)
+        if s and self.ring == 6 and self.eco.k["ring6_open"]:
+            s = dict(s, shards=0, needs=[n for n in s["needs"] if n[0] != "wins"])
+        return s
 
     def short_of_shards(self):
         s = self.next_step()
@@ -251,19 +292,41 @@ class Career:
             return sum(lv >= need[2] for lv in self.levels.values()) < need[1]
         return self.wins < need[1]
 
-    def buy_building(self, ids):
+    def building_option(self, ids):
+        """The cheapest building level of ids it can pay for: (gold, buy)."""
         best = None
         for b in ids:
             lvl = self.levels[b]
             if lvl >= self.eco.bcap(b, self.lantern):
                 continue
             c = self.eco.bcost(b, lvl)
-            if c <= self.gold and (best is None or c < best[1]):
-                best = (b, c)
+            if c <= self.gold and (best is None or c < best[0]):
+                best = (c, b)
         if best is None:
+            return None
+
+        def buy():
+            self.levels[best[1]] += 1
+        return best[0], buy
+
+    def buy_building(self, ids):
+        return self.take(self.building_option(ids))
+
+    def take(self, option):
+        if option is None:
             return False
-        self.gold -= best[1]
-        self.levels[best[0]] += 1
+        self.gold -= option[0]
+        option[1]()
+        return True
+
+    def raise_lantern(self):
+        s = self.next_step()
+        if s is None or self.gold < s["gold"] or self.shards < s["shards"] or any(
+                self.need_unmet(n) for n in s["needs"]):
+            return False
+        self.gold -= s["gold"]
+        self.shards -= s["shards"]
+        self.lantern += 1
         return True
 
     def needed_ids(self, step):
@@ -278,14 +341,15 @@ class Career:
         return [b for b in ids if self.levels[b] < self.eco.bcap(b, self.lantern)]
 
     def buy_one(self, may_save):
+        if self.policy == "cheapest":
+            return self.buy_cheapest()
+        if self.policy == "herolevel" and self.take(self.hero_option()):
+            return "hero"
+        if self.raise_lantern():
+            return "perm"
         s = self.next_step()
         if s is not None:
             blocked = [n for n in s["needs"] if self.need_unmet(n)]
-            if not blocked and self.gold >= s["gold"] and self.shards >= s["shards"]:
-                self.gold -= s["gold"]
-                self.shards -= s["shards"]
-                self.lantern += 1
-                return "perm"
             if blocked:
                 ids = self.needed_ids(s)
                 if ids and self.buy_building(ids):
@@ -317,12 +381,129 @@ class Career:
         for ids in (COMBAT, RUN_BALLS):
             if self.buy_building(ids):
                 return "perm"
-        cost = None if self.hero >= len(self.eco.hero_costs) else self.eco.hero_cost(self.ring, self.hero)
-        if cost is not None and self.gold >= cost:
-            self.gold -= cost
-            self.hero += 1
+        if self.take(self.hero_option()):
             return "hero"
+        for option in (self.statue_option(), self.glow_option(), self.merge_option()):
+            if option is not None:
+                return self.take_extra(option)
         return None
+
+    def buy_cheapest(self):
+        """The careless spender: the Lantern when it can rise (the menus name
+        the next step), else the cheapest thing of any kind. Never saves."""
+        if self.raise_lantern():
+            return "perm"
+        options = [("perm", self.building_option(COMBAT + RUN_BALLS)), ("hero", self.hero_option()),
+                   ("extra", self.statue_option()), ("extra", self.glow_option()),
+                   ("extra", self.merge_option())]
+        options = [(o[0], kind, o) for kind, o in options if o is not None]
+        if not options:
+            return None
+        _, kind, option = min(options, key=lambda x: x[0])
+        if kind == "extra":
+            return self.take_extra(option)
+        self.take(option)
+        return kind
+
+    def take_extra(self, option):
+        self.extra_gold += option[0]
+        self.take(option)
+        return "extra"
+
+    def hero_option(self):
+        if self.hero >= len(self.eco.hero_costs):
+            return None
+        cost = self.eco.hero_cost(self.ring, self.hero)
+        if self.gold < cost:
+            return None
+
+        def buy():
+            self.hero += 1
+        return cost, buy
+
+    # -- statues, Glow and merges
+    def deed_level(self, m):
+        return sum(self.deeds[m["deed"]] >= mark for mark in m["marks"])
+
+    def place_statues(self):
+        """Every earned statue stands first, free (the bot's _place_statue)."""
+        for m in self.eco.e["monuments"]:
+            if m["id"] not in self.statues and self.lantern >= m["lantern"] and self.deed_level(m):
+                self.statues[m["id"]] = 1
+                self.extra_bought = True
+
+    def statue_option(self):
+        costs = []
+        for m in self.eco.e["monuments"]:
+            lvl = self.statues.get(m["id"], 0)
+            if 0 < lvl < min(self.eco.e["monument_max"], self.lantern) and self.deed_level(m) > lvl:
+                costs.append((self.eco.e["monument_raise"][lvl - 1], m["id"]))
+        costs = [c for c in costs if c[0] <= self.gold]
+        if not costs:
+            return None
+        cost, sid = min(costs)
+
+        def buy():
+            self.statues[sid] += 1
+        return cost, buy
+
+    def glow_option(self):
+        e = self.eco.e
+        points = sum(o["glow"] * self.glow.get(o["id"], 0) for o in e["ornaments"])
+        if points >= e["glow_per_lantern"] * self.lantern:
+            return None
+        best = None
+        for o in e["ornaments"]:
+            n = self.glow.get(o["id"], 0)
+            price = self.eco.glow_price(o, n)
+            if n >= e["glow_copies"] or self.lantern < o["lantern"] or price > self.gold:
+                continue
+            if best is None or o["glow"] / price > best[0]:
+                best = (o["glow"] / price, o["id"], price)
+        if best is None:
+            return None
+
+        def buy():
+            self.glow[best[1]] = self.glow.get(best[1], 0) + 1
+        return best[2], buy
+
+    def merge_option(self):
+        cap = self.eco.star_cap(self.levels["power"])
+        for (sid, piece, star), n in sorted(self.gear.items()):  # the worn set first
+            cost = self.eco.e["merge_cost"][star] if star < cap else None
+            if n >= 2 and cost is not None and cost <= self.gold:
+                here, up = (sid, piece, star), (sid, piece, star + 1)
+
+                def buy():
+                    self.gear[here] -= 2
+                    self.gear[up] = self.gear.get(up, 0) + 1
+                return cost, buy
+        return None
+
+    def drop(self, star):
+        owned = {p for (sid, p, _), n in self.gear.items() if sid == 0 and n}
+        if self.rng.random() < DROP_SET_BIAS:
+            sid, pieces = 0, [p for p in range(PIECES) if p not in owned] or list(range(PIECES))
+        else:
+            sid, pieces = self.rng.randrange(SETS), list(range(PIECES))
+        key = (sid, self.rng.choice(pieces), star)
+        self.gear[key] = self.gear.get(key, 0) + 1
+
+    def after_run(self, mega, won, wave):
+        """Deeds and gear drops, as main.gd grants them at the end of a run.
+        (A ring clear drops no gear; it is called before the ring's wins
+        go up, so the first three Warden wins are self.wins 0-2.)"""
+        cleared = wave if won else max(0, wave - 1)
+        self.deeds["waves"] += max(0, cleared - 3)
+        self.deeds["crits"] += min(CRITS_PER_RUN_MAX, CRITS_PER_WAVE * cleared)
+        self.deeds["elites"] += ELITES_PER_WAVE * cleared
+        self.deeds["wardens"] += won
+        if won and mega:
+            return
+        if won or wave >= DROP_MIN_WAVE:
+            self.drop(1)
+        if won and self.wins < 3:
+            self.drop(min(self.ring + 1, self.eco.e["star_max"]))
 
     def spend(self, may_save):
         reserve = sum(self.eco.step(lv)["shards"] for lv in range(self.lantern, self.eco.cap(self.ring))
@@ -330,6 +511,7 @@ class Career:
         while self.unlocks < len(UNLOCKS) and self.shards - UNLOCKS[self.unlocks] >= reserve:
             self.shards -= UNLOCKS[self.unlocks]
             self.unlocks += 1
+        self.place_statues()
         perm = saved = False
         for _ in range(400):
             got = self.buy_one(may_save)
@@ -338,12 +520,14 @@ class Career:
                 break
             perm = perm or got == "perm"
             self.hero_bought = self.hero_bought or got == "hero"
+            self.extra_bought = self.extra_bought or got == "extra"
         return perm, saved
 
     def play(self, max_runs=400):
         while len(self.log) < max_runs:
             mega = self.pick_mega()
-            self.hero_bought = False
+            self.hero_bought = self.extra_bought = False
+            self.extra_gold = 0
             self.share = int(SAVE_SHARE * (self.log[-1][3] if self.log else 0)) + self.carry
             perm, saved = self.spend(not mega or self.lost_last_mega)
             if not mega and self.advance == "patient" and self.pick_mega():
@@ -361,9 +545,13 @@ class Career:
                 (min(self.ring, 5), int(mega), won)) or [(0.0, 400.0, 0)]
             gold, play_s, wave = self.rng.choice(pool)
             # 0 ring, 1 mega, 2 won, 3 gold, 4 play_s, 5 f, 6 Town bought
-            # before the run, 7 hero level bought before it, 8 Lantern.
+            # before the run, 7 hero level bought before it, 8 Lantern,
+            # 9 statue, Glow or merge bought before it, 10 their gold,
+            # 11 statue levels owned.
             self.log.append((self.ring, mega, won, gold, play_s, f, perm, self.hero_bought,
-                             self.lantern))
+                             self.lantern, self.extra_bought, self.extra_gold,
+                             sum(self.statues.values())))
+            self.after_run(mega, won, wave)
             if mega:
                 self.lost_last_mega = not won
                 if won:
@@ -399,13 +587,12 @@ def summarize(careers, overhead):
     for c in careers:
         # A dry run neither wins nor pays for anything bought before the
         # next run (as tools/career_report.py counts it). "all": any
-        # purchase the model knows (Town or hero level; Glow, statues and
-        # merges are left out, so it overstates); "town": Lantern steps and
-        # building levels only, a guide to step size.
+        # purchase; "town": Lantern steps and building levels only, a guide
+        # to step size.
         best = {k: 0 for k in dry}
         cur = {k: 0 for k in dry}
         for x, nxt in zip(c.log, c.log[1:]):
-            for k, bought in (("all", nxt[6] or nxt[7]), ("town", nxt[6])):
+            for k, bought in (("all", nxt[6] or nxt[7] or nxt[9]), ("town", nxt[6])):
                 idle = not (x[2] or bought)
                 cur[k] = cur[k] + 1 if idle else 0
                 best[k] = max(best[k], cur[k])
@@ -421,7 +608,7 @@ def summarize(careers, overhead):
         town3.append(len(c.log) if i is None else i)
         run = e = 0
         for x in c.log[1:15]:
-            run = run + 1 if not (x[6] or x[7]) else 0
+            run = run + 1 if not (x[6] or x[7] or x[9]) else 0
             e = max(e, run)
         early.append(e)
         for r in range(1, 7):
@@ -433,7 +620,7 @@ def summarize(careers, overhead):
                 for x, nxt in zip(c.log, c.log[1:] + [None]):
                     if x[0] != r:
                         continue
-                    idle = nxt is not None and not (x[2] or nxt[6] or nxt[7])
+                    idle = nxt is not None and not (x[2] or nxt[6] or nxt[7] or nxt[9])
                     streak = streak + 1 if idle else 0
                     longest = max(longest, streak)
                 entry = next(x[8] for x in c.log if x[0] == r)
@@ -509,6 +696,7 @@ def main():
     p.add_argument("--knob", action="append", default=[], help="name=value")
     p.add_argument("--careers", type=int, default=1000)
     p.add_argument("--advance", default="eager", choices=["eager", "patient"])
+    p.add_argument("--policy", default="guided", choices=["guided", "cheapest", "herolevel"])
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--overhead", default="1.15,45")
     p.add_argument("--fit", action="store_true", help="print the real careers' win rates by f")
@@ -536,12 +724,12 @@ def main():
     sims = []
     ref = Economy(econ, TODAY)
     for _ in range(args.careers):
-        c = Career(eco, curve, table, rng, args.advance, ref)
+        c = Career(eco, curve, table, rng, args.advance, ref, args.policy)
         c.play()
         sims.append(c)
     m = summarize(sims, tuple(float(x) for x in args.overhead.split(",")))
-    print("Model: %d careers, %s, curve %s, knobs %s" % (
-        args.careers, args.advance, args.curve,
+    print("Model: %d careers, %s, %s, curve %s, knobs %s" % (
+        args.careers, args.policy, args.advance, args.curve,
         ", ".join("%s=%g" % kv for kv in knobs.items() if kv[1] != TODAY.get(kv[0], 1.0))
         or "today's"))
     print("Finished (first ring 6 win within 400 runs): %d of %d" % (m["done"], args.careers))
