@@ -32,6 +32,8 @@ const BotS := preload("res://src/combat/arena_bot.gd")
 const HazardS := preload("res://src/combat/hazard.gd")
 const FxS := preload("res://src/fx/fx.gd")
 const StoryS := preload("res://src/story.gd")
+const DirectorS := preload("res://src/combat/director.gd")
+const HostileS := preload("res://src/combat/hostile_ground.gd")
 
 var run = null
 var joy_move = null
@@ -62,6 +64,10 @@ var gate = null
 var pals
 ## Batch 2 (D4b-i): fire patches, Trowel walls and the afterimage.
 var ground
+## The F4 threats (docs/THREATS_PLAN.md): who comes and with what
+## (director.gd), and the ground that hurts the hero (hostile_ground.gd).
+var director := DirectorS.new()
+var hostile
 
 var _banner_text := ""
 var _banner_t := 0.0
@@ -100,6 +106,7 @@ func _ready() -> void:
 		rng.seed = fixed_seed
 	else:
 		rng.randomize()
+	director.setup(self)
 	var floor_art := preload("res://src/combat/floor.gd").new()
 	floor_art.biome_id = run.biomes[BalanceS.biome_index(run.biomes.size(), run.wave)]
 	terrain.build(rng.randi())
@@ -126,6 +133,10 @@ func _ready() -> void:
 	ground.run = run
 	ground.z_index = 1
 	add_child(ground)
+	hostile = HostileS.new()
+	hostile.arena = self
+	hostile.z_index = 1
+	add_child(hostile)
 	pals = PalsS.new()
 	pals.setup(self)
 	pals.z_index = 6
@@ -152,7 +163,7 @@ func start_wave(w: int) -> void:
 			)
 		)
 	_is_boss_wave = w >= run.wave_count
-	_spawn_queue = _build_queue(w)
+	_spawn_queue = director.build_queue(w)
 	_spawn_timer = 0.0
 	_wave_t = 0.0
 	_start_clock(w)
@@ -177,30 +188,17 @@ func start_wave(w: int) -> void:
 		_biome_banner = StoryS.boss_name(run.area, run.mega)
 	elif (w - 1) % 5 == 0:
 		_biome_banner = str(BalanceS.biome_for_wave(run.biomes, w)["name"])
+	_open_wave(w)
+	if director.corrupt:
+		_banner_text = "CORRUPTED WAVE"
 	_banner_t = 2.4 if _is_boss_wave else BalanceS.WAVE_BANNER_TIME
 	if _is_boss_wave:
 		Sfx.play("boss_roar")
 
 
-func _build_queue(w: int) -> Array:
-	var queue: Array = []
-	if w >= run.wave_count:
-		return queue
-	# The current biome decides which enemy kinds this wave cycles through.
-	var biome := BalanceS.biome_for_wave(run.biomes, w)
-	var peons: Array = biome["peons"]
-	var elites: Array = biome["elites"]
-	for i in BalanceS.peon_count(w):
-		queue.append(peons[rng.randi_range(0, peons.size() - 1)])
-	for i in BalanceS.elite_count(w, run.wave_count):
-		queue.append(elites[rng.randi_range(0, elites.size() - 1)])
-	# Fisher-Yates with the arena rng, so seeded runs stay reproducible.
-	for i in range(queue.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = queue[i]
-		queue[i] = queue[j]
-		queue[j] = tmp
-	return queue
+func _open_wave(w: int) -> void:
+	## The threats' side of a wave's start.
+	director.wave_started(w)
 
 
 func step(dt: float) -> void:
@@ -219,6 +217,7 @@ func step(dt: float) -> void:
 		"fight":
 			_spawn_tick(dt)
 			_wave_t += dt
+			director.step(dt)
 			_step_clock(dt)
 			# Watchdog: a dead hero while the wave still "fights" is an
 			# illegal state — resolve it instead of hanging the run.
@@ -276,6 +275,7 @@ func step(dt: float) -> void:
 	if state in ["banner", "fight", "cleared"]:
 		_step_entities(dt)
 		ground.step(dt)
+		hostile.step(dt)
 		if run.ball_mines:
 			shots.step_mines()
 		_check_cleared()
@@ -318,6 +318,13 @@ func _start_clock(w: int) -> void:
 	clock_left = clock_total
 	clock_pushes = clock_total > 0.0 and w not in run.dropper_waves()
 	_tick_at = BalanceS.WAVE_CLOCK_WARN
+
+
+func add_clock(seconds: float) -> void:
+	## An extra enemy brings its own time (Mimic, Ball Thief).
+	if has_clock():
+		clock_left += seconds
+		clock_total = maxf(clock_total, clock_left)
 
 
 func has_clock() -> bool:
@@ -382,7 +389,8 @@ func _join() -> void:
 		print("AUTOPLAY: wave %d overran at %.1fs, wave %d joins" % [wave, _wave_t, joining])
 	wave = joining
 	run.wave = joining
-	var added := _build_queue(joining)
+	var added: Array = director.build_queue(joining)
+	_open_wave(joining)
 	if run.borrowed_time:
 		# Borrowed Time: the debt comes due as one more elite.
 		var elites: Array = BalanceS.biome_for_wave(run.biomes, joining)["elites"]
@@ -396,7 +404,8 @@ func _join() -> void:
 		_spawn_next()
 	Sfx.play("wave_sting")
 	fx.shake(5.0)
-	fx.floater(hero.position + Vector2(0, -60), "WAVE %d INCOMING" % joining, Color("ff6b5e"), 19)
+	var note := "CORRUPTED WAVE %d" if director.corrupt else "WAVE %d INCOMING"
+	fx.floater(hero.position + Vector2(0, -60), note % joining, Color("ff6b5e"), 19)
 
 
 func _go_frantic() -> void:
@@ -464,7 +473,7 @@ func _spawn_next() -> void:
 	if _spawn_queue.is_empty():
 		return
 	var kind: String = _spawn_queue.pop_back()
-	_spawn_enemy(kind, _edge_point())
+	director.arrived(_spawn_enemy(director.next_kind(kind), _edge_point()))
 
 
 func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> Node2D:
@@ -520,6 +529,8 @@ func _check_cleared() -> void:
 	if _is_boss_wave:
 		return
 	if _spawn_queue.is_empty() and enemies.is_empty():
+		if director.holds_wave():
+			return
 		if run.autoplay:
 			print(
 				(
@@ -530,15 +541,18 @@ func _check_cleared() -> void:
 		for projectile in enemy_bullets:
 			projectile.alive = false
 		_cleanup()
+		hostile.fade()
 		pals.end_wave()
 		state = "cleared"
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
-		if run.mending > 0.0 and not frantic and not _overran:
+		var in_time: bool = not frantic and not _overran
+		if run.mending > 0.0 and in_time:
 			# Mending Moss: a wave cleared in time heals more.
 			run.heal_fraction(run.mending)
-		if not frantic and not _overran:
+		if in_time:
 			_oath(true)
+		director.wave_cleared(in_time)
 		fx.floater(hero.position + Vector2(0, -26), "WAVE CLEAR  +HP", Color(0.5, 1.0, 0.7), 17)
 		# Skill reward: the cleaner the wave, the bigger the ball bonus.
 		var bonus := BalanceS.clean_clear_bonus(wave, run.wave_damage, run.max_hp)
@@ -612,12 +626,13 @@ func _step_bullets(dt: float) -> void:
 	shots.step_bullets(dt)
 
 
-func _live_targets() -> Array:
+func _live_targets(by_hand := false) -> Array:
 	## What player shots can hit this step (enemies past their spawn-in, and
-	## the boss); spawned mid-step ones join next step.
+	## the boss); spawned mid-step ones join next step. Only a shot aimed by
+	## hand finds a Mimic in disguise.
 	var out: Array = []
 	for e in enemies:
-		if e.alive and e.spawn_t <= 0.0:
+		if e.alive and e.spawn_t <= 0.0 and (by_hand or not e.disguised):
 			out.append(e)
 	if boss != null and boss.alive:
 		out.append(boss)
@@ -663,7 +678,7 @@ func random_target(from: Vector2, rng_roll: float):
 	var reach: float = run.aim_reach
 	var seen: Array = []
 	for e in enemies:
-		if e.alive and e.spawn_t <= 0.0 and not e.shielded:
+		if e.alive and e.spawn_t <= 0.0 and not e.shielded and not e.disguised:
 			if from.distance_squared_to(e.position) < reach * reach:
 				if not terrain.blocked(from, e.position, run.bullet_radius):
 					seen.append(e)
@@ -680,7 +695,7 @@ func nearest_enemy(from: Vector2, visible_only := true):
 	var best = null
 	var best_d := INF
 	for e in enemies:
-		if not e.alive or e.spawn_t > 0.0 or (visible_only and e.shielded):
+		if not e.alive or e.spawn_t > 0.0 or e.disguised or (visible_only and e.shielded):
 			continue
 		var d := from.distance_squared_to(e.position)
 		if (
@@ -713,7 +728,7 @@ func field_count() -> int:
 	## Enemies on the field, the boss included (Crowd Surfer).
 	var n := 0
 	for e in enemies:
-		if e.alive:
+		if e.alive and not e.disguised:
 			n += 1
 	if boss != null and boss.alive:
 		n += 1
@@ -865,12 +880,14 @@ func on_enemy_died(e) -> void:
 		# Kilnborn: the burning burst when they fall.
 		var st = e.status
 		shots.blast(e.position, st.burn_per_stack * st.burn_stacks * BalanceS.KILN_BURST_SECONDS, e)
+	# What it leaves behind; a Splitter's balls go on with its pieces.
+	if not director.fallen(e):
+		pickups.scatter(e.position, e.ball_drop)
 	if e.is_elite:
 		run.elite_kills += 1
 		if run.elite_heal > 0.0 and hero.alive and run.hp < run.max_hp:
 			run.heal(run.elite_heal)
 			fx.burst(hero.position, Color("70ffc2"), 7, 85.0)
-		pickups.scatter(e.position, e.ball_drop)
 		fx.burst(e.position, Color(1.0, 0.82, 0.24), 14, 160.0)
 		Sfx.play("elite_die", 0.06)
 		Sfx.buzz(25)
@@ -898,6 +915,7 @@ func on_boss_died() -> void:
 		)
 	for h in hazards:
 		h.done = true
+	hostile.fade()
 	boss.show_fall()
 	pickups.scatter(boss.position, BalanceS.BOSS_BALL_DROP)
 	fx.shake(14.0)
@@ -943,6 +961,8 @@ func _draw() -> void:
 			font, _biome_banner, BalanceS.DESIGN_H * 0.36, 20, Color(tint.r, tint.g, tint.b, a)
 		)
 		var col := Color(1.0, 0.35, 0.35, a) if _is_boss_wave else Color(1, 1, 1, a)
+		if director.corrupt:
+			col = Color(0.8, 0.6, 1.0, a)
 		_draw_center_text(font, _banner_text, BalanceS.DESIGN_H * 0.42, 36, col)
 
 

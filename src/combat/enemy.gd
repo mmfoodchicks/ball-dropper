@@ -2,12 +2,18 @@ extends Node2D
 ## Data-driven enemy: every kind in Balance.ENEMY_KINDS shares this script.
 ## Peons swarm and drop nothing; elites are ball carriers (gold ring).
 ## Behaviors: chase, weave, hop, turret, blink, charge, orbit_ranged,
-## burst_ranged, spawner, shieldcycle, exploder.
+## burst_ranged, spawner, shieldcycle, exploder; magnet, mimic and thief
+## have a brain of their own (brains.gd). An elite may carry powers
+## (powers.gd).
 
 const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const StatusS := preload("res://src/combat/status.gd")
+const ThreatsS := preload("res://src/threats.gd")
+const BrainsS := preload("res://src/combat/brains.gd")
+const PowersS := preload("res://src/combat/powers.gd")
+const ThreatFX := preload("res://src/fx/threat_fx.gd")
 
 var arena = null
 var kind := "scrapper"
@@ -34,6 +40,18 @@ var body_color := Color(1.0, 0.45, 0.3)
 ## again); `copy` for the enemy the gate made (drops nothing, no credit).
 var doubled := false
 var copy := false
+
+## F4 (docs/THREATS_PLAN.md): the powers it carries and the mind of its own
+## (null: none); a Mimic in disguise, which nothing can aim at; and seen by
+## the player (tips).
+var powers = null
+var brain = null
+var disguised := false
+var seen := false
+## A piece or a false ball thrown out: its speed while it fades in.
+var _thrown := Vector2.ZERO
+## Hasted: how much faster its shot clock runs now.
+var _rush := 1.0
 
 var flash_t := 0.0
 var spawn_t := 0.45
@@ -86,7 +104,7 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	body_color = def["color"]
 	if is_elite:
 		ball_drop = BalanceS.elite_ball_drop(wave, arena.run.elite_ball_mult)
-		if arena.run.ember == TuneS.PACT_OWED:
+		if arena.run.ember == TuneS.PACT_OWED and kind not in ThreatsS.EXTRAS:
 			enrage()
 	var rng: RandomNumberGenerator = arena.rng
 	_speed_jitter = rng.randf_range(0.9, 1.1)
@@ -99,6 +117,22 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	spawn_timer = rng.randf_range(2.0, float(def.get("spawn_interval", 5.0)))
 	shield_t = rng.randf_range(0.0, 3.0)
 	weave_seed = rng.randf() * TAU
+	brain = BrainsS.make(str(def["behavior"]), self, arena)
+
+
+func give_powers(list: Array) -> void:
+	## The elite carries these from now on, and more balls for each.
+	if list.is_empty():
+		return
+	powers = PowersS.new()
+	powers.setup(self, list, arena)
+	ball_drop = roundi(ball_drop * ThreatsS.pay_mult(list.size()))
+
+
+func throw_out(by: Vector2, over: float) -> void:
+	## Thrown `by` from where it stands while it fades in.
+	spawn_t = over
+	_thrown = by / over
 
 
 func enrage() -> void:
@@ -117,6 +151,8 @@ func step(dt: float) -> void:
 	flash_t = maxf(0.0, flash_t - dt)
 	contact_cd = maxf(0.0, contact_cd - dt)
 	if spawn_t > 0.0:
+		if _thrown != Vector2.ZERO:
+			position = arena.terrain.slide(position, _thrown * minf(dt, spawn_t), radius)
 		spawn_t -= dt
 		queue_redraw()
 		return
@@ -154,21 +190,27 @@ func step(dt: float) -> void:
 		if status.startle_t > 0.0:
 			held *= 1.0 - TuneS.STARTLE_SLOW
 		sf *= maxf(TuneS.SLOW_FLOOR, held)
+		if powers != null:
+			_rush = powers.step(dt)
 		if def["behavior"] == "shieldcycle":
 			shield_t += dt
 			var cycle := float(def.get("shield_on", 1.8)) + float(def.get("shield_off", 3.2))
 			shielded = fmod(shield_t, cycle) < float(def.get("shield_on", 1.8))
 		var far := position.distance_squared_to(goal.position) > 390 * 390
 		var chasing := charge_state == "approach" and fuse_t < 0
-		if chasing and (far or arena.terrain.blocked(position, goal.position, radius)):
+		if brain != null:
+			brain.step(dt, hero, sf)
+		elif chasing and (far or arena.terrain.blocked(position, goal.position, radius)):
 			# Approach the last corner before resuming special movement.
 			var dir: Vector2 = arena.terrain.heading(position, goal.position, radius)
 			var pace := maxf(speed, 135.0 if far else 72.0)
-			position += (dir * pace * sf + _separation()) * dt
+			position += (dir * pace * _hurry(pace, sf) + _separation()) * dt
 		else:
 			_behave(dt, goal, sf)
 		position = arena.terrain.slide(pre, position - pre, radius)
-		if def["behavior"] != "exploder":
+		if brain != null and absf(position.x - pre.x) > 0.2:
+			_flip = position.x < pre.x
+		if def["behavior"] != "exploder" and alive:
 			_try_contact(hero)
 	vel_estimate = (position - pre) / maxf(dt, 0.0001)
 	queue_redraw()
@@ -208,8 +250,17 @@ func _behave(dt: float, hero, sf: float) -> void:
 			_step_exploder(dt, hero, sf)
 
 
+func _hurry(pace: float, sf: float) -> float:
+	## The speed factor with a Hasted elite's sprint in it: for its walk
+	## only (never a charge), and never past the slowest hero.
+	if _rush <= 1.0:
+		return sf
+	return maxf(sf, minf(sf * _rush, ThreatsS.HASTE_TOP / maxf(pace, 1.0)))
+
+
 func _move_chase(dt: float, hero, sf: float) -> void:
 	var dir: Vector2 = (hero.position - position).normalized()
+	sf = _hurry(speed * _speed_jitter, sf)
 	position += (dir * speed * _speed_jitter * sf + _separation()) * dt
 
 
@@ -275,13 +326,14 @@ func _step_orbit(dt: float, hero, sf: float) -> void:
 		var to_me: Vector2 = position - hero.position
 		var ring_pos: Vector2 = hero.position + to_me.normalized().rotated(orbit_dir * 0.5) * 210.0
 		var dir: Vector2 = (ring_pos - position).normalized()
+		sf = _hurry(speed * _speed_jitter, sf)
 		position += (dir * speed * _speed_jitter * sf + _separation()) * dt
 
 
 func _step_shooting(dt: float, hero, fan: float) -> void:
 	if arena.terrain.blocked(position, hero.position, 5) or status.corked():
 		return
-	shot_cd -= dt
+	shot_cd -= dt * _rush
 	if shot_cd > 0.0:
 		return
 	shot_cd = float(def.get("shot_interval", 2.0))
@@ -343,7 +395,7 @@ func _step_exploder(dt: float, hero, sf: float) -> void:
 func _separation() -> Vector2:
 	var push := Vector2.ZERO
 	for other in arena.enemies:
-		if other == self or not other.alive:
+		if other == self or not other.alive or other.disguised:
 			continue
 		var d: Vector2 = position - other.position
 		var min_d: float = (radius + other.radius) * 0.9
@@ -354,10 +406,11 @@ func _separation() -> Vector2:
 
 
 func _try_contact(hero) -> void:
-	if contact_cd > 0.0:
+	if contact_cd > 0.0 or (brain != null and not brain.touches()):
 		return
 	if position.distance_to(hero.position) < radius + hero.radius():
-		hero.take_damage(contact_dmg * arena.enemy_dmg_mult(), false, false, kind)
+		if hero.take_damage(contact_dmg * arena.enemy_dmg_mult(), false, false, kind):
+			fed()
 		contact_cd = BalanceS.CONTACT_COOLDOWN
 		_strike_t = 0.4
 		var thorns: float = arena.run.thorns_damage()
@@ -370,10 +423,18 @@ func _try_contact(hero) -> void:
 			)
 
 
+func fed() -> void:
+	## A hit of its own, a touch or a shot, landed on the hero (Vampiric).
+	if powers != null:
+		powers.landed()
+
+
 func take_dot(amount: float) -> void:
-	## Burn: no flash, and it burns through a shield.
+	## Burn: no flash, and it burns through a shield and through plates.
 	if not alive:
 		return
+	if powers != null:
+		powers.hurt()
 	hp -= amount
 	if hp <= 0.0:
 		alive = false
@@ -383,9 +444,14 @@ func take_dot(amount: float) -> void:
 func take_hit(amount: float, crit: bool) -> void:
 	if not alive or spawn_t > 0.0:
 		return
-	if shielded:
+	if shielded or (powers != null and powers.soaks(amount)):
 		flash_t = 0.06
 		return
+	if powers != null:
+		powers.hurt()
+	if brain != null:
+		brain.struck()
+		amount *= brain.taken_mult()
 	hp -= amount
 	flash_t = 0.08
 	if crit:
@@ -410,8 +476,10 @@ func _pose() -> Vector2i:
 	var frame := int((_anim_t + weave_seed) * 10) % 8
 	if spawn_t > 0.0:
 		return Vector2i(frame, 0)
-	var warning := 1.0
+	var warning: float = 1.0 if brain == null else brain.wind_up()
 	match def["behavior"]:
+		"magnet", "mimic", "thief":
+			pass
 		"charge":
 			if charge_state == "windup":
 				warning = charge_t / 0.5
@@ -447,6 +515,8 @@ func _pose() -> Vector2i:
 
 
 func _draw() -> void:
+	if brain != null and brain.draw_disguise():
+		return
 	var a := 1.0
 	if spawn_t > 0.0:
 		a = clampf(1.0 - spawn_t / 0.45, 0.1, 1.0) * 0.6
@@ -485,6 +555,10 @@ func _draw() -> void:
 			var ang := _anim_t * 2.2 + TAU * i / 3.0
 			var at := Vector2.from_angle(ang) * (radius + 6.0) + Vector2(0, -3.0 * flick)
 			ItemFX.stamp(self, ItemFX.FIRE, at, _anim_t + i * 0.22, 0.85 * a)
+	if powers != null:
+		powers.draw_under(radius, a)
+	if brain != null:
+		brain.draw_under(a)
 	if _tex != null:
 		var side := _side()
 		var pose := _pose()
@@ -509,6 +583,8 @@ func _draw() -> void:
 		draw_texture_rect_region(
 			_tex, Rect2(-side / 2, -side / 2, side, side), Rect2(pose * 40, Vector2i(40, 40)), tint
 		)
+	elif kind in ThreatsS.KINDS:
+		ThreatFX.body(self, kind, radius, _anim_t + weave_seed, a, _flip)
 	else:
 		match shape:
 			"circle":
@@ -531,7 +607,7 @@ func _draw() -> void:
 	ItemFX.ailments(self, status, radius, _anim_t + weave_seed)
 	if shielded:
 		draw_arc(Vector2.ZERO, radius + 6.0, 0, TAU, 24, Color(0.5, 0.9, 1.0, 0.9), 3.0)
-	if is_elite:
+	if is_elite or ball_drop > 0:
 		var ring := Color(1.0, 0.38, 0.18, 0.95 * a) if enraged else Color(1.0, 0.82, 0.24, 0.9 * a)
 		draw_arc(Vector2.ZERO, radius + 4.0, 0, TAU, 24, ring, 2.0)
 	if flash_t > 0.0 and _tex == null:
@@ -542,6 +618,10 @@ func _draw() -> void:
 		var bar_y := -radius - 10.0
 		draw_rect(Rect2(-w * 0.5, bar_y, w, 3.0), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(-w * 0.5, bar_y, w * frac, 3.0), Color(0.4, 1.0, 0.5, 0.9))
+	if powers != null:
+		powers.draw_over(radius, a)
+	if brain != null:
+		brain.draw_over(a)
 
 
 func _draw_poly(sides: int, r: float, body: Color, core: Color) -> void:

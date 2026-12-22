@@ -297,6 +297,7 @@ var treasure_due := false
 var bonus_shards := 0
 var night_caches := 0
 var corrupt_waves := 0
+var corrupt_clean := 0
 var treasure_gold := 0
 var treasure_shards := 0
 var thieves := 0
@@ -305,6 +306,8 @@ var thieves_away := 0
 var thief_lost := 0
 var mimics := 0
 var mimic_bites := 0
+## Damage taken this run by what dealt it (the run log's worst five).
+var hurt_by := {}
 var kills := 0
 var elite_kills := 0
 ## Critical hits landed: a deed for the Mage Statue.

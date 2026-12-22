@@ -81,6 +81,56 @@ func _ready() -> void:
 	game = Game.instantiate()
 	game.old_title = true
 	add_child(game)
+	# --only=test_threats,test_shots runs just those cases (after "--").
+	var only: Array = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = Array(arg.trim_prefix("--only=").split(",", false))
+	if only.is_empty():
+		await _core_cases()
+	else:
+		await settle()
+	# A script error aborts a test silently, so each one must reach its end.
+	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
+	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
+	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
+	# playtest_body2.gd, playtest_d4b.gd, playtest_d4b2.gd and
+	# playtest_d4b3.gd, and the F4 threats' in playtest_threats.gd,
+	# playtest_sieve2.gd, playtest_night.gd and playtest_tips.gd, which
+	# extend this file.
+	for t_name: String in [
+		"test_menu",
+		"test_frame",
+		"test_map",
+		"test_town",
+		"test_decor",
+		"test_gear",
+		"test_shots",
+		"test_items",
+		"test_pals",
+		"test_batch2",
+		"test_body2",
+		"test_systems",
+		"test_balls",
+		"test_pacts",
+		"test_threats",
+		"test_sieve2",
+		"test_night",
+		"test_tips"
+	]:
+		if not only.is_empty() and t_name not in only:
+			continue
+		var t := Callable(self, t_name)
+		_finished = false
+		await t.call()
+		check(_finished, "%s ran to the end" % t_name)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
+	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
+	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _core_cases() -> void:
+	## The title screen, a run by hand and the campaign.
 	await screen("title")
 	tap("HOW TO PLAY")
 	await screen("guide")
@@ -357,41 +407,6 @@ func _ready() -> void:
 	check(Meta.selected_character == "blitz", "unlocked selection persists")
 	await test_heroes()
 	await test_campaign()
-	# A script error aborts a test silently, so each one must reach its end.
-	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
-	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
-	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
-	# playtest_body2.gd, playtest_d4b.gd, playtest_d4b2.gd and
-	# playtest_d4b3.gd, and the F4 threats' in playtest_threats.gd,
-	# playtest_sieve2.gd, playtest_night.gd and playtest_tips.gd, which
-	# extend this file.
-	for t_name: String in [
-		"test_menu",
-		"test_frame",
-		"test_map",
-		"test_town",
-		"test_decor",
-		"test_gear",
-		"test_shots",
-		"test_items",
-		"test_pals",
-		"test_batch2",
-		"test_body2",
-		"test_systems",
-		"test_balls",
-		"test_pacts",
-		"test_threats",
-		"test_sieve2",
-		"test_night",
-		"test_tips"
-	]:
-		var t := Callable(self, t_name)
-		_finished = false
-		await t.call()
-		check(_finished, "%s ran to the end" % t_name)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
-	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
-	get_tree().quit(0 if failed == 0 else 1)
 
 
 func test_heroes() -> void:

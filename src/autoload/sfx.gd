@@ -218,6 +218,10 @@ func _build_library() -> void:
 		"self_blast": _tone(420.0, 70.0, 0.22, "saw", 0.34),
 		"zap": _tone(1500.0, 800.0, 0.06, "square", 0.14),
 		"freeze": _tone(1700.0, 2500.0, 0.1, "sine", 0.18),
+		"mimic_open": _tone(260.0, 640.0, 0.16, "saw", 0.3),
+		"thief_laugh": _tone(980.0, 620.0, 0.24, "square", 0.22),
+		"thief_grab": _tone(700.0, 1500.0, 0.07, "tri", 0.26),
+		"sizzle": _tone(900.0, 500.0, 0.18, "noise", 0.18),
 	}
 
 
