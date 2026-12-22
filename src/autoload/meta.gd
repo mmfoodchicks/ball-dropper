@@ -141,7 +141,18 @@ const RUN_LOG_COLUMNS := [
 	"gear_stars",
 	"hero_lvl",
 	"sieves",
-	"items"
+	"items",
+	# F4. New ones go last: a sheet of older rows still lines up.
+	"thieves",
+	"thieves_caught",
+	"thief_lost",
+	"mimic_bites",
+	"corrupt_waves",
+	"corrupt_clean",
+	"night_caches",
+	"treasure_gold",
+	"treasure_shards",
+	"hurt_by"
 ]
 
 
@@ -154,6 +165,19 @@ func run_log_text() -> String:
 			row.append(str(e.get(c, "")).replace(",", ";"))
 		lines.append(",".join(row))
 	return "\n".join(lines)
+
+
+static func worst_hurts(hurt_by: Dictionary, most := 5) -> String:
+	## The log's "boss:120/mimic:31": what hurt the hero most this run.
+	var names: Array = hurt_by.keys().filter(func(k: String) -> bool: return hurt_by[k] >= 0.5)
+	names.sort_custom(
+		func(a: String, b: String) -> bool:
+			return a < b if hurt_by[a] == hurt_by[b] else hurt_by[a] > hurt_by[b]
+	)
+	var out: Array = []
+	for k: String in names.slice(0, most):
+		out.append("%s:%d" % [k, roundi(hurt_by[k])])
+	return "/".join(out)
 
 
 func mark_run_start() -> void:
@@ -796,23 +820,36 @@ func sell_gear(uid: int) -> bool:
 	return true
 
 
-func grant_run_gear(hero: String, won: bool, wave_reached: int, warden := false) -> Array:
-	## Run-end drops for the hero played: a 1-star item for a win, or for a
-	## loss (or quitting) from wave 10 on. `warden`: the win was one of the
+func grant_run_gear(
+	hero: String, won: bool, wave_reached: int, warden := false, win_star := 1
+) -> Array:
+	## Run-end drops for the hero played: an item of `win_star` stars for a
+	## win (RunPay.win_star), or a 1-star one for a loss (or quitting) from
+	## wave 10 on. `warden`: the win was one of the
 	## ring's first three (those that open the mega run), which adds a copy
 	## at the ring's cap, ring + 1 stars. Later wins do not, so the top stars
 	## still come from merging (Fable, 3a/3b review). Returns the new copies.
+	var stars: Array = []
+	if won:
+		stars.append(win_star)
+	elif wave_reached >= GearS.DROP_MIN_WAVE:
+		stars.append(1)
+	if won and warden:
+		stars.append(mini(area + 1, GearS.STAR_MAX))
+	return grant_gear(hero, stars)
+
+
+func grant_gear(hero: String, stars: Array) -> Array:
+	## One item for the hero per entry, with that many stars. Returns the
+	## new copies.
 	var out: Array = []
-	if GearS.items_of(hero).is_empty():
+	if stars.is_empty() or GearS.items_of(hero).is_empty():
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	if won or wave_reached >= GearS.DROP_MIN_WAVE:
-		out.append(_drop(hero, 1, rng))
-	if won and warden:
-		out.append(_drop(hero, mini(area + 1, GearS.STAR_MAX), rng))
-	if not out.is_empty():
-		save()
+	for star: int in stars:
+		out.append(_drop(hero, star, rng))
+	save()
 	return out
 
 
