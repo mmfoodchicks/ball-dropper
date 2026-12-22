@@ -1,7 +1,9 @@
 extends "res://tests/playtest_night.gd"
-## The first-time tips, the ring twists on the map and the story, and what a
-## Long Night run pays (docs/THREATS_PLAN.md sections 1 and 5).
+## The first-time tips, the ring twists on the map and the story, what a Long
+## Night run pays (docs/THREATS_PLAN.md sections 1 and 5), and Shards that
+## stand in for a missing copy at the merge.
 
+const GearS := preload("res://src/gear.gd")
 const RunPayS := preload("res://src/run_pay.gd")
 const TipS := preload("res://src/ui/threat_tip.gd")
 
@@ -19,6 +21,9 @@ func test_tips() -> void:
 	await _test_pay_loss()
 	await _test_pay_quit()
 	await _test_pay_log()
+	await _test_twists()
+	await _test_shard_merge()
+	_test_shard_bot()
 	_finished = true
 
 
@@ -415,4 +420,136 @@ func _test_pay_log() -> void:
 		check(int(row.get(key, -1)) == counts[key], "logged %s: %s" % [key, row.get(key)])
 	var hurt := str(row.get("hurt_by", ""))
 	check(hurt.begins_with("molten ground:"), "and what hurt: %s" % hurt)
+	Meta.wipe()
+
+
+# ---------------------------------------------------------------- the rings
+
+
+func _test_twists() -> void:
+	## What a ring adds: on its map card and on the screen that opens it.
+	Meta.wipe()
+	Meta.area = 6
+	Meta.area_wins = 1
+	game._go_title()
+	game.menu.open("map")
+	await settle()
+	var map: Control = game.menu._pages.get_child(0)
+	for ring: int in [6, 4, 1]:
+		map.show_ring(ring)
+		await settle()
+		var twist: Label = menu_node("CardTwist")
+		check(twist.visible and twist.text == ThreatsS.twist(ring), "ring %d's twist" % ring)
+		check(map._card_title.text.contains(Story.area_info(ring)["name"]), "on its own card")
+		await fits("ring %d's card" % ring)
+	map.center_on_hero(false)
+	await settle()
+	tap_node(map.trail.get_node("NextNode"))
+	await settle()
+	check(map.card.visible and not menu_node("CardTwist").visible, "the way on tells nothing")
+	game.menu.visible = false
+	game.screens.show_story()
+	await screen("story")
+	check(says("story", ThreatsS.twist(6)), "the story screen tells it too")
+	game._go_title()
+	await settle()
+
+
+# ------------------------------------------------- Shards at the merge
+
+
+func _open_gear(ring: int, uid: int) -> void:
+	Meta.area = ring
+	game.menu.open("gear")
+	await settle()
+	game.menu._pages.get_child(0).open_card(uid)
+	await settle()
+
+
+func _test_shard_merge() -> void:
+	## The merge panel offers them from ring 6 on, and asks before it takes.
+	Meta.wipe()
+	Meta.set_character("ranger")
+	Meta.gold = 5000
+	Meta.materials = 5
+	Meta.upgrade_levels["power"] = 8
+	var bow: int = Meta.add_gear("longwatch_1", 2)
+	await _open_gear(5, bow)
+	var why: Label = menu_node("MergeBlocker")
+	check(menu_node("ShardMergeButton") == null, "ring 5: no Shards at the merge")
+	check(not ("shard" in why.text) and not ("Shard" in menu_node("MergeHelp").text), "nor a word")
+	await _open_gear(6, bow)
+	why = menu_node("MergeBlocker")
+	check(why.text.ends_with("or 2 shards (you have 5)"), "ring 6 says: %s" % why.text)
+	check("Shards can stand in" in menu_node("MergeHelp").text, "and the help explains it")
+	check(menu_node("ShardMergeButton").text == "USE 2 SHARDS", "with a button")
+	await fits("the card with Shards")
+	tap_node(menu_node("ShardMergeButton"))
+	await settle()
+	check(menu_node("ShardMergeButton").text.begins_with("SURE?"), "it asks first")
+	check(Meta.materials == 5 and int(Meta.gear_entry(bow)["star"]) == 2, "nothing taken yet")
+	await fits("the card asking")
+	tap_node(menu_node("CloseCard"))
+	await settle()
+	await _open_gear(6, bow)
+	check(menu_node("ShardMergeButton").text == "USE 2 SHARDS", "closing it is a no")
+	for i in 2:
+		tap_node(menu_node("ShardMergeButton"))
+		await settle()
+	check(int(Meta.gear_entry(bow)["star"]) == 3, "the second tap merges")
+	check(Meta.materials == 3 and Meta.gold == 5000 - GearS.merge_cost(2), "2 Shards and the gold")
+	check(game.menu._shard_label.text == "3", "the top bar counts them")
+	# Now it takes 4 and there are 3: the price is told, the button is not there.
+	why = menu_node("MergeBlocker")
+	check(why.text.ends_with("or 4 shards (you have 3)"), "too few: %s" % why.text)
+	check(menu_node("ShardMergeButton") == null, "and no button")
+	Meta.materials = 9
+	Meta.gold = 100
+	await _open_gear(6, bow)
+	check(menu_node("ShardMergeButton").disabled, "short of gold: it waits")
+	Meta.gold = 5000
+	Meta.add_gear("longwatch_1", 3)
+	await _open_gear(6, bow)
+	check(menu_node("ShardMergeButton") == null, "with a pair, not offered")
+	check(not menu_node("MergeButton").disabled, "MERGE does it")
+	Meta.wipe()
+	game._go_title()
+	await settle()
+
+
+func _test_shard_bot() -> void:
+	## The career bot: unlocks first, then the worn piece closest to its next
+	## star, spare copies before Shards.
+	Meta.wipe()
+	Meta.set_character("ranger")
+	Meta.upgrade_levels["power"] = 8
+	Meta.gold = 50000
+	Meta.materials = 9
+	Meta.gear = []
+	var bow: int = Meta.add_gear("trailblazer_1", 4)
+	var vest: int = Meta.add_gear("trailblazer_2", 3)
+	for uid: int in [bow, vest]:
+		Meta.equip_gear(uid)
+	var bot = load("res://tools/career_bot.gd").new()
+	bot.hero = "ranger"
+	for id: String in bot.SHARD_UNLOCKS:
+		check(bot._next_merge() < 0, "nothing merged while %s is to buy" % id)
+		Meta.unlocks[id] = true
+	Meta.area = 5
+	check(bot._next_merge() < 0, "nor in ring 5")
+	Meta.area = 6
+	check(bot._next_merge() == vest, "the vest is 4 Shards short, the bow 8")
+	Meta.add_gear("trailblazer_1", 3)
+	var low: int = Meta.add_gear("trailblazer_1", 2)
+	check(bot._next_merge() == low, "two spare bows: 2 short, from the lowest up")
+	Meta.materials = 1
+	check(bot._next_merge() < 0, "not without the Shards for all of it")
+	Meta.materials = 9
+	var steps := 0
+	while bot._buy_merge() and steps < 20:
+		steps += 1
+	var stars: Array = Meta.equipped("ranger").map(func(g): return int(g["star"]))
+	check(stars == [5, 4], "the bow, then the vest: %s" % [stars])
+	check(Meta.materials == 9 - 2 - 4, "with 6 Shards, 3 left: %d" % Meta.materials)
+	check(bot._next_merge() < 0, "3 are not enough for the vest's last star")
 	Meta.wipe()

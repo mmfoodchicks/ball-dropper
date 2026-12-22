@@ -9,6 +9,8 @@ signal changed
 const BalanceS := preload("res://src/balance.gd")
 const GearS := preload("res://src/gear.gd")
 const GearArtS := preload("res://src/ui/menu/gear_art.gd")
+const ShardMergeS := preload("res://src/shard_merge.gd")
+const TownS := preload("res://src/town.gd")
 
 const SLOT_NAMES := {"weapon": "WEAPON", "armor": "ARMOR", "acc1": "ACCESSORY", "acc2": "ACCESSORY"}
 const KIND_NAMES := {"weapon": "Weapon", "armor": "Armor", "acc": "Accessory"}
@@ -30,8 +32,10 @@ var open_sets := {}
 var scroll: DragScroll
 var card: PanelContainer
 var _list: VBoxContainer
-## The copy whose SELL was tapped once and now asks "SURE?", or -1.
+## The copy whose SELL was tapped once and now asks "SURE?", or -1; the
+## same for merging it with Shards.
 var _sell_armed := -1
+var _shards_armed := -1
 
 
 func _ready() -> void:
@@ -105,13 +109,12 @@ func rebuild() -> void:
 	_list.add_child(_level_panel())
 	_list.add_child(_inventory())
 	_list.add_child(_sets_panel())
-	_list.add_child(
-		_center_note(
-			"Drops are for the hero you play. Two copies at the same stars merge at the Forge.",
-			11,
-			UiTheme.MUTED
-		)
-	)
+	var help := "Drops are for the hero you play. Two copies at the same stars merge at the Forge."
+	if ShardMergeS.open(Meta.area):
+		help += " Shards can stand in for a missing copy."
+	var note := _center_note(help, 11, UiTheme.MUTED)
+	note.name = "MergeHelp"
+	_list.add_child(note)
 	_list.add_child(UiTheme.spacer(8))
 	if uid >= 0 and Meta.gear_entry(uid).is_empty():
 		uid = -1
@@ -240,7 +243,7 @@ func _on_slot(s: String, equipped_uid: int) -> void:
 		slot = s
 		kind = GearS.slot_kind(s)
 	uid = equipped_uid
-	_sell_armed = -1
+	_disarm()
 	rebuild()
 
 
@@ -542,14 +545,19 @@ func _merge_mark(b: Control, copy_uid: int) -> void:
 func open_card(copy_uid: int) -> void:
 	Sfx.play("button", 0.05, -8.0)
 	uid = copy_uid
-	_sell_armed = -1
+	_disarm()
 	rebuild()
 
 
 func close_card() -> void:
 	uid = -1
-	_sell_armed = -1
+	_disarm()
 	rebuild()
+
+
+func _disarm() -> void:
+	_sell_armed = -1
+	_shards_armed = -1
 
 
 func _fill_card() -> void:
@@ -633,14 +641,40 @@ func _fill_card() -> void:
 	if star >= GearS.STAR_MAX:
 		merge.text = "MAX"
 	if blocker != "" and star < GearS.STAR_MAX:
+		var price := Meta.shard_price(uid)
+		if price > 0:
+			# The count held is told either way, the button only if it is enough.
+			blocker += ", or %s (you have %d)" % [TownS.shards_text(price), Meta.materials]
 		var why := _note_left("Merge: " + blocker, UiTheme.MUTED)
 		why.name = "MergeBlocker"
 		v.add_child(why)
+		if price > 0 and Meta.materials >= price:
+			_shard_row(v, price, GearS.merge_cost(star))
 	if armed:
 		var sure := _note_left("Tap SURE? to sell it for good.", UiTheme.AMBER)
 		sure.name = "SellConfirm"
 		v.add_child(sure)
 	card.visible = true
+
+
+func _shard_row(v: VBoxContainer, price: int, cost: int) -> void:
+	## Shards in place of the missing copy, on a second tap like SELL.
+	var armed := _shards_armed == uid
+	var words := TownS.shards_text(price).to_upper()
+	var use := UiTheme.button("USE " + words, "", 14)
+	if armed:
+		use.text = "SURE?  -%s, -%s GOLD" % [words, BalanceS.fmt(cost)]
+	use.name = "ShardMergeButton"
+	use.custom_minimum_size = Vector2(0, 46)
+	use.disabled = Meta.gold < cost
+	use.pressed.connect(_on_shard_merge)
+	v.add_child(use)
+	if use.disabled:
+		v.add_child(_note_left("Needs %s gold as well." % BalanceS.fmt(cost), UiTheme.MUTED))
+	elif armed:
+		var sure := _note_left("Tap SURE? to merge without a second copy.", UiTheme.AMBER)
+		sure.name = "ShardConfirm"
+		v.add_child(sure)
 
 
 func _note_left(text: String, color: Color) -> Label:
@@ -656,7 +690,7 @@ func _on_equip() -> void:
 	else:
 		var target := slot if slot != "" and GearS.fits(Meta.gear_entry(uid)["id"], slot) else ""
 		Meta.equip_gear(uid, target)
-	_sell_armed = -1
+	_disarm()
 	rebuild()
 	changed.emit()
 
@@ -666,7 +700,21 @@ func _on_merge() -> void:
 	if kept >= 0:
 		Sfx.play("upgrade")
 		uid = kept
-	_sell_armed = -1
+	_disarm()
+	rebuild()
+	changed.emit()
+
+
+func _on_shard_merge() -> void:
+	if _shards_armed != uid:
+		Sfx.play("button", 0.05, -8.0)
+		_disarm()
+		_shards_armed = uid
+		rebuild()
+		return
+	if Meta.merge_with_shards(uid):
+		Sfx.play("upgrade")
+	_disarm()
 	rebuild()
 	changed.emit()
 
@@ -676,10 +724,11 @@ func _on_sell() -> void:
 	## second tap.
 	if _sell_armed != uid and _sell_needs_confirm(uid):
 		Sfx.play("button", 0.05, -8.0)
+		_disarm()
 		_sell_armed = uid
 		rebuild()
 		return
-	_sell_armed = -1
+	_disarm()
 	if Meta.sell_gear(uid):
 		uid = -1
 	rebuild()

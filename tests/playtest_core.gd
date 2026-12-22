@@ -91,6 +91,9 @@ func _ready() -> void:
 	if only.is_empty() or "core" in only:
 		await _core_cases()
 	else:
+		# Only the first case drives the old title screen.
+		game.old_title = false
+		game._go_title()
 		await settle()
 	_case_done("core", since, 0)
 	# A script error aborts a test silently, so each one must reach its end.

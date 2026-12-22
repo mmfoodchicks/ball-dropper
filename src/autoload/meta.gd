@@ -10,6 +10,7 @@ const BalanceS := preload("res://src/balance.gd")
 const TownS := preload("res://src/town.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
+const ShardMergeS := preload("res://src/shard_merge.gd")
 
 ## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
 ## so this script still compiles in the headless smoke suite, which has no
@@ -800,6 +801,37 @@ func merge_gear(uid: int) -> int:
 	gear.erase(gear_entry(spent))
 	save()
 	return keep
+
+
+func shard_price(uid: int) -> int:
+	## The Shards that can stand in for this copy's missing second one, or 0:
+	## Shards have better uses in this ring, no merge waits for a copy, or
+	## the hero's own copies suffice (its lower ones merge up to one).
+	var g := gear_entry(uid)
+	if g.is_empty() or not ShardMergeS.open(area) or merge_partner(uid) >= 0:
+		return 0
+	var star := int(g["star"])
+	if star >= mini(gear_cap(), GearS.STAR_MAX):
+		return 0
+	var price: int = ShardMergeS.worth(star)
+	return price if ShardMergeS.spares(gear, g) < price else 0
+
+
+func merge_with_shards(uid: int) -> bool:
+	## This copy goes a star up for the merge's gold and Shards in place of
+	## the second copy.
+	var price := shard_price(uid)
+	if price <= 0 or materials < price:
+		return false
+	var g := gear_entry(uid)
+	var cost := GearS.merge_cost(int(g["star"]))
+	if gold < cost:
+		return false
+	gold -= cost
+	materials -= price
+	g["star"] = int(g["star"]) + 1
+	save()
+	return true
 
 
 func sell_blocker(uid: int) -> String:

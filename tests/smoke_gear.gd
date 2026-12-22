@@ -9,8 +9,10 @@ const RunStateS := preload("res://src/run_state.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
 const GearS := preload("res://src/gear.gd")
 const GearArtS := preload("res://src/ui/menu/gear_art.gd")
+const ShardMergeS := preload("res://src/shard_merge.gd")
 const UpgradesS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
+const TownS := preload("res://src/town.gd")
 
 var _report: Callable
 
@@ -26,6 +28,7 @@ func run(report: Callable) -> void:
 	_test_heal()
 	_test_meta_gear()
 	_test_hero_levels()
+	_test_shard_merge()
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -463,3 +466,81 @@ func _test_hero_levels() -> void:
 	m.free()
 	m2.free()
 	healed.free()
+
+
+func _test_shard_merge() -> void:
+	## Shards stand in for a missing copy, from the ring where the Lantern
+	## asks for no more of them.
+	for ring in range(1, 10):
+		var asks := false
+		for lantern in range(1, TownS.lantern_cap(ring)):
+			asks = asks or int(TownS.next_step(lantern, ring).get("shards", 0)) > 0
+		_check(ShardMergeS.open(ring) == (ring >= 6), "ring %d: Shards for copies?" % ring)
+		_check(not (asks and ShardMergeS.open(ring)), "ring %d: never while it asks" % ring)
+	_check(
+		range(1, 5).map(func(n): return ShardMergeS.worth(n)) == [1, 2, 4, 8], "1, 2, 4, 8 a copy"
+	)
+	for star in range(1, GearS.STAR_MAX):
+		# Two copies make the next star, whichever way they are paid for.
+		var two := 2 * ShardMergeS.worth(star)
+		_check(two == ShardMergeS.worth(star + 1), "a Shard is a 1-star copy at %d" % star)
+
+	var path := "user://smoke_shards.json"
+	var m = MetaS.new()
+	m.save_path = path
+	m.wipe()
+	m.gear = []
+	m.upgrade_levels["power"] = GearS.forge_for_star(GearS.STAR_MAX)
+	m.gold = 20000
+	m.materials = 20
+	var bow: int = m.add_gear("trailblazer_1", 3)
+	for ring in range(1, 6):
+		m.area = ring
+		_check(m.shard_price(bow) == 0 and not m.merge_with_shards(bow), "not in ring %d" % ring)
+	_check(m.materials == 20 and m.gold == 20000, "and nothing was taken")
+	m.area = 6
+	_check(m.shard_price(bow) == 4, "ring 6: 4 Shards for the second 3-star copy")
+	# Copies of its own always go first.
+	var pair: int = m.add_gear("trailblazer_1", 3)
+	_check(m.shard_price(bow) == 0, "not offered when it has its pair")
+	_check(not m.merge_with_shards(bow) and m.materials == 20, "nor taken")
+	m.gear.erase(m.gear_entry(pair))
+	var low: int = m.add_gear("trailblazer_1", 2)
+	_check(m.shard_price(bow) == 4 and m.shard_price(low) == 2, "a lower copy is too little")
+	var low2: int = m.add_gear("trailblazer_1", 2)
+	_check(m.shard_price(bow) == 0, "two of them merge up to it: no Shards needed")
+	m.add_gear("trailblazer_2", 3)
+	for uid: int in [low, low2]:
+		m.gear.erase(m.gear_entry(uid))
+	_check(m.shard_price(bow) == 4, "another item's copies don't count")
+	# What it takes: the price, the merge's gold, nothing else.
+	m.materials = 3
+	_check(not m.merge_with_shards(bow) and m.materials == 3, "3 Shards are not 4")
+	m.materials = 9
+	m.gold = GearS.merge_cost(3) - 1
+	_check(not m.merge_with_shards(bow) and m.materials == 9, "the merge's gold is due as ever")
+	m.gold = 20000
+	m.equip_gear(bow)
+	var owned: int = m.gear.size()
+	_check(m.merge_with_shards(bow), "merged")
+	_check(m.materials == 5 and m.gold == 20000 - GearS.merge_cost(3), "4 Shards and the gold")
+	_check(m.gear.size() == owned and m.gear_slot(bow) == "weapon", "the copy stays on the doll")
+	var m2 = MetaS.new()
+	m2.save_path = path
+	m2.load_save()
+	_check(int(m2.gear_entry(bow)["star"]) == 4 and m2.materials == 5, "saved and loaded")
+	_check(m2.shard_price(bow) == 8, "the next star: 8")
+	# The Forge's cap and the last star hold for Shards too.
+	m2.upgrade_levels["power"] = GearS.forge_for_star(4)
+	_check(m2.shard_price(bow) == 0, "not past the Forge's cap")
+	m2.upgrade_levels["power"] = GearS.forge_for_star(GearS.STAR_MAX)
+	m2.materials = 8
+	_check(m2.merge_with_shards(bow) and m2.materials == 0, "all 8 for the last star")
+	m2.materials = 99
+	_check(m2.shard_price(bow) == 0 and not m2.merge_with_shards(bow), "nothing above it")
+	_check(m2.shard_price(-1) == 0 and not m2.merge_with_shards(777), "no such copy")
+	m2.wipe()
+	for file: String in [path, m2.run_log_path()]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	m.free()
+	m2.free()

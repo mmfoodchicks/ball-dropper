@@ -9,6 +9,7 @@ const BalanceS := preload("res://src/balance.gd")
 const TownS := preload("res://src/town.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
+const ShardMergeS := preload("res://src/shard_merge.gd")
 
 const POLICIES := ["guided", "cheapest", "herolevel"]
 const ADVANCE := ["eager", "patient"]
@@ -277,7 +278,7 @@ func _buy_cheapest() -> bool:
 	var orn := _best_glow()
 	if orn != "":
 		options["o:" + orn] = DecorS.ornament_price(Meta.town, orn)
-	var merge := _merge_candidate()
+	var merge := _next_merge()
 	if merge > 0:
 		options["m"] = GearS.merge_cost(int(Meta.gear_entry(merge)["star"]))
 	if Meta.hero_level_blocker(hero) == "":
@@ -509,12 +510,47 @@ func _merge_candidate() -> int:
 	return best
 
 
-func _buy_merge() -> bool:
+func _shard_candidate() -> int:
+	## The copy to raise with Shards, once every unlock is bought (where a
+	## merge takes them, the Lantern asks for none): it goes for the worn
+	## piece the fewest Shards short of its next star, by way of its lowest
+	## spare copy, so what it has counts first. Only with the Shards for all
+	## of it and the gold for this step.
+	if not _unlocks_left().is_empty():
+		return -1
+	var goal := {}
+	var least := Meta.materials + 1
+	for g: Dictionary in Meta.gear_of(hero):
+		var price := Meta.shard_price(int(g["uid"]))
+		if price <= 0 or Meta.gear_slot(int(g["uid"])) == "":
+			continue
+		var short: int = price - ShardMergeS.spares(Meta.gear, g)
+		if short < least:
+			least = short
+			goal = g
+	var next := goal
+	for g: Dictionary in Meta.gear_of(hero):
+		if g["id"] == goal.get("id") and int(g["star"]) < int(next["star"]):
+			next = g
+	if next.is_empty() or Meta.gold < GearS.merge_cost(int(next["star"])):
+		return -1
+	return int(next["uid"])
+
+
+func _next_merge() -> int:
+	## Two copies if any can merge now, else one copy and Shards.
 	var uid := _merge_candidate()
+	return uid if uid > 0 else _shard_candidate()
+
+
+func _buy_merge() -> bool:
+	var uid := _next_merge()
 	if uid < 0:
 		return false
 	var g := Meta.gold
 	var kept := Meta.merge_gear(uid)
+	if kept < 0 and Meta.merge_with_shards(uid):
+		kept = uid
 	if kept < 0:
 		return false
 	var e := Meta.gear_entry(kept)
@@ -531,22 +567,24 @@ func _buy_hero_level() -> bool:
 	return true
 
 
+func _unlocks_left() -> Array:
+	## The Shard unlocks still to buy, in order: the career hero's, then
+	## Wider Choice and Mystery Magnet.
+	var req := str(BalanceS.CHARACTERS[hero].get("unlock", ""))
+	var out: Array = [] if req == "" else [req]
+	out.append_array(SHARD_UNLOCKS)
+	return out.filter(func(id: String) -> bool: return not Meta.has_unlock(id))
+
+
 func _spend_shards() -> void:
-	## Shards: the ring's Lantern steps first, then the career hero's
-	## unlock, then Wider Choice and Mystery Magnet.
+	## Shards: the ring's Lantern steps first, then the unlocks. What is left
+	## in ring 6 stands in for gear copies, when merges have their turn.
 	var reserve := 0
 	var lantern := Meta.lantern_level()
 	var cap := mini(TownS.lantern_cap(Meta.area), TownS.LANTERN_MAX)
 	for lvl in range(lantern, cap):
 		reserve += int(TownS.next_step(lvl, Meta.area).get("shards", 0))
-	var req := str(BalanceS.CHARACTERS[hero].get("unlock", ""))
-	var wanted: Array = []
-	if req != "":
-		wanted.append(req)
-	wanted.append_array(SHARD_UNLOCKS)
-	for id: String in wanted:
-		if Meta.has_unlock(id):
-			continue
+	for id: String in _unlocks_left():
 		var cost := 0
 		for def: Dictionary in BalanceS.META_UNLOCKS:
 			if def["id"] == id:
