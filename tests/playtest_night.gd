@@ -44,6 +44,7 @@ func test_night() -> void:
 	_test_charges(spot)
 	_test_ring_times(spot)
 	_test_ring_items(spot)
+	_test_night_dark(spot)
 	_test_night_end(spot)
 	_test_night_rows(spot)
 	_test_ring_bot(spot)
@@ -552,6 +553,32 @@ func _test_ring_gate(spot: Vector2) -> void:
 	check(not shot.doubled and _ring_shots().size() == n, "and didn't double it")
 	run.doubling_gate = false
 	_stick.vec = Vector2.ZERO
+
+
+func _test_night_dark(spot: Vector2) -> void:
+	## The light shrinks as in a corrupted wave, but never over the boss.
+	var boss = _night(spot, ThreatsS.NIGHTFALL_AT + 0.1)
+	var e = foe(spot + Vector2(360, 0))
+	for i in 10:
+		arena.step(DT)
+	check(not arena.dark.on, "the third phase has no dark")
+	boss.hp = boss.max_hp * 0.1
+	for i in 60:
+		arena.step(DT)
+	check(arena.dark.on and arena.dark.shade == 1.0, "Nightfall is dark")
+	check(arena.dark.hides(e), "its summons hide in it")
+	boss.position = spot + Vector2(0, -400)
+	check(not arena.dark.hides(boss), "the boss doesn't")
+	check(arena.nearest_enemy(spot) == boss, "so aim finds it")
+	var edge := absf(ThreatsS.NIGHTFALL_R - ThreatsS.DARK_LIGHT)
+	check(edge <= DarkFX.SOFT, "the ring comes at the light's edge")
+	clear_field()
+	boss.take_hit(boss.max_hp, false)
+	for i in 60:
+		arena.step(DT)
+	check(not arena.dark.visible, "the dark lifts as the boss falls")
+	arena.pickups.collect_all()
+	arena.state = "fight"
 
 
 func _test_night_end(spot: Vector2) -> void:

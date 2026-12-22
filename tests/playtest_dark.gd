@@ -5,6 +5,8 @@ extends "res://tests/playtest_sieve2.gd"
 
 const BotS := preload("res://src/combat/arena_bot.gd")
 const DarkS := preload("res://src/combat/night.gd")
+const DarkFX := preload("res://src/fx/dark_fx.gd")
+const ThreatFX := preload("res://src/fx/threat_fx.gd")
 
 ## Well outside the light.
 const OUT := Vector2(300, 0)
@@ -37,6 +39,7 @@ func test_dark() -> void:
 	_test_elite_light()
 	_test_dark_bot()
 	_test_dark_ends()
+	_test_eyes()
 	await _test_dark_draws()
 	arena.joy_aim = game.joy_aim
 	_finished = true
@@ -128,6 +131,8 @@ func _test_light() -> void:
 	arena.boss.position = _spot + Vector2(0, -400)
 	check(_aimed() == arena.boss, "the boss is always lit")
 	check(arena.random_target(_spot, 0.5) == arena.boss, "for Wild Eye too")
+	check(arena.dark.nearest(_spot) == arena.boss, "for a seeking shot")
+	check(arena.pals._farthest() == arena.boss, "and for the ghost")
 	arena.boss.alive = false
 	arena._cleanup()
 
@@ -352,6 +357,18 @@ func _test_dark_ends() -> void:
 	check(arena.dark.shade == 0.0 and not arena.dark.visible, "and the dark lifts")
 
 
+func _test_eyes() -> void:
+	## Which way they look, seen from the hero.
+	for row: Array in [
+		[Vector2(300, 40), 1, "to the right looks left"],
+		[Vector2(-300, 40), 2, "to the left looks right"],
+		[Vector2(40, 300), 0, "below looks ahead"],
+		[Vector2(40, -300), 0, "above looks ahead"]
+	]:
+		check(DarkFX.eye_frame(row[0], false) == row[1], "an enemy %s" % row[2])
+		check(DarkFX.eye_frame(row[0], true) == 3, "and blinks")
+
+
 func _test_dark_draws() -> void:
 	## Everything it draws, for a few frames: marks on the ground, eyes,
 	## glints and glows (a mistake there shows as a script error).
@@ -365,10 +382,18 @@ func _test_dark_draws() -> void:
 	_put("crusher", Vector2(280, 120))
 	var drawn := [0]
 	arena.dark.draw.connect(func() -> void: drawn[0] += 1)
-	for i in 4:
-		_pass(0.1)
-		await get_tree().process_frame
-	check(drawn[0] > 0, "the dark is drawn (%d times)" % drawn[0])
+	var none = ThreatFX.sheet("dark_eyes")
+	for tex in [
+		null, ImageTexture.create_from_image(Image.create(64, 16, false, Image.FORMAT_RGBA8))
+	]:
+		# Without the eyes' sheet, then with one.
+		ThreatFX._sheets["dark_eyes"] = tex
+		drawn[0] = 0
+		for i in 3:
+			_pass(0.1)
+			await get_tree().process_frame
+		check(drawn[0] > 0, "the dark is drawn (%d times)" % drawn[0])
+	ThreatFX._sheets["dark_eyes"] = none
 	check(arena.dark.gloom(_spot + Vector2(150, 0)) == 0.0, "all clear around the hero")
 	check(arena.dark.gloom(_spot + OUT) == 1.0, "and all dark out there")
 	arena.director.corrupt = false

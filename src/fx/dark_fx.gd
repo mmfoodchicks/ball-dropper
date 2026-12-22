@@ -4,6 +4,7 @@ extends RefCounted
 ## origin is the hero. No shader: the veil is one mesh that never changes.
 
 const ThreatsS := preload("res://src/threats.gd")
+const ThreatFX := preload("res://src/fx/threat_fx.gd")
 
 ## Night blue, never black: phones are used outdoors.
 const NIGHT := Color(0.025, 0.03, 0.09)
@@ -98,17 +99,40 @@ static func _make_spot() -> GradientTexture2D:
 	return tex
 
 
-static func eyes(c: CanvasItem, at: Vector2, r: float, elite: bool, a: float) -> void:
-	## Two small lights that look at the hero: gold and larger for an elite,
-	## the ones whose fall brings the light back.
+static func eye_frame(at: Vector2, blink: bool) -> int:
+	## The sheet's frames: 0 open, 1 looking left, 2 looking right, 3
+	## blinking. `at` is seen from the hero, whom the eyes follow.
+	if blink:
+		return 3
+	if absf(at.x) < absf(at.y) * 0.5:
+		return 0
+	return 1 if at.x > 0.0 else 2
+
+
+static func eyes(
+	c: CanvasItem, at: Vector2, side: float, elite: bool, blink: bool, a: float
+) -> void:
+	## All that shows of an enemy whose body is `side` px wide: gold for an
+	## elite, the ones whose fall brings the light back. The colour comes
+	## from here, so dark_eyes.png is painted in white.
 	var col := GOLD if elite else EMBER
+	glow(c, at, side * 0.4, Color(col, 0.4), a)
+	var tex := ThreatFX.sheet("dark_eyes")
+	if tex != null:
+		# The same pixel size as the body's 40 px frame.
+		var cell := Vector2.ONE * side * 16.0 / 40.0
+		var from := Rect2(eye_frame(at, blink) * 16, 0, 16, 16)
+		c.draw_texture_rect_region(tex, Rect2(at - cell * 0.5, cell), from, Color(col, a))
+		return
 	var size := 2.7 if elite else 1.9
-	var gap := maxf(3.4, r * 0.34)
-	at += Vector2(0, -r * 0.25) - at.normalized() * 2.0
-	glow(c, at, gap * 2.0 + 9.0, Color(col, 0.4), a)
-	for x: float in [-gap, gap]:
-		c.draw_circle(at + Vector2(x, 0), size, Color(col, a))
-		c.draw_circle(at + Vector2(x, 0), size * 0.5, Color(1.0, 1.0, 0.9, a))
+	var middle := at - at.normalized() * 2.0
+	for x: float in [-side * 0.09, side * 0.09]:
+		var eye := middle + Vector2(x, 0)
+		if blink:
+			c.draw_line(eye - Vector2(size, 0), eye + Vector2(size, 0), Color(col, 0.6 * a), 1.0)
+			continue
+		c.draw_circle(eye, size, Color(col, a))
+		c.draw_circle(eye, size * 0.5, Color(1.0, 1.0, 0.9, a))
 
 
 static func glint(c: CanvasItem, at: Vector2, clock: float, a: float) -> void:
