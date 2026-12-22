@@ -115,6 +115,7 @@ func _ready() -> void:
 		"test_pacts",
 		"test_threats",
 		"test_sieve2",
+		"test_dark",
 		"test_night",
 		"test_tips"
 	]:

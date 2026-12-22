@@ -1,22 +1,14 @@
-extends "res://tests/playtest_sieve2.gd"
+extends "res://tests/playtest_dark.gd"
 ## The boss's fourth phase, Nightfall (docs/THREATS_PLAN.md section 5): when
 ## it comes, what its rings do, that the slowest hero can always walk out of
 ## one, and what the items, the boss's other attacks and the bot make of it.
 
 const NightS := preload("res://src/combat/nightfall.gd")
-const BotS := preload("res://src/combat/arena_bot.gd")
 const BotRingsS := preload("res://src/combat/bot_rings.gd")
 const NIGHT_ITEMS := ["trowel", "return_sender", "doubling_gate"]
 
 var _stick := Stick.new()
 var _met: Array = []
-
-
-class Stick:
-	## Stands in for the move stick, so the walks below use the real one's way
-	## into the arena.
-	var active := true
-	var vec := Vector2.ZERO
 
 
 func test_night() -> void:
