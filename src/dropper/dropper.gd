@@ -33,6 +33,8 @@ const MYST_COLOR := Color(1.0, 0.82, 0.3)
 const JUMP_COLOR := Color(0.74, 0.5, 1.0)
 const SPLIT_COLOR := Color(0.55, 1.0, 0.6)
 const PORTAL_COLORS := [Color(0.35, 0.95, 1.0), Color(1.0, 0.45, 0.85)]
+## Touches higher up are the status bar's, not the aim's.
+const AIM_TOP := 92.0
 
 var run = null
 var external_stepping := false
@@ -497,7 +499,7 @@ func _multiply(ball: BoardGenS.Ball, gate: Dictionary) -> void:
 	_grant(ball, v - 1, ball.val)
 	gate["flash"] = 1.0
 	_evt["mult"] = maxi(int(_evt.get("mult", 0)), v)
-	if v >= 4:
+	if v >= 4 and not gate.has("cursed"):
 		fx.floater(ball.pos + Vector2(0, -12), "x%d!" % v, MULT_COLOR, 15)
 
 
@@ -579,6 +581,7 @@ func _unhandled_input(raw: InputEvent) -> void:
 		return
 	# The board sits inside the centred gameplay frame.
 	var event := make_input_local(raw)
+	threats.touch(self, event)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if not touch.pressed:
@@ -587,11 +590,11 @@ func _unhandled_input(raw: InputEvent) -> void:
 			# Only while DROP is on screen: once the pour starts the button is
 			# gone and a thumb resting there must steer (Fable).
 			_button_touches[touch.index] = true
-		elif touch.position.y > 92.0:
+		elif touch.position.y > AIM_TOP:
 			set_aim(touch.position.x)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.position.y > 92.0 and not _button_touches.has(drag.index):
+		if drag.position.y > AIM_TOP and not _button_touches.has(drag.index):
 			set_aim(drag.position.x)
 
 
@@ -862,9 +865,13 @@ func _draw_preview() -> void:
 		_preview = BoardGenS.preview(board, aim_x, BalanceS.BOARD_TOP + 330.0)
 		_preview_x = aim_x
 		_preview_age = 0.0
-	for i in range(0, _preview.size(), 2):
+	# Bolder for the treasure ball: it hangs for a moment only, over the
+	# last of the pour.
+	var last: bool = threats.poised()
+	var col: Color = threats.tint() if last else Color(1.0, 0.84, 0.3)
+	for i in range(0, _preview.size(), 1 if last else 2):
 		var a := 0.55 * (1.0 - float(i) / maxf(1.0, _preview.size()))
-		draw_circle(_preview[i], 2.2, Color(1.0, 0.84, 0.3, a + 0.15))
+		draw_circle(_preview[i], 2.8 if last else 2.2, Color(col, a + (0.4 if last else 0.15)))
 
 
 func _draw_movers() -> void:

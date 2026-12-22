@@ -3,7 +3,8 @@ extends RefCounted
 ## (docs/THREATS_PLAN.md section 4). Like threat_fx.gd, each piece uses its
 ## sheet from assets/sprites when the file is there and a plain drawn shape
 ## until then. The clock is the simulation's, so a pause holds every pose.
-##  - treasure_ball.png: 8 frames of 24 px, gold on row 0, a Shard on row 1.
+##  - treasure_ball.png: 8 frames of 24 px, plain gold on row 0, with a
+##    Shard in it on row 1.
 ##  - gate_cursed.png: 8 frames of 96x32, hungry on row 0, open on row 1,
 ##    stretched to the gate's width.
 
@@ -16,25 +17,20 @@ const BONE := Color(1.0, 0.93, 0.84)
 const PLATE := Color(0.05, 0.06, 0.1)
 ## How long the cursed gate's opening shines.
 const OPENING := 0.8
-
-
-static func prize_text(shard: bool, amount: int) -> String:
-	if shard:
-		return "%d SHARD%s" % [amount, "" if amount == 1 else "S"]
-	return "%d GOLD" % amount
-
+const GEM := [Vector2(0, -7), Vector2(5, 0), Vector2(0, 7), Vector2(-5, 0)]
 
 # ---------------------------------------------------------------- treasure ball
 
 
 static func treasure(c: CanvasItem, at: Vector2, shard: bool, clock: float, size := 1.0) -> void:
-	## Bigger and brighter than the pour, so the eye can follow one ball.
-	var col := SHARD if shard else GOLD
+	## Bigger and brighter than the pour, so the eye can follow one ball. One
+	## that holds a Shard shines violet, with the gem set in its gold.
+	var shine := SHARD if shard else GOLD
 	var beat := 0.5 + 0.5 * sin(clock * 7.0)
-	c.draw_circle(at, (16.0 + 3.0 * beat) * size, Color(col, 0.16))
+	c.draw_circle(at, (16.0 + 3.0 * beat) * size, Color(shine, 0.3 if shard else 0.16))
 	for i in 4:
 		var ray := Vector2.from_angle(clock * 1.7 + i * PI * 0.5) * size
-		c.draw_line(at + ray * 9.0, at + ray * (14.0 + 3.0 * beat), Color(col, 0.8), 2.0)
+		c.draw_line(at + ray * 9.0, at + ray * (14.0 + 3.0 * beat), Color(shine, 0.8), 2.0)
 	var tex := ThreatFx.sheet("treasure_ball")
 	if tex != null:
 		var side := 24.0 * size
@@ -45,13 +41,13 @@ static func treasure(c: CanvasItem, at: Vector2, shard: bool, clock: float, size
 		)
 		return
 	c.draw_circle(at, 9.5 * size, Color(1, 1, 1, 0.95))
-	c.draw_circle(at, 8.0 * size, col.darkened(0.25))
-	# A cut gem for a Shard, a coin's bright face for gold.
+	c.draw_circle(at, 8.0 * size, GOLD.darkened(0.25))
+	c.draw_circle(at, 5.5 * size, GOLD.lightened(0.45))
 	if shard:
-		_poly(c, at, [Vector2(0, -6), Vector2(5, 0), Vector2(0, 6), Vector2(-5, 0)], size, BONE)
+		_poly(c, at, GEM, size, SHARD.darkened(0.45))
+		_poly(c, at, GEM, size * 0.55, SHARD.lightened(0.3))
 	else:
-		c.draw_circle(at, 5.5 * size, col.lightened(0.45))
-		c.draw_circle(at, 2.5 * size, col.darkened(0.25))
+		c.draw_circle(at, 2.5 * size, GOLD.darkened(0.25))
 
 
 static func _poly(c: CanvasItem, at: Vector2, pts: Array, size: float, col: Color) -> void:
@@ -80,12 +76,16 @@ static func promise(c: CanvasItem, font: Font, at: Vector2, shard: bool, clock: 
 	c.draw_string(font, at + Vector2(24, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
 
 
-static func ready(c: CanvasItem, at: Vector2, shard: bool, clock: float, left: float) -> void:
+static func ready(
+	c: CanvasItem, font: Font, at: Vector2, shard: bool, clock: float, left: float
+) -> void:
 	## It hangs at the aim; the ring runs out as the moment to steer does.
 	treasure(c, at, shard, clock)
 	var col := SHARD if shard else GOLD
 	c.draw_arc(at, 23.0, 0.0, TAU, 32, Color(col, 0.25), 3.0)
 	c.draw_arc(at, 23.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left, 0.0, 1.0), 32, col, 3.0)
+	# Beside it, on the side with room.
+	tag(c, font, at + Vector2(74.0 if at.x < 330.0 else -74.0, 0.0), "AIM IT!", 20, col)
 
 
 # ---------------------------------------------------------------- cursed gate

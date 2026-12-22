@@ -18,26 +18,35 @@ enum Stage { NONE, DUE, POISED, FALLING, PAID, EATEN }
 const JITTER := 3.0
 ## Its first speed: the aiming preview's, so the dots show its real path.
 const START_VEL := Vector2(0.0, 40.0)
+## A finger that moves further than this is steering, not tapping.
+const TAP_SLOP := 12.0
+## What the cursed gate opens as in a run's first Sieve.
+const FIRST_MULT := 3
 
 var rng := RandomNumberGenerator.new()
 var stage := Stage.NONE
-## A Shard instead of gold.
+## It holds a Shard as well as its gold.
 var shard := false
-## The ball while it falls; then what its × gates came to and what it paid.
+## The ball while it falls; then what its × gates came to and the gold it
+## paid.
 var ball = null
 var mult := 1
-var paid := 0
+var gold := 0
 ## This board's cursed gate ({}: none).
 var cursed := {}
 ## Seconds since the board opened, for the drawing.
 var clock := 0.0
 var _wait := 0.0
 var _told := false
+## The touch that may turn out to be a tap (-1: none), and where it began.
+var _tap := -1
+var _tap_at := Vector2.ZERO
 
 
 func open(d) -> void:
 	## Once, when the dropper `d` has its board: roll for both. A Ball Thief
-	## caught since the last Sieve makes the treasure ball sure.
+	## caught since the last Sieve makes the treasure ball sure; threat ring 0
+	## (paired bot runs) has none.
 	var dice := RandomNumberGenerator.new()
 	if d.fixed_seed != 0:
 		rng.seed = hash("treasure %d" % d.fixed_seed)
@@ -45,13 +54,14 @@ func open(d) -> void:
 	else:
 		rng.randomize()
 		dice.randomize()
-	var rolled := rng.randf() < ThreatsS.TREASURE_CHANCE
+	var rolled: bool = rng.randf() < ThreatsS.TREASURE_CHANCE or d.run.treasure_due
 	shard = rng.randf() < ThreatsS.TREASURE_SHARD
-	if rolled or d.run.treasure_due:
-		d.run.treasure_due = false
+	d.run.treasure_due = false
+	if rolled and d.run.threat_ring > 0:
 		stage = Stage.DUE
 	if d.run.threat_ring >= ThreatsS.RING_CURSED and dice.randf() < ThreatsS.CURSED_CHANCE:
-		cursed = curse(d.board, dice, d.run.gate_hacker)
+		var times := opens_as(int(d.board["sieve"]))
+		cursed = curse(d.board, dice, ThreatsS.CURSED_TOLL, times, d.run.gate_hacker)
 
 
 func step(d, dt: float) -> void:
@@ -65,8 +75,8 @@ func step(d, dt: float) -> void:
 		return
 	if stage == Stage.DUE and d.drops_left <= 0:
 		stage = Stage.POISED
-		_wait = ThreatsS.TREASURE_WAIT
-		d.fx.floater(Vector2(240, 190), "LAST BALL: AIM IT!", tint(), 22)
+		# With no pour before it, DROP has just been tapped for this ball.
+		_wait = ThreatsS.TREASURE_WAIT if d.drops_total > 0 else 0.0
 		d._evt["cue"] = "mystery"
 		d.threat_met.emit("treasure")
 	elif stage == Stage.POISED:
@@ -93,6 +103,23 @@ func tint() -> Color:
 	return SieveFx.SHARD if shard else SieveFx.GOLD
 
 
+func touch(d, event: InputEvent) -> void:
+	## While it hangs, a tap on the board drops it from there at once. A
+	## finger that was already down, or one that drags, only steers.
+	if not poised():
+		_tap = -1
+	elif event is InputEventScreenDrag:
+		if event.index == _tap and event.position.distance_to(_tap_at) > TAP_SLOP:
+			_tap = -1
+	elif event is InputEventScreenTouch and event.pressed:
+		if event.position.y > d.AIM_TOP:
+			_tap = event.index
+			_tap_at = event.position
+	elif event is InputEventScreenTouch and event.index == _tap:
+		_tap = -1
+		_wait = 0.0
+
+
 func _drop(d) -> void:
 	## Alone, from the aim as it is now. Worth 0 balls, so no count sees it.
 	var at := Vector2(d.aim_x + rng.randf_range(-JITTER, JITTER), BalanceS.DROP_Y)
@@ -114,10 +141,10 @@ func hit(d, b, gate: Dictionary) -> void:
 			if b.used_mult & bit:
 				return
 			b.used_mult |= bit
-			b.prize = ThreatsS.treasure_mult(b.prize * int(gate["value"]), shard)
+			b.prize = ThreatsS.treasure_mult(b.prize * int(gate["value"]))
 			gate["flash"] = 1.0
 			d._evt["mult"] = maxi(int(d._evt.get("mult", 0)), int(gate["value"]))
-			d.fx.floater(b.pos + Vector2(0, -18), "x%d" % b.prize, tint(), 20)
+			d.fx.floater(b.pos + Vector2(0, -18), "x%d" % b.prize, SieveFx.GOLD, 20)
 			d.fx.burst(b.pos, tint(), 10, 130.0)
 		"sub":
 			d._subtract(b, gate)
@@ -132,7 +159,9 @@ func land(d, b) -> void:
 	## At the bottom.
 	_pay(d.run, b.prize)
 	var at := Vector2(clampf(b.pos.x, 90.0, 390.0), BalanceS.BOARD_EXIT_Y - 26.0)
-	d.fx.floater(at, "+" + SieveFx.prize_text(shard, paid), tint(), 24)
+	d.fx.floater(at, "+%d GOLD" % gold, SieveFx.GOLD, 24)
+	if shard:
+		d.fx.floater(at - Vector2(0, 28), "+1 SHARD", SieveFx.SHARD, 24)
 	d.fx.burst(b.pos, tint(), 20, 190.0)
 	d._evt["cue"] = "upgrade"
 
@@ -144,78 +173,91 @@ func cash_in(d) -> void:
 
 
 func _pay(run, times: int) -> void:
-	## Kept on a loss, like any gold; the run's gold multipliers come on top.
+	## Gold always, and its one Shard if it holds one: the × gates never
+	## multiply that. Kept on a loss; the run's gold multipliers come on top.
 	stage = Stage.PAID
 	ball = null
 	mult = times
+	gold = ThreatsS.TREASURE_GOLD * times
+	run.bonus_gold += gold
+	run.treasure_gold += gold
 	if shard:
-		paid = times
-		run.bonus_shards += paid
-		run.treasure_shards += paid
-	else:
-		paid = ThreatsS.TREASURE_GOLD * times
-		run.bonus_gold += paid
-		run.treasure_gold += paid
+		run.bonus_shards += 1
+		run.treasure_shards += 1
 
 
 func draw(d, font: Font) -> void:
 	## Over everything else on the board: one ball to follow.
-	var note := Vector2(BalanceS.BOARD_LEFT + 8.0, BalanceS.BOARD_TOP + 34.0)
 	match stage:
 		Stage.DUE:
+			var note := Vector2(BalanceS.BOARD_LEFT + 8.0, BalanceS.BOARD_TOP + 34.0)
 			SieveFx.promise(d, font, note, shard, clock)
 		Stage.POISED:
 			var at := Vector2(d.aim_x, BalanceS.DROP_Y)
-			SieveFx.ready(d, at, shard, clock, _wait / ThreatsS.TREASURE_WAIT)
+			SieveFx.ready(d, font, at, shard, clock, _wait / ThreatsS.TREASURE_WAIT)
 		Stage.FALLING:
 			SieveFx.treasure(d, ball.pos, shard, clock)
 			if ball.prize > 1:
 				var over: Vector2 = ball.pos + Vector2(0, -24)
-				SieveFx.tag(d, font, over, "x%d" % ball.prize, 15, tint())
+				SieveFx.tag(d, font, over, "x%d" % ball.prize, 15, SieveFx.GOLD)
 
 
 func outcome() -> Dictionary:
 	## For the result screen ({}: this board had none).
 	if stage == Stage.NONE:
 		return {}
-	return {"shard": shard, "mult": mult, "paid": paid, "eaten": stage == Stage.EATEN}
+	return {"gold": gold, "mult": mult, "shard": shard, "eaten": stage == Stage.EATEN}
 
 
 # ---------------------------------------------------------------- cursed gate
 
 
-static func curse(board: Dictionary, dice: RandomNumberGenerator, hacker: bool) -> Dictionary:
-	## Turns one of the board's still subtracts into the cursed gate and
-	## returns it ({} if none fits). Only on a level where two lanes or more
-	## hold still, so there is a way round it. A "?" keeps its secret and the
-	## Oath's gates stay.
-	##
-	## While it is hungry it is a subtract with a counter of its own ("toll"),
-	## so every rule for subtracts holds for it; "cursed" is the × it opens as.
-	var lanes := {}
-	for si in board["slots"].size():
-		if (board["slot_motion"][si] as Vector3).x <= 0.0:
-			var level := int(board["slot_tier"][si])
-			lanes[level] = int(lanes.get(level, 0)) + 1
-	var fits: Array = []
+static func opens_as(sieve: int) -> int:
+	## Its × by the Sieve's place in the run.
+	return FIRST_MULT if sieve <= 0 else ThreatsS.CURSED_MULT
+
+
+static func fits(board: Dictionary) -> Array:
+	## The gates that could be the cursed one: still subtracts beside the
+	## first × from the top (one that holds still, not a "?"). So the choice
+	## is the sure × or the hungry one, there is always a way round, and no ×
+	## above makes the toll cheap. The Oath's gates stay.
+	var tiers: Array = board["slot_tier"]
+	var level := 99
 	for gate: Dictionary in board["gates"]:
-		if gate["type"] != "sub" or gate["hidden"] or gate.has("amp"):
+		if gate["type"] == "mult" and _in_sight(gate):
+			level = mini(level, int(tiers[int(gate["slot"])]))
+	var out: Array = []
+	for gate: Dictionary in board["gates"]:
+		if gate["type"] != "sub" or not _in_sight(gate) or gate.get("oath", false):
 			continue
-		if gate.get("oath", false):
-			continue
-		if int(lanes.get(int(board["slot_tier"][int(gate["slot"])]), 0)) >= 2:
-			fits.append(gate)
-	if fits.is_empty():
+		if int(tiers[int(gate["slot"])]) == level:
+			out.append(gate)
+	return out
+
+
+static func _in_sight(gate: Dictionary) -> bool:
+	return not gate["hidden"] and not gate.has("amp")
+
+
+static func curse(
+	board: Dictionary, dice: RandomNumberGenerator, toll: int, times: int, hacker: bool
+) -> Dictionary:
+	## Turns one of those subtracts into the cursed gate and returns it ({}:
+	## none fits). While it is hungry it is a subtract with a counter of its
+	## own (`toll`), so every rule for subtracts holds for it; then it opens
+	## as a × gate worth `times`.
+	var pool := fits(board)
+	if pool.is_empty():
 		return {}
-	var pick: Dictionary = fits[dice.randi_range(0, fits.size() - 1)]
-	var toll := ThreatsS.CURSED_TOLL
+	var gate: Dictionary = pool[dice.randi_range(0, pool.size() - 1)]
 	if hacker:
 		toll = maxi(1, int(ceil(toll / 2.0)))
-	pick["counter"] = toll
-	pick["value"] = toll
-	pick["toll"] = toll
-	pick["cursed"] = mini(ThreatsS.CURSED_MULT, int(board["limit"]))
-	return pick
+	gate["counter"] = toll
+	gate["value"] = toll
+	gate["toll"] = toll
+	gate["cursed"] = mini(times, int(board["limit"]))
+	return gate
 
 
 static func hungry(gate: Dictionary) -> bool:
