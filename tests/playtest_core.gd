@@ -485,7 +485,8 @@ func test_heroes() -> void:
 	game.arena.hazards[0].warn_left = 0
 	game.run.hp = 0.01
 	var boss = game.arena.boss
-	check(boss._tex.get_size() == Vector2(512, 960), "boss atlas")
+	# Three phases of five rows, and five more once Nightfall's are painted.
+	check(boss._tex.get_size() in [Vector2(512, 960), Vector2(512, 1280)], "boss atlas")
 	for phase in [1, 2, 3]:
 		boss.phase = phase
 		boss._move_state = "charge"

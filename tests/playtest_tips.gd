@@ -22,6 +22,7 @@ func test_tips() -> void:
 	await _test_pay_quit()
 	await _test_pay_log()
 	await _test_twists()
+	await _test_guide()
 	await _test_shard_merge()
 	_test_shard_bot()
 	_finished = true
@@ -451,6 +452,26 @@ func _test_twists() -> void:
 	game.screens.show_story()
 	await screen("story")
 	check(says("story", ThreatsS.twist(6)), "the story screen tells it too")
+	game._go_title()
+	await settle()
+
+
+func _test_guide() -> void:
+	## It repeats the tips of the threats that were met, and only those.
+	Meta.wipe()
+	for met: Array in [[], ["nightfall", "mimic"]]:
+		Meta.met = met
+		game.menu.open("guide")
+		await settle()
+		var told: Array = game.menu._pages.find_children("*", "Label", true, false).map(
+			func(l: Label) -> String: return l.text
+		)
+		check("THE RINGS" in told, "the guide is open")
+		for id: String in ThreatsS.TIPS:
+			var tells: bool = ThreatsS.TIPS[id][1] in told
+			check(tells == (id in met), "the guide on %s, met: %s" % [id, id in met])
+		await fits("the guide")
+	Meta.wipe()
 	game._go_title()
 	await settle()
 

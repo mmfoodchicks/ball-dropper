@@ -3,6 +3,8 @@ extends RefCounted
 ## and credits. The privacy text must stay true for the shipped build: no
 ## accounts, no network (internet permission is off), save on device only.
 
+const ThreatsS := preload("res://src/threats.gd")
+
 const TITLES := {
 	"guide": "HOW TO PLAY",
 	"privacy": "PRIVACY",
@@ -52,7 +54,8 @@ const BLOCKS := {
 			(
 				"Beat a ring's Warden three times to draw out the Eclipse. The"
 				+ " MEGA RUN is 20 waves; winning it opens the next ring, and the"
-				+ " Lantern takes its toll."
+				+ " Lantern takes its toll. Every ring brings something new to"
+				+ " face, named on the map, and what came before stays."
 			)
 		],
 	],
@@ -117,5 +120,13 @@ static func title(key: String) -> String:
 	return TITLES.get(key, key.to_upper())
 
 
-static func blocks(key: String) -> Array:
-	return BLOCKS.get(key, [])
+static func blocks(key: String, met: Array = []) -> Array:
+	## The page's parts, [heading, text] each. The guide ends with the tips
+	## of the threats in `met`: in the game each shows only once.
+	var out: Array = BLOCKS.get(key, []).duplicate()
+	if key != "guide":
+		return out
+	for id: String in ThreatsS.TIPS:
+		if id in met:
+			out.append(ThreatsS.TIPS[id])
+	return out

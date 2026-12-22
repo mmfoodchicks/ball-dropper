@@ -896,7 +896,7 @@ func _text_page(key: String) -> Control:
 	var back := "settings"
 	var parts := _page(TextsS.title(key), back)
 	var list: VBoxContainer = parts[1]
-	for block: Array in TextsS.blocks(key):
+	for block: Array in TextsS.blocks(key, Meta.met):
 		if str(block[0]) != "":
 			list.add_child(UiTheme.label(str(block[0]), 15, UiTheme.AMBER, true))
 		list.add_child(_note(str(block[1]), 13, UiTheme.CREAM))
