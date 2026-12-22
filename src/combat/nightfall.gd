@@ -7,9 +7,11 @@ extends RefCounted
 ##    boss in the way for the ring's whole radius. No such way: no ring;
 ##  - no ring comes during a charge, and the boss starts none while one is
 ##    out (boss.gd);
-##  - a shot whose place is past the arena's edge waits at the edge until the
-##    ring reaches it; one whose place is in a crate doesn't come, and one
-##    behind a crate breaks on it like any shot.
+##  - the shots fill in before they can hurt. From then on the ring is shut
+##    but for its opening, so nobody outruns it while it hangs;
+##  - a shot whose place is past the arena's edge waits at the edge, harmless,
+##    until the ring reaches it; one whose place is in a crate doesn't come,
+##    and one behind a crate breaks on it like any shot.
 ## The rules only: src/fx/nightfall_fx.gd draws the ring.
 
 const BalanceS := preload("res://src/balance.gd")
@@ -17,7 +19,7 @@ const ThreatsS := preload("res://src/threats.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 
 ## Base damage of one of the ring's shots.
-const DMG := 12.0
+const DMG := 18.0
 const SHOT_R := 5.0
 ## Seconds into the phase before its first ring.
 const FIRST := 1.2
@@ -173,6 +175,8 @@ func _hang(dir: Vector2) -> void:
 	b.dmg = boss._harder(DMG) * arena.enemy_dmg_mult()
 	b.vel = -dir * ThreatsS.NIGHTFALL_PACE
 	b.wait_t = (ThreatsS.NIGHTFALL_WAIT + (ThreatsS.NIGHTFALL_R - far) / ThreatsS.NIGHTFALL_PACE)
+	if far >= ThreatsS.NIGHTFALL_R:
+		b.wakes_at = ThreatsS.NIGHTFALL_WAIT - ThreatsS.NIGHTFALL_FILL
 	b.short = true
 	b.range_left = far
 	b.z_index = 4

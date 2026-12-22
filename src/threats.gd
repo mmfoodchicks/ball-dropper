@@ -93,13 +93,13 @@ const PLATE_HEAVY := 0.3
 const REGEN_AFTER := 1.8
 const REGEN_RATE := 0.06
 const VOLATILE_FUSE := 1.0
-const VOLATILE_R := 76.0
-const VOLATILE_DMG := 14.0
+const VOLATILE_R := 84.0
+const VOLATILE_DMG := 18.0
 const MOLTEN_EVERY := 34.0
 const MOLTEN_WARM := 0.45
-const MOLTEN_LIFE := 5.0
-const MOLTEN_R := 24.0
-const MOLTEN_DPS := 14.0
+const MOLTEN_LIFE := 7.0
+const MOLTEN_R := 28.0
+const MOLTEN_DPS := 20.0
 const VAMP_HEAL := 0.15
 ## It feeds once in this long at most.
 const VAMP_EVERY := 2.0
@@ -174,7 +174,9 @@ const THIEF_TOUCH_MAX := 40
 const THIEF_TOUCHES := 2
 ## After a touch it backs off this long before it comes again.
 const THIEF_SHY := 2.5
-const THIEF_LURK := 230.0
+## How far off it keeps meanwhile: inside the light of any dark, or it would
+## flicker in and out of aim.
+const THIEF_LURK := 210.0
 
 ## Both extras add an elite's time to the wave clock.
 const EXTRA_CLOCK := 3.0
@@ -225,11 +227,15 @@ const NIGHT_WIN_SHARDS := 1
 const NIGHT_WIN_STAR := 3
 
 const NIGHTFALL_AT := 0.2
-const NIGHTFALL_EVERY := 4.5
-const NIGHTFALL_SHOTS := 24
+const NIGHTFALL_EVERY := 4.0
+## So close together that slipping between two of them takes a steady hand,
+## and once the ring closes in, can't be done at all.
+const NIGHTFALL_SHOTS := 32
 const NIGHTFALL_GAP := 4
 const NIGHTFALL_R := 230.0
+## Seconds it hangs before it closes, and how soon its shots can hurt.
 const NIGHTFALL_WAIT := 0.8
+const NIGHTFALL_FILL := 0.45
 ## How fast the ring closes, in px a second at most.
 const NIGHTFALL_PACE := 180.0
 

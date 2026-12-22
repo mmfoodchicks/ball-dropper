@@ -173,7 +173,7 @@ func _draw() -> void:
 		if e.alive and not _shown.has(e.get_instance_id()):
 			_draw_hidden(e)
 	for b in arena.enemy_bullets:
-		if b.alive and b.wait_t <= 0.0:
+		if b.alive and not b.asleep():
 			DarkFX.glow(self, b.position - position, 15.0, DarkFX.SHOT, gloom(b.position))
 
 

@@ -142,7 +142,7 @@ func step_bullets(dt: float) -> void:
 		if b.alive and arena.ground.stops(b.prev_position, b.position, b.radius):
 			# Mason's Trowel: a low wall stops enemy shots.
 			b.alive = false
-		if b.alive and b.wait_t <= 0.0 and arena.hero.alive:
+		if b.alive and not b.asleep() and arena.hero.alive:
 			var near := Geometry2D.get_closest_point_to_segment(
 				arena.hero.position, b.prev_position, b.position
 			)

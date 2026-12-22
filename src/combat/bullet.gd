@@ -67,9 +67,10 @@ var can_near := false
 var shooter = null
 var cause := ""
 ## An enemy shot that waits before it flies (the boss's Nightfall ring):
-## while this lasts it hangs still and faint and can't hurt. It brightens
-## over its last WAKE s.
+## while this lasts it hangs still. It is asleep, faint and harmless, until
+## `wakes_at` s of it are left, and fills up over the WAKE s before that.
 var wait_t := 0.0
+var wakes_at := 0.0
 const WAKE := 0.35
 ## An enemy shot that goes out at the end of its range_left.
 var short := false
@@ -126,6 +127,10 @@ func twin() -> Node2D:
 	c.position = position
 	c.z_index = z_index
 	return c
+
+
+func asleep() -> bool:
+	return wait_t > wakes_at
 
 
 func step(dt: float) -> void:
@@ -306,7 +311,7 @@ func _draw() -> void:
 	if charged:
 		draw_circle(at, radius + 4, Color(1, 0.3, 0.06, 0.6))
 	if hostile:
-		if wait_t > 0.0:
+		if asleep():
 			_draw_waiting(at)
 			return
 		if _tex != null:
@@ -371,7 +376,7 @@ func _draw() -> void:
 func _draw_waiting(at: Vector2) -> void:
 	## Not harmful yet: faint and hollow, with a tick where it will fly. It
 	## fills up over its last moments.
-	var near := clampf(1.0 - wait_t / WAKE, 0.0, 1.0)
+	var near := clampf(1.0 - (wait_t - wakes_at) / WAKE, 0.0, 1.0)
 	var ink := Color(1.0, 0.45, 0.55, 0.3 + 0.3 * near)
 	draw_circle(at, radius * near, Color(ink, 0.5 * near))
 	draw_arc(at, radius, 0, TAU, 14, ink, 1.5)

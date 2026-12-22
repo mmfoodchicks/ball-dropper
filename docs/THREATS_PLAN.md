@@ -47,8 +47,8 @@ swallowed a sun shard.
 | **Armoured** | shell | 5 plates. Each hit breaks one plate and does nothing else; a hit worth 30% of its health breaks two. | Many small hits, or a few heavy ones. Burns, Blight and other statuses go through. |
 | **Regenerating** | shell | Heals 6% of its health a second once 1.8 s pass without harm (a burn counts as harm). Its bar shows the slice it wins back. | Finish it. Don't spread fire. |
 | **Vampiric** | shell | Heals 15% of its health when it lands a hit on you, a touch or a shot, once in 2 s at most. | Don't get hit. A block or a miss gives it nothing. |
-| **Volatile** | ground | Leaves a charge where it falls: 1.0 s, then a blast (76 px, 14 damage). | Wait a second before you grab its balls. |
-| **Molten** | ground | Leaves burning ground as it walks: a patch every 34 px, 0.45 s to heat up, 5 s of fire (24 px, 14 a second). The first 0.2 s in it are free. | Don't cross its path. |
+| **Volatile** | ground | Leaves a charge where it falls: 1.0 s, then a blast (84 px, 18 damage). | Wait a second before you grab its balls. |
+| **Molten** | ground | Leaves burning ground as it walks: a patch every 34 px, 0.45 s to heat up, 7 s of fire (28 px, 20 a second). The first 0.2 s in it are free. | Don't cross its path. |
 | **Hasted** | pace | Every 4.2 s it flashes for 0.35 s, then runs for 1.3 s at up to 2.2× its speed. Its shots come faster too. | Step aside at the flash. |
 
 - **One per family.** So a third power is always Hasted on top of a shell
@@ -147,7 +147,7 @@ Announced by name, with a laugh.
 - **Kill it** and it drops everything, plus an elite's pay, plus a
   treasure ball in the next Sieve. What it took from your pockets goes
   straight back there.
-- 50 health and always 128 px a second: faster than most enemies, slower
+- 90 health and always 128 px a second: faster than most enemies, slower
   than any hero, and it stops for 0.25 s at each pile.
 - A pile with Ball Mines goes off under it. It can't take what a Fetch
   Drone carries.
@@ -218,9 +218,11 @@ one power, and two of them at most carry more.
 
 **A fourth boss phase, Nightfall,** for the Warden and the Eclipse, at 20%
 health. The light shrinks as in a corrupted wave (the boss is always
-lit), and the spiral stops. Every 4.5 s a ring of 24 shots appears 230 px
-around you with an opening four shots wide, waits 0.8 s, then closes on
-the spot where you stood, at 180 px a second at most.
+lit), and the spiral stops. Every 4 s a ring of 32 shots (18 damage)
+appears 230 px around you with an opening four shots wide. For 0.45 s it
+fills in and can't hurt, so you see it before it counts. Then it is shut
+but for the opening. After 0.8 s it closes on the spot where you stood,
+at 180 px a second at most.
 - The opening lies at the end of a straight walk with no wall, crate, boss
   or arena edge in it, and away from fires where it can. If no way out is
   open, no ring comes.
@@ -296,14 +298,16 @@ had to agree to each change.
 | Vampiric shared a family with Hasted | It is a shell | "Heals when it hits you" is a way to last. Now a three-power elite always has one of each kind. |
 | +50% balls a power | +25% | At +50% the threats paid for more upgrades than they cost. |
 | Armour counted hits only | A heavy hit breaks two plates | Slow, heavy builds paid five shots for what fast ones clear in a blink. |
-| Molten 2.8 s, 18 px, 9 a second | 5 s, 24 px, 14 a second, a graze is free | It did next to nothing to a moving player. |
+| Molten 2.8 s, 18 px, 9 a second | 7 s, 28 px, 20 a second, a graze is free | It did next to nothing to a moving player. |
 | A sprint had no ceiling | 140 px a second at most | At later waves it outran the slowest heroes. |
 | Magnet in ring 3, 80 health, on 3 s of 5 | Ring 4, 60 health, on 2 s of 5, takes 1.5× while on | Three new kinds in one ring were enough, and it mostly soaked up time. Now its field is also your chance. |
 | Any shot that touched a Mimic woke it | Only one aimed by hand; or stand still and look | Stray shots found it for you. The owner wants observant players rewarded. |
 | The Thief just left | It stops to wave | The last chance, and the best moment of it. |
+| The Thief had 50 health | 90 | The bot caught nine in ten, and half was the plan. |
 | Caches in any block, 3★, no limit | From wave 6, 2★, one a run | Else players clear the first block, quit and start again. |
 | 18% of treasure balls held up to 3 Shards | 10%, always one | Three Shards from one lucky ball upset the Lantern's prices. |
 | Shards lost their use in ring 6 | They stand in for gear copies | The new rewards would have been worth nothing. |
-| Nightfall every 3 s | Every 4.5 s, with safeguards | Two rings could overlap, and the opening could face a crate. |
+| Nightfall every 3 s | Every 4 s, with safeguards | Two rings could overlap, and the opening could face a crate. |
+| Its 24 shots were harmless until they moved | 32 shots, harmless only while they fill in | A fast hero ran out between them before the ring woke. |
 | A cursed gate ate 30 balls, then paid ×5 | 70 balls, then ×4 | It paid 1.9 times a plain board, and hit the jackpot cap in one Sieve of fifteen. |
 | It could stand on any level with two lanes | Beside the first × only | Lower down, a × above it had already multiplied the balls, and the toll cost next to nothing. |

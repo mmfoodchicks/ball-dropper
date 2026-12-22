@@ -40,6 +40,7 @@ func test_night() -> void:
 	_test_night_comes(spot)
 	_test_night_attacks(spot)
 	_test_ring(spot)
+	_test_ring_shut(spot)
 	_test_ring_hit(spot)
 	_test_charges(spot)
 	_test_ring_times(spot)
@@ -192,21 +193,24 @@ func _test_ring(spot: Vector2) -> void:
 	for i in n - 1:
 		even = even and is_equal_approx(turns[i + 1] - turns[i], side)
 	check(even, "no other opening")
-	# It hangs, harmless: walk into a shot and stay there.
+	# It hangs and fills in, harmless: walk into a shot and stay there.
 	var held = shots[n / 2]
 	hero.position = held.position
 	var still := true
-	for i in int(ThreatsS.NIGHTFALL_WAIT / DT) - 2:
+	for i in int(ThreatsS.NIGHTFALL_FILL / DT) - 2:
 		arena.step(DT)
-		still = still and shots.all(func(b) -> bool: return b.alive and b.wait_t > 0.0)
-	check(still and held.position == hero.position, "it hangs still while it waits")
+		still = still and shots.all(func(b) -> bool: return b.alive and b.asleep())
+	check(still and held.position == hero.position, "it hangs still while it fills in")
 	check(run.hp == run.max_hp, "and hurts nobody")
 	for i in 4:
 		arena.step(DT)
 	check(run.hp < run.max_hp and not held.alive, "then it bites")
-	# It closes on where the hero stood, at one pace, and goes out there.
 	hero.position = spot + Vector2(0, 290)
 	hero.iframes = 99.0
+	while night.radius_now() == ThreatsS.NIGHTFALL_R:
+		arena.step(DT)
+	check(absf(night.age - ThreatsS.NIGHTFALL_WAIT) < 1.5 * DT, "and waits before it sets off")
+	# It closes on where the hero stood, at one pace, and goes out there.
 	var past := 0.0
 	var fast := 0.0
 	var was := night.radius_now() as float
@@ -223,6 +227,37 @@ func _test_ring(spot: Vector2) -> void:
 			past = maxf(past, (b.position - spot).dot(b.vel.normalized()))
 	check(past <= ThreatsS.NIGHTFALL_PACE * DT + 0.01, "no shot flies on past the centre")
 	check(_ring_shots().is_empty() and not night.out(), "and then it is gone")
+
+
+func _test_ring_shut(spot: Vector2) -> void:
+	## Nobody outruns it: a hero twice as fast as the fastest, off the moment
+	## it shows, is caught everywhere but in the opening and in the thin
+	## slits between two shots.
+	var speed: float = run.move_speed
+	var fastest := 0.0
+	for id: String in Bank.CHARACTERS:
+		fastest = maxf(fastest, float(Bank.CHARACTERS[id]["speed"]))
+	var half := NightS.half_opening()
+	var through := 0
+	var tries := 48
+	for i in tries:
+		var boss = _night(spot)
+		boss.position = spot + Vector2(0, -900)
+		run.move_speed = fastest * 2.0
+		_to_ring(boss)
+		var night = boss.night
+		var ang: float = night.way + half + (TAU - 2.0 * half) * (i + 0.5) / tries
+		# Straight out, whatever stands there.
+		var gone := 0.0
+		while night.out() and run.hp == run.max_hp and gone < ThreatsS.NIGHTFALL_R + 40.0:
+			arena.step(DT)
+			gone += run.move_speed * DT
+			hero.position = night.centre + Vector2.from_angle(ang) * gone
+		through += 1 if run.hp == run.max_hp else 0
+	run.move_speed = speed
+	check(
+		through <= tries / 3, "the ring is shut but for its opening (%d of %d)" % [through, tries]
+	)
 
 
 func _test_ring_hit(spot: Vector2) -> void:
@@ -525,12 +560,12 @@ func _test_ring_pup(spot: Vector2) -> void:
 	shot.prev_position = shot.position
 	shot.vel = Vector2.LEFT * ThreatsS.NIGHTFALL_PACE
 	arena.pals._pup_t = 0.0
+	for i in int(ThreatsS.NIGHTFALL_FILL / DT) - 2:
+		arena.step(DT)
+	check(shot.alive and arena.pals._pup_t == 0.0, "the Guard Pup lets a faint shot be")
 	for i in 30:
 		arena.step(DT)
-	check(shot.alive and arena.pals._pup_t == 0.0, "the Guard Pup lets a hanging shot be")
-	for i in 30:
-		arena.step(DT)
-	check(not shot.alive and run.hp == run.max_hp, "and eats it when it flies")
+	check(not shot.alive and run.hp == run.max_hp, "and eats it once it can hurt")
 	run.guard_pups = 0
 	arena.pals.step(DT)
 
@@ -545,7 +580,8 @@ func _test_ring_gate(spot: Vector2) -> void:
 	var shot = _ring_shots()[0]
 	_stick.vec = Vector2.RIGHT
 	hero.iframes = 99.0
-	shot.position = hero.position + Vector2(TuneS.GATE_AHEAD + 60.0, 0)
+	# In the gate's way, but not in the hero's.
+	shot.position = hero.position + Vector2(TuneS.GATE_AHEAD + 60.0, 24.0)
 	shot.prev_position = shot.position
 	for i in 45:
 		arena.step(DT)
