@@ -888,6 +888,7 @@ func _finish_autoplay(won: bool) -> void:
 		if _boss_left >= 0.0:
 			summary["boss_left"] = snappedf(_boss_left, 0.01)
 			summary["boss_time"] = snappedf(_boss_time, 0.1)
+		summary.merge(ArenaS.BotS.report(run))
 		print("AUTOPLAY_RESULT %s" % JSON.stringify(summary))
 		if career != null:
 			career.print_row(new_gear.size())
