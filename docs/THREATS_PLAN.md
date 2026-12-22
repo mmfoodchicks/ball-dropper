@@ -138,7 +138,9 @@ Announced by name, with a laugh.
   on the ground it comes for you: a touch does no damage but takes 10% of
   what you have earned since the last Sieve (3 to 40 balls), at most
   twice. It never touches the bank.
-- Its sack grows with what it holds, and the number floats above it.
+- Its sack grows with what it holds, and the number floats above it. Off
+  screen it has an arrow of its own at the screen's edge: with a ball on
+  it once it carries any, blinking when it leaves.
 - After 18 s, or as soon as it is the last enemy, it opens an exit about
   300 px off and runs for it. There it stops to wave goodbye for 0.6 s:
   the last chance. Then the sack is gone.
@@ -162,21 +164,33 @@ the pour ends on one ball worth steering.
   Sieve's own cap. The run's gold multipliers apply on top.
 - One in ten also holds a Shard. Always one: gates don't multiply it.
 - Adds ignore it. A live subtract eats it. Split Peg doesn't split it.
-- It is kept on a loss, like any gold.
+- It is kept on a loss, like any gold. If you quit while the Sieve pours,
+  it counts as landed, like the rest of the pour.
 
 **Cursed gate** (ring 4 on, 55% of boards, one a board). It takes the
-place of a subtract on a level with two or more lanes that hold still.
-It is **hungry** first: it eats the first 30 balls (dropped balls, like
-any subtract). Then it opens as a **×5** for the rest of the pour (×3 in
-the first Sieve).
-- A big pour sent straight at it does better than a ×2 lane. A small
+place of a subtract that stands right beside the first × gate from the
+top, so the choice is the sure × or the hungry one, and there is always a
+way round it (92% of boards have such a spot).
+It is **hungry** first: it eats the first 70 balls (dropped balls, like
+any subtract). Then it opens as a **×4** for the rest of the pour. In a
+run's first, smaller Sieve it eats 50 and opens as a ×3.
+- A big pour sent straight at it does better than the sure lane. A small
   pour, or a careless one, just feeds it.
-- Its label shows both: "−30" with "×5" under it.
-- Gate Hacker halves the 30. Tight Gate and Lucky Gates don't count it.
+- Its label shows both: "−70" with "×4" under it.
+- Gate Hacker halves the toll. Tight Gate and Lucky Gates don't count it.
 - The jackpot cap (12×) holds.
-- **The bar it has to pass:** with the best aim, a board with one pays at
-  most 1.25× what a plain board does. If it pays more, the toll rises to
-  50 first; then the ×5 drops to ×4.
+- **The bar it has to pass:** a board with one pays at most 1.25× what the
+  same board pays without it. Measured in pairs on every board that has
+  room for one (medians, ring 5):
+
+| Toll, × | Best aim | Average aim | Careless aim | Opened (best aim) |
+|---|---|---|---|---|
+| 30, ×5 (first planned) | 1.92 | | | 89% |
+| 50, ×4 | 1.43 | | | 68% |
+| 65, ×4 | 1.24 | 1.26 | 1.19 | 57% |
+| **70, ×4** | **1.18** | **1.24** | **1.17** | **48%** |
+| 40, ×3 in the first Sieve | 1.25 | 1.25 | | 64% |
+| **50, ×3 in the first Sieve** | **1.14** | **1.17** | | **51%** |
 
 ## 5. The Long Night (ring 6 on)
 
@@ -193,7 +207,7 @@ one power, and two of them at most carry more.
   right stick can aim into the dark.
 - **Nothing strikes from where you can't answer.** An enemy that fires, or
   is about to charge, sprint or blow up, is lit until 1 s after, so
-  auto-aim finds it.
+  auto-aim finds it. Shooters show as soon as their loading ring does.
 - **Every warning shows above the dark:** charge lines, the sprint's
   flash, Volatile rings, burning ground, a Magnet's field, a Ball Thief's
   way out, and all enemy shots.
@@ -207,7 +221,9 @@ health. The light shrinks as in a corrupted wave (the boss is always
 lit), and the spiral stops. Every 4.5 s a ring of 24 shots appears 230 px
 around you with an opening four shots wide, waits 0.8 s, then closes on
 the spot where you stood, at 180 px a second at most.
-- The opening never faces a wall, a crate or the arena's edge.
+- The opening lies at the end of a straight walk with no wall, crate, boss
+  or arena edge in it, and away from fires where it can. If no way out is
+  open, no ring comes.
 - The boss doesn't charge while a ring is out.
 - Shots that reach the middle vanish there.
 
@@ -227,7 +243,7 @@ needs them), so it isn't offered there.
 - One Magnet, one Mimic and one Ball Thief at a time, two Splitters a
   wave. No extras in the boss wave.
 - Enemy count stays under the 30 cap. Pieces and extras count.
-- The dark is one quad and one small shader at most.
+- The dark is one mesh that never changes, with no shader.
 
 ## 7. Bots
 
@@ -289,3 +305,5 @@ had to agree to each change.
 | 18% of treasure balls held up to 3 Shards | 10%, always one | Three Shards from one lucky ball upset the Lantern's prices. |
 | Shards lost their use in ring 6 | They stand in for gear copies | The new rewards would have been worth nothing. |
 | Nightfall every 3 s | Every 4.5 s, with safeguards | Two rings could overlap, and the opening could face a crate. |
+| A cursed gate ate 30 balls, then paid ×5 | 70 balls, then ×4 | It paid 1.9 times a plain board, and hit the jackpot cap in one Sieve of fifteen. |
+| It could stand on any level with two lanes | Beside the first × only | Lower down, a × above it had already multiplied the balls, and the toll cost next to nothing. |

@@ -36,6 +36,7 @@ frame 40 × 40.
 | `treasure_ball.png` | 8 × 2 of 24 | 192 × 48 |
 | `gate_cursed.png` | 8 × 2 of 96 × 32 | 768 × 64 |
 | `boss.png` | 5 more rows, 8 × 20 of 64 | 512 × 1280 |
+| `dark_eyes.png` | 4 × 1 of 16 | 64 × 16 |
 
 ## 2. The enemy sheets
 
@@ -172,11 +173,11 @@ Hasted and row 6), so keep each one light.
 - **`treasure_ball.png`**: one big ball that drops last. Row 0 is gold, row
   1 has a violet Shard set in it. It must stand out among 40 plain balls at
   a glance. Both rows loop (a slow roll or a gleam).
-- **`gate_cursed.png`**: a gate that eats the first 30 balls and then pays
-  ×5. Row 0 is hungry (a mouth, teeth, something alive), row 1 is fed and
-  open (gold, generous). It is stretched to the gate's width, and the code
-  writes "−30" and "×5" over it and fills a bar as it eats, so keep the
-  middle calm.
+- **`gate_cursed.png`**: a gate that eats the first 70 balls and then
+  multiplies the rest by 4. Row 0 is hungry (a mouth, teeth, something
+  alive), row 1 is fed and open (gold, generous). It is stretched to the
+  gate's width, and the code writes "−70" and "×4" over it and fills a bar
+  as it eats, so keep the middle calm.
 
 ## 5. The boss's fourth phase
 
@@ -188,7 +189,17 @@ moving, attack, hurt, falling). Add five more below them in the same
 layout, frames of 64 × 64. The idea is an eclipse: the body has gone dark
 and light burns only round its edge. The placeholder draws phase 3 in dark
 blue with a pale blue rim (`a9c7ff`). Leave the first 15 rows where they
-are.
+are. The rings and the arrows to the way out are drawn in code.
+
+### Eyes in the dark
+
+In ring 6 some waves are played in the dark, with light only near the hero.
+Beyond it all the player sees of an enemy is a pair of eyes. The code draws
+dots; `dark_eyes.png` would replace them, last on the list. One pair of eyes
+fills each 16 × 16 frame: 0 looking straight at you, 1 looking left, 2
+looking right, 3 blinking. Paint them in white and greys: the game colours
+them, gold for elites (the ones whose fall brings the light back) and ember
+red for the rest.
 
 ## 6. What has to stay true
 
@@ -200,9 +211,8 @@ are.
   it must be the clearest frame of all.
 - **Enemy shots stay pink-red, yours stay warm**, as in
   docs/EFFECTS_HANDOFF.md section 3.
-- **It gets dark.** In ring 6 some waves are played in the dark, with light
-  only near the hero. The code draws the dark and the eyes in it. Bodies
-  need a bright spot or two, so they still read at the edge of the light.
+- **It gets dark.** The code draws the dark (section 5). Bodies need a
+  bright spot or two, so they still read at the edge of the light.
 - Pixel art needs no import settings.
 
 ## 7. Working alongside

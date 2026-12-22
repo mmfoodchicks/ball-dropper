@@ -20,9 +20,6 @@ const JITTER := 3.0
 const START_VEL := Vector2(0.0, 40.0)
 ## A finger that moves further than this is steering, not tapping.
 const TAP_SLOP := 12.0
-## The cursed gate in a run's first Sieve: a smaller toll and a smaller ×.
-const FIRST_TOLL := 40
-const FIRST_MULT := 3
 
 var rng := RandomNumberGenerator.new()
 var stage := Stage.NONE
@@ -222,7 +219,7 @@ func outcome() -> Dictionary:
 static func terms_of(sieve: int) -> Vector2i:
 	## Its toll and the × it opens as, by the Sieve's place in the run.
 	if sieve <= 0:
-		return Vector2i(FIRST_TOLL, FIRST_MULT)
+		return Vector2i(ThreatsS.CURSED_FIRST_TOLL, ThreatsS.CURSED_FIRST_MULT)
 	return Vector2i(ThreatsS.CURSED_TOLL, ThreatsS.CURSED_MULT)
 
 

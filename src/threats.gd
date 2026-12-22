@@ -191,8 +191,14 @@ const TREASURE_CAP := 12
 const TREASURE_WAIT := 1.0
 
 const CURSED_CHANCE := 0.55
-const CURSED_TOLL := 30
-const CURSED_MULT := 5
+## The balls it eats before it opens, and the × it opens as; in a run's
+## first, smaller pour less of both. Measured on every board: at the toll of
+## 30 and the ×5 first planned a good aim made nearly twice a plain board's
+## pay. The bar is 1.25 times, whoever aims.
+const CURSED_TOLL := 70
+const CURSED_MULT := 4
+const CURSED_FIRST_TOLL := 50
+const CURSED_FIRST_MULT := 3
 
 # ---------------------------------------------------------------- the night
 
