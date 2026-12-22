@@ -173,6 +173,12 @@ func begin_drop() -> void:
 	Sfx.play("drop_start")
 
 
+func drop_label() -> String:
+	## What DROP pours: a Sieve may open for its treasure ball alone.
+	var throw: int = run.sieve_throw()
+	return "TREASURE" if throw <= 0 and threats.holding() else BalanceS.fmt(throw)
+
+
 func set_aim(x: float) -> void:
 	aim_x = clampf(x, 40.0, 440.0)
 

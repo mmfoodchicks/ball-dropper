@@ -526,7 +526,7 @@ func _test_live_treasure() -> void:
 	touch(0, Vector2(120, 400), true)
 	touch(0, Vector2(120, 400), false)
 	check(d.aim_x == 120.0, "aimed by a touch")
-	tap("DROP")
+	tap("DROP TREASURE")
 	await settle()
 	check(d.phase == "dropping", "DROP works with nothing to pour")
 	_until(d, func() -> bool: return game.state == "result")
