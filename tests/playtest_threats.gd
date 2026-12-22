@@ -515,8 +515,10 @@ func _test_thief_steals() -> void:
 	for d: Dictionary in arena.pickups.drops:
 		d["age"] = 1.0
 	hero.position = _spot + Vector2(-250, 0)
+	check(_arrows() == ["balls", "enemy", "thief"], "an arrow of its own %s" % [_arrows()])
 	_go(t, 7.0)
 	check(t.brain.sack == 40 and arena.pickups.remaining == 0, "it empties the ground")
+	check(_arrows() == ["thief with balls"], "which shows a ball now %s" % [_arrows()])
 	check(t.brain.size() > 0, "and its sack grows")
 	check(run.balls == 0, "nobody was paid for them")
 	# With nothing on the ground it goes for the hero's pockets.
@@ -554,19 +556,38 @@ func _test_thief_steals() -> void:
 	check(run.treasure_due and run.thieves_caught == 1, "and the next Sieve has a treasure ball")
 
 
+func _arrows() -> Array:
+	## What the HUD's arrows point to.
+	var hud = game.hud
+	var names := {
+		hud.BALL_ARROW: "balls",
+		hud.ENEMY_ARROW: "enemy",
+		hud.THIEF_ARROW: "thief",
+		Color.WHITE: "thief, leaving",
+	}
+	var out: Array = []
+	for p: Dictionary in hud.pointers():
+		var what: String = names[p["color"]]
+		out.append(what + (" with balls" if p["ball"] and what != "balls" else ""))
+	return out
+
+
 func _test_thief_leaves() -> void:
 	_quiet()
 	_put("crusher", Vector2(0, -290)).charge_cd = 99.0
 	arena.frantic = true
 	var t = _put("thief", Vector2(120, 0))
+	check(_arrows() == ["thief"], "nearest of all, it has one arrow, not two %s" % [_arrows()])
 	t.brain.stay = 0.05
 	t.brain.sack = 30
 	var top := 0.0
 	var seconds := 0.0
 	var waved := 0.0
+	var blinks := 0
 	while t.alive and seconds < 12.0:
 		var from: Vector2 = t.position
 		t.step(DT)
+		blinks += 1 if _arrows().any(func(a): return a.begins_with("thief, leaving")) else 0
 		top = maxf(top, t.position.distance_to(from) / DT)
 		waved += DT if t.brain.bow > 0.0 else 0.0
 		seconds += DT
@@ -574,6 +595,7 @@ func _test_thief_leaves() -> void:
 	check(not t.alive and t.brain.gone, "its time up, it leaves (%.1f s)" % seconds)
 	check(absf(waved - ThreatsS.THIEF_BOW) < 0.05, "waving first, the last chance")
 	check(top <= ThreatsS.THIEF_TOP + 1.0, "never faster than its top speed (%.0f)" % top)
+	check(absf(blinks * DT - seconds * 0.5) < 0.3, "its arrow blinks half the time")
 	check(run.thief_lost >= 30 and _on_ground() == 0, "with the sack")
 	arena._cleanup()
 	check(arena.enemies.size() == 1, "and is off the field")

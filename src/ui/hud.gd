@@ -9,6 +9,11 @@ signal drop_pressed
 const BalanceS := preload("res://src/balance.gd")
 const ThreatTipS := preload("res://src/ui/threat_tip.gd")
 
+## The arrows at the screen's edge (pointers()).
+const BALL_ARROW := Color("ffda61")
+const ENEMY_ARROW := Color("ff7c83")
+const THIEF_ARROW := Color("d9b8ff")
+
 var run = null
 var arena = null
 var dropper = null
@@ -270,12 +275,29 @@ func _leave_loot() -> void:
 func _draw() -> void:
 	if _mode != "combat" or arena == null or not arena.hero.alive:
 		return
+	for p: Dictionary in pointers():
+		_pointer(p["at"], p["color"], p["ball"])
+
+
+func pointers() -> Array:
+	## What the arrows at the screen's edge point to while it is off screen:
+	## the nearest balls, the nearest enemy and the Ball Thief, which has an
+	## arrow of its own: with a ball once it carries any, blinking when it
+	## leaves with them.
 	var pos: Vector2 = arena.hero.position
+	var out: Array = []
 	if arena.pickups.remaining > 0:
-		_pointer(arena.pickups.closest(pos), Color("ffda61"), true)
+		out.append({"at": arena.pickups.closest(pos), "color": BALL_ARROW, "ball": true})
 	var target = arena.nearest_enemy(pos, false)
-	if target != null:
-		_pointer(target.position, Color("ff7c83"), false)
+	var thief = arena.director.thief()
+	if target != null and target != thief:
+		out.append({"at": target.position, "color": ENEMY_ARROW, "ball": false})
+	if thief != null:
+		var col := THIEF_ARROW
+		if thief.brain.way != Vector2.INF and fmod(thief.brain.clock, 0.3) < 0.15:
+			col = Color.WHITE
+		out.append({"at": thief.position, "color": col, "ball": thief.brain.sack > 0})
+	return out
 
 
 func _pointer(world: Vector2, color: Color, ball: bool) -> void:
@@ -299,4 +321,4 @@ func _pointer(world: Vector2, color: Color, ball: bool) -> void:
 	)
 	if ball:
 		draw_circle(p - dir * 10, 5, Color("332415"))
-		draw_circle(p - dir * 10, 3, color)
+		draw_circle(p - dir * 10, 3, BALL_ARROW)
