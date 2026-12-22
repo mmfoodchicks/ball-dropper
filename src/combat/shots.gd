@@ -141,7 +141,7 @@ func step_bullets(dt: float) -> void:
 		if b.alive and arena.ground.stops(b.prev_position, b.position, b.radius):
 			# Mason's Trowel: a low wall stops enemy shots.
 			b.alive = false
-		if b.alive and arena.hero.alive:
+		if b.alive and b.wait_t <= 0.0 and arena.hero.alive:
 			var near := Geometry2D.get_closest_point_to_segment(
 				arena.hero.position, b.prev_position, b.position
 			)
@@ -156,6 +156,8 @@ func step_bullets(dt: float) -> void:
 
 func _shot_by(b) -> String:
 	## Who fired an enemy shot, for the run log.
+	if b.cause != "":
+		return b.cause
 	if not is_instance_valid(b.shooter):
 		return "shot"
 	return "%s shot" % (b.shooter.kind if "kind" in b.shooter else "boss")

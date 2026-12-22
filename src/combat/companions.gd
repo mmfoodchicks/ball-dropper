@@ -342,7 +342,7 @@ func _step_pup(b: Dictionary, i: int, dt: float, k: float, fighting: bool) -> vo
 	if not fighting or _pup_t > 0.0:
 		return
 	for eb in arena.enemy_bullets:
-		if eb.alive and eb.position.distance_to(b["pos"]) < eb.radius + 9.0:
+		if eb.alive and eb.wait_t <= 0.0 and eb.position.distance_to(b["pos"]) < eb.radius + 9.0:
 			eb.alive = false
 			_pup_t = TuneS.pup_every(wanted("pup"))
 			b["flash"] = 0.25
@@ -358,7 +358,7 @@ func _threat():
 	var best = null
 	var best_d := TuneS.PUP_WATCH * TuneS.PUP_WATCH
 	for eb in arena.enemy_bullets:
-		if not eb.alive or _claimed.has(eb):
+		if not eb.alive or eb.wait_t > 0.0 or _claimed.has(eb):
 			continue
 		var off: Vector2 = hero.position - eb.position
 		var d := off.length_squared()

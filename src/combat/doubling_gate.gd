@@ -46,7 +46,7 @@ func step(dt: float) -> void:
 			if _crossed(b, b.radius, sides) and live:
 				_double_shot(b)
 	for b in arena.enemy_bullets.duplicate():
-		if b.alive and not b.doubled:
+		if b.alive and not b.doubled and b.wait_t <= 0.0:
 			if _crossed(b, b.radius, sides) and live:
 				_double_enemy_shot(b)
 	for e in arena.enemies.duplicate():
