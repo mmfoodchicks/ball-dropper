@@ -12,6 +12,8 @@ extends Node2D
 ##    at its side (Lob with Orbit);
 ##  - "orbit": circles the hero for a while, hitting what it passes.
 ## gen 0 is a fired shot, gen 1 a Splinter shard: shards never split.
+## An enemy shot flies straight to the arena's edge; it may wait where it
+## appears first (wait_t), and go out sooner (short).
 
 const BalanceS := preload("res://src/balance.gd")
 const TuneS := preload("res://src/item_tuning.gd")
@@ -60,8 +62,17 @@ var swell := false
 var base_radius := 0.0
 var eggshell := false
 var can_near := false
-## An enemy shot: who fired it (Return to Sender aims back at them).
+## An enemy shot: who fired it (Return to Sender aims back at them), and
+## what the run log calls it when not "<shooter> shot".
 var shooter = null
+var cause := ""
+## An enemy shot that waits before it flies (the boss's Nightfall ring):
+## while this lasts it hangs still and faint and can't hurt. It brightens
+## over its last WAKE s.
+var wait_t := 0.0
+const WAKE := 0.35
+## An enemy shot that goes out at the end of its range_left.
+var short := false
 ## Lob: from, to, time flown; `landed` once it arrives.
 var lob_from := Vector2.ZERO
 var lob_to := Vector2.ZERO
@@ -120,6 +131,10 @@ func twin() -> Node2D:
 func step(dt: float) -> void:
 	prev_position = position
 	_age += dt
+	if wait_t > 0.0:
+		wait_t -= dt
+		queue_redraw()
+		return
 	if (
 		not hostile
 		and (swell or hang or boomerang or homing > 0 or mode == "orbit" or bounces_left > 0)
@@ -155,7 +170,8 @@ func step(dt: float) -> void:
 	if hang and hang_t < 0.0 and not returning and travelled >= TuneS.HANG_AT:
 		hang_t = TuneS.HANG_TIME
 	if hostile:
-		if not BalanceS.ARENA_RECT.grow(40.0).has_point(position):
+		var out := not BalanceS.ARENA_RECT.grow(40.0).has_point(position)
+		if out or (short and range_left <= 0.0):
 			alive = false
 		return
 	if returning and hero != null and position.distance_to(hero.position) < 14.0:
@@ -214,7 +230,7 @@ func _step_orbit(dt: float) -> void:
 
 func _step_lob(dt: float) -> void:
 	if homing > 0 and arena != null and not returning:
-		var target = arena.nearest_enemy(lob_to, false)
+		var target = arena.dark.nearest(lob_to)
 		if target != null and target.position.distance_to(lob_to) < BalanceS.LOB_SEEK:
 			lob_to = lob_to.lerp(target.position, minf(1.0, homing * 4.0 * dt))
 	lob_t += dt
@@ -229,7 +245,7 @@ func _steer(dt: float) -> void:
 	_seek_t -= dt
 	if _seek_t <= 0.0 or _seek == null or not _seek.alive:
 		_seek_t = BalanceS.HOMING_RECHECK
-		_seek = arena.nearest_enemy(position, false)
+		_seek = arena.dark.nearest(position)
 	var target = _seek
 	if target == null or not target.alive:
 		return
@@ -290,6 +306,9 @@ func _draw() -> void:
 	if charged:
 		draw_circle(at, radius + 4, Color(1, 0.3, 0.06, 0.6))
 	if hostile:
+		if wait_t > 0.0:
+			_draw_waiting(at)
+			return
 		if _tex != null:
 			_draw_tex(at)
 			return
@@ -347,6 +366,17 @@ func _draw() -> void:
 		return
 	draw_circle(at, radius, Color(tint.r, tint.g, tint.b, 0.55 if phasing else 1.0))
 	draw_circle(at, radius * 0.45, Color(1, 1, 1, 0.6 if phasing else 1.0))
+
+
+func _draw_waiting(at: Vector2) -> void:
+	## Not harmful yet: faint and hollow, with a tick where it will fly. It
+	## fills up over its last moments.
+	var near := clampf(1.0 - wait_t / WAKE, 0.0, 1.0)
+	var ink := Color(1.0, 0.45, 0.55, 0.3 + 0.3 * near)
+	draw_circle(at, radius * near, Color(ink, 0.5 * near))
+	draw_arc(at, radius, 0, TAU, 14, ink, 1.5)
+	var dir := vel.normalized()
+	draw_line(at + dir * (radius + 3.0), at + dir * (radius + 8.0), ink, 1.5)
 
 
 func _draw_tex(at: Vector2) -> void:

@@ -216,7 +216,10 @@ func _test_plinko(spot: Vector2) -> void:
 	check(absf(whole - roundf(whole)) < 0.01, "each at 45% of your damage")
 	run.burn = 0
 	var b: Dictionary = arena.pals.bodies[0]
-	check(b["pos"].distance_to(hero.position) < TuneS.PLINKO_LEASH + 20.0, "it stays near you")
+	# Off cover it may fly past its leash; at PLINKO_HOME of them it turns home.
+	var off: float = b["pos"].distance_to(hero.position)
+	var most: float = TuneS.PLINKO_LEASH * TuneS.PLINKO_HOME + 20.0
+	check(off < most, "it stays near you (%.0f px)" % off)
 	# Knocked far off, it paths home round cover.
 	var far: float = TuneS.PLINKO_LEASH * (TuneS.PLINKO_HOME + 1.0)
 	b["pos"] = arena.terrain.free_point(hero.position + Vector2(far, 0), TuneS.PLINKO_R)

@@ -4,6 +4,7 @@ extends RefCounted
 
 const BalanceS := preload("res://src/balance.gd")
 const ThreatBotS := preload("res://src/combat/bot_threats.gd")
+const BotRingsS := preload("res://src/combat/bot_rings.gd")
 
 
 static func stall_report(a) -> void:
@@ -99,6 +100,8 @@ static func move(a) -> Vector2:
 				flee += (pos - h.position).normalized() * 1.5
 	var ground: Vector2 = Vector2.ZERO if th == null else th.ground(pos)
 	flee += ground
+	if BotRingsS.sees(a):
+		return BotRingsS.way_out(a, flee)
 	var to_loot := Vector2.ZERO
 	var tangent := flee.rotated(PI * 0.5) * 0.35
 	var extra := Vector2.ZERO

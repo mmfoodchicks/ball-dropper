@@ -119,6 +119,7 @@ func _ready() -> void:
 		"test_pacts",
 		"test_threats",
 		"test_sieve2",
+		"test_dark",
 		"test_night",
 		"test_tips",
 		"test_bots"
@@ -300,7 +301,8 @@ func _core_cases() -> void:
 	var price: int = game.run.upgrade_price()
 	# The first card with a price (a pact on show is free).
 	var k := 0
-	while Pool.is_pact(game.current_offer[k]):
+	# Not a pact, nor a shop item: those don't raise the next price.
+	while str(game.current_offer[k].get("stage", "")) in ["pact", "shop"]:
 		k += 1
 	var bought_id := str(game.current_offer[k]["id"])
 	var others: Array = []

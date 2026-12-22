@@ -3,7 +3,6 @@ extends "res://tests/playtest_tips.gd"
 ## 7): hostile ground, the Mimic, the Ball Thief and Hasted elites.
 ## tests/playtest.tscn runs this script, which inherits every other case.
 
-const BotS := preload("res://src/combat/arena_bot.gd")
 const ThreatBotS := preload("res://src/combat/bot_threats.gd")
 
 

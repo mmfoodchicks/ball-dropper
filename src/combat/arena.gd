@@ -34,6 +34,7 @@ const FxS := preload("res://src/fx/fx.gd")
 const StoryS := preload("res://src/story.gd")
 const DirectorS := preload("res://src/combat/director.gd")
 const HostileS := preload("res://src/combat/hostile_ground.gd")
+const NightS := preload("res://src/combat/night.gd")
 
 var run = null
 var joy_move = null
@@ -68,6 +69,8 @@ var ground
 ## (director.gd), and the ground that hurts the hero (hostile_ground.gd).
 var director := DirectorS.new()
 var hostile
+## The dark of a corrupted wave and of Nightfall (night.gd).
+var dark
 
 var _banner_text := ""
 var _banner_t := 0.0
@@ -141,6 +144,7 @@ func _ready() -> void:
 	pals.setup(self)
 	pals.z_index = 6
 	add_child(pals)
+	dark = NightS.over(self)
 	start_wave(run.wave)
 
 
@@ -286,6 +290,7 @@ func step(dt: float) -> void:
 		hero.step(dt, move, Vector2.ZERO)
 	if hero.alive and state != "idle":
 		_pick_up(dt)
+	dark.step(dt)
 	fx.step(dt)
 	_follow()
 	queue_redraw()
@@ -678,6 +683,8 @@ func random_target(from: Vector2, rng_roll: float):
 	var reach: float = run.aim_reach
 	var seen: Array = []
 	for e in enemies:
+		if dark.hides(e):
+			continue
 		if e.alive and e.spawn_t <= 0.0 and not e.shielded and not e.disguised:
 			if from.distance_squared_to(e.position) < reach * reach:
 				if not terrain.blocked(from, e.position, run.bullet_radius):
@@ -696,6 +703,8 @@ func nearest_enemy(from: Vector2, visible_only := true):
 	var best_d := INF
 	for e in enemies:
 		if not e.alive or e.spawn_t > 0.0 or e.disguised or (visible_only and e.shielded):
+			continue
+		if visible_only and dark.hides(e):
 			continue
 		var d := from.distance_squared_to(e.position)
 		if (
