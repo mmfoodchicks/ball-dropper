@@ -40,6 +40,7 @@ extends Node
 
 const BalanceS := preload("res://src/balance.gd")
 const RunStateS := preload("res://src/run_state.gd")
+const RunPayS := preload("res://src/run_pay.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
 const TownS := preload("res://src/town.gd")
@@ -573,13 +574,15 @@ func _on_boss_defeated() -> void:
 		Meta.record_boss_win(true)
 		_log_run(boss_kind, 0, 0.0)
 		new_gear = []
+		_pay_found()
 		var cleared := {
 			"title": "RING CLEARED",
 			"subtitle": "%s driven down a ring" % StoryS.MEGA_BOSS,
 			"story": "\n".join(StoryS.mega_win_lines(Meta.area)),
-			"lines": [],
+			"lines": RunPayS.found_lines(run),
 			"gold": 0,
 			"mats": 0,
+			"gear": new_gear,
 		}
 		screens.show_victory(cleared)
 		return
@@ -589,26 +592,31 @@ func _on_boss_defeated() -> void:
 	var performance := int(round(200.0 * run.hp_frac()))
 	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch, run.wave_count)
 	gold = int(round((gold + run.bonus_gold) * mult))
-	var mats := BalanceS.victory_materials(run.boss_flawless)
+	var boss_mats := BalanceS.victory_materials(false)
+	var mats := BalanceS.victory_materials(run.boss_flawless) + RunPayS.win_shards(run.area)
 	Meta.add_rewards(gold, mats)
 	Meta.record_boss_win(false)
 	_log_run(boss_kind, gold, 0.0)
 	var warden: bool = Meta.area_wins <= BalanceS.MEGA_UNLOCK_WINS
-	new_gear = Meta.grant_run_gear(run.character_id, true, run.wave, warden)
+	var star: int = RunPayS.win_star(run.area)
+	new_gear = Meta.grant_run_gear(run.character_id, true, run.wave, warden, star)
+	mats += _pay_found()
 	var lines := [
 		["waves cleared", "+%d" % (run.wave_count * 12)],
-		["boss bonus", "+300"],
+		["boss bonus", "+300, +%s" % TownS.shards_text(boss_mats)],
 		["balls earned (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
 	if run.crit_gold_earned > 0:
 		lines.append(["lucky crits", "+%d" % run.crit_gold_earned])
+	lines.append_array(RunPayS.gold_lines(run))
 	if BalanceS.area_gold_mult(run.area) > 1.0:
 		lines.append(["Lantern bonus", "x%.2f" % BalanceS.area_gold_mult(run.area)])
 	if run.glow_bonus > 0.0:
 		lines.append(["Town Glow", "+%d%%" % roundi(run.glow_bonus * 100.0)])
 	if run.boss_flawless:
 		lines.append(["kept at least 50% HP", "+1 shard"])
+	lines.append_array(RunPayS.found_lines(run) + RunPayS.win_lines(run.area))
 	var rewards := {
 		"gold": gold,
 		"mats": mats,
@@ -630,6 +638,7 @@ func _on_hero_down() -> void:
 	_log_run("loss", gold, left)
 	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
+	var shards := _pay_found()
 	if arena.boss != null:
 		# For the bot's summary: how close the hero came.
 		_boss_left = arena.boss.hp / arena.boss.max_hp
@@ -640,7 +649,18 @@ func _on_hero_down() -> void:
 	_set_joysticks(false)
 	Sfx.jingle_lose()
 	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega, prior_best)
-	screens.show_gameover(run.wave, gold, story, new_gear)
+	var lines: Array = RunPayS.gold_lines(run) + RunPayS.found_lines(run)
+	screens.show_gameover(run.wave, gold, story, new_gear, lines, shards)
+
+
+func _pay_found() -> int:
+	## However the run ended: the Shards and gear found on the way
+	## (src/run_pay.gd). Always after a ring clear is recorded, which wipes
+	## the Shards the Lantern held. Returns the Shards.
+	var shards: int = RunPayS.found_shards(run)
+	Meta.add_rewards(0, shards)
+	new_gear.append_array(Meta.grant_gear(run.character_id, RunPayS.cache_stars(run)))
+	return shards
 
 
 func _on_gameover_retry() -> void:
@@ -767,6 +787,7 @@ func _on_abandon() -> void:
 	var cleared: int = run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
 	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
+	_pay_found()
 	_free_arena()
 	_free_dropper()
 	_go_title()

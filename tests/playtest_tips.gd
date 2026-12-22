@@ -3,6 +3,7 @@ extends "res://tests/playtest_night.gd"
 ## Long Night run pays (docs/THREATS_PLAN.md sections 1 and 5).
 ## tests/playtest.tscn runs this script, which inherits every other case.
 
+const RunPayS := preload("res://src/run_pay.gd")
 const TipS := preload("res://src/ui/threat_tip.gd")
 
 var tip = null
@@ -14,6 +15,10 @@ func test_tips() -> void:
 	await _test_tip_moves()
 	await _test_tip_ends()
 	await _test_tip_sieve()
+	await _test_pay_clear()
+	await _test_pay_win()
+	await _test_pay_loss()
+	await _test_pay_quit()
 	_finished = true
 
 
@@ -236,3 +241,142 @@ func _test_tip_sieve() -> void:
 	Meta.wipe()
 	game._go_title()
 	await settle()
+
+
+# ---------------------------------------------------------------- the pay
+
+
+func find_things() -> void:
+	## One of each find, and a cache more than a run may keep.
+	run.night_caches = ThreatsS.CACHES + 1
+	run.treasure_gold = 80
+	run.bonus_gold = 80
+	run.treasure_shards = 1
+	run.bonus_shards = 1
+
+
+func found_shards() -> int:
+	return 1 + ThreatsS.CACHES * ThreatsS.CACHE_SHARDS
+
+
+func stars_after(owned: int) -> Array:
+	## The stars of the copies that came after the first `owned`.
+	var out: Array = Meta.gear.slice(owned).map(func(g): return int(g["star"]))
+	out.sort()
+	return out
+
+
+func says(id: String, text: String) -> bool:
+	for l in game.screens._boxes[id].find_children("*", "Label", true, false):
+		if text in l.text:
+			return true
+	return false
+
+
+func _test_pay_clear() -> void:
+	## The Eclipse falls: the Lantern burns what it held, and what this run
+	## found comes through the gate with the hero.
+	Meta.wipe()
+	await begin(6, true)
+	Meta.gold = 5000
+	Meta.materials = 9
+	var owned: int = Meta.gear.size()
+	find_things()
+	game._on_boss_defeated()
+	await screen("victory")
+	check(Meta.area == 7 and Meta.gold == 0, "the ring is cleared, its gold burned")
+	check(Meta.materials == found_shards(), "only the run's Shards: %d" % Meta.materials)
+	check(stars_after(owned) == [ThreatsS.CACHE_STAR], "and the cache's gear")
+	for text: String in ["Night Cache", "treasure balls", "NEW GEAR", ThreatsS.twist(7)]:
+		check(says("victory", text), "ring cleared names %s" % text)
+	# With nothing found, nothing is paid or named.
+	await begin(3, true)
+	owned = Meta.gear.size()
+	Meta.materials = 4
+	game._on_boss_defeated()
+	await screen("victory")
+	check(Meta.materials == 0 and Meta.gear.size() == owned, "nothing found: only the wipe")
+	check(not says("victory", "Night Cache"), "and no such line")
+
+
+func _test_pay_win() -> void:
+	## By the ring played, whatever ring's threats were sent.
+	for ring: int in [5, 6]:
+		Meta.wipe()
+		game.bot_threats = 11 - ring
+		await begin(ring)
+		game.bot_threats = -1
+		var night: bool = ring >= ThreatsS.RING_NIGHT
+		var owned: int = Meta.gear.size()
+		find_things()
+		# Every line the list can have, for the longest screen there is.
+		run.crit_gold_earned = 12
+		run.glow_bonus = 0.12
+		run.boss_flawless = true
+		game._on_boss_defeated()
+		await screen("victory")
+		var want: int = Bank.victory_materials(true) + found_shards()
+		want += ThreatsS.NIGHT_WIN_SHARDS if night else 0
+		check(Meta.materials == want, "ring %d: %d Shards, got %d" % [ring, want, Meta.materials])
+		check(says("victory", "+%d SHARDS" % want), "and says so")
+		var own: int = ThreatsS.NIGHT_WIN_STAR if night else 1
+		var stars: Array = [own, ThreatsS.CACHE_STAR, mini(ring + 1, 5)]
+		stars.sort()
+		check(stars_after(owned) == stars, "ring %d's gear: %s" % [ring, stars_after(owned)])
+		check(says("victory", "The Long Night") == night, "ring %d names The Long Night" % ring)
+		check(says("victory", "treasure balls  +80"), "and the treasure's gold")
+	Meta.wipe()
+
+
+func _test_pay_loss() -> void:
+	Meta.wipe()
+	await begin(6)
+	Meta.materials = 2
+	var owned: int = Meta.gear.size()
+	run.wave = 12
+	find_things()
+	game._on_hero_down()
+	await screen("gameover")
+	check(Meta.materials == 2 + found_shards(), "a fall keeps the Shards: %d" % Meta.materials)
+	check(stars_after(owned) == [1, ThreatsS.CACHE_STAR], "and the gear: %s" % [stars_after(owned)])
+	var total := "+%d shard" % found_shards()
+	for text: String in [total, "Night Cache", "treasure balls  +80", "treasure balls  +1 shard"]:
+		check(says("gameover", text), "the end names %s" % text)
+	await begin(6)
+	Meta.materials = 2
+	owned = Meta.gear.size()
+	game._on_hero_down()
+	await screen("gameover")
+	check(Meta.materials == 2 and Meta.gear.size() == owned, "nothing found, nothing paid")
+	check(not says("gameover", "shard"), "and nothing named")
+
+
+func _test_pay_quit() -> void:
+	## From the fight, the Sieve before and after DROP, and the shop.
+	for place: String in ["fight", "aim", "pour", "shop"]:
+		Meta.wipe()
+		await begin(6)
+		var owned: int = Meta.gear.size()
+		find_things()
+		run.balls = 4000
+		run.banked = 0
+		if place != "fight":
+			game._on_dropper_ready(5)
+			await settle()
+		if place == "pour":
+			tap("DROP")
+			await settle()
+		if place == "shop":
+			game._free_dropper()
+			game._open_shop()
+			await settle()
+		var from: String = {"fight": "combat", "shop": "upgrade"}.get(place, "dropper")
+		check(game.state == from, "%s: in %s" % [place, game.state])
+		game._on_pause_pressed()
+		await settle()
+		tap("ABANDON RUN")
+		await settle()
+		check(game.state == "title", "%s: quit" % place)
+		check(Meta.materials == found_shards(), "%s: %d Shards" % [place, Meta.materials])
+		check(stars_after(owned) == [ThreatsS.CACHE_STAR], "%s: the cache's gear" % place)
+	Meta.wipe()

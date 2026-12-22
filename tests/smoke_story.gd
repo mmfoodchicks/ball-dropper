@@ -2,6 +2,11 @@ extends RefCounted
 ## The rings' names, twists and rewards that need no scene
 ## (docs/THREATS_PLAN.md sections 1 and 5).
 
+const BalanceS := preload("res://src/balance.gd")
+const GearS := preload("res://src/gear.gd")
+const MetaS := preload("res://src/autoload/meta.gd")
+const RunPayS := preload("res://src/run_pay.gd")
+const RunStateS := preload("res://src/run_state.gd")
 const StoryS := preload("res://src/story.gd")
 const ThreatsS := preload("res://src/threats.gd")
 
@@ -17,6 +22,8 @@ func run(report: Callable) -> void:
 	_rings()
 	_memories()
 	_twists()
+	_pay()
+	_pay_order()
 
 
 func _check(ok: bool, label: String) -> void:
@@ -79,3 +86,77 @@ func _twists() -> void:
 		)
 		for line: String in "\n".join(lines).split("\n"):
 			_check(line.length() <= LINE, "fits: %s" % line)
+
+
+# ---------------------------------------------------------------- the pay
+
+
+func _pay() -> void:
+	## Found on the way and won in The Long Night: how much, and named.
+	var run = RunStateS.new()
+	_check(RunPayS.found_shards(run) == 0, "nothing found, nothing paid")
+	_check(RunPayS.found_lines(run).is_empty(), "and nothing listed")
+	_check(RunPayS.gold_lines(run).is_empty(), "no treasure, no line")
+	run.bonus_shards = 2
+	run.treasure_gold = 120
+	run.night_caches = 1
+	var cache: int = ThreatsS.CACHE_SHARDS
+	_check(RunPayS.found_shards(run) == 2 + cache, "treasure and cache Shards add up")
+	_check(RunPayS.cache_stars(run) == [ThreatsS.CACHE_STAR], "a cache holds one copy")
+	run.night_caches = 9
+	_check(RunPayS.found_shards(run) == 2 + ThreatsS.CACHES * cache, "one cache a run at most")
+	_check(RunPayS.cache_stars(run).size() == ThreatsS.CACHES, "and one copy")
+	# What the arena sent does not matter, only the ring played.
+	run.area = 1
+	run.threat_ring = 6
+	_check(RunPayS.win_shards(run.area) == 0, "--threats=6 in ring 1 pays as ring 1")
+	for ring in range(1, 10):
+		var night: bool = ring >= ThreatsS.RING_NIGHT
+		var shards: int = ThreatsS.NIGHT_WIN_SHARDS if night else 0
+		_check(RunPayS.win_shards(ring) == shards, "ring %d's win: %d more" % [ring, shards])
+		var star: int = ThreatsS.NIGHT_WIN_STAR if night else 1
+		_check(RunPayS.win_star(ring) == star, "ring %d's win: a %d-star copy" % [ring, star])
+		_check(RunPayS.win_lines(ring).is_empty() != night, "ring %d names it" % ring)
+	# A lost run never pays more than a win's own bonus (star N: 2^(N-1) copies).
+	_check(ThreatsS.CACHES * cache <= ThreatsS.NIGHT_WIN_SHARDS, "a cache's Shard: a win's")
+	_check(ThreatsS.CACHE_STAR < ThreatsS.NIGHT_WIN_STAR, "a cache's gear: less than a win's")
+	var lines: Array = RunPayS.gold_lines(run) + RunPayS.found_lines(run) + RunPayS.win_lines(6)
+	_check(lines.size() == 3 + ThreatsS.CACHES, "%d lines name them" % lines.size())
+	for line: Array in lines:
+		var text := "%s  %s" % line
+		_check(text.length() <= LINE, "fits: %s" % text)
+
+
+func _pay_order() -> void:
+	## Clearing a ring wipes Shards and keeps gear, so what was found is paid
+	## after it. A plain win and a loss pay it as well.
+	var m = MetaS.new()
+	m.save_path = "user://smoke_pay.json"
+	m.wipe()
+	m.area = 6
+	m.materials = 7
+	var run = RunStateS.new()
+	run.night_caches = 1
+	run.bonus_shards = 1
+	m.record_boss_win(true)
+	_check(m.area == 7 and m.materials == 0, "a clear wipes the Shards it held")
+	m.add_rewards(0, RunPayS.found_shards(run))
+	var found: Array = m.grant_gear("fern", RunPayS.cache_stars(run))
+	_check(m.materials == 1 + ThreatsS.CACHE_SHARDS, "the run's own come through")
+	_check(found.size() == 1 and int(found[0]["star"]) == ThreatsS.CACHE_STAR, "and its gear")
+	var back = MetaS.new()
+	back.save_path = m.save_path
+	back.load_save()
+	_check(back.materials == m.materials and back.gear.size() == m.gear.size(), "saved")
+	_check(m.grant_gear("fern", []).is_empty(), "no cache, no copy")
+	_check(m.grant_gear("nobody", [2]).is_empty(), "no copy for a hero without gear")
+	# A win's own copy has the ring's stars; a loss keeps its 1-star one.
+	m.gear = []
+	var won: Array = m.grant_run_gear("fern", true, 15, true, RunPayS.win_star(6))
+	_check(won.map(func(g): return int(g["star"])) == [ThreatsS.NIGHT_WIN_STAR, 5], "%s" % [won])
+	var lost: Array = m.grant_run_gear("fern", false, 12, false, RunPayS.win_star(6))
+	_check(lost.map(func(g): return int(g["star"])) == [1], "a loss: 1 star, as ever")
+	m.wipe()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(m.save_path))
+	m.free()
+	back.free()

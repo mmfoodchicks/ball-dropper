@@ -22,6 +22,7 @@ const TuneS := preload("res://src/item_tuning.gd")
 const StoryS := preload("res://src/story.gd")
 const ThreatsS := preload("res://src/threats.gd")
 const GearS := preload("res://src/gear.gd")
+const TownS := preload("res://src/town.gd")
 const GearArtS := preload("res://src/ui/menu/gear_art.gd")
 
 const Stage := preload("res://src/ui/hero_stage.gd")
@@ -535,14 +536,23 @@ func show_result(result: Dictionary) -> void:
 # ---------------------------------------------------------------- run end
 
 
-func show_gameover(wave: int, gold_earned: int, story_line := "", new_gear := []) -> void:
+func show_gameover(
+	wave: int, gold_earned: int, story_line := "", new_gear := [], lines := [], shards := 0
+) -> void:
+	## `lines`: [name, amount] for what was found on the way, already in the
+	## two totals under them.
 	var box: VBoxContainer = _boxes["gameover"]
 	_clear(box)
 	box.add_child(_label("RUN OVER", 30, Color(1.0, 0.45, 0.4)))
 	box.add_child(_label("you fell on wave %d" % wave, 15))
 	if story_line != "":
 		box.add_child(_label(story_line, 12, Color(0.6, 0.7, 0.9)))
+	if not lines.is_empty():
+		_spacer(box, 2)
+		_amounts(box, lines)
 	box.add_child(_label("+%d gold" % gold_earned, 17, Color(1.0, 0.84, 0.3)))
+	if shards > 0:
+		box.add_child(_label("+" + TownS.shards_text(shards), 16, Color(0.8, 0.55, 1.0)))
 	_gear_lines(box, new_gear)
 	_spacer(box, 6)
 	var retry := _button("TRY AGAIN", 20, Color(1.0, 0.84, 0.3))
@@ -564,8 +574,10 @@ func show_victory(rewards: Dictionary) -> void:
 		_spacer(box, 2)
 		box.add_child(_label(str(rewards["story"]), 13, Color(0.85, 0.88, 1.0)))
 	_spacer(box, 4)
-	for line: Array in rewards["lines"]:
-		box.add_child(_label("%s  %s" % [line[0], line[1]], 14))
+	if area_cleared and not rewards["lines"].is_empty():
+		# The story has just told that the Lantern burns all it held.
+		box.add_child(_label("Yours to keep:", 13, Color(0.6, 0.7, 0.9)))
+	_amounts(box, rewards["lines"])
 	if not area_cleared:
 		_spacer(box, 2)
 		box.add_child(_label("TOTAL  +%d GOLD" % int(rewards["gold"]), 20, Color(1.0, 0.84, 0.3)))
@@ -576,6 +588,18 @@ func show_victory(rewards: Dictionary) -> void:
 	menu.pressed.connect(func() -> void: victory_menu.emit())
 	box.add_child(menu)
 	show_only("victory")
+
+
+func _amounts(box: VBoxContainer, lines: Array) -> void:
+	## [name, amount] a line, close together: a win in The Long Night can
+	## have a dozen, over three pieces of gear, and must fit the phone.
+	if lines.is_empty():
+		return
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	for line: Array in lines:
+		list.add_child(_label("%s  %s" % line, 14))
+	box.add_child(list)
 
 
 func _gear_lines(box: VBoxContainer, new_gear: Array) -> void:
