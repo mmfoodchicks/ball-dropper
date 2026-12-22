@@ -9,9 +9,10 @@ save to ring 6, and how that journey feels. The owner's order:
 2. **F2, done:** the career simulator (this document).
 3. **F3, done (0.5.1):** the economy pass. Lantern and ring gold, tuned
    against the career sim.
-4. **F4:** the new enemies, the elite modifiers, the ring twists, then
-   treasure balls and cursed gates, with a rough combat tune. Astra draws
-   all of their art (docs/EFFECTS_HANDOFF.md has the rules).
+4. **F4, being built:** the new enemies, the elite modifiers, the ring
+   twists, then treasure balls and cursed gates, with a rough combat tune
+   (docs/THREATS_PLAN.md). Astra draws all of their art
+   (docs/THREATS_ART.md).
 5. **F5:** the final combat retune with the career sim, then an APK.
 
 Every target here is a starting hypothesis until people play it. The
@@ -479,7 +480,8 @@ losses alone make it long.
 
 ## F4 and F5 in brief
 
-- **F4, new threats.** The reviewer's ring twists:
+- **F4, new threats.** The list as it was approved (docs/THREATS_PLAN.md
+  has the settled design: the Magnet now comes in ring 4, for one):
   - ring 2: elite modifiers. Volatile, Molten, Armoured (a shell that
     breaks after N hits), Vampiric, Regenerating, Hasted.
   - ring 3: the new enemies. Splitter; Mimic with tells (a blink, a
@@ -513,6 +515,19 @@ losses alone make it long.
     health. Rings 2–4 win 72%, 53% and 50% there. A novice career made
     125 tries there at full upgrades without a win. It needs its own
     fix, not only the shared knobs.
+
+  Three more jobs came out of the F4 reviews:
+  - **Close the quit farm.** A run's gold counts the balls it starts with,
+    and quitting in wave 1 pays them out: in ring 6 that is 341 gold for a
+    few seconds' work. Only balls won in the run should count. It goes in
+    together with the higher pay for lost runs, so an honest loss never
+    pays less than today.
+  - **Teach the model the new rewards** (Night Caches, the treasure ball's
+    Shards, and Shards standing in for gear copies, together about 40%
+    faster gear in ring 6) before any price moves.
+  - **Measure with the threats on.** They take some of the way from
+    94–97% wins at full upgrades to the target, so the enemy numbers only
+    have to do the rest.
 
 **Fixed cells on today's combat** (average bot, 32 seeds; Lantern and
 buildings at the level shown):
