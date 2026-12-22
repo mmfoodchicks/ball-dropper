@@ -1,17 +1,22 @@
 extends Node2D
-## Final-wave boss. Three HP-gated phases (GDD: multiple attack phases +
-## arena hazards). setup(area, mega) scales HP per campaign area; the mega
-## boss (the Eclipse, end of the 20-wave mega run) is bigger, faster and
-## fires denser patterns. Phases:
+## Final-wave boss. HP-gated phases, three and from ring 6 four (GDD:
+## multiple attack phases + arena hazards). setup(area, mega) scales HP per
+## campaign area; the mega boss (the Eclipse, end of the 20-wave mega run) is
+## bigger, faster and fires denser patterns. Phases:
 ##   P1  (100-70%): radial bullet rings + aimed fans
 ##   P2  (70-35%):  adds telegraphed charges and peon summons
 ##   P3  (35-0%):   adds a rotating bullet spiral and burning hazard zones
+##   P4  (20-0%):   Nightfall, from ring 6 (nightfall.gd): rings of shots
+##                  close in on the hero instead of the spiral
 ## After BOSS_ENRAGE_AFTER seconds (twice that for the mega boss) it
 ## enrages: faster attacks and harder hits, ramping every 15 seconds.
 
 const ItemFX := preload("res://src/fx/item_fx.gd")
+const NightFX := preload("res://src/fx/nightfall_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
+const ThreatsS := preload("res://src/threats.gd")
 const StatusS := preload("res://src/combat/status.gd")
+const NightS := preload("res://src/combat/nightfall.gd")
 
 var arena = null
 var hp := BalanceS.BOSS_HP
@@ -60,6 +65,8 @@ var _extra := 0
 var _draw_scale := 1.0
 ## Enrage steps so far (0: calm).
 var enrage := 0
+## The fourth phase's rings (null before it).
+var night = null
 
 
 func setup(area: int, is_mega: bool) -> void:
@@ -103,7 +110,9 @@ func step(dt: float, hero) -> void:
 func _update_phase() -> void:
 	var frac := hp / max_hp
 	var new_phase := 1
-	if frac <= BalanceS.BOSS_PHASE3_FRAC:
+	if frac <= ThreatsS.NIGHTFALL_AT and arena.run.threat_ring >= ThreatsS.RING_NIGHT:
+		new_phase = 4
+	elif frac <= BalanceS.BOSS_PHASE3_FRAC:
 		new_phase = 3
 	elif frac <= BalanceS.BOSS_PHASE2_FRAC:
 		new_phase = 2
@@ -114,6 +123,10 @@ func _update_phase() -> void:
 		arena.fx.floater(
 			position + Vector2(0, -radius - 16), "PHASE %d" % phase, Color(1, 0.5, 0.4), 20
 		)
+		if phase == 4:
+			night = NightS.new()
+			night.setup(self)
+			arena.threat_met.emit("nightfall")
 
 
 func _update_enrage() -> void:
@@ -214,7 +227,7 @@ func _attacks(dt: float, hero) -> void:
 	if phase >= 2:
 		if _move_state == "drift":
 			_charge_cd -= dt
-			if _charge_cd <= 0.0:
+			if _charge_cd <= 0.0 and (night == null or not night.out()):
 				_charge_cd = 4.2 * _rate()
 				_move_state = "windup"
 				_charge_t = 0.6
@@ -223,18 +236,21 @@ func _attacks(dt: float, hero) -> void:
 		if _summon_t <= 0.0:
 			_summon_t = 6.0 * _pace
 			arena.spawn_summons(4 if mega else 3)
-	if phase >= 3:
+	if phase == 3:
 		_spiral_t -= dt
 		if _spiral_t <= 0.0:
 			_spiral_t = 0.09
 			_spiral_angle += 0.38
 			_shoot(Vector2.from_angle(_spiral_angle))
 			_shoot(Vector2.from_angle(_spiral_angle + PI))
+	if phase >= 3:
 		_hazard_t -= dt
 		if _hazard_t <= 0.0:
 			_hazard_t = 5.0 * _rate()
 			arena.spawn_hazard(hero.position)
 			arena.spawn_hazard(arena.random_arena_point())
+	if night != null:
+		night.step(dt, hero, _move_state != "drift")
 
 
 func _shoot(dir: Vector2) -> void:
@@ -279,11 +295,17 @@ func take_hit(amount: float, crit: bool) -> void:
 
 
 func show_fall() -> void:
-	arena.fx.fall(position, _tex, (phase - 1) * 5 + 4, 112 * _draw_scale, false, 1.2)
+	arena.fx.fall(position, _tex, _row() + 4, 112 * _draw_scale, false, 1.2)
+
+
+func _row() -> int:
+	## This phase's first row on the sheet (five a phase). Without rows for
+	## the fourth, it fights on in the third's.
+	return mini(phase, _tex.get_height() / 320) * 5 - 5
 
 
 func _pose() -> Vector2i:
-	var row := (phase - 1) * 5
+	var row := _row()
 	if _move_state == "windup":
 		return Vector2i(clampi(int((0.6 - _charge_t) * 5), 0, 2), row + 2)
 	if _move_state == "charge":
@@ -297,7 +319,7 @@ func _pose() -> Vector2i:
 		return Vector2i(6 if _strike_t > 0.1 else 7, row + 2)
 	if flash_t > 0:
 		return Vector2i(0 if flash_t > 0.03 else 1, row + 3)
-	return Vector2i(int(elapsed * 10) % 8, row + (1 if phase == 3 else 0))
+	return Vector2i(int(elapsed * 10) % 8, row + (1 if phase >= 3 else 0))
 
 
 func _draw() -> void:
@@ -307,8 +329,12 @@ func _draw() -> void:
 			core = Color(0.7, 0.42, 1.0)
 		2:
 			core = Color(1.0, 0.62, 0.24)
-		_:
+		3:
 			core = Color(1.0, 0.3, 0.43)
+		_:
+			core = NightFX.MOON
+	if night != null:
+		NightFX.ring(self, night, night.centre - position)
 	if _move_state == "windup":
 		var pulse := 0.5 + 0.5 * sin(_charge_t * 40.0)
 		draw_line(Vector2.ZERO, _charge_dir * 500.0, Color(1.0, 0.3, 0.2, 0.35 * pulse), 4.0)
@@ -326,6 +352,10 @@ func _draw() -> void:
 	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
 	if mega and flash_t <= 0:
 		tint = Color(0.75, 0.6, 1.0)  # the Eclipse: dimmed, cold violet
+	if phase == 4:
+		NightFX.corona(self, aura, elapsed)
+		if flash_t <= 0 and _row() < 15:
+			tint = NightFX.DUSK
 	var half := 56.0 * _draw_scale
 	draw_texture_rect_region(
 		_tex, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(pose * 64, Vector2i(64, 64)), tint
