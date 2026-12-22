@@ -141,7 +141,18 @@ const RUN_LOG_COLUMNS := [
 	"gear_stars",
 	"hero_lvl",
 	"sieves",
-	"items"
+	"items",
+	# F4. New ones go last: a sheet of older rows still lines up.
+	"thieves",
+	"thieves_caught",
+	"thief_lost",
+	"mimic_bites",
+	"corrupt_waves",
+	"corrupt_clean",
+	"night_caches",
+	"treasure_gold",
+	"treasure_shards",
+	"hurt_by"
 ]
 
 
@@ -154,6 +165,19 @@ func run_log_text() -> String:
 			row.append(str(e.get(c, "")).replace(",", ";"))
 		lines.append(",".join(row))
 	return "\n".join(lines)
+
+
+static func worst_hurts(hurt_by: Dictionary, most := 5) -> String:
+	## The log's "boss:120/mimic:31": what hurt the hero most this run.
+	var names: Array = hurt_by.keys().filter(func(k: String) -> bool: return hurt_by[k] >= 0.5)
+	names.sort_custom(
+		func(a: String, b: String) -> bool:
+			return a < b if hurt_by[a] == hurt_by[b] else hurt_by[a] > hurt_by[b]
+	)
+	var out: Array = []
+	for k: String in names.slice(0, most):
+		out.append("%s:%d" % [k, roundi(hurt_by[k])])
+	return "/".join(out)
 
 
 func mark_run_start() -> void:

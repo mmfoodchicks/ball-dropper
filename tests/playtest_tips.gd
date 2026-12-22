@@ -19,6 +19,7 @@ func test_tips() -> void:
 	await _test_pay_win()
 	await _test_pay_loss()
 	await _test_pay_quit()
+	await _test_pay_log()
 	_finished = true
 
 
@@ -379,4 +380,31 @@ func _test_pay_quit() -> void:
 		check(game.state == "title", "%s: quit" % place)
 		check(Meta.materials == found_shards(), "%s: %d Shards" % [place, Meta.materials])
 		check(stars_after(owned) == [ThreatsS.CACHE_STAR], "%s: the cache's gear" % place)
+	Meta.wipe()
+
+
+func _test_pay_log() -> void:
+	## Every end writes the threats down.
+	await begin(6)
+	var counts := {
+		"thieves": 3,
+		"thieves_caught": 2,
+		"thief_lost": 41,
+		"mimic_bites": 4,
+		"corrupt_waves": 2,
+		"corrupt_clean": 1,
+		"night_caches": 1,
+		"treasure_gold": 120,
+		"treasure_shards": 1,
+	}
+	for key: String in counts:
+		run.set(key, counts[key])
+	hero.iframes = 0.0
+	hero.take_damage(12.0, true, false, "molten ground")
+	game._on_hero_down()
+	var row: Dictionary = Meta.run_log.back()
+	for key: String in counts:
+		check(int(row.get(key, -1)) == counts[key], "logged %s: %s" % [key, row.get(key)])
+	var hurt := str(row.get("hurt_by", ""))
+	check(hurt.begins_with("molten ground:"), "and what hurt: %s" % hurt)
 	Meta.wipe()

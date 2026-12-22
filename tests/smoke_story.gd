@@ -24,6 +24,7 @@ func run(report: Callable) -> void:
 	_twists()
 	_pay()
 	_pay_order()
+	_run_log()
 
 
 func _check(ok: bool, label: String) -> void:
@@ -160,3 +161,53 @@ func _pay_order() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(m.save_path))
 	m.free()
 	back.free()
+
+
+# ---------------------------------------------------------------- the run log
+
+
+func _run_log() -> void:
+	## The threats' columns come last, so a sheet of older rows still lines
+	## up, and a log from before them loads and copies out.
+	var cols: Array = MetaS.RUN_LOG_COLUMNS
+	var added := [
+		"thieves",
+		"thieves_caught",
+		"thief_lost",
+		"mimic_bites",
+		"corrupt_waves",
+		"corrupt_clean",
+		"night_caches",
+		"treasure_gold",
+		"treasure_shards",
+		"hurt_by",
+	]
+	var old: int = cols.find("items") + 1
+	_check(cols.slice(old) == added, "the log's new columns: %s" % [cols.slice(old)])
+	_check(old == 29 and cols[0] == "t", "the old ones keep their places")
+	var m = MetaS.new()
+	m.save_path = "user://smoke_log.json"
+	m.wipe()
+	var f := FileAccess.open(m.run_log_path(), FileAccess.WRITE)
+	f.store_string('[{"t": 5, "result": "loss", "ring": 2, "items": "pierce+blast"}]')
+	f.close()
+	m.load_save()
+	_check(m.run_log.size() == 1, "an old log loads")
+	m.log_run({"result": "win", "thieves": 2, "hurt_by": "boss:90/dark, cold:3"})
+	var rows: PackedStringArray = m.run_log_text().split("\n")
+	_check(rows.size() == 3, "a header and both runs")
+	for row: String in rows:
+		_check(row.split(",").size() == cols.size(), "%d cells: %s" % [cols.size(), row])
+	_check(rows[1].ends_with("pierce+blast" + ",".repeat(added.size())), "blank where unknown")
+	_check(rows[2].split(",")[cols.find("thieves")] == "2", "and filled where known")
+	# Hurt by: the five worst, worst first, in whole points.
+	_check(MetaS.worst_hurts({}) == "", "unhurt: blank")
+	var hurt := {"boss": 90.4, "spitter": 7.0, "mimic": 30.6, "molten ground": 30.6}
+	hurt.merge({"brute": 7.0, "other": 2.0, "boss hazard": 0.2})
+	var text: String = MetaS.worst_hurts(hurt)
+	_check(text == "boss:90/mimic:31/molten ground:31/brute:7/spitter:7", "the five worst: " + text)
+	_check(MetaS.worst_hurts({"boss": 0.2}) == "", "less than a point is nothing")
+	m.wipe()
+	for path: String in [m.save_path, m.run_log_path()]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	m.free()

@@ -694,6 +694,16 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"items": "+".join(run.picked_upgrades),
 				"t0": _run_started_unix,
 				"sieves": "/".join(_sieve_mults),
+				"thieves": run.thieves,
+				"thieves_caught": run.thieves_caught,
+				"thief_lost": run.thief_lost,
+				"mimic_bites": run.mimic_bites,
+				"corrupt_waves": run.corrupt_waves,
+				"corrupt_clean": run.corrupt_clean,
+				"night_caches": run.night_caches,
+				"treasure_gold": run.treasure_gold,
+				"treasure_shards": run.treasure_shards,
+				"hurt_by": Meta.worst_hurts(run.hurt_by),
 			},
 			true
 		)
