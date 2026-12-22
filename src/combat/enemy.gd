@@ -104,6 +104,8 @@ func setup(enemy_kind: String, wave: int, arena_ref) -> void:
 	body_color = def["color"]
 	if is_elite:
 		ball_drop = BalanceS.elite_ball_drop(wave, arena.run.elite_ball_mult)
+		if def.has("pieces"):
+			ball_drop = roundi(ball_drop * ThreatsS.SPLITTER_PAY)
 		if arena.run.ember == TuneS.PACT_OWED and kind not in ThreatsS.EXTRAS:
 			enrage()
 	var rng: RandomNumberGenerator = arena.rng

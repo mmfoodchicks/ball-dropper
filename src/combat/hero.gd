@@ -488,7 +488,7 @@ func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 	if run.slipstream:
 		# Slipstream: your movement toward the shot's way is added to it.
 		speed += maxf(0.0, velocity.dot(dir)) * TuneS.SLIP_SHARE
-	var b = arena.spawn_bullet(
+	arena.spawn_bullet(
 		position + dir * (radius() - 2.0),
 		dir * speed,
 		dmg,
@@ -500,7 +500,6 @@ func _shot(dir: Vector2, dmg: float, charged: bool, sure: bool) -> void:
 		null,
 		_aim_dist
 	)
-	b.by_hand = by_hand
 
 
 func _near_burning() -> bool:

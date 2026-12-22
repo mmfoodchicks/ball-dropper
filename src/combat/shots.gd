@@ -103,7 +103,7 @@ func hit(b, e) -> void:
 func step_bullets(dt: float) -> void:
 	## Moved from arena.gd (D4b-i), unchanged.
 	_hit_targets = arena._live_targets()
-	_hand_targets = arena._live_targets(true) if arena.hero.by_hand else _hit_targets
+	_hand_targets = arena._live_targets(true)
 	var field = arena.director.field_magnet()
 	for b in arena.bullets.duplicate():
 		if not b.alive:
@@ -127,11 +127,12 @@ func step_bullets(dt: float) -> void:
 		if b.bounces_left < prior_bounces:
 			arena.fx.accent(b.position, b.vel.normalized() * 10, ItemFX.Cue.SHARD)
 		if b.alive:
-			hit_pass(b, _hit_targets)
+			hit_pass(b, _hand_targets if b.by_hand else _hit_targets)
 		if b.eggshell and not b.alive and b.range_left > 0:
 			arena.fx.accent(b.position, Vector2(9, -8), ItemFX.Cue.SHARD)
 			arena.fx.accent(b.position, Vector2(-9, -5), ItemFX.Cue.SHARD)
 	_hit_targets = []
+	_hand_targets = []
 	for b in arena.enemy_bullets.duplicate():
 		if not b.alive:
 			continue
@@ -520,7 +521,7 @@ func lob_burst(b) -> void:
 	arena.fx.burst(b.position, Color(1.0, 0.75, 0.35), 8, 130.0)
 	Sfx.play("blast", 0.2, -8.0)
 	var caught: Array = []
-	for e in _targets():
+	for e in arena._live_targets(b.by_hand):
 		if e.alive and e.position.distance_to(b.position) < r + e.radius:
 			caught.append([e.position.distance_to(b.position), e])
 	caught.sort_custom(func(x, y): return x[0] < y[0])
@@ -617,6 +618,7 @@ func spawn(
 	b.sure_crit = sure_crit
 	b.gen = gen
 	b.live = arena.hero.live_bonus() if gen == 0 else _carry_live
+	b.by_hand = arena.hero.by_hand and gen == 0
 	b.pay_burn = run.burn + (1 if grab == "burn" else 0)
 	b.pay_chill = run.chill + (1 if grab == "chill" else 0)
 	b.pay_blast = run.blast + (1 if grab == "blast" else 0)

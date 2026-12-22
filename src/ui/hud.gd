@@ -7,10 +7,13 @@ signal pause_pressed
 signal drop_pressed
 
 const BalanceS := preload("res://src/balance.gd")
+const ThreatTipS := preload("res://src/ui/threat_tip.gd")
 
 var run = null
 var arena = null
 var dropper = null
+## The first-time tips (main.gd feeds them).
+var tip: Control
 
 var _wave_label: Label
 var _bank_label: Label
@@ -117,6 +120,10 @@ func _ready() -> void:
 	_clock_note = _label(Vector2(130, 28), 11, Color(1.0, 0.55, 0.45))
 	for child in get_children():
 		_base_y[child] = (child as Control).position.y
+	# Last: it finds its own place, so it has no base to move from.
+	tip = ThreatTipS.new()
+	tip.name = "ThreatTip"
+	add_child(tip)
 	set_mode("hidden")
 
 
@@ -131,6 +138,8 @@ func set_insets(top: float, bottom: float) -> void:
 		var base: float = _base_y[child]
 		child.position.y = base - bottom if child == _drop_btn else base + top
 	_bar.size.y = 78.0 + top
+	tip.inset_top = top
+	tip.inset_bottom = bottom
 
 
 func _label(pos: Vector2, size: int, color: Color) -> Label:
@@ -204,7 +213,7 @@ func _process(_delta: float) -> void:
 			"aim":
 				_drop_btn.disabled = false
 				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
-				_drop_info.text = "Drag to aim, then DROP.  Drag to steer the pour"
+				_drop_info.text = "Drag to aim, then tap DROP"
 			"dropping":
 				_drop_btn.visible = false
 				_drop_btn.text = "DROPPING..."
@@ -272,6 +281,8 @@ func _draw() -> void:
 func _pointer(world: Vector2, color: Color, ball: bool) -> void:
 	var screen: Vector2 = world + arena.position
 	var inset := Rect2(22, 116, 436, 710)
+	# A tip up there hides what is behind it: point from below it.
+	inset = inset.grow_side(SIDE_TOP, -maxf(0.0, tip.top_end() + 14.0 - inset.position.y))
 	if inset.has_point(screen):
 		return
 	var from: Vector2 = (arena.hero.position + arena.position).clamp(inset.position, inset.end)

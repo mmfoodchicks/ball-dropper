@@ -376,6 +376,16 @@ bar), win odds 1.4× easier 174, 1.4× harder 219. On today's easy combat
 the median is 88, so the length of the journey now waits on F5's
 combat, not on prices.
 
+**Three real careers on the new prices agree with the model** (batch
+B6: two heroes guided, one cheapest-first; average bot, today's combat).
+They reached the first ring 6 win after 90, 82 and 83 runs, 21 to 23
+hours; the model says 88 on today's combat. Lantern 3 came at run 3, 2
+and 5, no career had more than two dry runs in a row, and none ever went
+two early runs without a buy. Their Eclipse tries (9–32 in ring 4, 13–22
+in ring 5) are the slow part, and that is F5's to fix. All three won
+ring 6 at Lantern 8 or 9 within seven runs, so none needed the ring 6
+Lantern rule below; only the model has tested it so far.
+
 **The prices should survive F5, if a loss still pays the same.** Today
 the median loss reaches wave 14 or 15 in every ring, whatever its win
 rate, so a ring's gold per loss is steady. F5's harder combat will end

@@ -20,6 +20,7 @@ const BalanceS := preload("res://src/balance.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 const StoryS := preload("res://src/story.gd")
+const ThreatsS := preload("res://src/threats.gd")
 const GearS := preload("res://src/gear.gd")
 const GearArtS := preload("res://src/ui/menu/gear_art.gd")
 
@@ -332,6 +333,7 @@ func show_story() -> void:
 		ring += "   /   LANTERN +%d%%" % pay
 	box.add_child(_label(ring, 15, Color("ffda75")))
 	box.add_child(_label(str(info["intro"]), 13, Color(0.85, 0.88, 1.0)))
+	box.add_child(_label(ThreatsS.twist(Meta.area), 13, Color("ff9f5a")))
 	box.add_child(_label(StoryS.objective(Meta.area, Meta.area_wins), 13, Color("66e3de")))
 	# Drip-fed mystery: the latest memory recovered from a boss shard.
 	var found := StoryS.memories_found(Meta.area, Meta.area_wins)

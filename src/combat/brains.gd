@@ -47,6 +47,10 @@ class Brain:
 		## For the warning pose: under 1 just before it acts, 0 as it does.
 		return 1.0
 
+	func waiting() -> bool:
+		## Lying still, no part of the fight: nothing waits for it.
+		return false
+
 	func struck() -> void:
 		## A hit is landing on it.
 		pass
@@ -239,6 +243,9 @@ class Mimic:
 
 	func touches() -> bool:
 		return state == LEAP or state == HUNT
+
+	func waiting() -> bool:
+		return state == HIDDEN
 
 	func blinking() -> bool:
 		## Now and then, twice in a row; its eyes stay open once spotted.

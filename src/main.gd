@@ -179,6 +179,7 @@ func _ready() -> void:
 	menu_theme.default_font = preload("res://assets/font/DMSans_700Bold.ttf")
 	hud.theme = menu_theme
 	ui.add_child(hud)
+	hud.tip.sticks = [joy_move, joy_aim]
 	hud.pause_pressed.connect(_on_pause_pressed)
 	hud.drop_pressed.connect(_on_drop_pressed)
 
@@ -316,6 +317,8 @@ func _enter_combat(wave: int) -> void:
 	arena.joy_aim = joy_aim
 	arena.external_stepping = turbo
 	arena.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# Before it enters the tree: its first wave can already bring one.
+	arena.threat_met.connect(_on_threat_met)
 	_world.add_child(arena)
 	arena.hero.god = god_mode
 	arena.shop_ready.connect(_on_shop_ready)
@@ -352,6 +355,7 @@ func _on_dropper_ready(_wave: int) -> void:
 		dropper.fixed_seed = _rng.randi() | 1
 	dropper.external_stepping = turbo
 	dropper.process_mode = Node.PROCESS_MODE_PAUSABLE
+	dropper.threat_met.connect(_on_threat_met)
 	_world.add_child(dropper)
 	dropper.finished.connect(_on_dropper_finished)
 	hud.dropper = dropper
@@ -363,6 +367,13 @@ func _on_dropper_ready(_wave: int) -> void:
 		dropper.fx.floater(Vector2(240, 178), "BRUISE JAR  +%d" % jarred, Color("c98bd9"), 18)
 	for i in kept.size():
 		dropper.fx.floater(Vector2(240, 206 + 28 * i), str(kept[i]), Color("e0405a"), 18)
+
+
+func _on_threat_met(id: String) -> void:
+	## The first time ever, the HUD says what it is. A bot learns nothing,
+	## and must not write to the save what it met.
+	if not run.autoplay:
+		hud.tip.meet(id)
 
 
 func _on_drop_pressed() -> void:
@@ -769,6 +780,7 @@ func _free_arena() -> void:
 		arena.queue_free()
 		arena = null
 	hud.arena = null
+	hud.tip.clear()
 
 
 func _free_dropper() -> void:
@@ -776,6 +788,7 @@ func _free_dropper() -> void:
 		dropper.queue_free()
 		dropper = null
 	hud.dropper = null
+	hud.tip.clear()
 
 
 func _physics_process(delta: float) -> void:

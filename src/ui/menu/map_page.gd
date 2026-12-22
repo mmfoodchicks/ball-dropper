@@ -8,6 +8,7 @@ signal back_requested
 
 const BalanceS := preload("res://src/balance.gd")
 const StoryS := preload("res://src/story.gd")
+const ThreatsS := preload("res://src/threats.gd")
 const TrailMapS := preload("res://src/ui/menu/trail_map.gd")
 
 var scroll: DragScroll
@@ -18,6 +19,8 @@ var hint: Label
 var _tween: Tween
 var _card_title: Label
 var _card_text: Label
+## What the ring adds to the fights (ring cards only).
+var _card_twist: Label
 
 
 func _ready() -> void:
@@ -164,6 +167,10 @@ func _memory_card() -> PanelContainer:
 	_card_text.name = "CardText"
 	_card_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_card_text)
+	_card_twist = UiTheme.label("", 13, UiTheme.EMBER)
+	_card_twist.name = "CardTwist"
+	_card_twist.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_card_twist)
 	var close_hint := UiTheme.label("Tap to close", 11, UiTheme.MUTED)
 	close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	box.add_child(close_hint)
@@ -177,9 +184,11 @@ func _on_card_input(event: InputEvent) -> void:
 		card.visible = false
 
 
-func _show_card(title: String, text: String) -> void:
+func _show_card(title: String, text: String, twist := "") -> void:
 	_card_title.text = title
 	_card_text.text = text.replace("\n", " ")
+	_card_twist.text = twist
+	_card_twist.visible = twist != ""
 	card.visible = true
 	hint.visible = false
 	# Zero height; the card grows upward to fit its text (grow BEGIN).
@@ -208,4 +217,4 @@ func show_ring(ring: int) -> void:
 		var pay := roundi(100.0 * (BalanceS.area_gold_mult(ring) - 1.0))
 		if pay > 0:
 			text += "\nThe Lantern pays +%d%% gold in this ring." % pay
-	_show_card("RING %d  ·  %s" % [ring, info["name"]], text)
+	_show_card("RING %d  ·  %s" % [ring, info["name"]], text, ThreatsS.twist(ring))

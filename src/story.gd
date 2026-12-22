@@ -10,6 +10,7 @@ extends RefCounted
 ## milestones. Every line fits a 480 px portrait screen (smoke-tested).
 
 const BalanceS := preload("res://src/balance.gd")
+const ThreatsS := preload("res://src/threats.gd")
 
 const MEGA_BOSS := "THE ECLIPSE"
 
@@ -68,10 +69,31 @@ const RINGS := [
 			+ "For the first time, it is afraid."
 		),
 	},
+	{
+		"name": "THE EMBERHEART",
+		"boss": "THE TWICE-LIT",
+		"intro":
+		(
+			"The heart itself, banked like a fire.\n"
+			+ "Its Warden was lit twice: once by the\n"
+			+ "sun, once by the Lantern. It kept both."
+		),
+	},
+	{
+		"name": "THE LONG NIGHT",
+		"boss": "THE UNLIT",
+		"intro":
+		(
+			"Under the heart, no sun ever rose. This\n"
+			+ "night is older than the Orbfall, and the\n"
+			+ "Lantern has never looked so small."
+		),
+	},
 ]
 
 ## Memories recovered from boss shards, in order: three Warden kills and
 ## one Eclipse kill per ring. The mystery: who broke the sun, and why.
+## Rings 5 and 6 answer the second half: it was never allowed to set.
 const MEMORIES := [
 	"Inside the Foreman's shard, a voice:\n'It was never meant to break. Only open.'",
 	"A memory: a city under one great light,\ncheering as a machine rose beneath it.",
@@ -89,6 +111,14 @@ const MEMORIES := [
 	"Before the Orbfall, every Wick worked the\nSieve. The Lantern only relights its crew.",
 	"The Lamplighter was the first one the\nLantern relit. They never stopped.",
 	"Below the last ring, something warm beats\nonce. The sun's heart. Still alive.",
+	"The Twice-Lit was a Wick once. It fell,\nwas relit, and swallowed the next shard.",
+	"The Twice-Lit kept count of your relights.\nYou do not let it finish the number.",
+	"The heart still keeps the Sieve's time.\nNobody told it the shift was over.",
+	"The Eclipse got to the heart before you.\nIt did not take it. It gave it shade.",
+	"It took two to pull the lever. The Lantern\nrelit one. The Unlit is the other.",
+	"The Lantern was built to relight the Unlit.\nIt never took. You were the practice.",
+	"The sun was dying because nobody ever\nlet it set. The Unlit was outvoted.",
+	"The Eclipse closes over the heart like an\neyelid. Bring light for when it wakes.",
 ]
 
 ## After the written arc runs out, the deeper rings cycle these.
@@ -168,7 +198,7 @@ static func win_line(area: int, wins_after: int) -> String:
 
 static func mega_win_lines(next_area: int) -> Array:
 	## next_area is the ring just reached; the memory is the previous ring's
-	## Eclipse step.
+	## Eclipse step. The last line is what the new ring adds.
 	var step := (next_area - 1) * steps_per_ring()
 	var pay := roundi(100.0 * (BalanceS.area_gold_mult(next_area) - 1.0))
 	return [
@@ -178,6 +208,7 @@ static func mega_win_lines(next_area: int) -> Array:
 		"with everything it held, and grows:",
 		"+%d%% gold from every run, forever." % pay,
 		"Next: %s" % area_info(next_area)["name"],
+		ThreatsS.twist(next_area),
 	]
 
 
