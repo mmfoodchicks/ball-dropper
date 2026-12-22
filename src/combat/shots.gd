@@ -552,6 +552,8 @@ func storm_strike() -> void:
 			continue
 		if e.position.distance_to(arena.hero.position) > BalanceS.STORM_REACH:
 			continue
+		if arena.dark.hides(e):
+			continue
 		if best == null or e.hp > best.hp:
 			best = e
 	if best == null:

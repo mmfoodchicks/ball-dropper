@@ -230,7 +230,7 @@ func _step_orbit(dt: float) -> void:
 
 func _step_lob(dt: float) -> void:
 	if homing > 0 and arena != null and not returning:
-		var target = arena.nearest_enemy(lob_to, false)
+		var target = arena.dark.nearest(lob_to)
 		if target != null and target.position.distance_to(lob_to) < BalanceS.LOB_SEEK:
 			lob_to = lob_to.lerp(target.position, minf(1.0, homing * 4.0 * dt))
 	lob_t += dt
@@ -245,7 +245,7 @@ func _steer(dt: float) -> void:
 	_seek_t -= dt
 	if _seek_t <= 0.0 or _seek == null or not _seek.alive:
 		_seek_t = BalanceS.HOMING_RECHECK
-		_seek = arena.nearest_enemy(position, false)
+		_seek = arena.dark.nearest(position)
 	var target = _seek
 	if target == null or not target.alive:
 		return

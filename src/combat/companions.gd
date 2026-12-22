@@ -224,7 +224,7 @@ func _farthest():
 	var best_d := -1.0
 	for e in arena._live_targets():
 		var d: float = e.position.distance_squared_to(arena.hero.position)
-		if d > best_d:
+		if d > best_d and not arena.dark.hides(e):
 			best_d = d
 			best = e
 	return best
@@ -235,7 +235,7 @@ func _nearest_to(from: Vector2, reach: float):
 	var best_d := reach * reach
 	for e in arena._live_targets():
 		var d: float = e.position.distance_squared_to(from)
-		if d < best_d:
+		if d < best_d and not arena.dark.hides(e):
 			best_d = d
 			best = e
 	return best

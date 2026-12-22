@@ -474,6 +474,8 @@ func _pick_target():
 		keep = null
 	if keep != null and arena.terrain.blocked(position, keep.position, run.bullet_radius):
 		keep = null
+	if keep != null and arena.dark.hides(keep):
+		keep = null
 	if keep == null:
 		keep = arena.random_target(position, arena.rng.randf())
 	_wild = keep

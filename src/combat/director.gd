@@ -186,6 +186,7 @@ func _look() -> void:
 
 func fallen(e) -> bool:
 	## True when this handled the balls it carried.
+	arena.dark.fallen(e)
 	if e.powers != null:
 		e.powers.fell()
 	if e.brain != null:
