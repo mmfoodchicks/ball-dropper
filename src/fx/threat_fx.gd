@@ -8,6 +8,9 @@ const ThreatsS := preload("res://src/threats.gd")
 const BALL := preload("res://assets/sprites/ball.png")
 
 const ICONS := ["volatile", "molten", "armoured", "vampiric", "regenerating", "hasted"]
+## The rows of mod_fx.png: how each power looks on the body, and an elite
+## with three of them.
+const LOOKS := ["armoured", "regenerating", "vampiric", "volatile", "molten", "hasted", "triple"]
 const MOLTEN_COL := Color("d61f52")
 
 static var _sheets := {}
@@ -22,6 +25,29 @@ static func sheet(file: String) -> Texture2D:
 
 static func frame(clock: float, count: int, fps := 10.0) -> int:
 	return int(clock * fps) % count
+
+
+static func look(e, id: String, column: int, alpha: float) -> bool:
+	## A power's look on the body of `e`, from its sheet; false without it.
+	return over(e, "mod_fx", 48, Vector2i(column, LOOKS.find(id)), alpha)
+
+
+static func over(e, file: String, cell: int, at: Vector2i, alpha := 1.0) -> bool:
+	## One frame of a sheet painted over the 40 px body frame of `e`: the
+	## same centre, pixel size and side. False when the sheet isn't there.
+	var tex := sheet(file)
+	if tex == null:
+		return false
+	var side: float = e._side() * cell / 40.0
+	e.draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if e._flip else 1, 1))
+	e.draw_texture_rect_region(
+		tex,
+		Rect2(-side * 0.5, -side * 0.5, side, side),
+		Rect2(at * cell, Vector2(cell, cell)),
+		Color(1, 1, 1, alpha)
+	)
+	e.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	return true
 
 
 static func icon(c: CanvasItem, id: String, at: Vector2, alpha := 1.0) -> void:
@@ -120,37 +146,35 @@ static func field(c: CanvasItem, r: float, clock: float, strength: float) -> voi
 
 
 static func false_ball(
-	c: CanvasItem, clock: float, blink: bool, wiggle: float, flight: float
+	c: CanvasItem, clock: float, eyes: int, wiggle: float, flight: float
 ) -> void:
 	## A Mimic in disguise: a ball like any other (pickups.gd: the same hop
 	## out, glow and bob), but for its small shadow, a wiggle and, now and
-	## then, a pair of eyes.
+	## then, a pair of eyes (`eyes`: a frame of mimic_eyes.png, below 0 none).
 	var up := 24.0 * sin(flight * PI) if flight < 1.0 else absf(sin(clock * 3.0)) * 2.0
 	c.draw_circle(Vector2(0, 4), 3.0, Color(0, 0, 0, 0.45))
 	c.draw_circle(Vector2(0, -up), 11.0, Color(1.0, 0.855, 0.38, 0.16))
 	var at := Vector2(sin(clock * 34.0) * 1.6 * wiggle, -up)
 	c.draw_set_transform(at.round(), 0.12 * wiggle, Vector2.ONE)
 	c.draw_texture_rect(BALL, Rect2(-8, -8, 16, 16), false)
-	if blink:
+	var tex := sheet("mimic_eyes")
+	if eyes >= 0 and tex != null:
+		c.draw_texture_rect_region(tex, Rect2(-8, -8, 16, 16), Rect2(eyes * 16, 0, 16, 16))
+	elif eyes >= 0:
 		c.draw_rect(Rect2(-4, -2, 3, 2), Color(0.1, 0.05, 0.02))
 		c.draw_rect(Rect2(1, -2, 3, 2), Color(0.1, 0.05, 0.02))
 	c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
-static func sack(c: CanvasItem, size: int, at: Vector2) -> void:
+static func sack(e, size: int, clock: float) -> void:
 	## A Ball Thief's sack, five sizes, over its shoulder.
-	var tex := sheet("thief_sack")
-	if tex != null:
-		c.draw_texture_rect_region(
-			tex, Rect2(at - Vector2(16, 16), Vector2(32, 32)), Rect2(size * 32, 0, 32, 32)
-		)
+	if over(e, "thief_sack", 64, Vector2i(frame(clock, 8), size)) or size <= 0:
 		return
-	if size <= 0:
-		return
+	var at := Vector2(9.0 if e._flip else -9.0, -8.0 - 2.0 * size)
 	var r := 4.0 + 3.0 * size
-	c.draw_circle(at, r, Color("6d4f35"))
-	c.draw_circle(at + Vector2(-r, -r) * 0.25, r * 0.6, Color("93704d"))
-	c.draw_circle(at + Vector2(0, -r), 2.5, Color("4b3522"))
+	e.draw_circle(at, r, Color("6d4f35"))
+	e.draw_circle(at + Vector2(-r, -r) * 0.25, r * 0.6, Color("93704d"))
+	e.draw_circle(at + Vector2(0, -r), 2.5, Color("4b3522"))
 
 
 static func way_out(c: CanvasItem, at: Vector2, clock: float) -> void:

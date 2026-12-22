@@ -478,6 +478,8 @@ func _pose() -> Vector2i:
 	var frame := int((_anim_t + weave_seed) * 10) % 8
 	if spawn_t > 0.0:
 		return Vector2i(frame, 0)
+	if brain != null and brain.pose().x >= 0:
+		return brain.pose()
 	var warning: float = 1.0 if brain == null else brain.wind_up()
 	match def["behavior"]:
 		"magnet", "mimic", "thief":

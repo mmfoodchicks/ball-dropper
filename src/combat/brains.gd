@@ -51,6 +51,10 @@ class Brain:
 		## Lying still, no part of the fight: nothing waits for it.
 		return false
 
+	func pose() -> Vector2i:
+		## A frame of its sheet it holds to now (x below 0: the usual ones).
+		return Vector2i(-1, 0)
+
 	func struck() -> void:
 		## A hit is landing on it.
 		pass
@@ -104,6 +108,9 @@ class Magnet:
 
 	func wind_up() -> float:
 		return 1.0 - warning()
+
+	func pose() -> Vector2i:
+		return Vector2i(3 + ThreatFX.frame(clock, 5), 2) if on() else Vector2i(-1, 0)
 
 	func step(dt: float, hero, sf: float) -> void:
 		var was := cycle() >= ThreatsS.MAGNET_OFF
@@ -247,17 +254,29 @@ class Mimic:
 	func waiting() -> bool:
 		return state == HIDDEN
 
-	func blinking() -> bool:
-		## Now and then, twice in a row; its eyes stay open once spotted.
+	func pose() -> Vector2i:
+		return (
+			Vector2i(4 + ThreatFX.frame(clock, 4, 6.0), 3) if state == STUNNED else Vector2i(-1, 0)
+		)
+
+	func eyes() -> int:
+		## Now and then, twice in a row; they stay open once it is spotted.
+		## Below 0 none, 0 half open, 1 open, 2 staring at the hero.
+		if spotted:
+			return 2
 		var at := fmod(t, 2.6)
-		return spotted or at < 0.16 or (at > 0.3 and at < 0.42)
+		if at > 0.3:
+			at -= 0.3
+		if at >= 0.16:
+			return -1
+		return 1 if at > 0.04 and at < 0.12 else 0
 
 	func draw_disguise() -> bool:
 		if state != HIDDEN:
 			return false
 		var wiggle := 1.0 if fmod(t, 1.9) < 0.22 else 0.0
 		var flight: float = e.spawn_t / arena.pickups.LAND_TIME
-		ThreatFX.false_ball(e, t, blinking(), wiggle, clampf(1.0 - flight, 0.0, 1.0))
+		ThreatFX.false_ball(e, t, eyes(), wiggle, clampf(1.0 - flight, 0.0, 1.0))
 		return true
 
 	func draw_over(a: float) -> void:
@@ -301,6 +320,15 @@ class Thief:
 		_pay = maxi(1, e.ball_drop)
 		# Waves don't make it faster: it has to stay catchable.
 		e.speed = float(e.def["speed"])
+
+	func waves() -> bool:
+		## Does its sheet have the goodbye (a sixth row)?
+		return e._tex != null and e._tex.get_height() >= 240
+
+	func pose() -> Vector2i:
+		if bow <= 0.0 or not waves():
+			return Vector2i(-1, 0)
+		return Vector2i(mini(7, int(bow / ThreatsS.THIEF_BOW * 8.0)), 5)
 
 	func size() -> int:
 		## The sack's size, 0 to 4, against an elite's pay.
@@ -430,14 +458,11 @@ class Thief:
 	func draw_under(a: float) -> void:
 		if way != Vector2.INF:
 			ThreatFX.way_out(e, way - e.position, clock)
-		if sack > 0:
-			var x := 9.0 if e._flip else -9.0
-			ThreatFX.sack(e, size(), Vector2(x, -8.0 - 2.0 * size()))
-		if a < 0.0:
-			return
+		if a > 0.5:
+			ThreatFX.sack(e, size(), clock)
 
 	func draw_over(a: float) -> void:
-		if bow > 0.0:
+		if bow > 0.0 and not waves():
 			# A hand up, waving.
 			var tip := Vector2(sin(clock * 16.0) * 6.0, -e.radius - 14.0)
 			e.draw_line(Vector2(0, -e.radius * 0.6), tip, Color(0.36, 0.28, 0.5, a), 3.0)

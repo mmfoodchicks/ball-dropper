@@ -36,6 +36,7 @@ func test_threats() -> void:
 	_test_casting()
 	_test_limits()
 	_test_corrupt()
+	_test_looks()
 	_finished = true
 
 
@@ -704,3 +705,30 @@ func _test_corrupt() -> void:
 		arena.director.wave_cleared(true)
 	check(run.night_caches == ThreatsS.CACHES, "in time there is one, once a run")
 	check(run.corrupt_clean == 2, "and the log counts both waves")
+
+
+# ---------------------------------------------------------------- the looks
+
+
+func _test_looks() -> void:
+	## Which frame of a sheet shows when (docs/THREATS_ART.md).
+	_quiet()
+	var m = _put("mimic", Vector2(200, 0))
+	var shut := 0
+	for i in 156:
+		m.brain.t = i / 60.0
+		shut += 1 if m.brain.eyes() < 0 else 0
+	check(shut > 125 and shut < 150, "a Mimic's eyes show now and then (%d of 156 shut)" % shut)
+	m.brain.spotted = true
+	check(m.brain.eyes() == 2, "spotted, it stares at you")
+	m.take_hit(1.0, false)
+	check(m.brain.pose().y == 3 and m.brain.pose().x > 3, "caught, it lies there dazed")
+	var g = _put("magnet", Vector2(150, 0))
+	g.brain.clock = ThreatsS.MAGNET_OFF * 0.5
+	check(g.brain.pose().x < 0, "a resting Magnet stands and walks like the others")
+	g.brain.clock = ThreatsS.MAGNET_OFF + 0.5
+	check(g.brain.pose().y == 2 and g.brain.pose().x > 2, "it pulls while its field is on")
+	var t = _put("thief", Vector2(150, 0))
+	t.brain.bow = 0.1
+	t._tex = null
+	check(t.brain.pose().x < 0, "no goodbye in the sheet: the drawn hand does it")
