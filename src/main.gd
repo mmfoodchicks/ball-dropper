@@ -789,6 +789,8 @@ func _on_abandon() -> void:
 	if dropper != null and dropper.phase != "aim" and not dropper._finished_emitted:
 		var s: Dictionary = dropper.status()
 		run.bank_sieve(dropper.started_bank, int(s["collected"]) + int(s["in_flight"]))
+		# The treasure ball counts as landed, like the rest of the pour.
+		dropper.threats.cash_in(dropper)
 	var quit_gold := _defeat_gold()
 	Meta.add_rewards(quit_gold, 0)
 	Meta.record_run(run.wave, false)

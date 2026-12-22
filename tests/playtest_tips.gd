@@ -363,6 +363,12 @@ func _test_pay_quit() -> void:
 		if place != "fight":
 			game._on_dropper_ready(5)
 			await settle()
+			# Only the pour's Sieve has a treasure ball, one with a Shard.
+			var mine: bool = place == "pour"
+			game.dropper.threats.shard = mine
+			game.dropper.threats.stage = (
+				SieveThreatsS.Stage.DUE if mine else SieveThreatsS.Stage.NONE
+			)
 		if place == "pour":
 			tap("DROP")
 			await settle()
@@ -377,7 +383,10 @@ func _test_pay_quit() -> void:
 		tap("ABANDON RUN")
 		await settle()
 		check(game.state == "title", "%s: quit" % place)
-		check(Meta.materials == found_shards(), "%s: %d Shards" % [place, Meta.materials])
+		# A treasure ball still in the Sieve counts as landed once DROP is tapped.
+		var balls := 1 if place == "pour" else 0
+		check(Meta.materials == found_shards() + balls, "%s: %d Shards" % [place, Meta.materials])
+		check(run.treasure_gold == 80 + balls * ThreatsS.TREASURE_GOLD, "%s: its gold" % place)
 		check(stars_after(owned) == [ThreatsS.CACHE_STAR], "%s: the cache's gear" % place)
 	Meta.wipe()
 
