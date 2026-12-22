@@ -289,7 +289,7 @@ func _spawn_tick(dt: float) -> void:
 func _physics_tick(dt: float) -> void:
 	var keep: Array = []
 	# Two substeps on a crowded board keep the frame time down (Fable).
-	var substeps := 3 if balls.size() <= 300 else 2
+	var substeps := 3 if balls.size() - threats.extra() <= 300 else 2
 	var sub_dt := dt / substeps
 	var exit_y := BalanceS.BOARD_EXIT_Y
 	if run.magnet_strength > 0.0:
@@ -461,7 +461,7 @@ func _reveal(gate: Dictionary) -> void:
 
 
 func _room() -> int:
-	return BalanceS.MAX_SIM_BALLS - balls.size() - _pending.size()
+	return BalanceS.MAX_SIM_BALLS - balls.size() - _pending.size() + threats.extra()
 
 
 func _grant(ball: BoardGenS.Ball, count: int, value: int) -> int:

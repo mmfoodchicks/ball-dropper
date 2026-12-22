@@ -100,6 +100,12 @@ func holding() -> bool:
 	return stage == Stage.DUE or stage == Stage.POISED
 
 
+func extra() -> int:
+	## 1 while it is among the dropper's balls. No limit counts it, so the
+	## pour falls the same as without it.
+	return int(stage == Stage.FALLING)
+
+
 func tint() -> Color:
 	return SieveFx.SHARD if shard else SieveFx.GOLD
 
