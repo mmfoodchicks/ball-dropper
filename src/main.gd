@@ -339,7 +339,7 @@ func _on_dropper_ready(_wave: int) -> void:
 	var interest: int = run.bank_interest()
 	var jarred: int = run.empty_jar()
 	var kept: Array = run.keep_pacts()
-	if run.sieve_throw() <= 0:
+	if run.sieve_throw() <= 0 and not run.treasure_due:
 		# Nothing earned since the last Sieve: there is nothing to drop, so
 		# skip the board (it would only show DROP 0 and an x0.00 result).
 		# Gatekeeper's Oath gates were for this board, so they go too.

@@ -212,7 +212,7 @@ func _process(_delta: float) -> void:
 		match s["phase"]:
 			"aim":
 				_drop_btn.disabled = false
-				_drop_btn.text = "DROP %s" % BalanceS.fmt(run.sieve_throw())
+				_drop_btn.text = "DROP %s" % dropper.drop_label()
 				_drop_info.text = "Drag to aim, then tap DROP"
 			"dropping":
 				_drop_btn.visible = false

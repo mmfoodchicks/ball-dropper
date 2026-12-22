@@ -1,10 +1,13 @@
 extends RefCounted
 ## The Sieve's checks for tests/smoke.gd (split out to keep files short):
-## every board's layout and drain, the gate rolls on each, and the ball
-## physics.
+## every board's layout and drain, the gate rolls on each, the ball
+## physics, and where cursed gates and treasure balls turn up (their rules
+## in play are in tests/playtest_sieve2.gd).
 
 const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
+const SieveThreatsS := preload("res://src/dropper/sieve_threats.gd")
+const ThreatsS := preload("res://src/threats.gd")
 
 var _report: Callable
 
@@ -14,6 +17,8 @@ func run(report: Callable) -> void:
 	_report = report
 	_test_boards()
 	_test_physics()
+	_test_cursed_places()
+	_test_threat_rolls()
 
 
 # ---------------------------------------------------------------- boards
@@ -361,3 +366,114 @@ func _test_physics() -> void:
 		c.used_mult == 5 and c.used_add == 2 and c.used_jump == 1 and c.val == 3,
 		"ball copies inherit used gates"
 	)
+
+
+# ---------------------------------------------------------------- threats
+
+
+func _test_cursed_places() -> void:
+	## A cursed gate takes the place of a still subtract the player can see,
+	## beside the first × from the top, and no other gate changes. With no
+	## such place the board stays as it was.
+	var placed := 0
+	for seed_i in 300:
+		var sieve := seed_i % 3
+		var opts := {"sieve": sieve, "area": 4 + seed_i % 4, "tight": seed_i % 5 == 0}
+		opts["hacker"] = seed_i % 2 == 0
+		opts["oath"] = [0, -2, 2][seed_i % 3]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7000 + seed_i
+		var board := BoardGenS.setup(rng, opts)
+		var before: Array = board["gates"].map(func(g): return JSON.stringify(g))
+		var dice := RandomNumberGenerator.new()
+		dice.seed = seed_i
+		var gate := SieveThreatsS.curse(board, dice, 51, 5, opts["hacker"])
+		var changed: Array = []
+		for i in before.size():
+			if JSON.stringify(board["gates"][i]) != before[i]:
+				changed.append(i)
+		var tag := "seed %d (%s)" % [seed_i, board["id"]]
+		if gate.is_empty():
+			_report.call(changed.is_empty(), "%s: no cursed gate, no change" % tag)
+			continue
+		placed += 1
+		_report.call(changed == [int(gate["id"])], "%s: only the cursed gate changes" % tag)
+		_cursed_spot(board, gate, tag)
+		var was: Dictionary = JSON.parse_string(before[int(gate["id"])])
+		_report.call(
+			was["type"] == "sub" and not was["hidden"] and not was["oath"],
+			"%s: it was a plain subtract" % tag
+		)
+		_report.call(
+			int(gate["counter"]) == (26 if opts["hacker"] else 51),
+			"%s: its toll, half with Gate Hacker (%d)" % [tag, gate["counter"]]
+		)
+		_report.call(
+			int(gate["cursed"]) == mini(5, BalanceS.gate_limit(sieve)),
+			"%s: its × within the Sieve's limit (%d)" % [tag, gate["cursed"]]
+		)
+	_report.call(placed >= 240, "most boards have room for a cursed gate (%d of 300)" % placed)
+
+
+func _cursed_spot(board: Dictionary, gate: Dictionary, tag: String) -> void:
+	var tiers: Array = board["slot_tier"]
+	var here := int(tiers[int(gate["slot"])])
+	_report.call(not gate.has("amp"), "%s: a cursed gate holds still" % tag)
+	var beside := 0
+	var above := 0
+	for other: Dictionary in board["gates"]:
+		if other["type"] != "mult" or other["hidden"] or other.has("amp"):
+			continue
+		var level := int(tiers[int(other["slot"])])
+		beside += int(level == here)
+		above += int(level < here)
+	_report.call(beside >= 1 and above == 0, "%s: beside the first × from the top" % tag)
+
+
+func _test_threat_rolls() -> void:
+	## Which Sieves have a treasure ball and a cursed gate: at their chances,
+	## the same for the same seed, the treasure ball whatever the ring.
+	var n := 2000
+	var balls := 0
+	var shards := 0
+	var gates := 0
+	var fits := 0
+	for i in n:
+		var one := _roll_threats(i + 1, 1)
+		var again := _roll_threats(i + 1, 1)
+		balls += int(one.holding())
+		shards += int(one.shard)
+		_report.call(
+			one.stage == again.stage and one.shard == again.shard, "seed %d: the same twice" % i
+		)
+		if i % 10 != 0:
+			continue
+		var high := _roll_threats(i + 1, ThreatsS.RING_CURSED)
+		_report.call(
+			high.stage == one.stage and high.shard == one.shard,
+			"seed %d: the same treasure ball in ring 4" % i
+		)
+		_report.call(one.cursed.is_empty(), "seed %d: no cursed gate in ring 1" % i)
+		fits += int(not SieveThreatsS.fits(_roll_board(i + 1)).is_empty())
+		gates += int(not high.cursed.is_empty())
+	var share := balls / float(n)
+	_report.call(absf(share - ThreatsS.TREASURE_CHANCE) < 0.04, "treasure balls: %.3f" % share)
+	share = shards / float(n)
+	_report.call(absf(share - ThreatsS.TREASURE_SHARD) < 0.03, "with a Shard: %.3f" % share)
+	share = gates / float(maxi(1, fits))
+	_report.call(absf(share - ThreatsS.CURSED_CHANCE) < 0.12, "cursed gates: %.3f" % share)
+
+
+func _roll_board(seed_i: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	return BoardGenS.setup(rng, {"sieve": seed_i % 3, "area": 4})
+
+
+func _roll_threats(seed_i: int, ring: int) -> SieveThreatsS:
+	## What a dropper with this seed would roll as its board opens.
+	var threats := SieveThreatsS.new()
+	var run := {"threat_ring": ring, "treasure_due": false, "gate_hacker": false}
+	var board := _roll_board(seed_i) if ring >= ThreatsS.RING_CURSED else {"sieve": 1}
+	threats.open({"fixed_seed": seed_i, "run": run, "board": board})
+	return threats

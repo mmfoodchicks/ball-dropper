@@ -55,6 +55,9 @@ class Ball:
 	var dead := false
 	## Split Peg: this ball has split (its twin is born split too).
 	var split := false
+	## The treasure ball (sieve_threats.gd): what its × gates have made of
+	## it so far. 0 on every other ball.
+	var prize := 0
 
 	func copy() -> Ball:
 		var b := Ball.new()
@@ -165,6 +168,7 @@ static func build(def: Dictionary) -> Dictionary:
 		"gates": [],
 		"moving_gates": [],
 		"limit": 5,
+		"sieve": 1,
 		"phys": {},
 		"t": 0.0,
 	}
@@ -296,6 +300,7 @@ static func place_gates(rng: RandomNumberGenerator, board: Dictionary, opts: Dic
 	var lucky := int(opts.get("lucky", 0))
 	var limit := BalanceS.gate_limit(sieve)
 	board["limit"] = limit
+	board["sieve"] = sieve
 	# Each level of lanes gets one multiplier and then a subtract and an add
 	# in turn; a moving gate is a multiplier or a subtract (revision 4b).
 	var by_tier := {}

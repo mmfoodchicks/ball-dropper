@@ -514,6 +514,19 @@ func show_result(result: Dictionary) -> void:
 	_clear(box)
 	box.add_child(_label("BOARD COMPLETE", 24, Color(1.0, 0.84, 0.3)))
 	_spacer(box, 4)
+	var treasure: Dictionary = result.get("treasure", {})
+	# A Sieve that opened for its treasure ball alone poured nothing.
+	if int(result["start"]) > 0 or treasure.is_empty():
+		_pour_lines(box, result)
+	_treasure_lines(box, treasure)
+	_spacer(box, 6)
+	var cont := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))
+	cont.pressed.connect(func() -> void: result_continue.emit())
+	box.add_child(cont)
+	show_only("result")
+
+
+func _pour_lines(box: VBoxContainer, result: Dictionary) -> void:
 	box.add_child(_label("thrown  %s" % BalanceS.fmt(result["start"]), 16))
 	box.add_child(_label("returned  %s" % BalanceS.fmt(result["final"]), 26, Color(1.0, 0.84, 0.3)))
 	if int(result.get("debt", 0)) > 0:
@@ -526,11 +539,23 @@ func show_result(result: Dictionary) -> void:
 		box.add_child(
 			_label("JACKPOT  (x%d cap)" % BalanceS.JACKPOT_MULT, 14, Color(1.0, 0.9, 0.5))
 		)
-	_spacer(box, 6)
-	var cont := _button("CONTINUE", 20, Color(1.0, 0.84, 0.3))
-	cont.pressed.connect(func() -> void: result_continue.emit())
-	box.add_child(cont)
-	show_only("result")
+
+
+func _treasure_lines(box: VBoxContainer, treasure: Dictionary) -> void:
+	## What the treasure ball paid (sieve_threats.gd), if there was one.
+	if treasure.is_empty():
+		return
+	_spacer(box, 4)
+	if bool(treasure["eaten"]):
+		box.add_child(_label("A gate ate the treasure ball.", 14, Color("ff8a94")))
+		return
+	box.add_child(_label("TREASURE BALL", 13, Color(0.6, 0.7, 0.9)))
+	var gold := "+%s gold" % BalanceS.fmt(treasure["gold"])
+	if int(treasure["mult"]) > 1:
+		gold += "  (x%d)" % int(treasure["mult"])
+	box.add_child(_label(gold, 20, Color(1.0, 0.84, 0.3)))
+	if bool(treasure["shard"]):
+		box.add_child(_label("+1 Shard", 20, Color("cc8cff")))
 
 
 # ---------------------------------------------------------------- run end

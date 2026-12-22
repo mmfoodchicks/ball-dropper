@@ -7,7 +7,9 @@ extends Node2D
 ##  - an add gives balls and runs out; a subtract takes balls until its
 ##    counter runs dry, then switches off; a "?" is one of them, hidden
 ##    until a ball hits it;
-##  - jump pads throw a ball back up once; portals link in pairs.
+##  - jump pads throw a ball back up once; portals link in pairs;
+##  - a treasure ball may drop last, and from ring 4 a subtract may be a
+##    cursed gate (sieve_threats.gd).
 ## Each ball dropped carries an equal share of the throw (at most
 ## DROP_MAX_VISIBLE are dropped), so a big throw still fills the board, and
 ## a Sieve pays at most JACKPOT_MULT times its throw.
@@ -20,6 +22,8 @@ const BalanceS := preload("res://src/balance.gd")
 const BoardGenS := preload("res://src/dropper/board_gen.gd")
 const FxS := preload("res://src/fx/fx.gd")
 const SieveBotS := preload("res://src/dropper/sieve_bot.gd")
+const SieveFx := preload("res://src/fx/sieve_fx.gd")
+const SieveThreatsS := preload("res://src/dropper/sieve_threats.gd")
 const TuneS := preload("res://src/item_tuning.gd")
 
 const MULT_COLOR := Color(0.32, 0.92, 0.52)
@@ -29,6 +33,8 @@ const MYST_COLOR := Color(1.0, 0.82, 0.3)
 const JUMP_COLOR := Color(0.74, 0.5, 1.0)
 const SPLIT_COLOR := Color(0.55, 1.0, 0.6)
 const PORTAL_COLORS := [Color(0.35, 0.95, 1.0), Color(1.0, 0.45, 0.85)]
+## Touches higher up are the status bar's, not the aim's.
+const AIM_TOP := 92.0
 
 var run = null
 var external_stepping := false
@@ -85,6 +91,8 @@ var _art: Node2D = null
 var split_gain := 0
 ## --seed: a set seed for paired bot runs (0: random).
 var fixed_seed := 0
+## The treasure ball and the cursed gate.
+var threats := SieveThreatsS.new()
 
 
 func _ready() -> void:
@@ -114,6 +122,7 @@ func _ready() -> void:
 		# Gatekeeper's Oath: the stored gates are on this board now.
 		run.oath = 0
 	run.sieve_boards.append(board["base"])
+	threats.open(self)
 	# Split Peg: its green pegs, lit until the pour's split cap is reached.
 	board["split"] = BoardGenS.add_split_pegs(board) if run.split_peg else PackedInt32Array()
 	board["split_flash"] = []
@@ -164,6 +173,12 @@ func begin_drop() -> void:
 	Sfx.play("drop_start")
 
 
+func drop_label() -> String:
+	## What DROP pours: a Sieve may open for its treasure ball alone.
+	var throw: int = run.sieve_throw()
+	return "TREASURE" if throw <= 0 and threats.holding() else BalanceS.fmt(throw)
+
+
 func set_aim(x: float) -> void:
 	aim_x = clampf(x, 40.0, 440.0)
 
@@ -195,6 +210,7 @@ func step(dt: float) -> void:
 		bot.start(self, run.bot_aim)
 	if bot != null:
 		bot.step(self, dt)
+	threats.step(self, dt)
 	if phase == "dropping":
 		_spawn_tick(dt)
 		_physics_tick(dt)
@@ -207,7 +223,9 @@ func step(dt: float) -> void:
 			collected += queue_left
 			queue_left = 0
 			drops_left = 0
-		if drops_left <= 0 and balls.is_empty() and _pending.is_empty():
+			threats.cash_in(self)
+		var clear := drops_left <= 0 and balls.is_empty() and _pending.is_empty()
+		if clear and not threats.holding():
 			phase = "settled"
 			_settle_t = 0.9
 	elif phase == "settled":
@@ -229,6 +247,7 @@ func result() -> Dictionary:
 		"mult": mult,
 		"board": board.get("id", ""),
 		"jackpot": jackpot,
+		"treasure": threats.outcome(),
 	}
 
 
@@ -270,7 +289,7 @@ func _spawn_tick(dt: float) -> void:
 func _physics_tick(dt: float) -> void:
 	var keep: Array = []
 	# Two substeps on a crowded board keep the frame time down (Fable).
-	var substeps := 3 if balls.size() <= 300 else 2
+	var substeps := 3 if balls.size() - threats.extra() <= 300 else 2
 	var sub_dt := dt / substeps
 	var exit_y := BalanceS.BOARD_EXIT_Y
 	if run.magnet_strength > 0.0:
@@ -287,6 +306,8 @@ func _physics_tick(dt: float) -> void:
 		if ball.dead:
 			continue
 		if ball.pos.y > exit_y:
+			if ball.prize > 0:
+				threats.land(self, ball)
 			collected += ball.val
 			_evt["tick"] = int(_evt.get("tick", 0)) + 1
 			continue
@@ -374,6 +395,9 @@ func _split_check(ball: BoardGenS.Ball) -> void:
 
 
 func hit_gate(ball: BoardGenS.Ball, gate: Dictionary) -> void:
+	if ball.prize > 0:
+		threats.hit(self, ball, gate)
+		return
 	var bit := 1 << int(gate["id"])
 	match str(gate["type"]):
 		"mult":
@@ -408,7 +432,7 @@ func hit_jump(ball: BoardGenS.Ball, index: int) -> void:
 		return
 	ball.used_jump |= bit
 	ball.used_mult = 0
-	ball.vel = BoardGenS.jump_velocity(rng)
+	ball.vel = BoardGenS.jump_velocity(rng if ball.prize == 0 else threats.rng)
 	board["jumps"][index]["flash"] = 1.0
 	_evt["jump"] = true
 
@@ -437,7 +461,7 @@ func _reveal(gate: Dictionary) -> void:
 
 
 func _room() -> int:
-	return BalanceS.MAX_SIM_BALLS - balls.size() - _pending.size()
+	return BalanceS.MAX_SIM_BALLS - balls.size() - _pending.size() + threats.extra()
 
 
 func _grant(ball: BoardGenS.Ball, count: int, value: int) -> int:
@@ -481,7 +505,7 @@ func _multiply(ball: BoardGenS.Ball, gate: Dictionary) -> void:
 	_grant(ball, v - 1, ball.val)
 	gate["flash"] = 1.0
 	_evt["mult"] = maxi(int(_evt.get("mult", 0)), v)
-	if v >= 4:
+	if v >= 4 and not gate.has("cursed"):
 		fx.floater(ball.pos + Vector2(0, -12), "x%d!" % v, MULT_COLOR, 15)
 
 
@@ -516,7 +540,10 @@ func _subtract(ball: BoardGenS.Ball, gate: Dictionary) -> void:
 		ball.val -= lost
 		potential -= lost
 	if int(gate["counter"]) <= 0:
-		gate["active"] = false
+		if gate.has("cursed"):
+			threats.open_gate(self, gate)
+		else:
+			gate["active"] = false
 
 
 func _hit_jackpot(pos: Vector2) -> void:
@@ -544,6 +571,9 @@ func _play_events() -> void:
 		Sfx.play("ball_tick", 0.1, -4.0)
 	if _evt.has("portal") or _evt.has("myst"):
 		Sfx.play("mystery")
+	if _evt.has("cue"):
+		Sfx.play(_evt["cue"])
+		Sfx.buzz(45, 0)
 	if _evt.has("tick"):
 		var n := int(_evt["tick"])
 		Sfx.play("ball_tick", 0.04, -12.0 + minf(n, 12.0))
@@ -557,6 +587,7 @@ func _unhandled_input(raw: InputEvent) -> void:
 		return
 	# The board sits inside the centred gameplay frame.
 	var event := make_input_local(raw)
+	threats.touch(self, event)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if not touch.pressed:
@@ -565,11 +596,11 @@ func _unhandled_input(raw: InputEvent) -> void:
 			# Only while DROP is on screen: once the pour starts the button is
 			# gone and a thumb resting there must steer (Fable).
 			_button_touches[touch.index] = true
-		elif touch.position.y > 92.0:
+		elif touch.position.y > AIM_TOP:
 			set_aim(touch.position.x)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.position.y > 92.0 and not _button_touches.has(drag.index):
+		if drag.position.y > AIM_TOP and not _button_touches.has(drag.index):
 			set_aim(drag.position.x)
 
 
@@ -630,7 +661,7 @@ func _draw() -> void:
 		if gate["fade"] > 0.0:
 			_draw_gate(gate)
 
-	if phase == "aim":
+	if phase == "aim" or threats.poised():
 		_draw_preview()
 	if phase == "aim" or phase == "dropping":
 		var ax := aim_x
@@ -676,6 +707,8 @@ func _draw() -> void:
 
 	var big := maxf(1.5, unit * 1.5)
 	for ball: BoardGenS.Ball in balls:
+		if ball.prize > 0:
+			continue
 		var r := BalanceS.BALL_RADIUS
 		if ball.val > big:
 			r += minf(4.0, log(ball.val / maxf(1.0, unit)) * 0.9)
@@ -696,6 +729,7 @@ func _draw() -> void:
 	for gate: Dictionary in board["gates"]:
 		if gate["fade"] > 0.0:
 			_draw_gate_label(font, gate)
+	threats.draw(self, font)
 
 
 func _draw_split_pegs() -> void:
@@ -763,7 +797,7 @@ func _gate_cues(gate: Dictionary, rect: Rect2, col: Color) -> void:
 			draw_rect(Rect2(edge + Vector2(-2, -6), Vector2(4, 12)), Color(1, 0.83, 0.28, col.a))
 		elif gate["type"] == "sub" and run.gate_hacker:
 			draw_line(edge + Vector2(-2, 4), edge + Vector2(2, -4), Color(0.5, 1, 0.8, col.a), 2)
-		elif gate["type"] == "mult" and run.lucky_gates > 0:
+		elif gate["type"] == "mult" and run.lucky_gates > 0 and not gate.has("cursed"):
 			draw_rect(Rect2(edge + Vector2(-1, -2), Vector2(3, 4)), Color(1, 0.9, 0.45, col.a))
 
 
@@ -773,7 +807,9 @@ func _draw_gate(gate: Dictionary) -> void:
 	var flash: float = gate["flash"]
 	var col := _gate_color(gate)
 	col.a *= gate["fade"]
-	if _gate_tex != null and rect.size.x <= BoardGenS.GATE_W + 1.0:
+	if gate.has("cursed"):
+		SieveFx.cursed_gate(self, rect, gate, threats.clock)
+	elif _gate_tex != null and rect.size.x <= BoardGenS.GATE_W + 1.0:
 		draw_texture_rect(_gate_tex, rect.grow(5.0), false, col)
 	else:
 		draw_rect(rect, Color(col.r, col.g, col.b, 0.14 * col.a))
@@ -812,6 +848,9 @@ func _draw_gate_label(font: Font, gate: Dictionary) -> void:
 	## Above the balls on a dark plate, so a full lane never hides its own
 	## number (Fable). The sign says what it does, not only the colour.
 	var rect := BoardGenS.gate_rect(gate)
+	if SieveThreatsS.hungry(gate):
+		SieveFx.cursed_label(self, font, rect.get_center(), gate)
+		return
 	var col := _gate_color(gate)
 	col.a *= gate["fade"]
 	var label := "?" if gate["hidden"] else _gate_label(gate)
@@ -832,9 +871,13 @@ func _draw_preview() -> void:
 		_preview = BoardGenS.preview(board, aim_x, BalanceS.BOARD_TOP + 330.0)
 		_preview_x = aim_x
 		_preview_age = 0.0
-	for i in range(0, _preview.size(), 2):
+	# Bolder for the treasure ball: it hangs for a moment only, over the
+	# last of the pour.
+	var last: bool = threats.poised()
+	var col: Color = threats.tint() if last else Color(1.0, 0.84, 0.3)
+	for i in range(0, _preview.size(), 1 if last else 2):
 		var a := 0.55 * (1.0 - float(i) / maxf(1.0, _preview.size()))
-		draw_circle(_preview[i], 2.2, Color(1.0, 0.84, 0.3, a + 0.15))
+		draw_circle(_preview[i], 2.8 if last else 2.2, Color(col, a + (0.4 if last else 0.15)))
 
 
 func _draw_movers() -> void:
