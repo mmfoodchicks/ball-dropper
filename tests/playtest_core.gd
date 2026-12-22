@@ -81,15 +81,18 @@ func _ready() -> void:
 	game = Game.instantiate()
 	game.old_title = true
 	add_child(game)
-	# --only=test_threats,test_shots runs just those cases (after "--").
+	# --only=test_threats,test_shots runs just those cases (after "--"), so
+	# parts of the suite can run side by side; "core" is the first one here.
 	var only: Array = []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = Array(arg.trim_prefix("--only=").split(",", false))
-	if only.is_empty():
+	var since := Time.get_ticks_msec()
+	if only.is_empty() or "core" in only:
 		await _core_cases()
 	else:
 		await settle()
+	_case_done("core", since, 0)
 	# A script error aborts a test silently, so each one must reach its end.
 	# The menu cases live in tests/playtest.gd and playtest_gear.gd, the
 	# shot pipeline's in playtest_shots.gd, the items' in playtest_items.gd
@@ -124,11 +127,19 @@ func _ready() -> void:
 			continue
 		var t := Callable(self, t_name)
 		_finished = false
+		since = Time.get_ticks_msec()
+		var before := checked
 		await t.call()
 		check(_finished, "%s ran to the end" % t_name)
+		_case_done(t_name, since, before)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Meta.save_path))
 	print("PLAYTEST: %d checks, %d failures" % [checked, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _case_done(t_name: String, since: int, before: int) -> void:
+	var took := (Time.get_ticks_msec() - since) / 1000.0
+	print("CASE %s %.1f s, %d checks" % [t_name, took, checked - before])
 
 
 func _core_cases() -> void:

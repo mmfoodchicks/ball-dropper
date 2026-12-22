@@ -33,23 +33,40 @@ var fails := 0
 
 
 func _init() -> void:
-	_test_balance()
-	_test_content()
-	SmokeSieveS.new().run(_check)
-	_test_upgrades()
-	_test_items()
-	SmokeItemsS.new().run(_check)
-	SmokeThreatsS.new().run(_check)
-	SmokeStoryS.new().run(_check)
-	_test_meta()
-	_test_town()
-	SmokeDecorS.new().run(_check)
-	SmokeGearS.new().run(_check)
-	_test_town_art()
-	_test_campaign()
-	_test_boss_pathing()
+	## All of it, or with --only=sieve,town (after "--") just those parts, so
+	## they can run side by side.
+	var parts := {
+		"balance": _test_balance,
+		"content": _test_content,
+		"sieve": _suite.bind(SmokeSieveS),
+		"upgrades": _test_upgrades,
+		"items": _test_items,
+		"items2": _suite.bind(SmokeItemsS),
+		"threats": _suite.bind(SmokeThreatsS),
+		"story": _suite.bind(SmokeStoryS),
+		"meta": _test_meta,
+		"town": _test_town,
+		"decor": _suite.bind(SmokeDecorS),
+		"gear": _suite.bind(SmokeGearS),
+		"town_art": _test_town_art,
+		"campaign": _test_campaign,
+		"boss_pathing": _test_boss_pathing,
+	}
+	var only: Array = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = Array(arg.trim_prefix("--only=").split(",", false))
+	for part: String in parts:
+		if only.is_empty() or part in only:
+			var since := Time.get_ticks_msec()
+			parts[part].call()
+			print("CASE %s %.1f s" % [part, (Time.get_ticks_msec() - since) / 1000.0])
 	print("SMOKE: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+func _suite(script: GDScript) -> void:
+	script.new().run(_check)
 
 
 func _check(cond: bool, msg: String) -> void:
