@@ -20,7 +20,8 @@ const JITTER := 3.0
 const START_VEL := Vector2(0.0, 40.0)
 ## A finger that moves further than this is steering, not tapping.
 const TAP_SLOP := 12.0
-## What the cursed gate opens as in a run's first Sieve.
+## The cursed gate in a run's first Sieve: a smaller toll and a smaller ×.
+const FIRST_TOLL := 40
 const FIRST_MULT := 3
 
 var rng := RandomNumberGenerator.new()
@@ -60,8 +61,8 @@ func open(d) -> void:
 	if rolled and d.run.threat_ring > 0:
 		stage = Stage.DUE
 	if d.run.threat_ring >= ThreatsS.RING_CURSED and dice.randf() < ThreatsS.CURSED_CHANCE:
-		var times := opens_as(int(d.board["sieve"]))
-		cursed = curse(d.board, dice, ThreatsS.CURSED_TOLL, times, d.run.gate_hacker)
+		var terms := terms_of(int(d.board["sieve"]))
+		cursed = curse(d.board, dice, terms.x, terms.y, d.run.gate_hacker)
 
 
 func step(d, dt: float) -> void:
@@ -212,9 +213,11 @@ func outcome() -> Dictionary:
 # ---------------------------------------------------------------- cursed gate
 
 
-static func opens_as(sieve: int) -> int:
-	## Its × by the Sieve's place in the run.
-	return FIRST_MULT if sieve <= 0 else ThreatsS.CURSED_MULT
+static func terms_of(sieve: int) -> Vector2i:
+	## Its toll and the × it opens as, by the Sieve's place in the run.
+	if sieve <= 0:
+		return Vector2i(FIRST_TOLL, FIRST_MULT)
+	return Vector2i(ThreatsS.CURSED_TOLL, ThreatsS.CURSED_MULT)
 
 
 static func fits(board: Dictionary) -> Array:

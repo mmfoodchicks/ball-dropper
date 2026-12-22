@@ -417,6 +417,20 @@ func _test_cursed_toll() -> void:
 	d.free()
 
 
+func _opened(seed_i: int, ring: int, wave: int, hacker := false) -> Node2D:
+	## A Sieve as the game opens it: a random board for its place in the run.
+	var d = DropperS.new()
+	d.external_stepping = true
+	d.fixed_seed = seed_i
+	d.run = RunS.build("ranger", {}, {})
+	d.run.threat_ring = ring
+	d.run.wave = wave
+	d.run.gate_hacker = hacker
+	d.run.treasure_due = seed_i % 4 == 0
+	add_child(d)
+	return d
+
+
 func _test_cursed_rules() -> void:
 	## Which boards have one: from its ring on, at its chance; ring 0 has no
 	## treasure ball either.
@@ -425,14 +439,7 @@ func _test_cursed_rules() -> void:
 		var cursed := 0
 		var treasure := 0
 		for i in 40:
-			var d = DropperS.new()
-			d.external_stepping = true
-			d.fixed_seed = 900 + i
-			d.run = RunS.build("ranger", {}, {})
-			d.run.threat_ring = ring
-			d.run.wave = 10
-			d.run.treasure_due = i % 4 == 0
-			add_child(d)
+			var d := _opened(900 + i, ring, 10)
 			cursed += int(not d.threats.cursed.is_empty())
 			treasure += int(d.threats.holding())
 			check(not d.run.treasure_due, "ring %d: the thief's treasure ball is used up" % ring)
@@ -443,6 +450,25 @@ func _test_cursed_rules() -> void:
 	check(seen[ThreatsS.RING_CURSED][0] > 8, "ring 4 has some %s" % str(seen))
 	check(seen[1][1] >= 10 and seen[1][1] < 40, "a thief's Sieve always has a treasure ball")
 	check(seen[1][1] == seen[ThreatsS.RING_CURSED][1], "the same seeds have it whatever the ring")
+	# A smaller toll and × in the first Sieve; Gate Hacker halves the toll.
+	var waves: Array = RunS.build("ranger", {}, {}).dropper_waves()
+	for place in 2:
+		var terms: Vector2i = SieveThreatsS.terms_of(place)
+		for hacker: bool in [false, true]:
+			var toll := int(ceil(terms.x / 2.0)) if hacker else terms.x
+			var found := 0
+			for i in 12:
+				var d := _opened(700 + i, ThreatsS.RING_CURSED, waves[place], hacker)
+				var gate: Dictionary = d.threats.cursed
+				if not gate.is_empty():
+					found += 1
+					var is_so: bool = (
+						int(gate["counter"]) == toll and int(gate["cursed"]) == terms.y
+					)
+					check(is_so, "Sieve %d: eats %d, opens as x%d" % [place + 1, toll, terms.y])
+				d.free()
+			check(found > 0, "Sieve %d has cursed gates" % (place + 1))
+	check(SieveThreatsS.terms_of(0).y == 3, "x3 in the first Sieve")
 
 
 # ---------------------------------------------------------------- the bot

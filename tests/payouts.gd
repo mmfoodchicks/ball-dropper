@@ -262,42 +262,45 @@ func _pairs(first: int, last: int) -> void:
 	## The same visits without a cursed gate and with one, for each trial.
 	var trials: Array = []
 	if str(args["pair"]) == "1":
-		trials.append(Vector2i(Threats.CURSED_TOLL, SieveThreats.opens_as(sieve)))
+		trials.append(SieveThreats.terms_of(sieve))
 	else:
 		for part: String in str(args["pair"]).split(","):
 			var nums := part.split("x")
 			trials.append(Vector2i(int(nums[0]), int(nums[1])))
-	var catalogue: Array = BoardGen.catalogue()
 	var plain: Array = []
 	var cursed := {}
 	for trial: Vector2i in trials:
 		cursed[trial] = []
 	var visits := 0
 	for bi in range(first, last + 1):
-		var def: Dictionary = catalogue[bi]
+		var def: Dictionary = BoardGen.catalogue()[bi]
+		var from := plain.size()
 		for i in int(args.get("runs", "4")):
 			visits += 1
 			var visit := 45000 + bi * 101 + i
 			if SieveThreats.fits(_board(def, visit)).is_empty():
 				continue
 			plain.append(await _pour(_board(def, visit), visit, 0))
-			var line := ""
+			var line := "PAIR_VISIT %s %d x%.3f" % [def["id"], i, plain[-1]["mult"]]
 			for trial: Vector2i in trials:
 				var board := _board(def, visit)
 				var dice := RandomNumberGenerator.new()
 				dice.seed = hash("cursed %d" % visit)
 				var hacker := args.has("hacker")
 				var gate := SieveThreats.curse(board, dice, trial.x, trial.y, hacker)
-				if line == "":
-					line = (
-						"PAIR %s %d %s x%.3f"
-						% [def["id"], i, _spot(board, gate), plain[-1]["mult"]]
-					)
 				var got: Dictionary = await _pour(board, visit, 0, gate)
 				cursed[trial].append(got)
 				var opened := int(gate["type"] == "mult")
 				line += " | %dx%d x%.3f opened=%d" % [trial.x, trial.y, got["mult"], opened]
 			print(line)
+		if plain.size() == from:
+			continue
+		var digest := (
+			"PAIR_BOARD %s (%s) without %s" % [def["id"], def["family"], _short(plain, from)]
+		)
+		for trial: Vector2i in trials:
+			digest += " | %dx%d %s" % [trial.x, trial.y, _short(cursed[trial], from)]
+		print(digest)
 	print("PAIR_FITS %d of %d visits have room for a cursed gate" % [plain.size(), visits])
 	if plain.is_empty():
 		return
@@ -313,27 +316,10 @@ func _pairs(first: int, last: int) -> void:
 		)
 
 
-func _spot(board: Dictionary, gate: Dictionary) -> String:
-	## Where the cursed gate stands: its level from the top, the best × shown
-	## beside it, and what the best shown × of the levels above come to.
-	var tiers: Array = board["slot_tier"]
-	var here := int(tiers[int(gate["slot"])])
-	var best := {}
-	var levels := {}
-	for t: int in tiers:
-		if t > 0:
-			levels[t] = true
-	for g: Dictionary in board["gates"]:
-		if g["type"] == "mult" and not g["hidden"] and not g.has("amp"):
-			var t := int(tiers[int(g["slot"])])
-			best[t] = maxi(int(best.get(t, 1)), int(g["value"]))
-	var above := 1
-	var rank := 1
-	for t: int in levels:
-		if t < here:
-			rank += 1
-			above *= int(best.get(t, 1))
-	return "level=%d/%d beside=%d above=%d" % [rank, levels.size(), int(best.get(here, 1)), above]
+func _short(rows: Array, from: int) -> String:
+	## One board's visits: the median and how many hit the jackpot cap.
+	var here := rows.slice(from)
+	return "x%.2f jackpots=%d/%d" % [_at(_mults(here), 0.5), _jackpots(here), here.size()]
 
 
 # ---------------------------------------------------------------- numbers
