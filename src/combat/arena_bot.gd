@@ -3,6 +3,7 @@ extends RefCounted
 ## to keep that file under the line limit). `a` is the arena.
 
 const BalanceS := preload("res://src/balance.gd")
+const BotRingsS := preload("res://src/combat/bot_rings.gd")
 
 
 static func stall_report(a) -> void:
@@ -87,6 +88,8 @@ static func move(a) -> Vector2:
 			var d := pos.distance_to(h.position)
 			if d < BalanceS.HAZARD_RADIUS + 30.0:
 				flee += (pos - h.position).normalized() * 1.5
+	if BotRingsS.sees(a):
+		return BotRingsS.way_out(a, flee)
 	var to_loot := Vector2.ZERO
 	var tangent := flee.rotated(PI * 0.5) * 0.35
 	var extra := Vector2.ZERO
