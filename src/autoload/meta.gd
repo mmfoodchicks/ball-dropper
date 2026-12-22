@@ -19,7 +19,8 @@ signal settings_changed
 ## 2: the Town gained decorations and Meta its lifetime deeds.
 ## 3: gear (every copy, each hero's loadout, the starter pieces given).
 ## 4: hero levels.
-const SAVE_VERSION := 4
+## 5: the threats already told about.
+const SAVE_VERSION := 5
 ## Lifetime counts that grow the monuments (src/town_decor.gd). Never wiped
 ## by a ring clear.
 const DEED_KEYS := ["waves", "crits", "elites", "wardens"]
@@ -61,6 +62,9 @@ var gear_aim := {}
 ## Each hero's own level ({hero: 1..15}), bought with gold. Wiped with gold
 ## at a ring clear.
 var hero_levels := {}
+## The threats the player has been told about (ThreatsS.TIPS): each gets one
+## tip, the first time it is met. Kept through ring clears.
+var met: Array = []
 ## The run log (phase F): one entry per run, kept on this device in its own
 ## file next to the save, newest last. Settings copies it out for the
 ## developer to compare a person's runs with the bot's. A save reset
@@ -232,6 +236,7 @@ func load_save() -> void:
 			if BalanceS.CHARACTERS.has(str(hero)) and not str(hero) in gear_seeded:
 				gear_seeded.append(str(hero))
 	hero_levels = _clean_hero_levels(data.get("hero_levels"))
+	met = _clean_met(data.get("met"))
 
 
 func save() -> void:
@@ -257,6 +262,7 @@ func save() -> void:
 		"gear_seeded": gear_seeded,
 		"gear_aim": gear_aim,
 		"hero_levels": hero_levels,
+		"met": met,
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -290,6 +296,7 @@ func wipe() -> void:
 	gear_seeded = []
 	gear_aim = {}
 	hero_levels = {}
+	met = []
 	seed_starter_gear()
 	save()
 
@@ -302,6 +309,16 @@ static func _clean_hero_levels(raw: Variant) -> Dictionary:
 			var lvl := clampi(GearS.num((raw as Dictionary)[hero]), 0, BalanceS.HERO_LEVEL_MAX)
 			if BalanceS.CHARACTERS.has(str(hero)) and lvl > 0:
 				out[str(hero)] = lvl
+	return out
+
+
+static func _clean_met(raw: Variant) -> Array:
+	## Ids this version doesn't know stay: a newer save may hold them.
+	var out: Array = []
+	if raw is Array:
+		for id: Variant in raw:
+			if id is String and id != "" and id not in out:
+				out.append(id)
 	return out
 
 
@@ -375,6 +392,13 @@ func record_deeds(waves_cleared: int, crits: int, elites: int, wardens: int) -> 
 		if int(add[key]) > 0:
 			deeds[key] = int(deeds.get(key, 0)) + int(add[key])
 	save()
+
+
+func mark_met(id: String) -> void:
+	## Its tip was shown: never again.
+	if id not in met:
+		met.append(id)
+		save()
 
 
 func snapshot_monuments() -> Dictionary:
