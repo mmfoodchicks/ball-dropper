@@ -295,6 +295,8 @@ func _test_pay() -> void:
 	check(one == roundi(plain * 1.25), "a power pays a quarter more (%d for %d)" % [one, plain])
 	check(three.ball_drop == roundi(plain * 1.75), "three pay three quarters more")
 	check(three.radius > float(three.def["radius"]), "and it stands out by size")
+	var splits: int = _put("splitter", Vector2(120, 0)).ball_drop
+	check(splits == roundi(plain * ThreatsS.SPLITTER_PAY), "a Splitter pays more (%d)" % splits)
 
 
 # ---------------------------------------------------------------- Splitter
@@ -441,15 +443,34 @@ func _test_mimic_hidden() -> void:
 	check(m.brain.caught, "and a shot catches it")
 	check(m.ball_drop == roundi(pay * ThreatsS.MIMIC_CAUGHT_PAY), "a caught one pays more")
 	check(m.brain.taken_mult() == ThreatsS.MIMIC_STUN_TAKEN, "it lies there stunned")
-	# By hand, from anywhere.
+	# By hand, from anywhere, also with others on the field and with the
+	# stick let go before the shot lands.
+	m = _by_hand(200.0)
+	fly(40)
+	check(m.brain.caught, "a shot aimed by hand catches it in disguise")
+	m = _by_hand(24.0)
+	check(m.brain.caught, "also at arm's length")
+	run.lob = true
+	hero._aim_dist = 150.0
+	m = _by_hand(150.0)
+	hero._aim_dist = -1.0
+	fly(90)
+	run.lob = false
+	check(m.brain.caught, "and so does a shell lobbed at it")
+
+
+func _by_hand(far: float):
+	## One shot aimed by hand at a Mimic in disguise `far` px off.
+	var lob: bool = run.lob
 	_quiet()
-	m = _put("mimic", Vector2(200, 0))
+	run.lob = lob
+	_put("crusher", Vector2(0, -300)).charge_cd = 99.0
+	var m = _put("mimic", Vector2(far, 0))
 	hero.by_hand = true
 	hero._aim = Vector2.RIGHT
 	hero._shot(Vector2.RIGHT, 1.0, false, false)
-	fly(40)
-	check(m.brain.caught, "a shot aimed by hand catches it in disguise")
 	hero.by_hand = false
+	return m
 
 
 func _test_mimic_bites() -> void:
@@ -558,20 +579,25 @@ func _test_thief_leaves() -> void:
 
 
 func _test_extras_alone() -> void:
-	## Extras never hold a wave: alone together, both go.
-	_quiet()
-	var t = _put("thief", Vector2(150, 0))
-	var m = _put("mimic", Vector2(-150, 0))
-	hero.moving = true
-	var seconds := 0.0
-	while (t.alive or m.alive) and seconds < 15.0:
-		for e in [t, m]:
-			if e.alive:
-				e.step(DT)
-		arena._cleanup()
-		seconds += DT
-	check(not t.alive and not m.alive, "a Thief and a Mimic alone both go (%.1f s)" % seconds)
-	check(run.thieves_away >= 1, "the Thief got away")
+	## Extras never hold a wave: alone together, both go, a Mimic that was
+	## spotted but left alone too.
+	for spotted: bool in [false, true]:
+		_quiet()
+		var t = _put("thief", Vector2(150, 0))
+		var m = _put("mimic", Vector2(-150, 0))
+		hero.moving = true
+		m.brain.spotted = spotted
+		m.disguised = not spotted
+		var away: int = run.thieves_away
+		var seconds := 0.0
+		while (t.alive or m.alive) and seconds < 15.0:
+			for e in [t, m]:
+				if e.alive:
+					e.step(DT)
+			arena._cleanup()
+			seconds += DT
+		check(not t.alive and not m.alive, "a Thief and a Mimic alone both go (%.1f s)" % seconds)
+		check(run.thieves_away == away + 1, "the Thief got away")
 
 
 # ---------------------------------------------------------------- the waves

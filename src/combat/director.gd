@@ -287,10 +287,12 @@ func field_magnet():
 
 
 func only(e) -> bool:
-	## Is e the last one left (a Mimic in disguise doesn't count)?
+	## Is e the last one left (a Mimic lying in wait doesn't count)?
 	if not arena._spawn_queue.is_empty() or arena.snooze_t > 0.0 or _thief_t >= 0.0:
 		return false
 	for other in arena.enemies:
-		if other != e and other.alive and not other.disguised:
+		if other == e or not other.alive:
+			continue
+		if other.brain == null or not other.brain.waiting():
 			return false
 	return true
