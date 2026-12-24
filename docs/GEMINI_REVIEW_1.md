@@ -6,14 +6,16 @@ the finished sprites and, where it could be, into the real game.
 red, [the second](img/gemini_review_1_ingame.png) shows the art in the game,
 [the third](img/gemini_review_1_statues.png) the statues beside our houses.
 
-**In short:** the style is right and the drawing is good. What needs work is
-what the pictures show, not how they are drawn.
+**In short:** the characters are right, and they belong in this game. Two
+things are not right yet. The technique: twice too much detail, soft glow and
+gradients. And what some rows show: things that pop in and out, loops that
+jump, a monster painted where only its effect belongs.
 
 | Verdict | Pieces |
 |---|---|
 | **Use it** (Claude does the clean-up) | ball, both shots, grey gate frame, menu icons |
-| **Keep the design, change some frames** | Mimic, boss, Thief, bomb, Splitter, treasure ball, Thief's hole |
-| **Keep the idea, draw it again** | sack, Magnet, power effects, cursed gate, molten ground, statues, eyes in the dark |
+| **Keep the design, change some frames** | Mimic, boss, Magnet, Thief, bomb, Splitter, treasure ball, Thief's hole |
+| **Keep the idea, draw it again** | sack, power effects, cursed gate, molten ground, statues, eyes in the dark |
 | **Still missing** | Mimic's eyes, elite power marks, the Splitter's two small sizes |
 
 ## Send this first, with every message
@@ -67,9 +69,31 @@ chest, and the arc of the attack, which ours has too.
 > - The light along its edge is one hard line, 1 pixel, #A9C7FF, without
 >   any glow. It is missing on the legs in "moving" and everywhere in
 >   "falling": put it in all poses.
+> - It changes from phase 3 to this one in the middle of a fight. So the
+>   body, the fists and the feet are in exactly the same place and size as
+>   in phase 3 (picture attached), frame for frame.
 > - Then make it move: 5 rows of 8 frames, 64 × 64 each. Standing (loop),
 >   moving (loop), attacking (frames 0 to 2 winding up, 3 to 7 the blow),
 >   hurt, falling apart.
+
+### 10. Magnet: our style, but no face
+**Good:** the horseshoe with copper coils, the tips lighting up (a perfect
+warning) and how it falls to pieces. Keep those.
+
+**Why:** without a face it looks like something to pick up. All 8 standing
+frames are the same picture, and it turns by 90 degrees between standing and
+moving.
+> Keep this horseshoe magnet exactly as drawn. Change only this:
+> - Two angry eyes in the bend, in every frame, instead of the blue light.
+>   It is a monster, not a tool.
+> - The tips point to the RIGHT in every row and every frame. No turning.
+> - Row 0: it hovers, bobs up and down and blinks once, a loop.
+> - Row 1: it leans forward and drags itself along, a loop. No jet flame.
+> - Row 2: frames 0 to 2 as now, the tips light up, brighter each time.
+>   Frames 3 to 7 are ONE loop: eyes shut tight, straining, sparks only
+>   between the tips. Now they show three different kinds of lightning. No
+>   rings around it: the game draws them.
+> - Rows 3 and 4: as now, with cream sparks.
 
 ### 1. Ball Thief: lovely character, too dark
 **Good:** the mask, the tail, the ladle, the run, the giggle. A cat burglar
@@ -103,10 +127,10 @@ have between 2.1 and 5.9.
 **Good:** the two glowing cores that look like eyes, the crawl, the punch,
 and the skin tearing open.
 > Same slime, same style, same 5 rows of 8. Change only this:
-> - Body in pink and violet (#E88AB8, #B45A9A, dark #5A2A5E). NO teal,
->   blue or green: teal is the hero's colour.
-> - A bright seam straight down the middle, from top to bottom, one core on
->   each side of it, so it is plain where it will tear.
+> - Body in strong violet (#8E4FA8, light #C08AD6, dark #3E2150). NO teal,
+>   blue or green (teal is the hero's colour) and no pink (enemy shots).
+> - A cream seam (#FFF1BD) straight down the middle, from top to bottom, one
+>   cream core on each side of it, so it is plain where it will tear.
 > - Lighter than now, with hard-edged cores that have no glow.
 > - Smaller in its frame: about 24 pixels wide, not 32.
 > - Row 1, the crawl: one stretch and one gather, so that frame 7 leads
@@ -127,7 +151,7 @@ Then two more messages, one for each small size:
 > The same red bomb. 8 frames that count down ONCE, not twice the same
 > four: 0 to 2 calm, 3 to 5 swelling and getting lighter, 6 white-hot
 > cracks, 7 biggest and almost white. The bomb stays in the exact middle.
-> No rings and no halo (the game draws them). The spark is pink-white, not
+> No rings and no halo (the game draws them). The spark is cream, not
 > orange.
 
 ### 11. Treasure ball
@@ -156,34 +180,20 @@ floor.
 
 **Why:** it stands on the floor in the middle of the frame. In the game that
 is right behind the Thief, so the first three sizes can hardly be seen.
-> The same sack, but CARRIED: it hangs over the shoulder of someone who
-> runs to the right, so it is on the left of a 64 × 64 frame, with its neck
-> near the middle at shoulder height. Don't draw the carrier. 5 rows of 8:
-> - Row 0: empty, a limp cloth hanging down. Row 1 small, row 2 medium,
->   row 3 big, row 4 huge, at most 50 pixels wide.
+> The same sack, but CARRIED on the back of someone who runs to the right.
+> Don't draw the carrier: they stand in the middle of the 64 × 64 frame and
+> hide what is behind them, so the sack hangs to the LEFT and grows up and to
+> the left. Its neck is always at the same spot, the shoulder: 30 pixels from
+> the left, 26 from the top. 5 rows of 8:
+> - Row 0: empty, a limp cloth hanging down. Row 1 small, 14 pixels wide.
+>   Row 2 medium, 22. Row 3 big, 32. Row 4 huge, 42: it fills the frame from
+>   2 to 44 across and may rise above the shoulder, up to 4 from the top.
 > - In each row it is always the SAME sack, with the same balls in the same
 >   places. It only bounces up and down with the steps. Now balls appear
 >   from frame to frame, so they would flicker.
 > - One opening, not two: rows 3 and 4 have an open top full of balls AND a
 >   tied neck beside it. Keep the tied neck, with a few balls peeping out.
 > - No sparkles.
-
-### 10. Magnet
-**Good:** the horseshoe with copper coils, the tips lighting up (a perfect
-warning) and how it falls to pieces. Keep those.
-
-**Why:** it has no face and no legs, so in the game it looks like something
-to pick up. All 8 standing frames are the same picture, and it turns by 90
-degrees between standing, moving and attacking.
-> A heavy little monster whose body IS this horseshoe magnet: two angry
-> eyes in the bend, two short thick legs under it, tips always pointing to
-> the RIGHT, in every row. Steel blue, copper coils, about 24 pixels wide.
-> 5 rows of 8: standing (breathing loop), walking (a heavy stomp, no jet
-> flame), attack (frames 0 to 2: the tips light up, brighter each time;
-> frames 3 to 7: a loop, straining, eyes shut tight, sparks only between
-> the tips. Now frames 3 to 7 show three different kinds of lightning, so
-> it doesn't loop), hurt, falling to pieces as before. No rings around it: the
-> game draws them.
 
 ### 7. Elite power effects
 **Good:** the ideas: the swirl of healing, the blue flash, the ring for
@@ -193,15 +203,18 @@ three powers.
 over ANY elite, so a Spitter grows the Crusher's horns.
 > The same effects WITHOUT the monster. Only the effect, on plain magenta;
 > the middle 26 pixels of each 48 × 48 frame stay empty. 7 rows of 8:
-> - Row 0: steel plates floating round the body. Frame 0 five plates,
->   1 four, 2 three, 3 two, 4 one; frames 5 to 7 the last one shatters.
+> - Row 0: five steel plates in a ring round the empty middle, each with its
+>   own place. Frame 0 all five; then one disappears per frame and the others
+>   stay EXACTLY where they are, until frame 4 has one. Frames 5 to 7: the
+>   last one shatters.
 > - Row 1: green sparks and a green swirl rising, a loop (#6FE08A).
 > - Row 2: dark red drops flying inward, once (#C22B45).
 > - Row 3: a red ring beating like a heart, a loop (#FF5A4A).
 > - Row 4: crimson fire dripping down at the sides, a loop (#E8356D). No
 >   orange: orange fire is the player's own.
-> - Row 5: frames 0 to 3 a bright pale blue flash round the outline, the
->   clearest of all; frames 4 to 7 wind streaks on the left (#7FE3FF).
+> - Row 5: frames 0 to 3 a jagged pale blue burst just outside the empty
+>   middle, the brightest of all; frames 4 to 7 wind streaks on the left
+>   (#7FE3FF).
 > - Row 6: a thin violet and gold ring round the feet, a quiet loop.
 
 ### 12. Cursed gate
@@ -226,13 +239,14 @@ invisible. The cracks are orange. The first four frames are a sixth wider
 than the last four, so it would jump.
 > The same burning crust, seen from STRAIGHT above: a full circle, 36
 > pixels wide and 36 high on a 48 × 48 grid, exactly the same size in all 8
-> frames. Dark red crust (#5A1026), crimson (#B01E48), cracks in hot pink
-> (#FF6E9C). NO orange and NO yellow. The cracks pulse in a loop.
+> frames. Dark red crust (#5A1026), crimson (#B01E48), cracks in bright
+> crimson (#F0416A) with a few cream pixels. NO orange and NO yellow. The
+> cracks pulse in a loop.
 
 ### R4. The four statues
 **Good:** the detailed first version, by far: it looks great next to the
 houses. The chunky versions have pixels twice as big as the houses' and
-don't fit.
+don't fit. ([Picture](img/gemini_review_1_statues.png))
 
 **Why:** at the right width the detailed ones are 93 to 108 pixels high.
 The houses are 62 to 75, so a statue would hide the house behind it. The
@@ -251,7 +265,8 @@ player can also turn a statue, so four sides are needed.
 **Why:** the frames are straight ahead, cross-eyed, half shut and shut. Left
 and right are missing.
 > A pair of monster eyes on a 16 × 16 grid: slanted and hungry, not round.
-> White and light grey, no dark outline. Four frames: 0 both pupils in the
+> White and light grey. The only sprite WITHOUT the dark outline, because
+> it glows in the dark. Four frames: 0 both pupils in the
 > middle, 1 both to the LEFT, 2 both to the RIGHT, 3 shut, two lines 2
 > pixels thick.
 

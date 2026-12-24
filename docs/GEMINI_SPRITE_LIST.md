@@ -90,7 +90,7 @@ The game shows plain placeholders for these. Most wanted first.
 ### 9. Splitter (`enemy_splitter`, `_half`, `_bit`)
 > A slow slime monster that breaks into two, and each half into two again.
 > It must be plain that it will come apart: a glowing seam down the middle
-> and two cores inside. Pink or violet, never gold, crimson or teal. Facing
+> and two cores inside. Violet, never pink, gold, crimson or teal. Facing
 > right. Three sizes in one row, clearly the same creature: big (24 pixels
 > wide), half, and small (16 pixels wide). Second row: the big one moving,
 > attacking, hurt, and its empty skin torn open.
