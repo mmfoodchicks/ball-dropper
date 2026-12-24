@@ -126,7 +126,7 @@ Attach `docs/img/boss_reference.png` too, so it stays the same boss.
 - **Colours:** 10 to 17 in a whole enemy sheet (25 for the boss). Start from
   the shared ones in the picture, then add the enemy's own.
 - **Shading:** flat areas in 2 or 3 steps.
-- **Pose:** facing right (the boss faces the viewer), chunky body, big readable face, one or two small
-  bright spots.
+- **Pose:** facing right (the boss faces the viewer), chunky body, big
+  readable face, one or two small bright spots.
 - **Taken colours:** gold is balls, crimson on the floor is danger, teal is
   the hero, pink-red shots are the enemy's.

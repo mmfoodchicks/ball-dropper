@@ -1089,8 +1089,8 @@ Done in 3d; Fable reviewed the data and the curve.
 
   | Ring | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | **Enemy health (phase F, now)** | 1 | 2.4 | 3.6 | 5.0 | 6.0 | 7.0 | 8.05 | 9.26 |
-  | **Damage the hero takes (phase F, now)**, with `ENEMY_DMG_SCALE` 2.0 | 2.0 | 3.15 | 4.5 | 4.65 | 4.8 | 5.8 | 6.21 | 6.64 |
+  | **Enemy health (phase F, now)** | 1 | 2.4 | 3.5 | 5.0 | 6.0 | 7.8 | 8.97 | 10.3 |
+  | **Damage the hero takes (phase F, now)**, with `ENEMY_DMG_SCALE` 2.3 | 2.3 | 3.15 | 3.91 | 4.65 | 4.81 | 6.21 | 6.64 | 7.11 |
   | Enemy health (phase E) | 1 | 2.0 | 3.14 | 4.93 | 7.74 | 8.90 | 10.2 | 11.8 |
   | Damage the hero takes, with `ENEMY_DMG_SCALE` 0.7 (phase E) | 0.7 | 1.19 | 1.38 | 1.60 | 1.86 | 1.99 | 2.13 | 2.28 |
   | Enemy health (3d) | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |
@@ -1103,9 +1103,9 @@ Done in 3d; Fable reviewed the data and the curve.
   Phase E set it to 0.7 for win rates of about half (under the 3d
   numbers, with the item overhaul's pool and the wave clock, rings 2–6
   won 1–2 of 32). The owner then asked for a harder game, so phase F set
-  it to 2.0 (docs/PHASE_F_PLAN.md, F5). Until then one formula with a
-  first step and a scale made the climb; the targets need a big step into
-  ring 3 and nearly level damage after it, which no single scale gives.
+  it to 2.3 (docs/PHASE_F_PLAN.md, F5). Until then one formula with a
+  first step and a scale made the climb; the measured targets need steps
+  of their own.
 - **Why the first step in health is the biggest.** Clearing ring 1 is the biggest
   jump in kept power (the Town fills out from Lantern 3 to 5, and gear
   goes from the starter pieces to a set). A single compounding scale

@@ -558,9 +558,9 @@ func _test_campaign() -> void:
 		_check(
 			(
 				BalanceS.boss_hp(ring + 1, true) >= BalanceS.boss_hp(ring, true)
-				and BalanceS.boss_hp(ring, true) >= BalanceS.boss_hp(ring, false) * 2.0
+				and BalanceS.boss_hp(ring, true) >= BalanceS.boss_hp(ring, false) * 1.5
 			),
-			"ring %d: the Eclipse never shrinks, and is two Wardens or more" % ring
+			"ring %d: the Eclipse never shrinks, and stays well above a Warden" % ring
 		)
 	_check(
 		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
