@@ -1,6 +1,6 @@
 extends "res://tests/playtest_tips.gd"
 ## Dawnlight (src/dawnlight.gd): what a lost Eclipse leaves behind, where it
-## shows, and the easier blows of the Eclipse's middle waves.
+## shows, and the easier blows of the Eclipse's second half.
 
 const DawnS := preload("res://src/dawnlight.gd")
 
@@ -153,16 +153,16 @@ func _blow(wave: int) -> float:
 
 
 func _test_mega_ease() -> void:
-	## Rings 3 and on: the Eclipse's middle waves hit softer, so more tries
-	## reach the boss. The first waves, the boss and normal runs do not.
+	## Rings 3 and on: the second half of an Eclipse hits softer, the boss
+	## too. The first waves and normal runs do not.
 	Meta.wipe()
 	for ring: int in [1, 2, 3, 5, 6]:
 		await begin(ring, true)
 		var first := _blow(9)
 		var ease: float = Bank.mega_ease(ring)
 		check((ease < 1.0) == (ring >= 3), "ring %d eases: %.2f" % [ring, ease])
-		for wave: int in [10, 15, 19]:
+		check(ease >= 0.5, "but still bites")
+		for wave: int in [10, 15, 19, 20]:
 			check(is_equal_approx(_blow(wave), first * ease), "ring %d wave %d" % [ring, wave])
-		check(is_equal_approx(_blow(20), first), "ring %d's Eclipse itself hits in full" % ring)
 	await begin(4, false)
 	check(is_equal_approx(_blow(9), _blow(12)), "a normal run's waves stay the same")

@@ -459,7 +459,7 @@ func take_dawn(lights: int) -> void:
 
 func foe_dmg() -> float:
 	## What a blow is scaled by in this wave.
-	var eased: bool = mega and wave >= BalanceS.MEGA_EASE_FROM and wave < wave_count
+	var eased: bool = mega and wave >= BalanceS.MEGA_EASE_FROM
 	return area_dmg_mult * (BalanceS.mega_ease(area) if eased else 1.0)
 
 

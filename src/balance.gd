@@ -561,11 +561,13 @@ const MEGA_WAVE_COUNT := 20
 ## The Eclipse's health in Wardens, by ring (the last holds from there on):
 ## in later rings a tired hero must still be able to finish it.
 const MEGA_BOSS_HP := [3.0, 2.5, 1.8, 1.6, 1.6]
-## What the damage of its waves from MEGA_EASE_FROM up to the boss is scaled
-## by, by ring. Over half of the lost tries ended there, before the Eclipse
-## itself was seen (docs/PHASE_F_PLAN.md, F5).
+## What all damage from wave MEGA_EASE_FROM on is scaled by in its run, the
+## boss's too, by ring (docs/PHASE_F_PLAN.md, F5). Easing the waves alone
+## changed next to nothing: a hero at full upgrades fell to the Eclipse's
+## own shots, with a quarter of its health left. Ring 5 gets the most: its
+## heroes are hardly stronger than ring 4's.
 const MEGA_EASE_FROM := 10
-const MEGA_EASE := [1.0, 1.0, 0.75, 0.75, 0.75]
+const MEGA_EASE := [1.0, 1.0, 0.75, 0.75, 0.6, 0.75]
 ## All damage the hero takes in every ring, the boss's too, is also scaled
 ## by ENEMY_DMG_SCALE (run_state.set_campaign). It is the main difficulty
 ## lever (docs/PHASE_F_PLAN.md, F5): four or five hits end a run, while more
