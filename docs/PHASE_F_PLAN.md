@@ -9,10 +9,10 @@ save to ring 6, and how that journey feels. The owner's order:
 2. **F2, done:** the career simulator (this document).
 3. **F3, done (0.5.1):** the economy pass. Lantern and ring gold, tuned
    against the career sim.
-4. **F4, being built:** the new enemies, the elite modifiers, the ring
-   twists, then treasure balls and cursed gates, with a rough combat tune
-   (docs/THREATS_PLAN.md). Astra draws all of their art
-   (docs/THREATS_ART.md).
+4. **F4, done (0.6.0):** the new enemies, the elite modifiers, the ring
+   twists, treasure balls and cursed gates, with a rough combat tune
+   (docs/THREATS_PLAN.md), and better pay for lost runs. The art is a
+   placeholder until Astra's arrives (docs/THREATS_ART.md).
 5. **F5:** the final combat retune with the career sim, then an APK.
 
 Every target here is a starting hypothesis until people play it. The
