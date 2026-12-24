@@ -113,6 +113,6 @@ func _test_limits() -> void:
 	_report.call(ThreatsS.treasure_mult(6.0) == 6, "the × gates multiply it")
 	_report.call(ThreatsS.treasure_mult(90.0) == ThreatsS.TREASURE_CAP, "up to a limit")
 	_report.call(is_equal_approx(ThreatsS.pay_mult(0), 1.0), "no powers, plain pay")
-	_report.call(is_equal_approx(ThreatsS.pay_mult(3), 1.75), "three pay three quarters more")
+	_report.call(is_equal_approx(ThreatsS.pay_mult(3), 1.45), "three pay not quite half more")
 	_report.call(ThreatsS.CACHE_STAR < ThreatsS.NIGHT_WIN_STAR, "a cache pays less than a win")
 	_report.call(ThreatsS.CORRUPT_FROM_WAVE > 5, "no corrupted wave in the first block")

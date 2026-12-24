@@ -84,7 +84,7 @@ const TRIPLES := 1
 const TRIPLE_SIZE := 1.15
 const MOLTEN_ALIVE := 2
 ## Extra balls for each power carried.
-const POWER_PAY := 0.25
+const POWER_PAY := 0.15
 
 const PLATES := 5
 ## A hit worth this share of its max HP breaks two plates, so slow, heavy
@@ -159,7 +159,7 @@ const THIEF_AT := 6.0
 const THIEF_FEW := 3
 const THIEF_PAUSE := 0.25
 const THIEF_GRAB := 14.0
-const THIEF_STAY := 18.0
+const THIEF_STAY := 10.0
 const THIEF_EXIT_D := 300.0
 ## At its way out it stops to wave for this long: the last chance.
 const THIEF_BOW := 0.6
@@ -170,7 +170,7 @@ const THIEF_STUCK := 1.2
 const THIEF_TOP := 140.0
 const THIEF_TOUCH_SHARE := 0.1
 const THIEF_TOUCH_MIN := 3
-const THIEF_TOUCH_MAX := 40
+const THIEF_TOUCH_MAX := 150
 const THIEF_TOUCHES := 2
 ## After a touch it backs off this long before it comes again.
 const THIEF_SHY := 2.5

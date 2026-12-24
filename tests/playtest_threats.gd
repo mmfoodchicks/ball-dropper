@@ -293,8 +293,8 @@ func _test_pay() -> void:
 	var plain: int = _put("crusher", Vector2(120, 0)).ball_drop
 	var one: int = _put("crusher", Vector2(120, 0), ["molten"]).ball_drop
 	var three = _put("crusher", Vector2(120, 0), ["armoured", "volatile", "hasted"])
-	check(one == roundi(plain * 1.25), "a power pays a quarter more (%d for %d)" % [one, plain])
-	check(three.ball_drop == roundi(plain * 1.75), "three pay three quarters more")
+	check(one == roundi(plain * 1.15), "a power pays 15%% more (%d for %d)" % [one, plain])
+	check(three.ball_drop == roundi(plain * 1.45), "three pay not quite half more")
 	check(three.radius > float(three.def["radius"]), "and it stands out by size")
 	var splits: int = _put("splitter", Vector2(120, 0)).ball_drop
 	check(splits == roundi(plain * ThreatsS.SPLITTER_PAY), "a Splitter pays more (%d)" % splits)

@@ -80,7 +80,7 @@ swallowed a sun shard.
 
 - **At once:** one elite with three powers (15% bigger, with an outline)
   and two Molten ones at most.
-- **It pays:** +25% balls for each power it carries.
+- **It pays:** +15% balls for each power it carries.
 - **Tells:** an icon for each power above its health bar, and a look on
   the body (plates, dripping fire, a red thread when it feeds, green
   marks while it heals, a flash and after-images when it sprints).
@@ -136,18 +136,18 @@ the heap.
 Announced by name, with a laugh.
 - It runs to the nearest ball pile and stuffs it in its sack. With none
   on the ground it comes for you: a touch does no damage but takes 10% of
-  what you have earned since the last Sieve (3 to 40 balls), at most
+  what you have earned since the last Sieve (3 to 150 balls), at most
   twice. It never touches the bank.
 - Its sack grows with what it holds, and the number floats above it. Off
   screen it has an arrow of its own at the screen's edge: with a ball on
   it once it carries any, blinking when it leaves.
-- After 18 s, or as soon as it is the last enemy, it opens an exit about
+- After 10 s, or as soon as it is the last enemy, it opens an exit about
   300 px off and runs for it. There it stops to wave goodbye for 0.6 s:
   the last chance. Then the sack is gone.
 - **Kill it** and it drops everything, plus an elite's pay, plus a
   treasure ball in the next Sieve. What it took from your pockets goes
   straight back there.
-- 90 health and always 128 px a second: faster than most enemies, slower
+- 130 health and always 128 px a second: faster than most enemies, slower
   than any hero, and it stops for 0.25 s at each pile.
 - A pile with Ball Mines goes off under it. It can't take what a Fetch
   Drone carries.
@@ -296,14 +296,15 @@ had to agree to each change.
 |---|---|---|
 | Corrupted waves left dark pools where enemies fell | They are dark | The pools were one more thing on the floor, and Molten does that already. The dark changes how you play. |
 | Vampiric shared a family with Hasted | It is a shell | "Heals when it hits you" is a way to last. Now a three-power elite always has one of each kind. |
-| +50% balls a power | +25% | At +50% the threats paid for more upgrades than they cost. |
+| +50% balls a power | +15% | At +50%, and still at +25%, the threats paid for more upgrades than they cost. |
 | Armour counted hits only | A heavy hit breaks two plates | Slow, heavy builds paid five shots for what fast ones clear in a blink. |
 | Molten 2.8 s, 18 px, 9 a second | 7 s, 28 px, 20 a second, a graze is free | It did next to nothing to a moving player. |
 | A sprint had no ceiling | 140 px a second at most | At later waves it outran the slowest heroes. |
 | Magnet in ring 3, 80 health, on 3 s of 5 | Ring 4, 60 health, on 2 s of 5, takes 1.5× while on | Three new kinds in one ring were enough, and it mostly soaked up time. Now its field is also your chance. |
 | Any shot that touched a Mimic woke it | Only one aimed by hand; or stand still and look | Stray shots found it for you. The owner wants observant players rewarded. |
 | The Thief just left | It stops to wave | The last chance, and the best moment of it. |
-| The Thief had 50 health | 90 | The bot caught nine in ten, and half was the plan. |
+| The Thief had 50 health and stayed 18 s | 130 and 10 s | The bot caught nine in ten, and half was the plan. |
+| A touch took 40 balls at most | 150 | A tenth of a late block is over 100 balls: 40 scared nobody. |
 | Caches in any block, 3★, no limit | From wave 6, 2★, one a run | Else players clear the first block, quit and start again. |
 | 18% of treasure balls held up to 3 Shards | 10%, always one | Three Shards from one lucky ball upset the Lantern's prices. |
 | Shards lost their use in ring 6 | They stand in for gear copies | The new rewards would have been worth nothing. |
