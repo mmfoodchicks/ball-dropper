@@ -1089,8 +1089,8 @@ Done in 3d; Fable reviewed the data and the curve.
 
   | Ring | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | **Enemy health (phase F, now)** | 1 | 2.4 | 3.5 | 5.0 | 6.0 | 7.8 | 8.97 | 10.3 |
-  | **Damage the hero takes (phase F, now)**, with `ENEMY_DMG_SCALE` 2.3 | 2.3 | 3.15 | 3.91 | 4.65 | 4.81 | 6.21 | 6.64 | 7.11 |
+  | **Enemy health (phase F, now)** | 1 | 2.4 | 3.4 | 5.0 | 6.0 | 7.8 | 8.97 | 10.3 |
+  | **Damage the hero takes (phase F, now)**, with `ENEMY_DMG_SCALE` 2.3 | 2.3 | 3.15 | 3.8 | 4.65 | 4.81 | 6.21 | 6.64 | 7.11 |
   | Enemy health (phase E) | 1 | 2.0 | 3.14 | 4.93 | 7.74 | 8.90 | 10.2 | 11.8 |
   | Damage the hero takes, with `ENEMY_DMG_SCALE` 0.7 (phase E) | 0.7 | 1.19 | 1.38 | 1.60 | 1.86 | 1.99 | 2.13 | 2.28 |
   | Enemy health (3d) | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |

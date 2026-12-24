@@ -531,38 +531,11 @@ losses alone make it long.
   - Astra draws every sprite and effect.
   - How each one works is in docs/THREATS_PLAN.md, agreed with the
     reviewer before it is built.
-- **F5, the final tune:** combat constants against the win-rate cells
-  and the career measures, then the 10 validation careers, then the APK.
-  Pacts are checked against their pass condition. The pay for a lost
-  run gets its last value (F3). The three combat jobs, from
-  the cells below:
-  - **Normal runs are far too easy:** 50–69% win at f = 0 (target
-    10–20%) and 94–97% at the ring's caps (target 45–65%).
-  - **The Eclipse's gap to a normal run at the same power** should fall
-    from 25–72 points to about 15. The knobs were the Eclipse boss's
-    health (5 Wardens then, `MEGA_BOSS_HP` now) and the scaling of waves
-    16–20, which turned out to do nothing.
-  - **Ring 5's Eclipse is a wall.** With everything the ring allows, it
-    wins 1 time in 32, and the losses at its boss leave 27% of its
-    health. Rings 2–4 win 72%, 53% and 50% there. A novice career made
-    125 tries there at full upgrades without a win. It needs its own
-    fix, not only the shared knobs.
+- **F5, the final tune:** combat constants against the win-rate cells and
+  the career measures, then the 10 validation careers, then the APK. See
+  "F5: the final tune" at the end of this file.
 
-  Three things came out of the F4 reviews:
-  - **The model knows the new rewards (done).** Treasure balls, Night
-    Caches, ring 6's richer wins and Shards standing in for gear copies.
-    The treasure balls' gold alone brings the first ring 6 win from run
-    170 to 157 on the target curve (target 155–210), and from 83 to 77 on
-    today's combat. So F5 has a little less gold to give than F3 left it.
-  - **Open: gear is nearly done before ring 6.** The worn set has 18 of
-    its 20 stars there in the real careers (19 in the model), so the
-    night's gear mostly goes to other sets. Decide in F5 whether that is
-    enough of a reward.
-  - **Measure with the threats on.** They take some of the way from
-    94–97% wins at full upgrades to the target, so the enemy numbers only
-    have to do the rest.
-
-**Fixed cells on today's combat** (average bot, 32 seeds; Lantern and
+**Fixed cells on 0.5.0's combat** (average bot, 32 seeds; Lantern and
 buildings at the level shown):
 
 | Run | Ring | Lantern | Hero level | f | Wins |
@@ -594,3 +567,53 @@ buildings at the level shown):
   jackpot and destructible gates, bank-or-gamble, the mastery tracks,
   and the full monster journal (a small bestiary later). Warden or
   shaman and the necromancer are for later.
+
+## F5: the final tune (0.7.0)
+
+**What was wrong at 0.6.0** (average bot, threats on, 8 to 12 seeds a cell):
+58 to 92% wins on entering a ring (target 10–20%) and 83 to 100% at its caps
+(target 45–65%). The Eclipse fell from 88% in ring 1 to 12% in ring 5.
+
+**The lever is damage.** Each was tried alone: harder hits, more health,
+faster fire, more elites. Only harder hits made the game harder without
+longer fights; more health punished strong builds, and the other two did
+almost nothing.
+
+**How the numbers were found.** One logistic model was fitted to every run
+of every version tried (1,338 in the end): a constant per cell, plus slopes
+for damage and enemy health. It then gave the numbers for each ring, the
+career model checked the length of the journey, and the next version was
+measured.
+
+**What changed:**
+- `ENEMY_DMG_SCALE`, `AREA_HP` and `AREA_DMG`: every ring has its own
+  numbers (table in docs/MENU_PLAN.md, "Ring difficulty").
+- `MEGA_BOSS_HP`: the Eclipse has 3 Wardens' health in ring 1, then 2.5,
+  1.8, and 1.6 from ring 4 on (was 5 everywhere). It never shrinks from ring
+  to ring.
+- No single blast takes more than 40% of the health a hero enters a ring
+  with, outside a frenzy: Detonant, Volatile, molten ground and Nightfall
+  got lower base damage.
+- Hero levels go on to 30 in ring 6, at 5% a level, so the Long Night has
+  something to climb.
+- Lantern 3 and 4 cost more (see F3).
+
+**Tried and left out:** slower enemy growth after wave 14 (no effect in the
+model), a 1.5 times price for hero levels in ring 6 (3 more runs, one more
+rule to learn).
+
+**Accepted misses:** at full upgrades ring 1 is always won (its Eclipse is
+the test by then) and ring 2 about 85%. Ring 2's entry sits near 8%. No
+single number fixes both of ring 2's ends.
+
+**Still open, to read from the validation careers:**
+- Pacts against their pass condition (see "Measures").
+- Corrupted waves cleared in time: the goal is 35–60%; before this tune it
+  was 11 of 13.
+- Ring 6's gear: the worn set had 18 of its 20 stars before ring 6, so the
+  night's gear mostly goes to other sets. The night levels are now ring 6's
+  main climb.
+- Eclipse tries per ring: more than about 10 in any ring's worst career is
+  a tuning finding, even with every cell in range.
+- Runs to Lantern 3: at 5 or fewer it goes to 4,500 gold, at 9 or more to
+  3,500.

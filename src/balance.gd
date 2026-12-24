@@ -560,7 +560,7 @@ const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20
 ## The Eclipse's health in Wardens, by ring (the last holds from there on):
 ## in later rings a tired hero must still be able to finish it.
-const MEGA_BOSS_HP := [3.0, 3.0, 2.1, 1.6, 1.6]
+const MEGA_BOSS_HP := [3.0, 2.5, 1.8, 1.6, 1.6]
 ## All damage the hero takes in every ring, the boss's too, is also scaled
 ## by ENEMY_DMG_SCALE (run_state.set_campaign). It is the main difficulty
 ## lever (docs/PHASE_F_PLAN.md, F5): four or five hits end a run, while more
@@ -570,8 +570,8 @@ const ENEMY_DMG_SCALE := 2.3
 ## (docs/PHASE_F_PLAN.md, F5): the big steps are ring 2 (the Town has just
 ## filled out) and The Long Night, where hero levels go on to
 ## HERO_NIGHT_MAX.
-const AREA_HP := [1.0, 2.4, 3.5, 5.0, 6.0, 7.8]
-const AREA_DMG := [1.0, 1.37, 1.7, 2.02, 2.09, 2.7]
+const AREA_HP := [1.0, 2.4, 3.4, 5.0, 6.0, 7.8]
+const AREA_DMG := [1.0, 1.37, 1.65, 2.02, 2.09, 2.7]
 ## Kept power stops growing in The Long Night, so past it each ring climbs
 ## only by AREA_HP_LATE and AREA_DMG_LATE: a slow, endless climb, not a wall
 ## with nothing left to buy.
