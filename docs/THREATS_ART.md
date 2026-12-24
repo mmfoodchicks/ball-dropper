@@ -10,6 +10,8 @@ it in `assets/sprites/` and the game uses it by itself; until then it draws
 a plain placeholder. So the files can come one at a time, in any order, and
 no code has to change.
 
+The look every sprite has to share is in docs/SPRITE_STYLE.md.
+
 This is how the placeholders look in the game, at phone size:
 
 ![The placeholders](img/threats_placeholders.png)
