@@ -568,7 +568,7 @@ buildings at the level shown):
   and the full monster journal (a small bestiary later). Warden or
   shaman and the necromancer are for later.
 
-## F5: the final tune (0.7.0)
+## F5: the final tune (0.7.0, then 0.7.1)
 
 **What was wrong at 0.6.0** (average bot, threats on, 8 to 12 seeds a cell):
 58 to 92% wins on entering a ring (target 10–20%) and 83 to 100% at its caps
@@ -606,14 +606,36 @@ rule to learn).
 the test by then) and ring 2 about 85%. Ring 2's entry sits near 8%. No
 single number fixes both of ring 2's ends.
 
-**Still open, to read from the validation careers:**
-- Pacts against their pass condition (see "Measures").
-- Corrupted waves cleared in time: the goal is 35–60%; before this tune it
-  was 11 of 13.
-- Ring 6's gear: the worn set had 18 of its 20 stars before ring 6, so the
-  night's gear mostly goes to other sets. The night levels are now ring 6's
-  main climb.
-- Eclipse tries per ring: more than about 10 in any ring's worst career is
-  a tuning finding, even with every cell in range.
-- Runs to Lantern 3: at 5 or fewer it goes to 4,500 gold, at 9 or more to
-  3,500.
+**What the ten careers on 0.7.0 said.** Nine beat ring 6, after a median of
+132 runs and 17.7 hours; the careless bot stopped at 400 runs in ring 5.
+- The Eclipse was a wall: the worst career needed 9, 24, 52, 38 and 81 tries
+  in rings 1 to 5. At full upgrades the average bots won 8 of 56.
+- Town 3 came after a median of 7.5 runs, so its price stays.
+- Corrupted waves were cleared in time 43 of 60 times (72%, goal 35–60%).
+  To be read again from the next careers.
+- Only the careless bot took pacts, so they are still unjudged.
+
+## F5, second round (0.7.1)
+
+- **Dawnlight** (`src/dawnlight.gd`): every Eclipse lost at wave 10 or later
+  leaves a light, at most 8: +5% damage and 5% less damage taken each, in
+  this ring's Eclipse only. Gone when the ring is cleared.
+- **A softer second half** (`BalanceS.MEGA_EASE`): from wave 10 on an Eclipse
+  hits for 75% in rings 3, 4 and 6 and later, 60% in ring 5, the boss too.
+  Easing the waves alone did next to nothing.
+- **A frenzy always ends:** nothing hatches or regenerates in it, and from
+  its third minute its damage grows by 10% every 30 s. One run had been in
+  the same frenzy for 50 minutes.
+- **Rings 6 and later are checkpoints** (the owner): hero levels stay.
+
+Eclipse wins at each ring's caps, all seven heroes, 28 runs a cell:
+
+| Ring | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 0.7.0 | – | – | 32% | 11% | 0% | – |
+| 0.7.1, no lights | 25% | 32% | 50% | 36% | 29% | 46% |
+| 0.7.1, 4 lights | – | – | – | 61% | 67% | – |
+
+**To read from the next careers:** worst Eclipse tries per ring (more than
+about 10 in rings 1 or 2: ease those too), the length of a career (goal 155
+to 210 runs), and corrupted waves cleared in time.
