@@ -1,16 +1,22 @@
-# Sprites to draw, in one style
+# Sprite list for Gemini
 
-More than one artist (Astra, Gemini) draws for the game now. This page has
-the style, a prompt to paste, and everything that is still missing. Exact
-frame layouts and sizes are in docs/THREATS_ART.md.
+Orbfall Arena is a pixel-art game for phones. Two lists:
+
+- **List 1: 14 orders for sprites that do not exist yet.**
+- **List 2: 5 orders for art that exists but needs a redraw**, because
+  Claude made it as a stand-in or it does not match the rest.
+
+**Do not redraw these. They are finished, and they set the style:** the 7
+heroes, the 15 enemies, the boss's first three phases, the 8 companions
+and the 138 shop item icons.
 
 ![The style](img/sprite_style.png)
 
 ## How to order a sprite
 
-1. Attach the picture above (`sprite_style.png`).
+1. Attach `sprite_style.png`.
 2. Paste the **style text**.
-3. Under it, paste **one** order from the list. One order per message.
+3. Under it, paste **one** order from List 1 or List 2. One per message.
 4. Send the result to Claude, at any size. It is checked against the rules
    and beside the sprites in the game before it goes in.
 5. When the look is approved, ask for the movement: "Same character, same
@@ -21,14 +27,16 @@ frame layouts and sizes are in docs/THREATS_ART.md.
 ### The style text
 
 > Draw a game sprite in exactly the style of the attached sheet, as if the
-> same artist made it. Low resolution pixel art on a 40 × 40 pixel grid,
-> shown enlarged so every pixel is a clear square block. A 1 pixel outline
+> same artist made it. Low resolution pixel art on a 40 × 40 pixel grid
+> (unless the order below gives another size), shown enlarged so every pixel is a clear square block. A 1 pixel outline
 > in #211D2B all round. Hard pixels only: no blur, no glow, no gradients,
 > no soft edges. At most 16 colours, starting from the shared colours on
 > the sheet. Chunky shape, readable at a very small size on a phone. Plain
 > flat magenta (#FF00FF) background. No shadow, text, border or scenery.
 
-## Still to draw, most wanted first
+## List 1: sprites that do not exist yet
+
+The game shows plain placeholders for these. Most wanted first.
 
 ### 1. Ball Thief (`enemy_thief`)
 > A small, quick, cheeky goblin-like thief who steals the player's balls. It
@@ -118,7 +126,64 @@ Attach `docs/img/boss_reference.png` too, so it stays the same boss.
 > on a 16 × 16 grid. Four frames in one row: looking at the viewer, looking
 > left, looking right, blinking.
 
-## The rules, measured from the sprites in the game
+## List 2: art that needs a redraw
+
+`art_to_redo.png` shows every piece as it looks now. Attach it along with
+the style sheet, and say which piece you want. Most wanted first.
+
+![What is there now](img/art_to_redo.png)
+
+### R1. The ball (`ball`)
+The most seen sprite in the game, with a brown outline nothing else has.
+> A small golden ball on a 14 × 14 pixel grid: round, warm gold in three
+> steps, one bright spot at the top left, outline in #211D2B. It has to
+> stay readable when 40 of them lie in a pile.
+
+### R2. The two shots (`bullet_player`, `bullet_enemy`)
+> Two energy shots on a 12 × 12 pixel grid each, side by side, outline in
+> #211D2B: the hero's in warm pale yellow, and the enemy's in pink-red with
+> a DIFFERENT, sharper shape, so they can be told apart without colour.
+
+### R3. The Sieve's gate (`gate_frame`)
+A plain grey bracket today.
+> A frame for a gate that golden balls fall through, on an 88 × 30 pixel
+> grid: brass and dark steel posts left and right, thin bars along the top
+> and bottom, small rivets. In light greys only, because the game colours
+> it. The inside must be completely empty (magenta), because numbers are
+> written there.
+
+### R4. The four statues (D in the picture)
+The weakest pieces of the Town: blocky and hard to recognise.
+> Four stone-and-gold statues, each on the same square grey plinth, seen
+> from above at an angle like the buildings in the attached picture (a
+> 2:1 isometric view), about 58 pixels wide: a guardian with a big shield, a
+> mage with a staff and a violet crystal, a huntress drawing a bow, and a
+> radiant sun on a pillar. In one row, all facing the lower left.
+
+### R5. The menu icons (C in the picture)
+Smooth drawings recoloured from game-icons.net, in a game that is pixel art
+everywhere else.
+> Menu icons in pixel art on a 24 × 24 pixel grid each, outline in #211D2B,
+> warm amber and gold in three steps. The same subjects as section C of the
+> attached picture, in the same order, 12 to a row: person, anvil, village,
+> campfire, open book, two coins, vibrating phone, question mark, letter i,
+> lantern, map, music notes.
+
+Then a second and third message with the other two rows: padlock, open
+padlock, bin, loudspeaker, violet crystals, crossed swords, heart, gear
+with a hammer, swirl, running figure, scroll, sunrise; and flag, sword and
+shield, gear, shop, scroll with a quill, trophy.
+
+### Later, only if you want one hand on everything
+These already fit the game well, so they can wait:
+- **Equipment icons** (B, 35 pieces, 32 × 32 grid). The teal parts are
+  recoloured for each set, so keep them teal.
+- **Town buildings, Lantern and decorations** (D). Each building needs 3
+  sizes seen from 4 sides, so 12 pictures that must match.
+- **Menu frames and buttons** (E). They are stretched to fit, so they need
+  plain edges.
+
+## The rules, measured from the finished sprites
 
 - **Outline:** 1 pixel, `#211D2B`, all the way round. It is 99% of all edge
   pixels today.
