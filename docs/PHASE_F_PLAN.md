@@ -659,9 +659,22 @@ policies as on 0.7.0):
 - **Dawnlight does its job.** Eclipse wins by lights held, nine careers:
   7 of 45 with none, 8 of 38 with one, 11 of 30 with two, 9 of 19 with three,
   10 of 17 with four or more.
-- **The journey is shorter than its goal** (155 to 210 runs, 40 to 60 hours).
-  Prices are not the lever: on these win rates the career model gives 137
-  runs, 132 with a quarter less gold everywhere and 147 with 1.5 times the
-  Shards. Players leave a ring before its Town is full. A player who fills
-  the Town first takes about 175.
+- **The journey is much shorter than its goal**, from the first ring on:
+
+  | Median | Goal | 0.7.1 |
+  |---|---|---|
+  | First ring 1 boss win | run 8–15 | run 5.5 |
+  | Hours to ring 2 | 4–7 | 1.5 |
+  | Hours to ring 4 | 15–22 | 7.1 |
+  | Hours to the first ring 6 win | 40–60 | 15.7 |
+  | Runs to the first ring 6 win | 155–210 | 106 |
+
+  All ten bots try the Eclipse as soon as it opens, and a person takes longer
+  per run than a bot. Prices are not the lever: on these win rates the career
+  model gives 137 runs, 132 with a quarter less gold everywhere and 147 with
+  1.5 times the Shards. Players leave a ring before its Town is full; one who
+  fills it first takes about 175. The owner plays it before anything changes.
+  First lever to test then: the wins needed before the Eclipse opens (3).
+- **Corrupted waves stay as they are:** 61% on 93 waves can't be told from
+  60%. To be read again from people's runs.
 - Only the careless bot took pacts again, so they are still unjudged.
