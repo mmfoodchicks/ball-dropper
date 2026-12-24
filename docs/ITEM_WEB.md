@@ -206,6 +206,7 @@ We plan only what keeps the game working, not the combinations:
   - two runaways in contact (Lob Shell with Orbit Ring or Seeker Eye, about
     4.4× the better single).
   All are on the cards ("your blasts hurt you too"), so all stay as found.
+  (Since 0.7.1 a shell's own burst spares you; Blast Caps still doesn't.)
 
 ## 5. The catalog
 
@@ -277,7 +278,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 
 | Item | Card | Batch |
 |---|---|---|
-| Lob Shell | Shots arc over walls and burst where they land. Fire rate −20%. Your blasts hurt you too. | 1 |
+| Lob Shell | Shots arc over walls and burst where they land. Fire rate −20%. | 1 |
 | Orbit Ring | Shots circle you for 2.5 s instead of flying out. | 1 |
 | Boomerang Fins | Shots fly out and come back through you, hitting both ways. Range −25%. | 1 |
 | Seeker Eye | Shots curve toward enemies. | 1 |
@@ -939,8 +940,7 @@ phase E gate. The D1 form code is left in, unused.
 Combinations noticed in testing or play go here as they turn up. This is a
 record, not a requirement. Known from the rules so far:
 
-- Lob Shell + Orbit Ring: shells drop at your side (hurts without Blast
-  Plate).
+- Lob Shell + Orbit Ring: shells drop at your side.
 - Lob Shell + Phase Rounds: nothing (both already clear walls).
 - Ember Rounds + Frost Rounds: the chill puts the fire out.
 - Recoil Spring + Needle Feed: the cost never applies.

@@ -514,8 +514,10 @@ func lob_burst(b) -> void:
 	## A lobbed shell lands: the enemy nearest the point takes the shot's
 	## hit (and its payloads); everything else in LOB_RADIUS takes the
 	## shell's damage and statuses, so with Blast Caps a crowd is hit by the
-	## shell and then by the blast. Its burst catches the hero like any
-	## blast. A boomerang shell then flies back to land at the hero's feet.
+	## shell and then by the blast. The burst spares the hero: with it, the
+	## item cost 25 points of wins, a price its card never named (a Blast
+	## Caps blast still hurts). A boomerang shell then flies back to land at
+	## the hero's feet.
 	var r := BalanceS.LOB_RADIUS
 	arena.fx.ring(b.position, r, Color(1.0, 0.7, 0.3))
 	arena.fx.burst(b.position, Color(1.0, 0.75, 0.35), 8, 130.0)
@@ -536,8 +538,6 @@ func lob_burst(b) -> void:
 			var splash: float = b.dmg * maxf(0.0, 1.0 + b.live)
 			e.take_hit(splash * (run.crit_mult if crit else 1.0), crit)
 			_statuses(e, splash, true, b.pay_burn, b.pay_chill)
-	if arena.hero.alive and arena.hero.position.distance_to(b.position) < r + arena.hero.radius():
-		self_blast()
 	if b.boomerang and not b.returning and b.mode == "lob":
 		b.relaunch_home()
 	else:

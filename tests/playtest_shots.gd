@@ -205,7 +205,7 @@ func test_shots() -> void:
 	clear_field()
 	reset_traits()
 
-	# Lob: over cover, bursting where it was aimed, hurting the hero nearby.
+	# Lob: over cover, bursting where it was aimed, never hurting the hero.
 	run.lob = true
 	var behind := Vector2(box.end.x + 30, left.y)
 	e1 = foe(behind)
@@ -221,7 +221,11 @@ func test_shots() -> void:
 	run.lob = true
 	arena.spawn_bullet(spot, Vector2.RIGHT * 545, 50, 4, 0, false, false, 0, null, 20.0)
 	fly(40)
-	check(is_equal_approx(run.self_damage, 4.0), "a lob at your feet costs 4% of max HP")
+	check(run.self_damage == 0.0, "a shell at your feet doesn't hurt you")
+	check(
+		not preload("res://src/upgrades.gd").find("lob_shell")["text"].contains("hurt"),
+		"nor does its card say so"
+	)
 	clear_field()
 	reset_traits()
 	test_lob_lead(spot)
@@ -554,7 +558,8 @@ func test_lob_combos(spot: Vector2) -> void:
 	fly(int(Bank.LOB_ORBIT_TIME * 60.0) - 6)
 	check(e1.hp == e1.max_hp and shot.alive, "a circling shell hits nothing on the way")
 	fly(12)
-	check(not shot.alive and run.self_damage > 0.0, "then it drops at your side and burns you")
+	check(not shot.alive and e1.hp < e1.max_hp, "then it drops at your side")
+	check(run.self_damage == 0.0, "and does you no harm")
 	clear_field()
 	reset_traits()
 	# Lob + Boomerang: lands, then flies back to land at your feet.
@@ -569,7 +574,7 @@ func test_lob_combos(spot: Vector2) -> void:
 		if shot.alive and shot.returning:
 			turned = true
 	check(e1.hp < e1.max_hp and turned, "a boomerang shell lands on its target, then turns home")
-	check(not shot.alive and run.self_damage > 0.0, "then lands again at your feet")
+	check(not shot.alive and run.self_damage == 0.0, "then lands again at your feet, harmless")
 	clear_field()
 	reset_traits()
 	# Lob + Seeker: the landing point drifts onto a nearby enemy.

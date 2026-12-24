@@ -42,7 +42,7 @@ it("crowd_surfer", "Crowd Surfer", "The more the merrier.", "+3% damage for ever
 it("red_line", "Red Line", "Cutting it close.", "Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss.", "feed", 5, max=1, set={"red_line": True})
 it("ball_feed", "Ball Feed", "It eats what you earn.", "While firing, spend 2 balls a second from your next Sieve throw: +50% damage. With none left, no bonus.", "feed", 4, max=1, set={"ball_feed": True})
 # flight
-it("lob_shell", "Lob Shell", "What goes up…", "Shots arc over walls and burst where they land. Fire rate −20%. Your blasts hurt you too.", "flight", 6, max=1, set={"lob": True}, mul={"fire_rate": 0.8})
+it("lob_shell", "Lob Shell", "What goes up…", "Shots arc over walls and burst where they land. Fire rate −20%.", "flight", 6, max=1, set={"lob": True}, mul={"fire_rate": 0.8})
 it("orbit_ring", "Orbit Ring", "Keep your friends close.", "Shots circle you for 2.5 s instead of flying out.", "flight", 6, max=1, add={"orbit": 1})
 it("boomerang", "Boomerang Fins", "It always comes back.", "Shots fly out and come back through you, hitting both ways. Range −25%.", "flight", 6, max=1, set={"boomerang": True}, mul={"shot_range": 0.75})
 it("seeker_eye", "Seeker Eye", "It knows where they are.", "Shots curve toward enemies.", "flight", 7, max=1, add={"homing": 1})
