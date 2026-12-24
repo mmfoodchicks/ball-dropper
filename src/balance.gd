@@ -293,14 +293,20 @@ static func enemy_def(kind: String) -> Dictionary:
 ## a quarter-second-reaction bot still won at these values but took damage
 ## most waves, so a person should need permanent meta upgrades to win.
 ## Phase E: slower, so overruns stop stacking into frantic block ends.
+## Phase F: past a normal run's last wave (HP_LATE_WAVE), slower still, or
+## the Eclipse is lost in its waves and not to its boss.
 const ELITE_HP_GROWTH := 1.18
 const PEON_HP_GROWTH := 1.16
+const HP_LATE_WAVE := 14
+const LATE_HP_GROWTH := 1.08
 
 
 static func enemy_hp(kind: String, wave: int, area := 1) -> float:
 	var def := enemy_def(kind)
 	var growth := ELITE_HP_GROWTH if def["class"] == "elite" else PEON_HP_GROWTH
-	return float(def["hp"]) * pow(growth, wave - 1) * area_hp_mult(area)
+	var climb := pow(growth, mini(wave, HP_LATE_WAVE) - 1)
+	climb *= pow(LATE_HP_GROWTH, maxi(0, wave - HP_LATE_WAVE))
+	return float(def["hp"]) * climb * area_hp_mult(area)
 
 
 static func enemy_speed_scale(wave: int) -> float:
@@ -558,7 +564,7 @@ static func victory_materials(flawless_boss: bool) -> int:
 
 const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20
-const MEGA_BOSS_HP_MULT := 5.0
+const MEGA_BOSS_HP_MULT := 3.0
 ## Ring difficulty: ring 2's enemies have AREA_HP_FIRST times ring 1's
 ## health and hit AREA_DMG_FIRST times as hard; each ring after multiplies
 ## those by AREA_HP_SCALE and AREA_DMG_SCALE. The first step is the biggest
@@ -566,18 +572,23 @@ const MEGA_BOSS_HP_MULT := 5.0
 ## Town fills out); a single compounding scale made ring 2 too easy and
 ## ring 4 too hard (docs/MENU_PLAN.md, 3d).
 ## All damage the hero takes in every ring, the boss's too, is also scaled
-## by ENEMY_DMG_SCALE (run_state.set_campaign; phase E).
-const ENEMY_DMG_SCALE := 0.7
-const AREA_HP_FIRST := 2.0
-const AREA_HP_SCALE := 1.57
-const AREA_DMG_FIRST := 1.70
-const AREA_DMG_SCALE := 1.16
+## by ENEMY_DMG_SCALE (run_state.set_campaign). It is the main difficulty
+## lever (docs/PHASE_F_PLAN.md, F5): four or five hits end a run, while more
+## health only made fights longer and punished strong builds.
+const ENEMY_DMG_SCALE := 1.8
+const AREA_HP_FIRST := 2.4
+const AREA_HP_SCALE := 1.478
+const AREA_DMG_FIRST := 1.75
+const AREA_DMG_SCALE := 1.10
 ## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
 ## at 5), so from AREA_LATE_RING on each ring climbs only by AREA_HP_LATE and
 ## AREA_DMG_LATE: a slow, endless climb, not a wall with nothing left to buy.
 const AREA_LATE_RING := 6
 const AREA_HP_LATE := 1.15
 const AREA_DMG_LATE := 1.07
+## The Long Night's own step, from AREA_LATE_RING on: hero levels go on to
+## HERO_NIGHT_MAX there.
+const AREA_DMG_NIGHT := 1.21
 ## Gold bonus per cleared ring, never wiped; double from AREA_GOLD_LATE_RING.
 const AREA_GOLD_BONUS := 0.25
 const AREA_GOLD_LATE_RING := 5
@@ -608,7 +619,8 @@ static func area_hp_mult(area: int) -> float:
 
 
 static func area_dmg_mult(area: int) -> float:
-	return area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE, AREA_DMG_LATE)
+	var mult := area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE, AREA_DMG_LATE)
+	return mult * (AREA_DMG_NIGHT if area >= AREA_LATE_RING else 1.0)
 
 
 static func boss_hp(area: int, mega: bool) -> float:
@@ -733,14 +745,31 @@ const HERO_LEVEL_GROWTH := 1.22
 ## Per level, multiplied in after the buildings and statues.
 const HERO_LEVEL_HP := 0.02
 const HERO_LEVEL_DMG := 0.02
+## Night levels: from AREA_LATE_RING on, where the Town has nothing left to
+## sell, levels go on past HERO_LEVEL_MAX, and each counts double.
+const HERO_NIGHT_MAX := 30
+const HERO_NIGHT_POWER := 2.0
+const HERO_NIGHT_COST := 4000
+const HERO_NIGHT_GROWTH := 1.03
 ## Milestone levels: each adds starting balls, so a level feels like a step.
-const HERO_LEVEL_MILESTONES := [5, 10, 15]
+const HERO_LEVEL_MILESTONES := [5, 10, 15, 20, 25, 30]
 const HERO_LEVEL_MILESTONE_BALLS := 5
+
+
+static func hero_level_max(area: int) -> int:
+	return HERO_NIGHT_MAX if area >= AREA_LATE_RING else HERO_LEVEL_MAX
 
 
 static func hero_level_cost(level: int) -> int:
 	## Gold to go from `level` to `level + 1`.
+	if level >= HERO_LEVEL_MAX:
+		return int(round(HERO_NIGHT_COST * pow(HERO_NIGHT_GROWTH, level - HERO_LEVEL_MAX)))
 	return int(round(HERO_LEVEL_BASE_COST * pow(HERO_LEVEL_GROWTH, maxi(0, level))))
+
+
+static func hero_level_steps(level: int) -> float:
+	## What `level` levels are worth: HERO_LEVEL_HP and HERO_LEVEL_DMG each.
+	return mini(level, HERO_LEVEL_MAX) + HERO_NIGHT_POWER * maxi(0, level - HERO_LEVEL_MAX)
 
 
 static func hero_level_balls(level: int) -> int:
@@ -756,8 +785,9 @@ static func hero_level_text(level: int) -> String:
 	## "+14% max HP · +14% damage · +5 starting balls" (or "No bonus yet").
 	if level <= 0:
 		return "No bonus yet"
-	var pct := roundi(HERO_LEVEL_HP * 100.0 * level)
-	var text := "+%d%% max HP  ·  +%d%% damage" % [pct, roundi(HERO_LEVEL_DMG * 100.0 * level)]
+	var steps := hero_level_steps(level) * 100.0
+	var pcts := [roundi(HERO_LEVEL_HP * steps), roundi(HERO_LEVEL_DMG * steps)]
+	var text := "+%d%% max HP  ·  +%d%% damage" % pcts
 	var balls := hero_level_balls(level)
 	if balls > 0:
 		text += "  ·  +%d starting balls" % balls

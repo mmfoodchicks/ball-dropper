@@ -776,6 +776,10 @@ A paper doll, top to bottom:
 4. **Hero level** (scrolled down): one LEVEL UP button for the shown hero.
    - Each level gives +2% max HP and +2% damage to that hero. The cap is
      level 15, so the full track is +30% of each.
+   - **Night levels (phase F):** from ring 6 on, where the Town has nothing
+     left to sell, levels go on to 30. Levels 16 to 30 give +4% each, so
+     the full track there is +90%, for 4,000 gold a level and 3% more each
+     time (about 74,400 for all 15).
    - The cost is gold: 120 × 1.22^level, about 10,200 gold to reach the
      cap and about 3,400 for the first ten levels. For comparison, the Forge
      gives +80% damage for about 21,800. Tuned after the bot sweep.
@@ -1085,20 +1089,23 @@ Done in 3d; Fable reviewed the data and the curve.
 
   | Ring | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | **Enemy health (phase F, now)** | 1 | 2.4 | 3.55 | 5.24 | 7.75 | 8.91 | 10.2 | 11.8 |
+  | **Damage the hero takes (phase F, now)**, with `ENEMY_DMG_SCALE` 1.8 | 1.8 | 3.15 | 3.47 | 3.81 | 4.19 | 5.43 | 5.81 | 6.21 |
   | Enemy health (phase E) | 1 | 2.0 | 3.14 | 4.93 | 7.74 | 8.90 | 10.2 | 11.8 |
   | Damage the hero takes, with `ENEMY_DMG_SCALE` 0.7 (phase E) | 0.7 | 1.19 | 1.38 | 1.60 | 1.86 | 1.99 | 2.13 | 2.28 |
   | Enemy health (3d) | 1 | 2.25 | 3.40 | 5.13 | 7.75 | 8.91 | 10.2 | 11.8 |
   | Enemy damage (3d) | 1 | 1.85 | 2.20 | 2.62 | 3.12 | 3.34 | 3.57 | 3.82 |
   | Old (health only) | 1 | 1.7 | 2.89 | 4.91 | 8.35 | 14.2 | 24.1 | 41.0 |
 
-  `AREA_HP_FIRST` 2.0 and `AREA_DMG_FIRST` 1.70 set ring 2; each ring up
-  to ring 5 multiplies by `AREA_HP_SCALE` 1.57 and `AREA_DMG_SCALE` 1.16;
+  `AREA_HP_FIRST` 2.4 and `AREA_DMG_FIRST` 1.75 set ring 2; each ring up
+  to ring 5 multiplies by `AREA_HP_SCALE` 1.478 and `AREA_DMG_SCALE` 1.10;
   from `AREA_LATE_RING` (6) on, by `AREA_HP_LATE` 1.15 and
-  `AREA_DMG_LATE` 1.07. Phase E (docs/PLAYTEST2_PLAN.md, section 5) also
-  scales all damage the hero takes by `ENEMY_DMG_SCALE` 0.7 in every
-  ring, so ring 5 hits 40% softer than the 3d curve. The bot gate supports
-  it: under the 3d numbers, with the item overhaul's pool and the wave
-  clock, rings 2–6 won 1–2 of 32.
+  `AREA_DMG_LATE` 1.07, and `AREA_DMG_NIGHT` 1.21 comes on top once.
+  `ENEMY_DMG_SCALE` scales all damage the hero takes, in every ring.
+  Phase E set it to 0.7 for win rates of about half (under the 3d
+  numbers, with the item overhaul's pool and the wave clock, rings 2–6
+  won 1–2 of 32). The owner then asked for a harder game, so phase F set
+  it to 1.8 (docs/PHASE_F_PLAN.md, F5).
 - **Why the first step is the biggest.** Clearing ring 1 is the biggest
   jump in kept power (the Town fills out from Lantern 3 to 5, and gear
   goes from the starter pieces to a set). A single compounding scale

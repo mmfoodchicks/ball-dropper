@@ -19,6 +19,9 @@ func _init() -> void:
 	var hero_costs: Array = []
 	for lvl in BalanceS.HERO_LEVEL_MAX:
 		hero_costs.append(BalanceS.hero_level_cost(lvl))
+	var night_costs: Array = []
+	for lvl in range(BalanceS.HERO_LEVEL_MAX, BalanceS.HERO_NIGHT_MAX):
+		night_costs.append(BalanceS.hero_level_cost(lvl))
 	var lantern_caps: Array = []
 	for area in range(1, 8):
 		lantern_caps.append(TownS.lantern_cap(area))
@@ -43,6 +46,9 @@ func _init() -> void:
 		"glow_gold": DecorS.GLOW_GOLD,
 		"glow_per_lantern": DecorS.GLOW_PER_LANTERN,
 		"hero_level_costs": hero_costs,
+		"hero_night_costs": night_costs,
+		"hero_night_ring": BalanceS.AREA_LATE_RING,
+		"hero_night_power": BalanceS.HERO_NIGHT_POWER,
 		"hero_level_hp": BalanceS.HERO_LEVEL_HP,
 		"hero_level_dmg": BalanceS.HERO_LEVEL_DMG,
 		"merge_cost": GearS.MERGE_COST,

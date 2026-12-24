@@ -400,10 +400,10 @@ func _test_hero_levels() -> void:
 	_check(ten > 6600 and ten < 7200, "the first ten cost about 6,900 (%d)" % ten)
 	_check(
 		(
-			[4, 5, 9, 10, 15].map(func(l: int) -> int: return BalanceS.hero_level_balls(l))
-			== [0, 5, 5, 10, 15]
+			[4, 5, 9, 10, 15, 30].map(func(l: int) -> int: return BalanceS.hero_level_balls(l))
+			== [0, 5, 5, 10, 15, 30]
 		),
-		"+5 starting balls at levels 5, 10 and 15"
+		"+5 starting balls every fifth level"
 	)
 	_check(BalanceS.hero_level_text(0) == "No bonus yet", "level 0 has no bonus")
 	_check(
@@ -418,7 +418,8 @@ func _test_hero_levels() -> void:
 	_check(is_equal_approx(ten_up.dmg, base.dmg * 1.2), "level 10: +20% damage")
 	_check(ten_up.balls == base.balls + 10 and ten_up.hero_level == 10, "and 10 starting balls")
 	var high = RunStateS.build("ranger", {}, {}, {}, [], 99)
-	_check(high.hero_level == BalanceS.HERO_LEVEL_MAX, "levels are capped at 15")
+	_check(high.hero_level == BalanceS.HERO_NIGHT_MAX, "a run takes no more than level 30")
+	_night_levels(base, high)
 
 	# Meta: gold, the cap, locked heroes, saves, and the ring clear.
 	var path := "user://smoke_level_save.json"
@@ -462,10 +463,31 @@ func _test_hero_levels() -> void:
 		healed.hero_levels == {"ranger": 7, "ember": BalanceS.HERO_LEVEL_MAX},
 		"saved levels heal (%s)" % [healed.hero_levels]
 	)
+	# In The Long Night the same hero goes on past level 15.
+	healed.area = BalanceS.AREA_LATE_RING
+	healed.gold = 1000000
+	while healed.level_up_hero("ember"):
+		pass
+	_check(healed.hero_level("ember") == BalanceS.HERO_NIGHT_MAX, "up to level 30 in ring 6")
+	healed.save()
+	healed.load_save()
+	_check(healed.hero_level("ember") == BalanceS.HERO_NIGHT_MAX, "and a save keeps them")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	m.free()
 	m2.free()
 	healed.free()
+
+
+func _night_levels(base, high) -> void:
+	## Levels 16 to 30, from ring 6 on: worth double, and never cheaper than
+	## the level before.
+	_check(BalanceS.hero_level_max(5) == 15 and BalanceS.hero_level_max(6) == 30, "from ring 6 on")
+	_check(is_equal_approx(high.max_hp, base.max_hp * 1.9), "level 30: +90% max HP")
+	_check(is_equal_approx(high.dmg, base.dmg * 1.9), "level 30: +90% damage")
+	_check(BalanceS.hero_level_text(30).begins_with("+90% max HP  ·  +90% damage"), "and says so")
+	for lvl in range(1, BalanceS.HERO_NIGHT_MAX):
+		var dearer := BalanceS.hero_level_cost(lvl) > BalanceS.hero_level_cost(lvl - 1)
+		_check(dearer, "level %d costs more than the last" % (lvl + 1))
 
 
 func _test_shard_merge() -> void:

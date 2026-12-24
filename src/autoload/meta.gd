@@ -260,7 +260,7 @@ func load_save() -> void:
 		for hero: Variant in seeded:
 			if BalanceS.CHARACTERS.has(str(hero)) and not str(hero) in gear_seeded:
 				gear_seeded.append(str(hero))
-	hero_levels = _clean_hero_levels(data.get("hero_levels"))
+	hero_levels = _clean_hero_levels(data.get("hero_levels"), BalanceS.hero_level_max(area))
 	met = _clean_met(data.get("met"))
 
 
@@ -326,12 +326,12 @@ func wipe() -> void:
 	save()
 
 
-static func _clean_hero_levels(raw: Variant) -> Dictionary:
+static func _clean_hero_levels(raw: Variant, cap: int) -> Dictionary:
 	## Saved hero levels made valid: known heroes only, 1 to the cap.
 	var out := {}
 	if raw is Dictionary:
 		for hero: Variant in raw:
-			var lvl := clampi(GearS.num((raw as Dictionary)[hero]), 0, BalanceS.HERO_LEVEL_MAX)
+			var lvl := clampi(GearS.num((raw as Dictionary)[hero]), 0, cap)
 			if BalanceS.CHARACTERS.has(str(hero)) and lvl > 0:
 				out[str(hero)] = lvl
 	return out
@@ -941,7 +941,7 @@ func hero_level_blocker(hero: String) -> String:
 			% str(BalanceS.CHARACTERS.get(hero, {}).get("name", hero)).capitalize()
 		)
 	var lvl := hero_level(hero)
-	if lvl >= BalanceS.HERO_LEVEL_MAX:
+	if lvl >= BalanceS.hero_level_max(area):
 		return "At the top level"
 	if gold < BalanceS.hero_level_cost(lvl):
 		return "Not enough gold"

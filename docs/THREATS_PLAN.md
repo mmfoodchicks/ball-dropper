@@ -47,8 +47,8 @@ swallowed a sun shard.
 | **Armoured** | shell | 5 plates. Each hit breaks one plate and does nothing else; a hit worth 30% of its health breaks two. | Many small hits, or a few heavy ones. Burns, Blight and other statuses go through. |
 | **Regenerating** | shell | Heals 6% of its health a second once 1.8 s pass without harm (a burn counts as harm). Its bar shows the slice it wins back. | Finish it. Don't spread fire. |
 | **Vampiric** | shell | Heals 15% of its health when it lands a hit on you, a touch or a shot, once in 2 s at most. | Don't get hit. A block or a miss gives it nothing. |
-| **Volatile** | ground | Leaves a charge where it falls: 1.0 s, then a blast (84 px, 18 damage). | Wait a second before you grab its balls. |
-| **Molten** | ground | Leaves burning ground as it walks: a patch every 34 px, 0.45 s to heat up, 7 s of fire (28 px, 20 a second). The first 0.2 s in it are free. | Don't cross its path. |
+| **Volatile** | ground | Leaves a charge where it falls: 1.0 s, then a blast (84 px, 14 damage). | Wait a second before you grab its balls. |
+| **Molten** | ground | Leaves burning ground as it walks: a patch every 34 px, 0.45 s to heat up, 7 s of fire (28 px, 10 a second). The first 0.2 s in it are free. | Don't cross its path. |
 | **Hasted** | pace | Every 4.2 s it flashes for 0.35 s, then runs for 1.3 s at up to 2.2× its speed. Its shots come faster too. | Step aside at the flash. |
 
 - **One per family.** So a third power is always Hasted on top of a shell
@@ -218,7 +218,7 @@ one power, and two of them at most carry more.
 
 **A fourth boss phase, Nightfall,** for the Warden and the Eclipse, at 20%
 health. The light shrinks as in a corrupted wave (the boss is always
-lit), and the spiral stops. Every 4 s a ring of 32 shots (18 damage)
+lit), and the spiral stops. Every 4 s a ring of 32 shots (10 damage)
 appears 230 px around you with an opening four shots wide. For 0.45 s it
 fills in and can't hurt, so you see it before it counts. Then it is shut
 but for the opening. After 0.8 s it closes on the spot where you stood,
@@ -298,7 +298,8 @@ had to agree to each change.
 | Vampiric shared a family with Hasted | It is a shell | "Heals when it hits you" is a way to last. Now a three-power elite always has one of each kind. |
 | +50% balls a power | +15% | At +50%, and still at +25%, the threats paid for more upgrades than they cost. |
 | Armour counted hits only | A heavy hit breaks two plates | Slow, heavy builds paid five shots for what fast ones clear in a blink. |
-| Molten 2.8 s, 18 px, 9 a second | 7 s, 28 px, 20 a second, a graze is free | It did next to nothing to a moving player. |
+| Molten 2.8 s, 18 px, 9 a second | 7 s, 28 px, 10 a second, a graze is free | It did next to nothing to a moving player. |
+| Volatile 18 damage, Molten 20 a second, Nightfall 18 a shot | 14, 10 and 10 | Phase F's final tune makes every hit 2.3 to 2.7 times as hard, and these already hurt enough. No blast takes more than 40% of the health a hero enters a ring with. |
 | A sprint had no ceiling | 140 px a second at most | At later waves it outran the slowest heroes. |
 | Magnet in ring 3, 80 health, on 3 s of 5 | Ring 4, 60 health, on 2 s of 5, takes 1.5× while on | Three new kinds in one ring were enough, and it mostly soaked up time. Now its field is also your chance. |
 | Any shot that touched a Mimic woke it | Only one aimed by hand; or stand still and look | Stray shots found it for you. The owner wants observant players rewarded. |

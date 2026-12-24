@@ -266,8 +266,8 @@ class LevelBar:
 		custom_minimum_size = Vector2(0, 20)
 
 	func _draw() -> void:
-		var n := BalanceS.HERO_LEVEL_MAX
-		var gap := 3.0
+		var n := BalanceS.hero_level_max(Meta.area)
+		var gap := 3.0 if n <= BalanceS.HERO_LEVEL_MAX else 1.0
 		var w := (size.x - gap * (n - 1)) / n
 		for i in n:
 			var mile: bool = (i + 1) in BalanceS.HERO_LEVEL_MILESTONES
@@ -289,12 +289,13 @@ func _level_panel() -> Control:
 	var v := UiTheme.vbox(6)
 	p.add_child(v)
 	var lvl := Meta.hero_level(hero)
+	var top := BalanceS.hero_level_max(Meta.area)
 	var locked := not Meta.character_available(hero)
 	var head := UiTheme.hbox(6)
 	var t := UiTheme.label("HERO LEVEL", 15, UiTheme.AMBER, true)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var n := UiTheme.label("%d / %d" % [lvl, BalanceS.HERO_LEVEL_MAX], 15, UiTheme.CREAM)
+	var n := UiTheme.label("%d / %d" % [lvl, top], 15, UiTheme.CREAM)
 	n.name = "LevelNumber"
 	head.add_child(n)
 	v.add_child(head)
@@ -302,8 +303,11 @@ func _level_panel() -> Control:
 	var now := _note_left(BalanceS.hero_level_text(lvl), UiTheme.GOOD if lvl > 0 else UiTheme.MUTED)
 	now.name = "LevelBonus"
 	v.add_child(now)
-	if lvl < BalanceS.HERO_LEVEL_MAX:
-		var next_text := "Next: +%d%% max HP and damage" % roundi(BalanceS.HERO_LEVEL_HP * 100.0)
+	if lvl < top:
+		var step := BalanceS.hero_level_steps(lvl + 1) - BalanceS.hero_level_steps(lvl)
+		var next_text := (
+			"Next: +%d%% max HP and damage" % roundi(BalanceS.HERO_LEVEL_HP * step * 100.0)
+		)
 		for m: int in BalanceS.HERO_LEVEL_MILESTONES:
 			if m > lvl:
 				next_text += (
@@ -314,7 +318,7 @@ func _level_panel() -> Control:
 	var blocker := Meta.hero_level_blocker(hero)
 	var up := UiTheme.button("LEVEL UP", "PrimaryButton", 15)
 	up.name = "LevelUp"
-	if lvl >= BalanceS.HERO_LEVEL_MAX:
+	if lvl >= top:
 		up.text = "TOP LEVEL"
 	else:
 		up.text = "LEVEL UP  %s" % BalanceS.fmt(BalanceS.hero_level_cost(lvl))
@@ -322,7 +326,7 @@ func _level_panel() -> Control:
 	up.custom_minimum_size = Vector2(0, 46)
 	up.pressed.connect(_on_level_up)
 	v.add_child(up)
-	if blocker != "" and lvl < BalanceS.HERO_LEVEL_MAX:
+	if blocker != "" and lvl < top:
 		var why := _note_left(blocker, UiTheme.MUTED)
 		why.name = "LevelBlocker"
 		v.add_child(why)

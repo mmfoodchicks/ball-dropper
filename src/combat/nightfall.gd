@@ -19,7 +19,7 @@ const ThreatsS := preload("res://src/threats.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 
 ## Base damage of one of the ring's shots.
-const DMG := 18.0
+const DMG := 10.0
 const SHOT_R := 5.0
 ## Seconds into the phase before its first ring.
 const FIRST := 1.2

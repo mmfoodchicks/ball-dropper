@@ -39,7 +39,7 @@ Knobs, over --econ's prices (TODAY): win_gold, loss_gold (run gold by
 result), ring_gold (every ring's gold; ring_gold.N for ring N), lantern
 (Lantern step gold; lantern.N for the step to level N), building (building
 level gold), growth (added to every building's cost growth, e.g. 0.05), hero
-(hero level gold; hero.N for ring N), shards (Lantern step Shards; shards.N).
+(hero level gold; hero.N for ring N), night (levels past 15), shards (Lantern step Shards; shards.N).
 A curve file is JSON: {"normal": {"2": [[f, p], ...]}, "mega": {...}}; rings
 it leaves out are filled from their neighbours.
 """
@@ -99,7 +99,7 @@ AT_CAPS = 0.9
 
 
 TODAY = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0, "building": 1.0,
-         "growth": 0.0, "hero": 1.0, "shards": 1.0}
+         "growth": 0.0, "hero": 1.0, "night": 1.0, "shards": 1.0}
 
 
 class Economy:
@@ -112,12 +112,22 @@ class Economy:
         self.steps = econ["lantern_steps"]
         self.catch_up = econ.get("catch_up_rings", [])
         self.hero_costs = [round(c * knobs["hero"]) for c in econ["hero_level_costs"]]
+        # The Long Night's levels past 15 (none before 0.7.0).
+        self.night_costs = [round(c * knobs["night"]) for c in econ.get("hero_night_costs", [])]
+        self.night_ring = econ.get("hero_night_ring", 99)
+        self.night_power = econ.get("hero_night_power", 1.0)
         self._caps_value = {}
         self._bcost = {}
 
     def hero_cost(self, ring, lvl):
-        """Hero level lvl -> lvl + 1 in a ring (hero.N scales ring N)."""
-        return round(self.hero_costs[lvl] * self.k.get("hero.%d" % ring, 1.0))
+        """Hero level lvl -> lvl + 1 in a ring (hero.N scales ring N), or
+        None at the ring's top level."""
+        costs = self.hero_costs + (self.night_costs if ring >= self.night_ring else [])
+        return round(costs[lvl] * self.k.get("hero.%d" % ring, 1.0)) if lvl < len(costs) else None
+
+    def hero_steps(self, lvl):
+        first = len(self.hero_costs)
+        return min(lvl, first) + self.night_power * max(0, lvl - first)
 
     def cap(self, ring):
         return min(self.caps[ring - 1], self.e["lantern_max"])
@@ -174,18 +184,25 @@ class Economy:
         """0 at the last ring's caps with no hero levels, 1 at this ring's
         caps with hero level 15. Below 0 the shortfall is the last ring's
         unbought sink, so it is measured against that ring's sink (ring 6
-        adds no Town, and its own sink is hero levels alone)."""
+        adds no Town, and its own sink is hero levels alone: with the night
+        levels, f is their power's share of level 30's)."""
         base = self.caps_value(ring - 1)
         own = self.town_value(lantern, levels) + sum(self.hero_costs[:hero])
         if own < base:
             return (own - base) / max(1, base - self.caps_value(ring - 2) + sum(self.hero_costs))
+        if ring >= self.night_ring and self.night_costs:
+            top = len(self.hero_costs) + len(self.night_costs)
+            return self.hero_steps(hero) / self.hero_steps(top)
         top = self.caps_value(ring) + sum(self.hero_costs)
         return (own - base) / max(1, top - base)
 
 
-def reference():
-    """The prices f is measured at."""
-    return Economy(json.load(open(REFERENCE)), TODAY)
+def reference(eco):
+    """The prices f is measured at, with the hero levels eco has."""
+    ref = Economy(json.load(open(REFERENCE)), TODAY)
+    ref.night_costs, ref.night_ring = eco.night_costs, eco.night_ring
+    ref.night_power = eco.night_power
+    return ref
 
 
 class Curve:
@@ -475,10 +492,8 @@ class Career:
         return "extra"
 
     def hero_option(self):
-        if self.hero >= len(self.eco.hero_costs):
-            return None
         cost = self.eco.hero_cost(self.ring, self.hero)
-        if self.gold < cost:
+        if cost is None or self.gold < cost:
             return None
 
         def buy():
@@ -824,7 +839,7 @@ def main():
         knobs[k] = float(v)
     econ = json.load(open(args.econ))
     eco = Economy(econ, knobs)
-    ref = reference()
+    ref = reference(eco)
     careers = load_rows(args.rows)
     if args.fit:
         fit(ref, careers, args.fit_out)

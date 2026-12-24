@@ -94,12 +94,12 @@ const REGEN_AFTER := 1.8
 const REGEN_RATE := 0.06
 const VOLATILE_FUSE := 1.0
 const VOLATILE_R := 84.0
-const VOLATILE_DMG := 18.0
+const VOLATILE_DMG := 14.0
 const MOLTEN_EVERY := 34.0
 const MOLTEN_WARM := 0.45
 const MOLTEN_LIFE := 7.0
 const MOLTEN_R := 28.0
-const MOLTEN_DPS := 20.0
+const MOLTEN_DPS := 10.0
 const VAMP_HEAL := 0.15
 ## It feeds once in this long at most.
 const VAMP_EVERY := 2.0

@@ -96,7 +96,7 @@ static func apply(main, args: Array) -> bool:
 		return false
 	for arg: String in args:
 		if path == "" and arg.begins_with("--level="):
-			var lvl := clampi(int(arg.trim_prefix("--level=")), 0, BalanceS.HERO_LEVEL_MAX)
+			var lvl := clampi(int(arg.trim_prefix("--level=")), 0, BalanceS.HERO_NIGHT_MAX)
 			Meta.hero_levels[Meta.selected_character] = lvl
 	return true
 

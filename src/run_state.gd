@@ -392,9 +392,10 @@ static func build(
 
 	# The hero's own level (bought on the Equipment page, wiped at a ring
 	# clear).
-	run.hero_level = clampi(hero_level, 0, BalanceS.HERO_LEVEL_MAX)
-	run.max_hp *= 1.0 + BalanceS.HERO_LEVEL_HP * run.hero_level
-	run.dmg *= 1.0 + BalanceS.HERO_LEVEL_DMG * run.hero_level
+	run.hero_level = clampi(hero_level, 0, BalanceS.HERO_NIGHT_MAX)
+	var steps := BalanceS.hero_level_steps(run.hero_level)
+	run.max_hp *= 1.0 + BalanceS.HERO_LEVEL_HP * steps
+	run.dmg *= 1.0 + BalanceS.HERO_LEVEL_DMG * steps
 	run.balls += BalanceS.hero_level_balls(run.hero_level)
 
 	# Character innate perks.
