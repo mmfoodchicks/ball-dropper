@@ -542,10 +542,16 @@ losses alone make it long.
     125 tries there at full upgrades without a win. It needs its own
     fix, not only the shared knobs.
 
-  Two more jobs came out of the F4 reviews:
-  - **Teach the model the new rewards** (Night Caches, the treasure ball's
-    Shards, and Shards standing in for gear copies, together about 40%
-    faster gear in ring 6) before any price moves.
+  Three things came out of the F4 reviews:
+  - **The model knows the new rewards (done).** Treasure balls, Night
+    Caches, ring 6's richer wins and Shards standing in for gear copies.
+    The treasure balls' gold alone brings the first ring 6 win from run
+    170 to 157 on the target curve (target 155–210), and from 83 to 77 on
+    today's combat. So F5 has a little less gold to give than F3 left it.
+  - **Open: gear is nearly done before ring 6.** The worn set has 18 of
+    its 20 stars there in the real careers (19 in the model), so the
+    night's gear mostly goes to other sets. Decide in F5 whether that is
+    enough of a reward.
   - **Measure with the threats on.** They take some of the way from
     94–97% wins at full upgrades to the target, so the enemy numbers only
     have to do the rest.

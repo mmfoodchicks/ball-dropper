@@ -56,6 +56,34 @@
     true
   ],
   "forge_per_star": 2,
+  "found": {
+    "cache_shards": 1,
+    "cache_star": 2,
+    "caches": 1,
+    "corrupt_chance": 0.5,
+    "corrupt_from": 6,
+    "night_ring": 6,
+    "sieves": {
+      "mega": [
+        5,
+        10,
+        15,
+        19
+      ],
+      "normal": [
+        5,
+        10,
+        14
+      ]
+    },
+    "thief_chance": 0.4,
+    "thief_ring": 3,
+    "treasure_chance": 0.3,
+    "treasure_gold": 40,
+    "treasure_shard": 0.1,
+    "win_shards": 1,
+    "win_star": 3
+  },
   "glow_copies": 3,
   "glow_gold": 0.005,
   "glow_per_lantern": 2,

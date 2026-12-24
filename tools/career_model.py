@@ -24,6 +24,9 @@ Each modelled run:
     run type and result, moved to --econ's ring multiplier and scaled by the
     gold knobs; a normal win also pays 3 Shards (4 when flawless) and a
     Warden win;
+  - finds what --econ's threats hide (its "found", 0.6.0 on): treasure
+    balls, whose gold is added to rows from before them, their Shards, and
+    ring 6's Night Caches and richer wins;
   - then spends like the guided bot: the Lantern, the levels it needs (or
     saves for them, spending at most a third of the last run's gold
     meanwhile, plus what earlier saving runs left of theirs), combat
@@ -58,6 +61,12 @@ SAVE_SHARE = 1 / 3  # of the last run's gold, free to spend while saving
 PATIENT_QUIET = 3
 FLAWLESS = 0.25
 START_BALLS = 50  # Head Start and hero levels, for rows from before 0.6.0
+# Measured (average bot): what the gates make of a treasure ball's gold, eaten
+# ones included; the Ball Thieves caught (each owes the next Sieve a treasure
+# ball); and the middle of the plan's range for corrupted waves won in time.
+TREASURE_GATES = 3.3
+THIEF_CAUGHT = 0.55
+CACHE_IN_TIME = 0.5
 UNLOCKS = [5, 3]  # Wider Choice, Mystery Magnet: rebought each ring
 # Statue deeds per wave cleared, from the fixed-state cells (average bot);
 # waves and Wardens are counted from the run itself, as the game does.
@@ -241,11 +250,22 @@ def loss_raw(econ, r):
     return p["per_wave"] * wave + root * math.sqrt(won) + p["boss_hurt"] * hurt
 
 
+def treasures(econ, ring, mega, cleared):
+    """The Sieves a run poured, and the chance that one held a treasure ball."""
+    t = econ.get("found")
+    if not t:
+        return 0, 0.0
+    none = 1.0 - t["treasure_chance"]
+    if ring >= t["thief_ring"]:
+        none *= 1.0 - t["thief_chance"] * THIEF_CAUGHT
+    return sum(w <= cleared for w in t["sieves"]["mega" if mega else "normal"]), 1.0 - none
+
+
 def income_table(careers, knobs, econ):
     """Real rows by (ring, mega, won): gold, play time and wave. A row's gold
-    moves from the ring multiplier and the pay for lost runs of the build it
-    was played on (its "v", if tools/curves keeps that version's dump) to
-    econ's, then takes the gold knobs."""
+    moves from the ring multiplier, the pay for lost runs and the treasure
+    balls of the build it was played on (its "v", if tools/curves keeps that
+    version's dump) to econ's, then takes the gold knobs."""
     paid = {}
     for path in glob.glob(os.path.join(CURVES, "economy_*.json")):
         paid[os.path.basename(path)[len("economy_"):-len(".json")]] = json.load(open(path))
@@ -259,6 +279,11 @@ def income_table(careers, knobs, econ):
             g *= econ["area_gold_mult"][ring - 1] / then["area_gold_mult"][ring - 1]
             if not won and "balls" in r:
                 g *= loss_raw(econ, r) / max(1.0, loss_raw(then, r))
+            if "found" in econ and "found" not in then:
+                wave = int(r.get("wave", 0))
+                n, p = treasures(econ, ring, int(r.get("mega", 0)), wave if won else wave - 1)
+                each = econ["found"]["treasure_gold"] * TREASURE_GATES
+                g += n * p * each * econ["area_gold_mult"][ring - 1]
             g *= knobs["win_gold"] if won else knobs["loss_gold"]
             g *= knobs["ring_gold"] * knobs.get("ring_gold.%d" % ring, 1.0)
             table.setdefault((ring, int(r.get("mega", 0)), won), []).append(
@@ -290,6 +315,7 @@ class Career:
         self.gear = {(0, 0, 1): 1, (0, 1, 1): 1}  # (set, piece, star): copies
         self.extra_gold = 0  # spent on these this run
         self.extra_bought = False
+        self.worn = {}  # ring: the worn set's mean star on entry; "win": at the end
 
     # -- the run
     def next_step(self):
@@ -509,14 +535,38 @@ class Career:
         cap = self.eco.star_cap(self.levels["power"])
         for (sid, piece, star), n in sorted(self.gear.items()):  # the worn set first
             cost = self.eco.e["merge_cost"][star] if star < cap else None
-            if n >= 2 and cost is not None and cost <= self.gold:
+            if cost is None or cost > self.gold:
+                continue
+            # From ring 6 on Shards stand in for the worn set's second copy.
+            shards = 0
+            if n == 1 and sid == 0 and self.shards_merge(piece, star):
+                shards = 2 ** (star - 1)
+            if n >= 2 or shards:
                 here, up = (sid, piece, star), (sid, piece, star + 1)
 
                 def buy():
-                    self.gear[here] -= 2
+                    self.gear[here] -= 1 if shards else 2
+                    self.shards -= shards
                     self.gear[up] = self.gear.get(up, 0) + 1
                 return cost, buy
         return None
+
+    def shards_merge(self, piece, star):
+        """The game's rule (src/shard_merge.gd): only this piece's best copy,
+        and not while its lower copies come to as much."""
+        if "found" not in self.eco.e or not self.eco.catch_up[self.ring - 1]:
+            return False
+        same = {s: n for (sid, p, s), n in self.gear.items() if (sid, p) == (0, piece) and n}
+        lower = sum(n * 2 ** (s - 1) for s, n in same.items() if s < star)
+        price = 2 ** (star - 1)
+        return star == max(same) and lower < price <= self.shards
+
+    def worn_stars(self):
+        best = [0] * PIECES
+        for (sid, piece, star), n in self.gear.items():
+            if sid == 0 and n:
+                best[piece] = max(best[piece], star)
+        return sum(best) / PIECES
 
     def drop(self, star):
         owned = {p for (sid, p, _), n in self.gear.items() if sid == 0 and n}
@@ -538,10 +588,32 @@ class Career:
         self.deeds["wardens"] += won
         if won and mega:
             return
+        t = self.eco.e.get("found")
+        night = t is not None and self.ring >= t["night_ring"]
         if won or wave >= DROP_MIN_WAVE:
-            self.drop(1)
+            self.drop(t["win_star"] if won and night else 1)
         if won and self.wins < 3:
             self.drop(min(self.ring + 1, self.eco.e["star_max"]))
+
+    def find(self, ring, mega, won, wave):
+        """The Shards and gear found on the way, which a ring clear doesn't
+        wipe: treasure balls' Shards and ring 6's Night Caches."""
+        t = self.eco.e.get("found")
+        if not t:
+            return
+        cleared = wave if won else max(0, wave - 1)
+        n, p = treasures(self.eco.e, ring, mega, cleared)
+        self.shards += sum(self.rng.random() < p * t["treasure_shard"] for _ in range(n))
+        if ring < t["night_ring"]:
+            return
+        # Each block from there on may hide one corrupted wave.
+        blocks = sum(t["corrupt_from"] <= w <= cleared for w in t["sieves"]["normal"])
+        clean = sum(self.rng.random() < t["corrupt_chance"] * CACHE_IN_TIME for _ in range(blocks))
+        for _ in range(min(clean, t["caches"])):
+            self.shards += t["cache_shards"]
+            self.drop(t["cache_star"])
+        if won:
+            self.shards += t["win_shards"]
 
     def spend(self, may_save):
         reserve = sum(self.eco.step(lv, self.ring)["shards"]
@@ -590,6 +662,7 @@ class Career:
                              self.lantern, self.extra_bought, self.extra_gold,
                              sum(self.statues.values())))
             self.after_run(mega, won, wave)
+            here = self.ring
             if mega:
                 self.lost_last_mega = not won
                 if won:
@@ -597,12 +670,16 @@ class Career:
                     self.gold = self.shards = self.wins = self.hero = self.unlocks = 0
                     self.lost_last_mega = False
                     self.carry = 0
+                    self.find(here, mega, won, wave)
+                    self.worn[self.ring] = self.worn_stars()
                     continue
+            self.find(here, mega, won, wave)
             self.gold += int(gold)
             if won and not mega:
                 self.wins += 1
                 self.shards += 4 if self.rng.random() < FLAWLESS else 3
                 if self.ring == 6:
+                    self.worn["win"] = self.worn_stars()
                     return
 
 
@@ -798,6 +875,8 @@ def main():
     show("  the same in rings 4-5", m["dry"]["town45"])
     show("runs to the first ring 6 win (155-210)", m["total"])
     show("hours (provisional overhead)", m["hours"], "%.1f")
+    for at, name in ((6, "on entering ring 6"), ("win", "at the first ring 6 win")):
+        show("worn set's stars " + name, [c.worn[at] for c in sims if at in c.worn], "%.2f")
 
 
 if __name__ == "__main__":

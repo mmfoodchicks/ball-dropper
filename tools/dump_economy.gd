@@ -9,6 +9,7 @@ const BalanceS := preload("res://src/balance.gd")
 const TownS := preload("res://src/town.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
+const ThreatsS := preload("res://src/threats.gd")
 
 
 func _init() -> void:
@@ -58,9 +59,34 @@ func _init() -> void:
 			"full_waves": BalanceS.GOLD_FULL_WAVES,
 			"boss_hurt": BalanceS.GOLD_BOSS_HURT,
 		},
+		"found": _found(),
 	}
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "  "))
 	f.close()
 	print("ECONOMY: wrote %s" % out_path)
 	quit(0)
+
+
+func _found() -> Dictionary:
+	## What a run finds besides its own gold (docs/THREATS_PLAN.md).
+	return {
+		"sieves":
+		{
+			"normal": BalanceS.dropper_waves(BalanceS.WAVE_COUNT),
+			"mega": BalanceS.dropper_waves(BalanceS.MEGA_WAVE_COUNT),
+		},
+		"treasure_chance": ThreatsS.TREASURE_CHANCE,
+		"treasure_gold": ThreatsS.TREASURE_GOLD,
+		"treasure_shard": ThreatsS.TREASURE_SHARD,
+		"thief_ring": ThreatsS.RING_ENEMIES,
+		"thief_chance": ThreatsS.THIEF_CHANCE,
+		"night_ring": ThreatsS.RING_NIGHT,
+		"corrupt_chance": ThreatsS.CORRUPT_CHANCE,
+		"corrupt_from": ThreatsS.CORRUPT_FROM_WAVE,
+		"caches": ThreatsS.CACHES,
+		"cache_shards": ThreatsS.CACHE_SHARDS,
+		"cache_star": ThreatsS.CACHE_STAR,
+		"win_shards": ThreatsS.NIGHT_WIN_SHARDS,
+		"win_star": ThreatsS.NIGHT_WIN_STAR,
+	}
