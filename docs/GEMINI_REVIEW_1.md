@@ -47,7 +47,9 @@ Paste this, with this file and
 >
 > Draw nothing yet. Wait for my next message: the order for the Ball Thief.
 
-Then send the orders in that sequence, each with the notes below.
+Then send the orders in that sequence. The complete text of each order, ready
+to paste, goes into `docs/gemini_orders/`; the first is
+[the Ball Thief](gemini_orders/01_ball_thief.md).
 
 ## Send this first, with every message
 
