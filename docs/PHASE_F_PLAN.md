@@ -643,6 +643,25 @@ Eclipse wins at each ring's caps, all seven heroes, 28 runs a cell:
 | 0.7.1, no lights | 25% | 32% | 50% | 36% | 29% | 46% |
 | 0.7.1, 4 lights | – | – | – | 61% | 67% | – |
 
-**To read from the next careers:** worst Eclipse tries per ring (more than
-about 10 in rings 1 or 2: ease those too), the length of a career (goal 155
-to 210 runs), and corrupted waves cleared in time.
+**What the ten careers on 0.7.1 said** (batch B8, same heroes, bots and
+policies as on 0.7.0):
+
+| | 0.7.0 | 0.7.1 |
+|---|---|---|
+| Beat ring 6 | 9 of 10 | 10 of 10 |
+| Most Eclipse tries, rings 1–5, without the careless bot | 9, 12, 19, 38, 42 | 6, 6, 7, 7, 5 |
+| Most Eclipse tries, rings 1–5, all ten | 9, 24, 52, 38, 81 | 6, 6, 13, 7, 10 |
+| Runs to the first ring 6 win, median | 132 | 106 |
+| Hours, median | 17.7 | 15.7 |
+| Runs before Town 3, median | 7.5 | 7 |
+| Corrupted waves in time | 43 of 60 (72%) | 57 of 93 (61%) |
+
+- **Dawnlight does its job.** Eclipse wins by lights held, nine careers:
+  7 of 45 with none, 8 of 38 with one, 11 of 30 with two, 9 of 19 with three,
+  10 of 17 with four or more.
+- **The journey is shorter than its goal** (155 to 210 runs, 40 to 60 hours).
+  Prices are not the lever: on these win rates the career model gives 137
+  runs, 132 with a quarter less gold everywhere and 147 with 1.5 times the
+  Shards. Players leave a ring before its Town is full. A player who fills
+  the Town first takes about 175.
+- Only the careless bot took pacts again, so they are still unjudged.
