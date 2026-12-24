@@ -299,7 +299,7 @@ had to agree to each change.
 | +50% balls a power | +15% | At +50%, and still at +25%, the threats paid for more upgrades than they cost. |
 | Armour counted hits only | A heavy hit breaks two plates | Slow, heavy builds paid five shots for what fast ones clear in a blink. |
 | Molten 2.8 s, 18 px, 9 a second | 7 s, 28 px, 10 a second, a graze is free | It did next to nothing to a moving player. |
-| Volatile 18 damage, Molten 20 a second, Nightfall 18 a shot | 14, 10 and 10 | Phase F's final tune makes every hit 2.3 to 2.7 times as hard, and these already hurt enough. No blast takes more than 40% of the health a hero enters a ring with. |
+| Volatile 18 damage, Molten 20 a second, Nightfall 18 a shot | 14, 10 and 10 | Phase F's final tune makes every hit 2.6 to 3.3 times as hard, and these already hurt enough. The Detonant's blast went from 22 to 15 too. No blast takes more than 40% of the health a hero enters a ring with. |
 | A sprint had no ceiling | 140 px a second at most | At later waves it outran the slowest heroes. |
 | Magnet in ring 3, 80 health, on 3 s of 5 | Ring 4, 60 health, on 2 s of 5, takes 1.5× while on | Three new kinds in one ring were enough, and it mostly soaked up time. Now its field is also your chance. |
 | Any shot that touched a Mimic woke it | Only one aimed by hand; or stand still and look | Stray shots found it for you. The owner wants observant players rewarded. |

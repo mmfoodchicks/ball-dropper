@@ -551,9 +551,17 @@ func _test_campaign() -> void:
 	# Area scaling.
 	_check(is_equal_approx(BalanceS.boss_hp(1, false), BalanceS.BOSS_HP), "area 1 boss HP")
 	_check(
-		is_equal_approx(BalanceS.boss_hp(1, true), BalanceS.BOSS_HP * BalanceS.MEGA_BOSS_HP_MULT),
+		is_equal_approx(BalanceS.boss_hp(1, true), BalanceS.BOSS_HP * BalanceS.MEGA_BOSS_HP[0]),
 		"mega boss HP"
 	)
+	for ring in range(1, 10):
+		_check(
+			(
+				BalanceS.boss_hp(ring + 1, true) >= BalanceS.boss_hp(ring, true)
+				and BalanceS.boss_hp(ring, true) >= BalanceS.boss_hp(ring, false) * 2.0
+			),
+			"ring %d: the Eclipse never shrinks, and is two Wardens or more" % ring
+		)
 	_check(
 		BalanceS.enemy_hp("scrapper", 5, 2) > BalanceS.enemy_hp("scrapper", 5, 1),
 		"later areas have tougher enemies"
@@ -562,57 +570,32 @@ func _test_campaign() -> void:
 		BalanceS.area_dmg_mult(1) == 1.0 and BalanceS.area_hp_mult(1) == 1.0,
 		"ring 1 enemies are the base"
 	)
-	_check(
-		(
-			is_equal_approx(BalanceS.area_hp_mult(2), BalanceS.AREA_HP_FIRST)
-			and is_equal_approx(BalanceS.area_dmg_mult(2), BalanceS.AREA_DMG_FIRST)
-		),
-		"ring 2 takes the first, biggest step"
-	)
-	_check(
-		(
-			is_equal_approx(
-				BalanceS.area_dmg_mult(4), BalanceS.AREA_DMG_FIRST * pow(BalanceS.AREA_DMG_SCALE, 2)
-			)
-			and is_equal_approx(
-				BalanceS.area_hp_mult(4), BalanceS.AREA_HP_FIRST * pow(BalanceS.AREA_HP_SCALE, 2)
-			)
-		),
-		"then each ring multiplies by its scale"
-	)
-	_check(
-		(
-			BalanceS.AREA_HP_FIRST > BalanceS.AREA_HP_SCALE
-			and BalanceS.AREA_DMG_FIRST > BalanceS.AREA_DMG_SCALE
-		),
-		"the first step is the biggest"
-	)
 	var late := BalanceS.AREA_LATE_RING
 	_check(
+		BalanceS.AREA_HP.size() == late and BalanceS.AREA_DMG.size() == late,
+		"every ring up to The Long Night has its own numbers"
+	)
+	for ring in range(1, late + 4):
+		_check(
+			(
+				BalanceS.area_hp_mult(ring + 1) > BalanceS.area_hp_mult(ring)
+				and BalanceS.area_dmg_mult(ring + 1) > BalanceS.area_dmg_mult(ring)
+			),
+			"ring %d is harder than ring %d" % [ring + 1, ring]
+		)
+	_check(
 		(
 			is_equal_approx(
-				BalanceS.area_hp_mult(late) / BalanceS.area_hp_mult(late - 1), BalanceS.AREA_HP_LATE
+				BalanceS.area_hp_mult(late + 1) / BalanceS.area_hp_mult(late), BalanceS.AREA_HP_LATE
 			)
 			and is_equal_approx(
 				BalanceS.area_dmg_mult(late + 3) / BalanceS.area_dmg_mult(late + 2),
 				BalanceS.AREA_DMG_LATE
 			)
-			and is_equal_approx(
-				BalanceS.area_hp_mult(late - 1) / BalanceS.area_hp_mult(late - 2),
-				BalanceS.AREA_HP_SCALE
-			)
 		),
-		"from the late ring on, rings climb by the gentler late scale"
+		"past the last ring they climb by the gentle late scale"
 	)
-	_check(
-		(
-			BalanceS.AREA_HP_LATE < BalanceS.AREA_HP_SCALE
-			and BalanceS.AREA_DMG_LATE < BalanceS.AREA_DMG_SCALE
-			and BalanceS.AREA_HP_LATE > 1.0
-			and BalanceS.AREA_DMG_LATE > 1.0
-		),
-		"the late climb is gentler but still a climb"
-	)
+
 	var ring3 = RunStateS.build("ranger", {}, {})
 	ring3.set_campaign(3, false)
 	_check(

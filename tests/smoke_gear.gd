@@ -479,12 +479,12 @@ func _test_hero_levels() -> void:
 
 
 func _night_levels(base, high) -> void:
-	## Levels 16 to 30, from ring 6 on: worth double, and never cheaper than
+	## Levels 16 to 30, from ring 6 on: worth more, and never cheaper than
 	## the level before.
 	_check(BalanceS.hero_level_max(5) == 15 and BalanceS.hero_level_max(6) == 30, "from ring 6 on")
-	_check(is_equal_approx(high.max_hp, base.max_hp * 1.9), "level 30: +90% max HP")
-	_check(is_equal_approx(high.dmg, base.dmg * 1.9), "level 30: +90% damage")
-	_check(BalanceS.hero_level_text(30).begins_with("+90% max HP  ·  +90% damage"), "and says so")
+	_check(is_equal_approx(high.max_hp, base.max_hp * 2.05), "level 30: +105% max HP")
+	_check(is_equal_approx(high.dmg, base.dmg * 2.05), "level 30: +105% damage")
+	_check(BalanceS.hero_level_text(30).begins_with("+105% max HP  ·  +105% damage"), "and says so")
 	for lvl in range(1, BalanceS.HERO_NIGHT_MAX):
 		var dearer := BalanceS.hero_level_cost(lvl) > BalanceS.hero_level_cost(lvl - 1)
 		_check(dearer, "level %d costs more than the last" % (lvl + 1))

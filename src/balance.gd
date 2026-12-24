@@ -564,31 +564,26 @@ static func victory_materials(flawless_boss: bool) -> int:
 
 const MEGA_UNLOCK_WINS := 3
 const MEGA_WAVE_COUNT := 20
-const MEGA_BOSS_HP_MULT := 3.0
-## Ring difficulty: ring 2's enemies have AREA_HP_FIRST times ring 1's
-## health and hit AREA_DMG_FIRST times as hard; each ring after multiplies
-## those by AREA_HP_SCALE and AREA_DMG_SCALE. The first step is the biggest
-## because clearing ring 1 is the player's biggest jump in kept power (the
-## Town fills out); a single compounding scale made ring 2 too easy and
-## ring 4 too hard (docs/MENU_PLAN.md, 3d).
+## The Eclipse's health in Wardens, by ring (the last holds from there on):
+## in later rings a tired hero must still be able to finish it.
+const MEGA_BOSS_HP := [3.0, 3.0, 2.4, 2.4, 2.0]
 ## All damage the hero takes in every ring, the boss's too, is also scaled
 ## by ENEMY_DMG_SCALE (run_state.set_campaign). It is the main difficulty
 ## lever (docs/PHASE_F_PLAN.md, F5): four or five hits end a run, while more
 ## health only made fights longer and punished strong builds.
-const ENEMY_DMG_SCALE := 1.8
-const AREA_HP_FIRST := 2.4
-const AREA_HP_SCALE := 1.478
-const AREA_DMG_FIRST := 1.75
-const AREA_DMG_SCALE := 1.10
-## Kept power stops growing around ring 5 (Lantern 10, 5-star gear, statues
-## at 5), so from AREA_LATE_RING on each ring climbs only by AREA_HP_LATE and
-## AREA_DMG_LATE: a slow, endless climb, not a wall with nothing left to buy.
+const ENEMY_DMG_SCALE := 2.0
+## Enemy health and damage by ring, 1 to 6. Solved from about 900 bot runs
+## (docs/PHASE_F_PLAN.md, F5): the big steps are ring 2 (the Town has just
+## filled out), ring 3 and The Long Night, where hero levels go on to
+## HERO_NIGHT_MAX.
+const AREA_HP := [1.0, 2.4, 3.6, 5.0, 6.0, 7.0]
+const AREA_DMG := [1.0, 1.575, 2.25, 2.325, 2.4, 2.9]
+## Kept power stops growing in The Long Night, so past it each ring climbs
+## only by AREA_HP_LATE and AREA_DMG_LATE: a slow, endless climb, not a wall
+## with nothing left to buy.
 const AREA_LATE_RING := 6
 const AREA_HP_LATE := 1.15
 const AREA_DMG_LATE := 1.07
-## The Long Night's own step, from AREA_LATE_RING on: hero levels go on to
-## HERO_NIGHT_MAX there.
-const AREA_DMG_NIGHT := 1.21
 ## Gold bonus per cleared ring, never wiped; double from AREA_GOLD_LATE_RING.
 const AREA_GOLD_BONUS := 0.25
 const AREA_GOLD_LATE_RING := 5
@@ -605,26 +600,22 @@ static func dropper_waves(wave_count: int) -> Array:
 	return waves
 
 
-static func area_curve(area: int, first: float, scale: float, late: float) -> float:
-	## 1 in ring 1, `first` in ring 2, times `scale` per ring up to the ring
-	## before AREA_LATE_RING, then times `late` per ring.
-	if area <= 1:
-		return 1.0
-	var steady := mini(area, AREA_LATE_RING - 1)
-	return first * pow(scale, steady - 2) * pow(late, area - steady)
+static func area_curve(area: int, rings: Array, late: float) -> float:
+	## The ring's own number, then times `late` for each ring past the last.
+	var ring := clampi(area, 1, rings.size())
+	return float(rings[ring - 1]) * pow(late, maxi(0, area - rings.size()))
 
 
 static func area_hp_mult(area: int) -> float:
-	return area_curve(area, AREA_HP_FIRST, AREA_HP_SCALE, AREA_HP_LATE)
+	return area_curve(area, AREA_HP, AREA_HP_LATE)
 
 
 static func area_dmg_mult(area: int) -> float:
-	var mult := area_curve(area, AREA_DMG_FIRST, AREA_DMG_SCALE, AREA_DMG_LATE)
-	return mult * (AREA_DMG_NIGHT if area >= AREA_LATE_RING else 1.0)
+	return area_curve(area, AREA_DMG, AREA_DMG_LATE)
 
 
 static func boss_hp(area: int, mega: bool) -> float:
-	return BOSS_HP * area_hp_mult(area) * (MEGA_BOSS_HP_MULT if mega else 1.0)
+	return BOSS_HP * area_hp_mult(area) * (area_curve(area, MEGA_BOSS_HP, 1.0) if mega else 1.0)
 
 
 static func area_gold_mult(area: int) -> float:
@@ -746,9 +737,10 @@ const HERO_LEVEL_GROWTH := 1.22
 const HERO_LEVEL_HP := 0.02
 const HERO_LEVEL_DMG := 0.02
 ## Night levels: from AREA_LATE_RING on, where the Town has nothing left to
-## sell, levels go on past HERO_LEVEL_MAX, and each counts double.
+## sell, levels go on past HERO_LEVEL_MAX, and each counts HERO_NIGHT_POWER
+## times.
 const HERO_NIGHT_MAX := 30
-const HERO_NIGHT_POWER := 2.0
+const HERO_NIGHT_POWER := 2.5
 const HERO_NIGHT_COST := 4000
 const HERO_NIGHT_GROWTH := 1.03
 ## Milestone levels: each adds starting balls, so a level feels like a step.

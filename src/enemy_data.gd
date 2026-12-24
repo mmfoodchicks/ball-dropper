@@ -207,7 +207,7 @@ const KINDS := {
 		"behavior": "exploder",
 		"hp": 60.0,
 		"speed": 75.0,
-		"dmg": 17.0,
+		"dmg": 15.0,
 		"radius": 14.0,
 		"shape": "spike",
 		"color": Color(1.0, 0.4, 0.75),
