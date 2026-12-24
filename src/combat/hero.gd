@@ -142,15 +142,14 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	by_hand = manual_aim.length() > 0.2
 	_scorch_t = maxf(0.0, _scorch_t - dt)
 	var target = _pick_target() if arena.state != "loot" else null
-	_aim_dist = position.distance_to(target.position) if target != null else -1.0
+	var predicted: Vector2 = _lead(target) if target != null else position
+	# How far a lob flies, from the muzzle (_shot); below 0 there is no target.
+	_aim_dist = -1.0
+	if target != null:
+		_aim_dist = maxf(1.0, position.distance_to(predicted) - (radius() - 2.0))
 	if by_hand:
 		_aim = manual_aim.normalized()
 	elif target != null:
-		# Lead the shot by projected bullet flight time, or orbiting enemies
-		# sidestep every bullet.
-		var to_t: Vector2 = target.position - position
-		var flight: float = to_t.length() / maxf(run.bullet_speed, 1.0)
-		var predicted: Vector2 = target.position + target.vel_estimate * flight
 		if predicted.distance_squared_to(position) > 0.01:
 			_aim = (predicted - position).normalized()
 	elif moving:
@@ -202,6 +201,22 @@ func step(dt: float, move_dir: Vector2, manual_aim: Vector2) -> void:
 	if not _echoes.is_empty():
 		_step_echoes(dt)
 	queue_redraw()
+
+
+func _lead(target) -> Vector2:
+	## Where the target will be when the shot gets there, or orbiting enemies
+	## sidestep every bullet. A lobbed shell is LOB_TIME in the air however
+	## near it lands: long enough for the target to run up to you, never past.
+	var to_t: Vector2 = target.position - position
+	if not run.lob:
+		var flight: float = to_t.length() / maxf(run.bullet_speed, 1.0)
+		return target.position + target.vel_estimate * flight
+	var way: Vector2 = target.vel_estimate * BalanceS.LOB_TIME
+	var closing: float = -way.dot(to_t.normalized())
+	var room: float = maxf(0.0, to_t.length() - radius() - target.radius)
+	if closing > room:
+		way *= room / closing
+	return target.position + way
 
 
 func _step_burst(dt: float) -> void:

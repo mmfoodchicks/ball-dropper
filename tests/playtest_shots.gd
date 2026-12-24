@@ -224,6 +224,7 @@ func test_shots() -> void:
 	check(is_equal_approx(run.self_damage, 4.0), "a lob at your feet costs 4% of max HP")
 	clear_field()
 	reset_traits()
+	test_lob_lead(spot)
 	await test_lob_combos(spot)
 
 	# Orbit: circles the hero and hits what it passes, more than once.
@@ -498,6 +499,44 @@ func test_shot_load() -> void:
 	var cost := total / float(rod)
 	print("SHOT LOAD: a step costs %.2f yardsticks" % cost)
 	check(cost < YARDSTICKS, "the worst item mix steps fast enough (%.2f)" % cost)
+	clear_field()
+	reset_traits()
+
+
+func test_lob_lead(spot: Vector2) -> void:
+	## The auto-aim leads a lob by the time a shell is really in the air. Two
+	## bot runs hung for good on it: each shell came down where the last enemy
+	## had been half a second before.
+	var near := Vector2(110, 0)
+	for case: Array in [
+		["across", near, Vector2(0, 160)],
+		["away", near, Vector2(160, 0)],
+		["closing in", near, Vector2(-102, 0)],
+		["already close", Vector2(45, 0), Vector2(-102, 0)],
+	]:
+		run.lob = true
+		hero.position = spot
+		var e1 = foe(spot + case[1])
+		e1.vel_estimate = case[2]
+		hero._fire_acc = 1.0
+		hero.step(1.0 / 60.0, Vector2.ZERO, Vector2.ZERO)
+		check(hero._aim.x > 0.0, "a lob is aimed at its target's side (%s)" % case[0])
+		for i in 32:
+			var room: float = e1.position.distance_to(hero.position) - e1.radius - hero.radius()
+			if room > 0.0:
+				e1.position += case[2] / 60.0
+			fly(1)
+		check(e1.hp < e1.max_hp, "a lob hits a runner (%s)" % case[0])
+		check(run.self_damage == 0.0, "and not you (%s)" % case[0])
+		clear_field()
+		reset_traits()
+	# One that is all over you: the shortest throw, not the longest.
+	run.lob = true
+	foe(spot + Vector2(5, 0))
+	hero._fire_acc = 1.0
+	hero.step(1.0 / 60.0, Vector2.ZERO, Vector2.ZERO)
+	var shell = arena.bullets.back()
+	check(shell.lob_from.distance_to(shell.lob_to) < 41.0, "a lob at a touching enemy lands near")
 	clear_field()
 	reset_traits()
 
