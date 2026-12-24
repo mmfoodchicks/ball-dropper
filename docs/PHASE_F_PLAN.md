@@ -626,7 +626,14 @@ single number fixes both of ring 2's ends.
 - **A frenzy always ends:** nothing hatches or regenerates in it, and from
   its third minute its damage grows by 10% every 30 s. One run had been in
   the same frenzy for 50 minutes.
-- **Rings 6 and later are checkpoints** (the owner): hero levels stay.
+- **Rings 6 and later are checkpoints** (the owner): hero levels stay. Rings
+  1 to 5 go on wiping them (the owner agreed): the first 15 levels, about
+  20,400 gold, are each new ring's climb.
+- **Lob Shell** keeps its -20% fire rate, but its own burst no longer hurts
+  you. On 20 paired seeds in rings 2 and 3 it won 60 and 50% with the
+  self-damage, 95 and 85% without; no Lob at all, 80 and 80%. With Boomerang
+  12% became 88% (8 seeds). With Orbit Ring the kiting bot still loses every
+  time, in wave 5 instead of wave 2.
 
 Eclipse wins at each ring's caps, all seven heroes, 28 runs a cell:
 
