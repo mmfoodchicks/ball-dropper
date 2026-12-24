@@ -293,20 +293,14 @@ static func enemy_def(kind: String) -> Dictionary:
 ## a quarter-second-reaction bot still won at these values but took damage
 ## most waves, so a person should need permanent meta upgrades to win.
 ## Phase E: slower, so overruns stop stacking into frantic block ends.
-## Phase F: past a normal run's last wave (HP_LATE_WAVE), slower still, or
-## the Eclipse is lost in its waves and not to its boss.
 const ELITE_HP_GROWTH := 1.18
 const PEON_HP_GROWTH := 1.16
-const HP_LATE_WAVE := 14
-const LATE_HP_GROWTH := 1.08
 
 
 static func enemy_hp(kind: String, wave: int, area := 1) -> float:
 	var def := enemy_def(kind)
 	var growth := ELITE_HP_GROWTH if def["class"] == "elite" else PEON_HP_GROWTH
-	var climb := pow(growth, mini(wave, HP_LATE_WAVE) - 1)
-	climb *= pow(LATE_HP_GROWTH, maxi(0, wave - HP_LATE_WAVE))
-	return float(def["hp"]) * climb * area_hp_mult(area)
+	return float(def["hp"]) * pow(growth, wave - 1) * area_hp_mult(area)
 
 
 static func enemy_speed_scale(wave: int) -> float:

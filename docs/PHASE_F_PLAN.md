@@ -534,8 +534,9 @@ losses alone make it long.
   - **Normal runs are far too easy:** 50–69% win at f = 0 (target
     10–20%) and 94–97% at the ring's caps (target 45–65%).
   - **The Eclipse's gap to a normal run at the same power** should fall
-    from 25–72 points to about 15. The knobs are `MEGA_BOSS_HP_MULT`
-    (5.0 today) and the scaling of waves 16–20.
+    from 25–72 points to about 15. The knobs were the Eclipse boss's
+    health (5 Wardens then, `MEGA_BOSS_HP` now) and the scaling of waves
+    16–20, which turned out to do nothing.
   - **Ring 5's Eclipse is a wall.** With everything the ring allows, it
     wins 1 time in 32, and the losses at its boss leave 27% of its
     health. Rings 2–4 win 72%, 53% and 50% there. A novice career made
