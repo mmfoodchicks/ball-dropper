@@ -56,6 +56,8 @@ static func apply(main, args: Array) -> bool:
 		if arg == "--mega":
 			main.autoplay_mega = true
 			Meta.area_wins = BalanceS.MEGA_UNLOCK_WINS
+		if arg.begins_with("--dawn="):
+			Meta.dawnlight = maxi(0, int(arg.trim_prefix("--dawn=")))
 		if arg.begins_with("--meta="):
 			# Simulate a profile that has played a few runs already.
 			var level := int(arg.trim_prefix("--meta="))

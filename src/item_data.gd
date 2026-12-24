@@ -287,11 +287,11 @@ const ITEMS := [
 		"name": "Lob Shell",
 		"quote": "What goes up…",
 		"text":
-		"Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too.",
+		"Shots arc over walls and burst where they land. Fire rate −20%. Your blasts hurt you too.",
 		"stage": "flight",
 		"weight": 6,
 		"max": 1,
-		"mul": {"fire_rate": 0.7},
+		"mul": {"fire_rate": 0.8},
 		"set": {"lob": true}
 	},
 	{

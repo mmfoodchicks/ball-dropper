@@ -277,7 +277,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 
 | Item | Card | Batch |
 |---|---|---|
-| Lob Shell | Shots arc over walls and burst where they land. Fire rate −30%. Your blasts hurt you too. | 1 |
+| Lob Shell | Shots arc over walls and burst where they land. Fire rate −20%. Your blasts hurt you too. | 1 |
 | Orbit Ring | Shots circle you for 2.5 s instead of flying out. | 1 |
 | Boomerang Fins | Shots fly out and come back through you, hitting both ways. Range −25%. | 1 |
 | Seeker Eye | Shots curve toward enemies. | 1 |

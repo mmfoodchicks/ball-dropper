@@ -43,6 +43,7 @@ const RunStateS := preload("res://src/run_state.gd")
 const RunPayS := preload("res://src/run_pay.gd")
 const UpgradePoolS := preload("res://src/upgrades.gd")
 const StoryS := preload("res://src/story.gd")
+const DawnS := preload("res://src/dawnlight.gd")
 const TownS := preload("res://src/town.gd")
 const ArenaS := preload("res://src/combat/arena.gd")
 const DropperS := preload("res://src/dropper/dropper.gd")
@@ -283,6 +284,7 @@ func start_run(character_id: String, mega := false) -> void:
 	)
 	run.glow_bonus = Meta.glow_bonus()
 	run.set_campaign(Meta.area, mega and Meta.mega_unlocked())
+	run.take_dawn(Meta.dawnlight)
 	run.threat_ring = bot_threats if bot_threats >= 0 else run.area
 	run.autoplay = autoplay
 	run.bot_reaction = bot_reaction
@@ -637,6 +639,10 @@ func _on_hero_down() -> void:
 	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	var shards := _pay_found()
+	var dawn := []
+	if DawnS.earned(run):
+		Meta.add_dawnlight()
+		dawn = DawnS.fall_lines(Meta.dawnlight)
 	_free_arena()
 	state = "gameover"
 	hud.set_mode("hidden")
@@ -644,7 +650,7 @@ func _on_hero_down() -> void:
 	Sfx.jingle_lose()
 	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega, prior_best)
 	var lines: Array = RunPayS.fall_lines(run, cleared, hurt) + RunPayS.found_lines(run)
-	screens.show_gameover(run.wave, gold, story, new_gear, lines, shards)
+	screens.show_gameover(run.wave, gold, story, new_gear, lines, shards, dawn)
 
 
 func _pay_found() -> int:
@@ -699,6 +705,7 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"treasure_gold": run.treasure_gold,
 				"treasure_shards": run.treasure_shards,
 				"hurt_by": Meta.worst_hurts(run.hurt_by),
+				"dawn": run.dawn,
 			},
 			true
 		)

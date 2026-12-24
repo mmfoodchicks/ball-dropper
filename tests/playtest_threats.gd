@@ -663,8 +663,10 @@ func _test_casting() -> void:
 
 
 func _test_limits() -> void:
-	## One elite with three powers at a time and two Molten ones.
+	## One elite with three powers at a time and two Molten ones. With dice of
+	## their own the share below is off by 0.12 once in 1,250 test runs.
 	_quiet()
+	arena.director.rng.seed = 7
 	var triples := 0
 	var molten := 0
 	var powered := 0

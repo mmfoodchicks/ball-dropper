@@ -562,10 +562,16 @@ func _treasure_lines(box: VBoxContainer, treasure: Dictionary) -> void:
 
 
 func show_gameover(
-	wave: int, gold_earned: int, story_line := "", new_gear := [], lines := [], shards := 0
+	wave: int,
+	gold_earned: int,
+	story_line := "",
+	new_gear := [],
+	lines := [],
+	shards := 0,
+	dawn := []
 ) -> void:
 	## `lines`: [name, amount] for what was found on the way, already in the
-	## two totals under them.
+	## two totals under them. `dawn`: the light an Eclipse left, if any.
 	var box: VBoxContainer = _boxes["gameover"]
 	_clear(box)
 	box.add_child(_label("RUN OVER", 30, Color(1.0, 0.45, 0.4)))
@@ -579,6 +585,8 @@ func show_gameover(
 	if shards > 0:
 		box.add_child(_label("+" + TownS.shards_text(shards), 16, Color(0.8, 0.55, 1.0)))
 	_gear_lines(box, new_gear)
+	for i in dawn.size():
+		box.add_child(_label(dawn[i], 16 if i == 0 else 12, Color("ffda75")))
 	_spacer(box, 6)
 	var retry := _button("TRY AGAIN", 20, Color(1.0, 0.84, 0.3))
 	retry.pressed.connect(func() -> void: gameover_retry.emit())

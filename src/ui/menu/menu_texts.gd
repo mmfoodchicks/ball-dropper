@@ -55,7 +55,9 @@ const BLOCKS := {
 				"Beat a ring's Warden three times to draw out the Eclipse. The"
 				+ " MEGA RUN is 20 waves; winning it opens the next ring, and the"
 				+ " Lantern takes its toll. Every ring brings something new to"
-				+ " face, named on the map, and what came before stays."
+				+ " face, named on the map, and what came before stays. Fall in"
+				+ " an Eclipse from wave 10 on and Dawnlight stays: each light"
+				+ " makes that ring's next one easier, up to 8."
 			)
 		],
 	],

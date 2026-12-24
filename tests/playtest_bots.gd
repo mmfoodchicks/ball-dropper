@@ -1,4 +1,4 @@
-extends "res://tests/playtest_tips.gd"
+extends "res://tests/playtest_dawn.gd"
 ## How the autoplay bot meets the F4 threats (docs/THREATS_PLAN.md section
 ## 7): hostile ground, the Mimic, the Ball Thief and Hasted elites.
 ## tests/playtest.tscn runs this script, which inherits every other case.

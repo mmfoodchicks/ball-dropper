@@ -236,6 +236,7 @@ func _run_log() -> void:
 		"treasure_gold",
 		"treasure_shards",
 		"hurt_by",
+		"dawn"
 	]
 	var old: int = cols.find("items") + 1
 	_check(cols.slice(old) == added, "the log's new columns: %s" % [cols.slice(old)])

@@ -561,6 +561,11 @@ const MEGA_WAVE_COUNT := 20
 ## The Eclipse's health in Wardens, by ring (the last holds from there on):
 ## in later rings a tired hero must still be able to finish it.
 const MEGA_BOSS_HP := [3.0, 2.5, 1.8, 1.6, 1.6]
+## What the damage of its waves from MEGA_EASE_FROM up to the boss is scaled
+## by, by ring. Over half of the lost tries ended there, before the Eclipse
+## itself was seen (docs/PHASE_F_PLAN.md, F5).
+const MEGA_EASE_FROM := 10
+const MEGA_EASE := [1.0, 1.0, 0.75, 0.75, 0.75]
 ## All damage the hero takes in every ring, the boss's too, is also scaled
 ## by ENEMY_DMG_SCALE (run_state.set_campaign). It is the main difficulty
 ## lever (docs/PHASE_F_PLAN.md, F5): four or five hits end a run, while more
@@ -606,6 +611,10 @@ static func area_hp_mult(area: int) -> float:
 
 static func area_dmg_mult(area: int) -> float:
 	return area_curve(area, AREA_DMG, AREA_DMG_LATE)
+
+
+static func mega_ease(area: int) -> float:
+	return area_curve(area, MEGA_EASE, 1.0)
 
 
 static func boss_hp(area: int, mega: bool) -> float:

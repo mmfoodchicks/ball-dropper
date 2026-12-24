@@ -12,6 +12,7 @@ signal start_requested(character_id: String, mega: bool)
 
 const BalanceS := preload("res://src/balance.gd")
 const StoryS := preload("res://src/story.gd")
+const DawnS := preload("res://src/dawnlight.gd")
 const RunStateS := preload("res://src/run_state.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const TownArtS := preload("res://src/ui/menu/town_art.gd")
@@ -574,6 +575,11 @@ func _confirm_mega(hero: String) -> void:
 		var line := UiTheme.center_label(nudge[i], 12, UiTheme.AMBER if i == 0 else UiTheme.SOFT)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(line)
+	var dawn: Array = DawnS.panel_lines(Meta.dawnlight)
+	for i in dawn.size():
+		var lit := dawn.size() > 1 and i == 0
+		var col: Color = UiTheme.CREAM if lit else UiTheme.SOFT
+		body.add_child(UiTheme.center_label(dawn[i], 16 if lit else 12, col))
 	var go := UiTheme.button("START MEGA RUN", "MegaButton", 19)
 	go.custom_minimum_size.y = 56
 	go.pressed.connect(func() -> void: start_requested.emit(hero, true))

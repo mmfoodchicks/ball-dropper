@@ -7,6 +7,7 @@ const BalanceS := preload("res://src/balance.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
 const TuneS := preload("res://src/item_tuning.gd")
+const DawnS := preload("res://src/dawnlight.gd")
 const UpgradesS := preload("res://src/upgrades.gd")
 
 var character_id := "ranger"
@@ -33,6 +34,8 @@ var dmg_taken_mult := 1.0
 ## applied after the hero's own reductions and their floor. Set by
 ## set_campaign.
 var area_dmg_mult := 1.0
+## The ring's lights this Eclipse started with (src/dawnlight.gd).
+var dawn := 0
 ## The ring's health scale (Balance.area_hp_mult). Flat thorns damage is
 ## multiplied by it so Thornroot keeps its bite in later rings (Fable).
 var area_hp_mult := 1.0
@@ -440,6 +443,21 @@ func set_campaign(area_number: int, is_mega: bool) -> void:
 	area_hp_mult = BalanceS.area_hp_mult(area)
 	mega = is_mega
 	wave_count = BalanceS.MEGA_WAVE_COUNT if is_mega else BalanceS.WAVE_COUNT
+
+
+func take_dawn(lights: int) -> void:
+	## Dawnlight, right after set_campaign: only an Eclipse has it. Recoil
+	## Spring measures from the damage with it.
+	dawn = lights if mega else 0
+	dmg *= DawnS.dealt(dawn)
+	start_dmg *= DawnS.dealt(dawn)
+	area_dmg_mult *= DawnS.taken(dawn)
+
+
+func foe_dmg() -> float:
+	## What a blow is scaled by in this wave.
+	var eased: bool = mega and wave >= BalanceS.MEGA_EASE_FROM and wave < wave_count
+	return area_dmg_mult * (BalanceS.mega_ease(area) if eased else 1.0)
 
 
 func thorns_damage() -> float:

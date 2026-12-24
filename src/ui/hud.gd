@@ -25,6 +25,7 @@ var _bank_label: Label
 var _hp_bg: ColorRect
 var _hp_fill: ColorRect
 var _hp_text: Label
+var _dawn_label: Label
 var _boss_row: Control
 var _boss_fill: ColorRect
 var _pause_btn: Button
@@ -67,6 +68,12 @@ func _ready() -> void:
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hp_fill)
 	_hp_text = _label(Vector2(210, 13), 12, Color(0, 0, 0, 0.8))
+	# Dawnlight, at the bar's far end (src/dawnlight.gd).
+	_dawn_label = _label(Vector2(330, 13), 12, Color(1.0, 0.86, 0.45))
+	_dawn_label.size = Vector2(72, 18)
+	_dawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_dawn_label.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.1))
+	_dawn_label.add_theme_constant_override("outline_size", 5)
 
 	_pause_btn = Button.new()
 	_pause_btn.text = "II"
@@ -168,6 +175,7 @@ func set_mode(mode: String) -> void:
 	_hp_bg.visible = mode == "combat"
 	_hp_fill.visible = mode == "combat"
 	_hp_text.visible = mode == "combat"
+	_dawn_label.visible = false
 	_boss_row.visible = false
 	_clock_bg.visible = false
 	_clock_fill.visible = false
@@ -204,6 +212,8 @@ func _process(_delta: float) -> void:
 		_hp_fill.size.x = 196.0 * frac
 		_hp_fill.color = (Color(0.36, 0.94, 0.55) if frac > 0.35 else Color(1.0, 0.45, 0.35))
 		_hp_text.text = "%d / %d" % [int(ceil(run.hp)), int(run.max_hp)]
+		_dawn_label.visible = run.dawn > 0
+		_dawn_label.text = "DAWN %d" % run.dawn
 		_show_clock()
 		var boss = arena.boss if arena != null else null
 		_boss_row.visible = boss != null

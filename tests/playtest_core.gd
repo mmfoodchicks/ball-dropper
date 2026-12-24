@@ -102,7 +102,8 @@ func _ready() -> void:
 	# the companions' in playtest_pals.gd and batch 2's in playtest_batch2.gd,
 	# playtest_body2.gd, playtest_d4b.gd, playtest_d4b2.gd and
 	# playtest_d4b3.gd, and the F4 threats' in playtest_threats.gd,
-	# playtest_sieve2.gd, playtest_night.gd, playtest_tips.gd and
+	# playtest_sieve2.gd, playtest_night.gd, playtest_tips.gd, Dawnlight's
+	# in playtest_dawn.gd and
 	# playtest_bots.gd (the autoplay bot's), which
 	# extend this file.
 	for t_name: String in [
@@ -125,6 +126,7 @@ func _ready() -> void:
 		"test_dark",
 		"test_night",
 		"test_tips",
+		"test_dawn",
 		"test_bots"
 	]:
 		if not only.is_empty() and t_name not in only:

@@ -11,6 +11,7 @@ const TownS := preload("res://src/town.gd")
 const DecorS := preload("res://src/town_decor.gd")
 const GearS := preload("res://src/gear.gd")
 const ShardMergeS := preload("res://src/shard_merge.gd")
+const DawnS := preload("res://src/dawnlight.gd")
 
 ## Volume or mute changed; the Sfx autoload listens. (A signal, not a call,
 ## so this script still compiles in the headless smoke suite, which has no
@@ -48,6 +49,8 @@ var runs_won := 0
 ## by an area clear; only by a full save reset.
 var area := 1
 var area_wins := 0
+## The lights lost Eclipses left in this ring (src/dawnlight.gd).
+var dawnlight := 0
 ## Lifetime deeds: {waves, crits, elites, wardens}. Kept through ring clears.
 var deeds := {}
 ## Gear (src/gear.gd): every copy [{uid, id, star}], each hero's loadout
@@ -153,7 +156,8 @@ const RUN_LOG_COLUMNS := [
 	"night_caches",
 	"treasure_gold",
 	"treasure_shards",
-	"hurt_by"
+	"hurt_by",
+	"dawn"
 ]
 
 
@@ -240,6 +244,7 @@ func load_save() -> void:
 	runs_won = int(data.get("runs_won", 0))
 	area = maxi(1, int(data.get("area", 1)))
 	area_wins = maxi(0, int(data.get("area_wins", 0)))
+	dawnlight = clampi(GearS.num(data.get("dawnlight"), 0), 0, DawnS.MOST)
 	deeds = _clean_deeds(data.get("deeds"))
 	# Older saves have no town: their upgrades are stood up as buildings.
 	town = TownS.validate(data.get("town"), upgrade_levels)
@@ -279,6 +284,7 @@ func save() -> void:
 		"runs_won": runs_won,
 		"area": area,
 		"area_wins": area_wins,
+		"dawnlight": dawnlight,
 		"town": town,
 		"deeds": deeds,
 		"gear": gear,
@@ -314,6 +320,7 @@ func wipe() -> void:
 	runs_won = 0
 	area = 1
 	area_wins = 0
+	dawnlight = 0
 	deeds = {}
 	gear = []
 	loadouts = {}
@@ -444,6 +451,11 @@ func record_boss_win(mega: bool) -> bool:
 	return false
 
 
+func add_dawnlight() -> void:
+	dawnlight = mini(dawnlight + 1, DawnS.MOST)
+	save()
+
+
 func advance_area() -> void:
 	## Ring cleared: the Lantern burns what it holds to pass. Gold,
 	## Shards, hero levels and feature unlocks reset. The Town (its
@@ -451,6 +463,7 @@ func advance_area() -> void:
 	## the Town, wipe everything else" (the owner, docs/MENU_PLAN.md).
 	area += 1
 	area_wins = 0
+	dawnlight = 0
 	gold = 0
 	materials = 0
 	hero_levels = {}

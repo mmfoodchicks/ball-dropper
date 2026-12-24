@@ -590,7 +590,7 @@ func take_damage(amount: float, from_hazard := false, from_shot := false, source
 		mult *= TuneS.WALL_TAKEN
 	if run.ball_armour:
 		mult *= 1.0 - TuneS.armour(run.banked)
-	var taken: float = amount * maxf(mult, BalanceS.DMG_TAKEN_FLOOR) * run.area_dmg_mult
+	var taken: float = amount * maxf(mult, BalanceS.DMG_TAKEN_FLOOR) * run.foe_dmg()
 	run.hp -= taken
 	run.wave_damage += taken
 	run.damage_taken += taken
@@ -713,6 +713,11 @@ func _draw() -> void:
 		a = 0.78 + 0.22 * sin(iframes * 40.0)
 	if _tex != null:
 		var pose := _pose()
+		if run.dawn > 0:
+			# Dawnlight: the Lantern reaches a little further a light.
+			var reach: float = 24.0 + 3.0 * run.dawn
+			draw_circle(Vector2.ZERO, reach, Color(1.0, 0.82, 0.42, 0.1))
+			draw_circle(Vector2.ZERO, reach * 0.72, Color(1.0, 0.82, 0.42, 0.1))
 		draw_circle(Vector2.ZERO, 20.0, Color(_accent, 0.11))
 		draw_arc(Vector2.ZERO, 19.0, 0.35, PI - 0.35, 22, Color(_accent, 0.75), 2.0)
 		draw_set_transform(Vector2(0, 15), 0, Vector2(1, 0.28))
