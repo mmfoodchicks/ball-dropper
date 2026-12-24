@@ -37,6 +37,12 @@ const WAVE_CLOCK_WARN := 5.0
 ## enemies left turn frantic instead (a default the owner is asked about).
 const FRANTIC_SPEED := 1.3
 const FRANTIC_DMG := 1.25
+## It has no clock, so nothing may feed it: Broodmothers hatch nothing and
+## Regenerating elites don't heal (one fight went on for 50 minutes). The
+## backstop: from FRENZY_LONG seconds on, all damage grows by FRENZY_STEP
+## every 30 s. Half of all frenzies end within seconds, 95% before that.
+const FRENZY_LONG := 180.0
+const FRENZY_STEP := 0.1
 
 # ---------------------------------------------------------------- characters
 

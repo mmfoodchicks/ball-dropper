@@ -354,6 +354,8 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 
 
 func _step_spawning(dt: float) -> void:
+	if arena.frantic:
+		return
 	spawn_timer -= dt
 	if spawn_timer > 0.0:
 		return

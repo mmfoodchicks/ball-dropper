@@ -32,6 +32,7 @@ func test_threats() -> void:
 	_test_mimic_bites()
 	_test_thief_steals()
 	_test_thief_leaves()
+	_test_frenzy_ends()
 	_test_extras_alone()
 	_test_casting()
 	_test_limits()
@@ -570,6 +571,47 @@ func _arrows() -> Array:
 		var what: String = names[p["color"]]
 		out.append(what + (" with balls" if p["ball"] and what != "balls" else ""))
 	return out
+
+
+func _test_frenzy_ends() -> void:
+	## A frenzy has no clock, so it must run dry: with Broodmothers still
+	## hatching, a slow gun shot at nothing but mites for 50 minutes.
+	_quiet()
+	var mother = _put("broodmother", Vector2(0, -290))
+	for frenzy: bool in [false, true, false]:
+		arena.frantic = frenzy
+		mother.spawn_timer = 0.05
+		var before: int = arena.enemies.size()
+		for i in 30:
+			mother.step(DT)
+		var hatched: int = arena.enemies.size() - before
+		check(hatched == (0 if frenzy else 2), "frenzy %s: %d hatched" % [frenzy, hatched])
+	arena._cleanup()
+	# Nor does a Regenerating elite left alone heal.
+	var elite = _put("crusher", Vector2(0, -290), ["regenerating"])
+	for frenzy: bool in [false, true]:
+		arena.frantic = frenzy
+		elite.hp = elite.max_hp * 0.5
+		for i in 240:
+			elite.powers.step(DT)
+		check((elite.hp > elite.max_hp * 0.5) != frenzy, "frenzy %s: heals or not" % frenzy)
+	arena._cleanup()
+	# The backstop: one that drags on for minutes hits harder and harder.
+	arena.frantic = false
+	arena._go_frantic()
+	var dealt: Array = []
+	for minutes: float in [0.0, 2.9, 3.6, 10.0]:
+		arena.frenzy_t = minutes * 60.0
+		arena._step_clock(DT)
+		dealt.append(arena.enemy_dmg_mult())
+	check(
+		dealt[0] == preload("res://src/balance.gd").FRANTIC_DMG and dealt[1] == dealt[0],
+		"three minutes as ever"
+	)
+	check(dealt[2] > dealt[1] and dealt[3] > dealt[2] * 1.5, "then worse and worse: %s" % [dealt])
+	arena.frantic = false
+	check(arena.enemy_dmg_mult() == 1.0, "and over when the frenzy is")
+	arena._cleanup()
 
 
 func _test_thief_leaves() -> void:

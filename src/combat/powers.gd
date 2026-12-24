@@ -99,7 +99,7 @@ func step(dt: float) -> float:
 	_sated = maxf(0.0, _sated - dt)
 	if has("regenerating"):
 		_unhurt += dt
-		healing = _unhurt >= ThreatsS.REGEN_AFTER and e.hp < e.max_hp
+		healing = _unhurt >= ThreatsS.REGEN_AFTER and e.hp < e.max_hp and not arena.frantic
 		if healing:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * ThreatsS.REGEN_RATE * dt)
 	if has("molten"):

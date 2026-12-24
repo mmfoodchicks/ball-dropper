@@ -92,6 +92,8 @@ var clock_total := 0.0
 var snooze_t := 0.0
 var clock_pushes := false
 var frantic := false
+## How long it has been.
+var frenzy_t := 0.0
 ## The clock ran out on this wave and the next one joined it, so it can no
 ## longer be cleared in time (Mending Moss).
 var _overran := false
@@ -350,6 +352,8 @@ func _step_clock(dt: float) -> void:
 		if snooze_t <= 0.0:
 			_join()
 		return
+	if frantic:
+		frenzy_t += dt
 	if not has_clock():
 		return
 	if run.second_hand and not hero.moving:
@@ -417,6 +421,7 @@ func _go_frantic() -> void:
 	## The last wave before a Sieve cannot push on: what is left of it
 	## turns frantic (faster and harder-hitting) instead.
 	frantic = true
+	frenzy_t = 0.0
 	run.frantic_waves += 1
 	_oath(false)
 	if run.autoplay:
@@ -427,7 +432,10 @@ func _go_frantic() -> void:
 
 
 func enemy_dmg_mult() -> float:
-	return BalanceS.FRANTIC_DMG if frantic else 1.0
+	if not frantic:
+		return 1.0
+	var late := maxf(0.0, frenzy_t - BalanceS.FRENZY_LONG)
+	return BalanceS.FRANTIC_DMG * (1.0 + BalanceS.FRENZY_STEP * ceilf(late / 30.0))
 
 
 func enemy_speed_mult() -> float:
