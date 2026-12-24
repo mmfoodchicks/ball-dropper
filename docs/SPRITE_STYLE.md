@@ -1,44 +1,132 @@
-# Sprite style: one look for every artist
+# Sprites to draw, in one style
 
-More than one artist (Astra, Gemini) draws for the game now. This page keeps
-them in one style. What each new sprite is and does is in
-docs/THREATS_ART.md; this page is only about the look.
+More than one artist (Astra, Gemini) draws for the game now. This page has
+the style, a prompt to paste, and everything that is still missing. Exact
+frame layouts and sizes are in docs/THREATS_ART.md.
 
 ![The style](img/sprite_style.png)
+
+## How to order a sprite
+
+1. Attach the picture above (`sprite_style.png`).
+2. Paste the **style text**.
+3. Under it, paste **one** order from the list. One order per message.
+4. Send the result to Claude, at any size. It is checked against the rules
+   and beside the sprites in the game before it goes in.
+5. When the look is approved, ask for the movement: "Same character, same
+   style. 8 frames in one row of: running" (then attack, hurt, falling).
+
+**One artist per sprite.** If Astra already has one of these, skip it.
+
+### The style text
+
+> Draw a game sprite in exactly the style of the attached sheet, as if the
+> same artist made it. Low resolution pixel art on a 40 × 40 pixel grid,
+> shown enlarged so every pixel is a clear square block. A 1 pixel outline
+> in #211D2B all round. Hard pixels only: no blur, no glow, no gradients,
+> no soft edges. At most 16 colours, starting from the shared colours on
+> the sheet. Chunky shape, readable at a very small size on a phone. Plain
+> flat magenta (#FF00FF) background. No shadow, text, border or scenery.
+
+## Still to draw, most wanted first
+
+### 1. Ball Thief (`enemy_thief`)
+> A small, quick, cheeky goblin-like thief who steals the player's balls. It
+> never fights. Its outline must be unlike every enemy on the sheet, so it
+> is spotted at once in a crowd. Facing right, about 24 pixels wide. Five
+> poses in one row, same size: running, scooping up a pile of golden balls,
+> hurt, falling over, and turning round to wave goodbye with a smug grin.
+
+### 2. The Thief's sack (`thief_sack`)
+> A thief's cloth sack without the thief, seen from the side, tied at the
+> top, with small golden balls showing in the opening. Five sizes in one
+> row: empty and limp, small, medium, big, and huge (bigger than its
+> carrier, seams about to burst).
+
+### 3. The Thief's way out (`thief_exit`)
+> A hole in the ground that a thief escapes through, seen from above, about
+> 40 pixels wide: a dark, swirling tunnel with a ragged edge. Four frames in
+> one row, the swirl turning.
+
+### 4. Mimic (`enemy_mimic`)
+> A monster that was pretending to be a golden ball: round, about 22 pixels
+> wide, gold, with a huge mouth full of teeth. Facing right. Five poses in
+> one row: hopping, splitting open to show its mouth (the warning, so make
+> it big and clear), leaping and snapping, lying dazed, and broken in two.
+
+### 5. Mimic's eyes (`mimic_eyes`)
+> Only a pair of tiny cartoon eyes for a round golden ball, no ball and no
+> body, on a 16 × 16 grid. Three frames in one row: half open and sleepy,
+> open, and wide open staring at the viewer.
+
+### 6. Elite power marks (`mod_icons`)
+> Six tiny icons on a 12 × 12 grid each, in one row, very simple shapes that
+> can be told apart without colour: a bomb about to blow (#FF5A4A), a
+> burning puddle (#E8356D), a shield of metal plates (#A9BCCB), a fang with
+> a drop of blood (#C22B45), a heart with a plus (#6FE08A), a wing with
+> speed lines (#7FE3FF).
+
+### 7. Elite power effects (`mod_fx`)
+> Six effects that go around a monster's body, each on a 48 × 48 grid with
+> the middle left EMPTY because the monster stands there: five floating
+> steel plates in a ring, soft green sparks rising, dark red blood drops
+> flying inward, a red pulsing bomb-like ring, crimson flames dripping down,
+> pale blue wind streaks behind. In one row.
+
+### 8. Danger on the floor (`ground_hostile`)
+> Two floor hazards seen from above, each on a 48 × 48 grid: a round patch
+> of burning ground about 36 pixels wide in crimson and dark red, NEVER
+> orange or yellow; and a small red bomb-like charge about to explode. Four
+> frames of each, two rows.
+
+### 9. Splitter (`enemy_splitter`, `_half`, `_bit`)
+> A slow slime monster that breaks into two, and each half into two again.
+> It must be plain that it will come apart: a glowing seam down the middle
+> and two cores inside. Pink or violet, never gold, crimson or teal. Facing
+> right. Three sizes in one row, clearly the same creature: big (24 pixels
+> wide), half, and small (16 pixels wide). Second row: the big one moving,
+> attacking, hurt, and its empty skin torn open.
+
+### 10. Magnet (`enemy_magnet`)
+> A heavy monster built around a big horseshoe magnet, which bends the
+> player's shots toward itself. Steel blue body, about 24 pixels wide,
+> facing right. Five poses in one row: standing, walking, the magnet's tips
+> lighting up (a warning), pulling at full power, and falling apart.
+
+### 11. Treasure ball (`treasure_ball`)
+> A treasure ball on a 24 × 24 grid that stands out at a glance among plain
+> golden balls: bigger, ornate, engraved gold with a bright gleam. Two
+> versions side by side: gold only, and gold with a violet crystal set in
+> it. Four frames of each, slowly rolling, two rows.
+
+### 12. Cursed gate (`gate_cursed`)
+> A wide, flat gate on a 96 × 32 pixel grid that eats balls: a living bar
+> with teeth along its top edge and an eye at each end. Two versions, one
+> above the other: hungry (dark, crimson, mouth open) and fed (golden, open,
+> generous). Keep the middle plain, because numbers are written over it.
+
+### 13. The boss's fourth phase (`boss`, 5 new rows)
+Attach `docs/img/boss_reference.png` too, so it stays the same boss.
+> The boss from the second attached sheet in a new form, on a 64 × 64 grid:
+> an eclipse. The whole body has gone black and dark blue, and light burns
+> only along its edge (#A9C7FF). Same body, fists and size, facing the
+> viewer, with one more pair of horns than phase 3. Five poses in one row:
+> standing, moving, attacking, hurt, falling.
+
+### 14. Eyes in the dark (`dark_eyes`)
+> Only a pair of monster eyes in white and light grey, no face and no body,
+> on a 16 × 16 grid. Four frames in one row: looking at the viewer, looking
+> left, looking right, blinking.
 
 ## The rules, measured from the sprites in the game
 
 - **Outline:** 1 pixel, `#211D2B`, all the way round. It is 99% of all edge
   pixels today.
-- **Hard pixels:** every pixel is fully solid or fully empty. No blur, glow
-  or soft edges.
+- **Hard pixels:** every pixel is fully solid or fully empty.
 - **Colours:** 10 to 17 in a whole enemy sheet (25 for the boss). Start from
   the shared ones in the picture, then add the enemy's own.
-- **Shading:** flat areas in 2 or 3 steps. No smooth gradients.
-- **Pose:** facing right, chunky body, big readable face, one or two small
+- **Shading:** flat areas in 2 or 3 steps.
+- **Pose:** facing right (the boss faces the viewer), chunky body, big readable face, one or two small
   bright spots.
 - **Taken colours:** gold is balls, crimson on the floor is danger, teal is
   the hero, pink-red shots are the enemy's.
-
-## A prompt to paste
-
-Send the picture above with it, and fill in the last line.
-
-> Draw one game sprite in exactly the style of the attached sheet. Low
-> resolution pixel art on a 40 × 40 pixel grid, shown enlarged so each pixel
-> is a clear square block. A 1 pixel outline in #211D2B all round. Hard
-> pixels only: no blur, no glow, no gradients, no soft edges. At most 16
-> colours, starting from the shared colours on the sheet. The character
-> faces right and fills about 24 of the 40 pixels across. Plain flat
-> magenta (#FF00FF) background, no shadow, no text, no border. Show these
-> five poses in one row, the same size and spacing: standing, moving,
-> attacking, hurt, falling. The character: ...
-
-## What we still need
-
-All files in docs/THREATS_ART.md, section 1. **One artist per file**: say
-who draws which before they start, so the same enemy isn't drawn twice.
-
-Image generators seldom hit an exact pixel grid. That is fine for a
-review: send the picture as it comes. It is checked against the rules above
-and next to the sprites in the game before it goes in.
