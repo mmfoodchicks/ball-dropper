@@ -15,8 +15,8 @@ THE SHEET
 - Flat #FF00FF behind everything. No lines between the frames, no text, no shadow on the floor.
 
 WHERE THE SACK HANGS (this was wrong last time)
-- The sack is CARRIED on the back of someone who runs to the RIGHT. Do NOT draw the carrier. The game draws the carrier on top, over the middle 24 pixels of the frame, and hides whatever is there.
-- So the sack does not stand on the floor in the middle. It hangs over the LEFT shoulder: its tied neck is at the same spot in every frame, 30 pixels from the left and 26 from the top. From there it hangs down and to the left, and it grows to the left and upwards.
+- The sack is CARRIED on the back of someone who runs to the RIGHT. Do NOT draw the carrier. The game draws the carrier on top, over the middle of the frame (pixels 20 to 44 across), and hides whatever is there.
+- So the sack does not stand on the floor in the middle. It hangs on the carrier's back, in the LEFT part of the frame: its tied neck is at the same spot in every frame, 20 pixels from the left and 26 from the top. In rows 0 to 2 the whole sack is LEFT of pixel 22. From the neck it hangs down and to the left. It gets bigger downwards, to the left and above the shoulder.
 - Nothing touches the edge of its frame.
 
 THE SACK
@@ -25,11 +25,11 @@ THE SACK
 - No sparkles and no loose balls.
 
 THE ROWS, by how much is stolen
-Row 0, empty: a limp, flat cloth hanging down, 10 pixels wide.
-Row 1, small: 14 pixels wide, one or two balls press through the cloth.
-Row 2, medium: 22 pixels wide.
-Row 3, big: 32 pixels wide, many balls press through.
-Row 4, huge: 42 pixels wide, bigger than its carrier, from 2 to 44 pixels across, and up to 4 pixels from the top. The seams are about to burst.
+Row 0, empty: a limp, flat cloth hanging down, 9 pixels wide (12 to 21 across).
+Row 1, small: 13 pixels wide (8 to 21), one or two balls press through the cloth.
+Row 2, medium: 18 pixels wide (3 to 21) and just as high.
+Row 3, big: 26 pixels wide (2 to 28), 32 high, many balls press through. It rises above the shoulder.
+Row 4, huge: 34 pixels wide (2 to 36), 48 high, from 6 pixels from the top down to 54. Bigger than its carrier, the seams about to burst.
 
 THE 8 FRAMES OF A ROW
 - Always the SAME sack, the same size, with the same balls in the same places. Last time balls appeared from frame to frame, and that would flicker.
@@ -39,5 +39,5 @@ Answer with this ONE picture only.
 ```
 
 What to check when it comes back: is the neck at the same spot in all 40
-frames, is most of the sack left of the middle, do the balls stay in their
+frames, is the sack left of the carrier (pixels 20 to 44) in rows 0 to 2, do the balls stay in their
 places, only one opening, no sparkles, the bottom row empty.

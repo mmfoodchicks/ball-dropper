@@ -216,11 +216,12 @@ is right behind the Thief, so the first three sizes can hardly be seen.
 > The same sack, but CARRIED on the back of someone who runs to the right.
 > Don't draw the carrier: they stand in the middle of the 64 × 64 frame and
 > hide what is behind them, so the sack hangs to the LEFT and grows up and to
-> the left. Its neck is always at the same spot, the shoulder: 30 pixels from
-> the left, 26 from the top. 5 rows of 8:
-> - Row 0: empty, a limp cloth hanging down. Row 1 small, 14 pixels wide.
->   Row 2 medium, 22. Row 3 big, 32. Row 4 huge, 42: it fills the frame from
->   2 to 44 across and may rise above the shoulder, up to 4 from the top.
+> the left. Its neck is always at the same spot, the shoulder: 20 pixels from
+> the left, 26 from the top. The exact sizes are in the order,
+> docs/gemini_orders/02_sack.md. 5 rows of 8:
+> - Row 0: empty, a limp cloth hanging down. Rows 1 to 4: small, medium, big
+>   and huge. Rows 0 to 2 stay left of the carrier; the huge one is bigger
+>   than the carrier and rises above the shoulder.
 > - In each row it is always the SAME sack, with the same balls in the same
 >   places. It only bounces up and down with the steps. Now balls appear
 >   from frame to frame, so they would flicker.

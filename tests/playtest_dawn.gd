@@ -63,6 +63,15 @@ func _test_dawn_run() -> void:
 	check(is_equal_approx(run.dmg, dmg * 1.2), "four lights deal 20% more")
 	check(is_equal_approx(run.start_dmg, run.dmg), "as the damage the run started with")
 	check(is_equal_approx(run.area_dmg_mult, hurt * 0.8), "and take 20% less")
+	# A purchase rebuilds every stat from the run's base: the light stays.
+	UpgradesS.recompute(run)
+	check(is_equal_approx(run.dmg, dmg * 1.2), "still 20%% more later (%.2f)" % run.dmg)
+	UpgradesS.grant(run, "whetstone")
+	check(is_equal_approx(run.dmg, dmg * 1.2 * 1.2), "and an upgrade comes on top")
+	check(is_equal_approx(run.area_dmg_mult, hurt * 0.8), "while they still take 20% less")
+	run.thorns = 10.0
+	var flat: float = 10.0 * run.area_hp_mult
+	check(is_equal_approx(run.thorns_damage(), flat * 1.2), "thorns get the light too")
 	await begin(3, false)
 	check(run.dawn == 0 and is_equal_approx(run.dmg, dmg), "a normal run is as it was")
 	check(is_equal_approx(run.area_dmg_mult, hurt), "and hurts as before")

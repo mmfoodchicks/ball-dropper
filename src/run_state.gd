@@ -451,6 +451,9 @@ func take_dawn(lights: int) -> void:
 	dawn = lights if mega else 0
 	dmg *= DawnS.dealt(dawn)
 	start_dmg *= DawnS.dealt(dawn)
+	# Every purchase rebuilds the damage from the base (upgrades.gd).
+	if base.has("dmg"):
+		base["dmg"] *= DawnS.dealt(dawn)
 	area_dmg_mult *= DawnS.taken(dawn)
 
 
@@ -464,7 +467,7 @@ func thorns_damage() -> float:
 	## What thorns deal to an attacker: gear's flat thorns scale with the
 	## ring's enemy health; Thornhide and Juggernaut deal shots' damage.
 	var shots := thorn_shot + (BalanceS.JUGGERNAUT_MULT if juggernaut else 0.0)
-	return thorns * area_hp_mult + shots * dmg
+	return thorns * area_hp_mult * DawnS.dealt(dawn) + shots * dmg
 
 
 func dropper_waves() -> Array:
