@@ -671,7 +671,7 @@ func _test_campaign() -> void:
 	for hero: String in BalanceS.CHARACTERS:
 		_check(StoryS.motive(hero) != "", "every hero has a motive: %s" % hero)
 	# Every line fits the 480 px portrait panels (44 chars at these sizes).
-	var texts: Array = [StoryS.PREMISE, StoryS.TOLL]
+	var texts: Array = [StoryS.PREMISE, StoryS.toll(1)]
 	texts.append_array(StoryS.MEMORIES)
 	texts.append_array(StoryS.ENDLESS_MEMORIES)
 	texts.append_array(StoryS.MOTIVES.values())

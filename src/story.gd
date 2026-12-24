@@ -139,14 +139,6 @@ const MOTIVES := {
 	"volt": "Hears the orbs hum. Swears they all\nhum the same song.",
 }
 
-const TOLL := (
-	"Winning opens the gate to the next ring.\n"
-	+ "The Lantern burns all it holds to pass:\n"
-	+ "gold, shards, hero levels, feature unlocks.\n"
-	+ "Your Wicks, Town and gear come with you.\n"
-	+ "Spend your gold and shards first."
-)
-
 
 static func steps_per_ring() -> int:
 	return BalanceS.MEGA_UNLOCK_WINS + 1
@@ -158,6 +150,22 @@ static func area_info(area: int) -> Dictionary:
 	if area - 1 > last:
 		info["name"] = "%s %d" % [info["name"], area - last]
 	return info
+
+
+static func toll(area: int) -> String:
+	## What clearing ring `area` costs (Meta.advance_area).
+	var burnt := "gold, shards, hero levels, feature unlocks.\n"
+	var stays := "Your Wicks, Town and gear come with you.\n"
+	if BalanceS.keeps_hero_levels(area):
+		burnt = "gold, shards and feature unlocks.\n"
+		stays = "Your Wicks keep their levels.\n" + "The Town and gear come with you.\n"
+	return (
+		"Winning opens the gate to the next ring.\n"
+		+ "The Lantern burns all it holds to pass:\n"
+		+ burnt
+		+ stays
+		+ "Spend your gold and shards first."
+	)
 
 
 static func boss_name(area: int, mega: bool) -> String:
@@ -201,7 +209,7 @@ static func mega_win_lines(next_area: int) -> Array:
 	## Eclipse step. The last line is what the new ring adds.
 	var step := (next_area - 1) * steps_per_ring()
 	var pay := roundi(100.0 * (BalanceS.area_gold_mult(next_area) - 1.0))
-	return [
+	var lines := [
 		memory(step),
 		"",
 		"The gate burns open. The Lantern pays",
@@ -210,6 +218,12 @@ static func mega_win_lines(next_area: int) -> Array:
 		"Next: %s" % area_info(next_area)["name"],
 		ThreatsS.twist(next_area),
 	]
+	if BalanceS.keeps_hero_levels(next_area - 1) and not BalanceS.keeps_hero_levels(next_area - 2):
+		# News the first time only: every ring before took them.
+		lines.insert(
+			lines.find("Next: %s" % area_info(next_area)["name"]), "Hero levels stay from now on."
+		)
+	return lines
 
 
 static func defeat_line(

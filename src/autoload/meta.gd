@@ -63,8 +63,8 @@ var gear_seeded: Array = []
 ## The set each hero's drops are aimed at ({hero: set_id}); unset, drops
 ## lean towards the set being built.
 var gear_aim := {}
-## Each hero's own level ({hero: 1..15}), bought with gold. Wiped with gold
-## at a ring clear.
+## Each hero's own level ({hero: 1..30}), bought with gold. Wiped with gold
+## at a ring clear, up to ring 5's.
 var hero_levels := {}
 ## The threats the player has been told about (ThreatsS.TIPS): each gets one
 ## tip, the first time it is met. Kept through ring clears.
@@ -460,13 +460,15 @@ func advance_area() -> void:
 	## Ring cleared: the Lantern burns what it holds to pass. Gold,
 	## Shards, hero levels and feature unlocks reset. The Town (its
 	## buildings and their levels), gear and unlocked characters stay: "Keep
-	## the Town, wipe everything else" (the owner, docs/MENU_PLAN.md).
+	## the Town, wipe everything else" (the owner, docs/MENU_PLAN.md). From
+	## ring 6 on the hero levels stay too.
+	if not BalanceS.keeps_hero_levels(area):
+		hero_levels = {}
 	area += 1
 	area_wins = 0
 	dawnlight = 0
 	gold = 0
 	materials = 0
-	hero_levels = {}
 	var kept := {}
 	for id: String in unlocks:
 		if id.begins_with("char_"):

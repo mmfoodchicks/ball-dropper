@@ -730,8 +730,9 @@ static func meta_cost(def: Dictionary, level: int) -> int:
 
 # ---------------------------------------------------------------- hero levels
 # Each hero's own level, bought with gold on the Equipment page and wiped
-# with gold at a ring clear (docs/MENU_PLAN.md, Equipment, hero level). It
-# spends the gold a ring leaves over once its buildings are at the cap.
+# with gold at a ring clear, up to ring 5's (keeps_hero_levels;
+# docs/MENU_PLAN.md, Equipment, hero level). It spends the gold a ring
+# leaves over once its buildings are at the cap.
 
 const HERO_LEVEL_MAX := 15
 const HERO_LEVEL_BASE_COST := 240
@@ -753,6 +754,13 @@ const HERO_LEVEL_MILESTONE_BALLS := 5
 
 static func hero_level_max(area: int) -> int:
 	return HERO_NIGHT_MAX if area >= AREA_LATE_RING else HERO_LEVEL_MAX
+
+
+static func keeps_hero_levels(area: int) -> bool:
+	## Clearing The Long Night, or any ring after it, is a checkpoint (the
+	## owner): its levels take most of the ring's runs to buy, and starting
+	## the next ring without them would be a step back.
+	return area >= AREA_LATE_RING
 
 
 static func hero_level_cost(level: int) -> int:

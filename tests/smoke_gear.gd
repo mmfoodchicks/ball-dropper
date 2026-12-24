@@ -370,7 +370,7 @@ func _test_meta_gear() -> void:
 	_check(m2.gear_aim.get("fern", "") == "bloom", "the aim survives a save")
 	m2.advance_area()
 	_check(m2.gear.size() == m.gear.size() and m2.gear_slot(a) == "acc1", "a ring clear keeps gear")
-	_check("gear" in StoryS.TOLL, "the toll says gear is kept")
+	_check("gear" in StoryS.toll(1), "the toll says gear is kept")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 2, "gold": 5, "unlocks": {"char_volt": true}}))
 	f.close()
@@ -448,7 +448,7 @@ func _test_hero_levels() -> void:
 	m2.advance_area()
 	_check(m2.hero_levels.is_empty(), "a ring clear wipes hero levels")
 	_check(m2.gear.size() == gear_count, "and keeps gear")
-	_check("hero levels" in StoryS.TOLL, "the toll says hero levels are wiped")
+	_check("hero levels" in StoryS.toll(5), "the toll says hero levels are wiped")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(
 		JSON.stringify(
@@ -472,10 +472,37 @@ func _test_hero_levels() -> void:
 	healed.save()
 	healed.load_save()
 	_check(healed.hero_level("ember") == BalanceS.HERO_NIGHT_MAX, "and a save keeps them")
+	_night_clears(healed)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	m.free()
 	m2.free()
 	healed.free()
+
+
+func _night_clears(m) -> void:
+	## Rings 1 to 5 wipe hero levels; clearing ring 6 and every ring after
+	## it is a checkpoint that keeps them (the owner).
+	for ring in range(1, 10):
+		m.area = ring
+		m.hero_levels = {"ranger": 12, "ember": 15}
+		m.gold = 900
+		m.materials = 4
+		m.advance_area()
+		var kept: bool = ring >= BalanceS.AREA_LATE_RING
+		var want: Dictionary = {"ranger": 12, "ember": 15} if kept else {}
+		_check(m.hero_levels == want, "ring %d cleared: %s" % [ring, m.hero_levels])
+		_check(m.gold == 0 and m.materials == 0, "ring %d: gold and Shards still go" % ring)
+		m.load_save()
+		_check(m.hero_levels == want, "and the save says the same")
+		var toll: String = StoryS.toll(ring)
+		_check(("hero levels" in toll) != kept, "ring %d's toll names them only if they go" % ring)
+		_check(("keep their levels" in toll) == kept, "or says that they stay")
+		for line in toll.split("\n"):
+			_check(line.length() <= 44, "fits: %s" % line)
+	var won := "\n".join(StoryS.mega_win_lines(7))
+	_check("Hero levels stay" in won, "the end of ring 6 says so once")
+	for ring: int in [2, 6, 8]:
+		_check(not "Hero levels" in "\n".join(StoryS.mega_win_lines(ring)), "not ring %d's" % ring)
 
 
 func _night_levels(base, high) -> void:

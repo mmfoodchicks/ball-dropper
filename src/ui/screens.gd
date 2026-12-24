@@ -304,7 +304,7 @@ func show_mega_confirm(character_id: String) -> void:
 		)
 	)
 	_spacer(box, 4)
-	box.add_child(_label(StoryS.TOLL, 13, Color("ffda75")))
+	box.add_child(_label(StoryS.toll(Meta.area), 13, Color("ffda75")))
 	box.add_child(
 		_label(
 			"GOLD  %s       SHARDS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],

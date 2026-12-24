@@ -554,7 +554,7 @@ func _confirm_mega(hero: String) -> void:
 			"%d waves, then %s" % [BalanceS.MEGA_WAVE_COUNT, StoryS.MEGA_BOSS], 14, UiTheme.SOFT
 		)
 	)
-	body.add_child(UiTheme.center_label(StoryS.TOLL, 13, UiTheme.AMBER))
+	body.add_child(UiTheme.center_label(StoryS.toll(Meta.area), 13, UiTheme.AMBER))
 	body.add_child(
 		UiTheme.center_label(
 			"GOLD  %s       SHARDS  %d" % [BalanceS.fmt(Meta.gold), Meta.materials],

@@ -1235,13 +1235,16 @@ A ring clear (mega win) already wipes gold, materials, permanent upgrades
 and feature unlocks. The owner's decision: **"Keep the Town, wipe
 everything else."** So:
 
-- **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels,
-  and feature unlocks. Players will spend everything on the Town and
+- **Wiped (the Lantern's toll):** gold, unspent Shards, hero levels (only
+  when clearing rings 1 to 5), and feature unlocks. Players will spend everything on the Town and
   their gear before a mega run; the confirmation screen says so.
 - **Kept:** the Town (layout, buildings, Lantern level, decorations),
   **gear** (every copy, its stars and each hero's loadout; the owner,
   revision 6),
   unlocked heroes, campaign progress, the map trail, settings.
+- **Ring 6 and later are checkpoints (the owner, 0.7.1):** clearing them
+  keeps hero levels. Levels 16 to 30 are ring 6's whole climb (about 74,000
+  gold); without them ring 7 would start at level 0 against tougher enemies.
 - **Why the Town and gear stay:** each ring's enemies are much tougher
   (ring 2 has 2.25× ring 1's health and hits 1.85× as hard; see "Ring
   difficulty"), so the player needs some power that carries over. The Town is
