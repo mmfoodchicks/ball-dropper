@@ -587,11 +587,10 @@ func _on_boss_defeated() -> void:
 		screens.show_victory(cleared)
 		return
 	var earned: int = run.gold_balls()
-	var mult: float = BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)
 	var conversion := BalanceS.ball_conversion(earned, BalanceS.GOLD_ROOT_WIN, run.golden_touch)
 	var performance := int(round(200.0 * run.hp_frac()))
 	var gold := BalanceS.victory_gold(earned, run.hp_frac(), run.golden_touch, run.wave_count)
-	gold = int(round((gold + run.bonus_gold) * mult))
+	gold = int(round((gold + run.bonus_gold) * RunPayS.gold_mult(run)))
 	var boss_mats := BalanceS.victory_materials(false)
 	var mats := BalanceS.victory_materials(run.boss_flawless) + RunPayS.win_shards(run.area)
 	Meta.add_rewards(gold, mats)
@@ -602,18 +601,12 @@ func _on_boss_defeated() -> void:
 	new_gear = Meta.grant_run_gear(run.character_id, true, run.wave, warden, star)
 	mats += _pay_found()
 	var lines := [
-		["waves cleared", "+%d" % (run.wave_count * 12)],
+		["waves cleared", "+%d" % (run.wave_count * BalanceS.GOLD_PER_WAVE)],
 		["boss bonus", "+300, +%s" % TownS.shards_text(boss_mats)],
-		["balls earned (%d)" % earned, "+%d" % conversion],
+		["balls won (%d)" % earned, "+%d" % conversion],
 		["performance", "+%d" % performance],
 	]
-	if run.crit_gold_earned > 0:
-		lines.append(["lucky crits", "+%d" % run.crit_gold_earned])
 	lines.append_array(RunPayS.gold_lines(run))
-	if BalanceS.area_gold_mult(run.area) > 1.0:
-		lines.append(["Lantern bonus", "x%.2f" % BalanceS.area_gold_mult(run.area)])
-	if run.glow_bonus > 0.0:
-		lines.append(["Town Glow", "+%d%%" % roundi(run.glow_bonus * 100.0)])
 	if run.boss_flawless:
 		lines.append(["kept at least 50% HP", "+1 shard"])
 	lines.append_array(RunPayS.found_lines(run) + RunPayS.win_lines(run.area))
@@ -629,27 +622,28 @@ func _on_boss_defeated() -> void:
 
 func _on_hero_down() -> void:
 	var prior_best: int = Meta.best_wave
-	var gold := _defeat_gold()
+	var cleared := _waves_cleared()
+	var left := -1.0
+	if arena.boss != null:
+		left = clampf(arena.boss.hp / arena.boss.max_hp, 0.0, 1.0)
+		# For the bot's summary: how close the hero came.
+		_boss_left = left
+		_boss_time = arena.boss.elapsed
+	var hurt := 1.0 - left if left >= 0.0 else 0.0
+	var gold: int = RunPayS.fall_gold(run, cleared, hurt)
 	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
-	var left := -1.0
-	if arena != null and arena.boss != null:
-		left = arena.boss.hp / arena.boss.max_hp
 	_log_run("loss", gold, left)
-	Meta.record_deeds(run.wave - 1, run.crits, run.elite_kills, 0)
+	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	var shards := _pay_found()
-	if arena.boss != null:
-		# For the bot's summary: how close the hero came.
-		_boss_left = arena.boss.hp / arena.boss.max_hp
-		_boss_time = arena.boss.elapsed
 	_free_arena()
 	state = "gameover"
 	hud.set_mode("hidden")
 	_set_joysticks(false)
 	Sfx.jingle_lose()
 	var story := StoryS.defeat_line(run.area, run.wave, run.wave_count, run.mega, prior_best)
-	var lines: Array = RunPayS.gold_lines(run) + RunPayS.found_lines(run)
+	var lines: Array = RunPayS.fall_lines(run, cleared, hurt) + RunPayS.found_lines(run)
 	screens.show_gameover(run.wave, gold, story, new_gear, lines, shards)
 
 
@@ -690,6 +684,7 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"overruns": run.overruns,
 				"frantic": run.frantic_waves,
 				"balls": run.balls_earned(),
+				"start_balls": run.start_balls,
 				"gold": gold,
 				"items": "+".join(run.picked_upgrades),
 				"t0": _run_started_unix,
@@ -713,11 +708,17 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 	Meta.log_run(e)
 
 
-func _defeat_gold() -> int:
-	var gold: int = (
-		BalanceS.defeat_gold(run.wave, run.gold_balls(), run.golden_touch) + run.bonus_gold
-	)
-	return int(round(gold * BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)))
+func _waves_cleared() -> int:
+	## In the dropper, on its result or in the shop, that wave is behind us.
+	return run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
+
+
+func _pouring() -> int:
+	## Balls that a Sieve in mid-pour still owes the bank.
+	if dropper == null or dropper.phase == "aim" or dropper._finished_emitted:
+		return 0
+	var s: Dictionary = dropper.status()
+	return int(s["collected"]) + int(s["in_flight"])
 
 
 # ---------------------------------------------------------------- pause
@@ -764,7 +765,7 @@ func _on_pause_pressed() -> void:
 	if state == "upgrade":
 		# Back/pause in the shop opens the same menu (resume, abandon, mute).
 		get_tree().paused = true
-		screens.show_pause()
+		screens.show_pause(RunPayS.quit_line(run, _waves_cleared()))
 		return
 	if state != "combat" and state != "dropper":
 		return
@@ -772,7 +773,7 @@ func _on_pause_pressed() -> void:
 		return
 	_set_joysticks(false)
 	get_tree().paused = true
-	screens.show_pause()
+	screens.show_pause(RunPayS.quit_line(run, _waves_cleared(), _pouring()))
 
 
 func _on_resume() -> void:
@@ -787,16 +788,14 @@ func _on_resume() -> void:
 func _on_abandon() -> void:
 	get_tree().paused = false
 	if dropper != null and dropper.phase != "aim" and not dropper._finished_emitted:
-		var s: Dictionary = dropper.status()
-		run.bank_sieve(dropper.started_bank, int(s["collected"]) + int(s["in_flight"]))
+		run.bank_sieve(dropper.started_bank, _pouring())
 		# The treasure ball counts as landed, like the rest of the pour.
 		dropper.threats.cash_in(dropper)
-	var quit_gold := _defeat_gold()
-	Meta.add_rewards(quit_gold, 0)
+	var cleared := _waves_cleared()
+	var gold: int = RunPayS.fall_gold(run, cleared, 0.0, true)
+	Meta.add_rewards(gold, 0)
 	Meta.record_run(run.wave, false)
-	_log_run("quit", quit_gold, -1.0)
-	# Quitting from the dropper, its result or the shop: that wave was cleared.
-	var cleared: int = run.wave if state in ["dropper", "result", "upgrade"] else run.wave - 1
+	_log_run("quit", gold, -1.0)
 	Meta.record_deeds(cleared, run.crits, run.elite_kills, 0)
 	new_gear = Meta.grant_run_gear(run.character_id, false, run.wave)
 	_pay_found()

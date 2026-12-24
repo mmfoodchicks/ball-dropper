@@ -1,6 +1,7 @@
 extends RefCounted
 ## The rings' names, twists and rewards that need no scene
-## (docs/THREATS_PLAN.md sections 1 and 5).
+## (docs/THREATS_PLAN.md sections 1 and 5), and what a run that falls short
+## or is given up pays (docs/PHASE_F_PLAN.md).
 
 const BalanceS := preload("res://src/balance.gd")
 const GearS := preload("res://src/gear.gd")
@@ -22,6 +23,7 @@ func run(report: Callable) -> void:
 	_rings()
 	_memories()
 	_twists()
+	_fall_gold()
 	_pay()
 	_pay_order()
 	_run_log()
@@ -90,6 +92,59 @@ func _twists() -> void:
 
 
 # ---------------------------------------------------------------- the pay
+
+
+func _fall_gold() -> void:
+	var run = RunStateS.build("ranger", {"headstart": 10}, {}, {}, [], 5)
+	_check(run.start_balls > 50 and run.balls == run.start_balls, "it starts with balls")
+	_check(run.gold_balls() == 0, "which pay no gold")
+	run.wave = 1
+	_check(RunPayS.fall_gold(run, 0, 0.0, true) <= 3, "to start and quit pays next to nothing")
+	run.balls += 300
+	run.spend(320)
+	_check(run.gold_balls() == 300, "every ball won counts, spent or not")
+	run = RunStateS.new()
+	run.balls = 400
+	run.wave = 11
+	_check(RunPayS.fall_gold(run, 10) == 11 * 12 + 17 * 20, "eleven waves and 400 balls")
+	_check(RunPayS.fall_gold(run, 5) < RunPayS.fall_gold(run, 10), "fewer waves, a lower root")
+	run.wave = 15
+	var fell: int = RunPayS.fall_gold(run, 14)
+	_check(RunPayS.fall_gold(run, 14, 0.5) == fell + 75, "half the boss's health pays 75")
+	_check(RunPayS.fall_gold(run, 14, 3.0) == fell + 150, "all of it 150, and no more")
+	run.balls = 1000
+	var close: int = RunPayS.fall_gold(run, 14, 0.99)
+	_check(close < BalanceS.victory_gold(1000, 0.01, 0.0), "a win pays more than any loss")
+	# Every wave more pays more, and quitting never more than falling.
+	for n in 20:
+		run.wave = n + 1
+		var falls: int = RunPayS.fall_gold(run, n)
+		var quits: int = RunPayS.fall_gold(run, n, 0.0, true)
+		_check(quits <= falls, "%d waves cleared: quitting pays %d of %d" % [n, quits, falls])
+		_check((quits == falls) == (n >= BalanceS.GOLD_FULL_WAVES), "in full from wave ten on")
+		run.wave = n + 2
+		_check(RunPayS.fall_gold(run, n + 1) > falls, "%d waves: one more pays more" % n)
+		_check(RunPayS.fall_gold(run, n + 1, 0.0, true) > quits, "quitting too")
+	# Gold found on the way is paid in full either way.
+	run.wave = 1
+	run.balls = 0
+	run.bonus_gold = 80
+	_check(RunPayS.fall_gold(run, 0, 0.0, true) == 82, "found gold is no part of the share")
+	# The lines name all of it, before the ring's and the Town's shares.
+	run.wave = 15
+	run.balls = 900
+	run.treasure_gold = 50
+	run.crit_gold_earned = 30
+	var sum := 0
+	for line: Array in RunPayS.fall_lines(run, 14, 0.4):
+		sum += int(line[1])
+		_check(("%s  %s" % line).length() <= LINE, "fits: %s" % str(line))
+	_check(sum == RunPayS.fall_gold(run, 14, 0.4), "the lines add up")
+	run.area = 6
+	run.glow_bonus = 0.12
+	var full := roundi(sum * BalanceS.area_gold_mult(6) * 1.12)
+	_check(RunPayS.fall_gold(run, 14, 0.4) == full, "times the ring's and the Town's")
+	_check(RunPayS.fall_lines(run, 14, 0.4).size() == 7, "seven lines at most")
 
 
 func _pay() -> void:

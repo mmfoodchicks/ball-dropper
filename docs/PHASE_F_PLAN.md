@@ -392,14 +392,40 @@ the median loss reaches wave 14 or 15 in every ring, whatever its win
 rate, so a ring's gold per loss is steady. F5's harder combat will end
 losses earlier, and defeat gold then rises to make up for it (below).
 
-**Defeat gold moves to F5.** The owner approved better rewards for
-failed runs. Raised now, they overshoot: at +15% the whole career drops
-to 178 runs, Lantern 3 comes at run 5 and rings 4–6 open too early; at
-+30% it is 162 runs, and the dry streak stays at 4 either way. So F5
-measures gold per loss after the combat tune and raises defeat gold
-until a loss pays what it does now: 1,000, 1,080, 1,710, 1,970, 2,320
-and 2,880 gold in rings 1–6 (the B1 averages at today's multipliers).
-Rings 5 and 6 already pay 12% and 22% more per loss than in 0.5.0.
+**Lost runs pay more, and quitting less (0.6.0).** The owner approved
+better rewards for failed runs. They could not go in alone: a run's gold
+counted the balls it started with, so starting a run and quitting in wave
+1, over and over, paid 1.1 to 2.9 times as much a minute as playing. The
+rule now (`src/balance.gd`, `src/run_pay.gd`):
+- **Only balls won in the run count**, not the ones it started with.
+  That holds for wins too, which costs them about 1%.
+- **A fall pays** 12 gold a wave, plus r × the square root of the balls
+  won, plus up to 150 for the share of the boss's health taken. r climbs
+  from 12 to 17 over the first ten cleared waves (it was 14).
+- **Quitting pays** 20% of that, and 8% more for each cleared wave, so all
+  of it after ten. Gold found on the way is always paid in full. The pause
+  screen says what quitting pays right now.
+- The ring's and the Town's multipliers apply on top, as before, and the
+  end screen shows where the gold came from.
+
+Measured on 320 normal runs at the fixed cells of rings 2 to 5, with 12
+seconds of menus between runs:
+
+| | 0.5.1 | Now |
+|---|---|---|
+| Gold of an honest loss | 100% | 116–128% on average, 110% at worst |
+| Best quitting, against honest play | 1.1–2.9× | 0.7–1.0× |
+| Best dying on purpose, against honest play | 0.7–1.8× | 0.7–1.0× |
+
+Where the bot wins under half its runs (rings 3 and 5 straight from the
+last ring's caps), ending early still pays 1.25 to 1.45 times as much as
+playing on, down from 2.6 to 2.9.
+
+In the career model this moves the first ring 6 win from run 87 to 83 on
+today's combat, and from 198 to 170 on the target curve (target 155–210).
+F5's harder combat ends losses earlier, so F5 sets the last value of r:
+the gold per lost normal run was 1,000, 1,080, 1,710, 1,970, 2,320 and
+2,880 in rings 1–6 (the B1 averages at 0.5.1's multipliers).
 
 **Tried and left alone:**
 - **The Lantern's Shards.** Halving them barely helps: the relative
@@ -502,8 +528,8 @@ losses alone make it long.
     reviewer before it is built.
 - **F5, the final tune:** combat constants against the win-rate cells
   and the career measures, then the 10 validation careers, then the APK.
-  Pacts are checked against their pass condition. Defeat gold rises
-  until a loss pays what it does now (F3). The three combat jobs, from
+  Pacts are checked against their pass condition. The pay for a lost
+  run gets its last value (F3). The three combat jobs, from
   the cells below:
   - **Normal runs are far too easy:** 50–69% win at f = 0 (target
     10–20%) and 94–97% at the ring's caps (target 45–65%).
@@ -516,12 +542,7 @@ losses alone make it long.
     125 tries there at full upgrades without a win. It needs its own
     fix, not only the shared knobs.
 
-  Three more jobs came out of the F4 reviews:
-  - **Close the quit farm.** A run's gold counts the balls it starts with,
-    and quitting in wave 1 pays them out: in ring 6 that is 341 gold for a
-    few seconds' work. Only balls won in the run should count. It goes in
-    together with the higher pay for lost runs, so an honest loss never
-    pays less than today.
+  Two more jobs came out of the F4 reviews:
   - **Teach the model the new rewards** (Night Caches, the treasure ball's
     Shards, and Shards standing in for gear copies, together about 40%
     faster gear in ring 6) before any price moves.

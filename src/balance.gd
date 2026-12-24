@@ -497,20 +497,44 @@ static func reroll_cost(price: int, rerolls_used: int) -> int:
 	return base * int(pow(2.0, rerolls_used))
 
 
+const GOLD_PER_WAVE := 12
 ## End-of-run gold grows with the square root of every ball the run earned
 ## (the bank, balls spent in the shop, and what the Sieves added), so a
 ## jackpot run pays more but not a ring's worth (the owner: one run "fully
 ## leveled my town"; docs/PLAYTEST2_PLAN.md section 3b).
 const GOLD_ROOT_WIN := 30.0
-const GOLD_ROOT_LOSS := 14.0
+## A run that falls short pays for the waves it reached, the balls it won and
+## the health it took off the boss. The balls' root climbs over the first
+## GOLD_FULL_WAVES cleared waves, so playing on always beats dying early.
+const GOLD_ROOT_EARLY := 12.0
+const GOLD_ROOT_LOSS := 17.0
+const GOLD_FULL_WAVES := 10
+const GOLD_BOSS_HURT := 150.0
+## Quitting pays this share of that, and all of it after as many waves: to
+## start and leave over and over must never be the best way to earn.
+const QUIT_SHARE := 0.2
 
 
 static func ball_conversion(balls_earned: int, root: float, golden_touch: float) -> int:
 	return int(root * sqrt(maxf(0.0, balls_earned)) * (1.0 + golden_touch))
 
 
-static func defeat_gold(wave: int, balls_earned: int, golden_touch := 0.0) -> int:
-	return wave * 12 + ball_conversion(balls_earned, GOLD_ROOT_LOSS, golden_touch)
+static func far_along(cleared: int) -> float:
+	## 0 to 1 over the waves after which a run that falls short pays in full.
+	return clampf(cleared / float(GOLD_FULL_WAVES), 0.0, 1.0)
+
+
+static func loss_root(cleared: int) -> float:
+	return lerpf(GOLD_ROOT_EARLY, GOLD_ROOT_LOSS, far_along(cleared))
+
+
+static func quit_share(cleared: int) -> float:
+	return lerpf(QUIT_SHARE, 1.0, far_along(cleared))
+
+
+static func boss_gold(hurt: float) -> int:
+	## `hurt`: the share of the boss's health that is gone.
+	return roundi(GOLD_BOSS_HURT * clampf(hurt, 0.0, 1.0))
 
 
 static func victory_gold(
@@ -518,7 +542,7 @@ static func victory_gold(
 ) -> int:
 	var conversion := ball_conversion(balls_earned, GOLD_ROOT_WIN, golden_touch)
 	var perf := int(round(200.0 * clampf(hp_frac, 0.0, 1.0)))
-	return wave_count * 12 + 300 + conversion + perf
+	return wave_count * GOLD_PER_WAVE + 300 + conversion + perf
 
 
 static func victory_materials(flawless_boss: bool) -> int:

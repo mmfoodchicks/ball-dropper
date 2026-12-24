@@ -145,10 +145,6 @@ func _test_balance() -> void:
 		BalanceS.victory_gold(500, 1.0, 0.0) > BalanceS.victory_gold(100, 1.0, 0.0),
 		"victory gold grows with balls earned"
 	)
-	_check(
-		BalanceS.defeat_gold(6, 400) == 6 * 12 + int(BalanceS.GOLD_ROOT_LOSS * 20.0),
-		"defeat gold formula"
-	)
 	var jackpot := (
 		BalanceS.victory_gold(9000, 1.0, 0.0) / float(BalanceS.victory_gold(4700, 1.0, 0.0))
 	)
@@ -172,10 +168,6 @@ func _test_balance() -> void:
 		if fails > 0:
 			break
 
-	_check(
-		BalanceS.victory_gold(1000, 1.0, 0.0) > BalanceS.defeat_gold(14, 1000),
-		"victory pays better than defeat"
-	)
 	for def: Dictionary in BalanceS.META_UPGRADES:
 		_check(
 			BalanceS.meta_cost(def, 3) > BalanceS.meta_cost(def, 0),

@@ -274,6 +274,8 @@ var balls := 0
 ## Balls spent in the shop (upgrades and rerolls); still counted for
 ## end-of-run gold.
 var balls_spent := 0
+## In the bag before the first wave: they buy upgrades but pay no gold.
+var start_balls := 0
 ## The part of the bank already thrown in a Sieve. Each Sieve throws only
 ## the balls earned since the last one (the owner: no double dipping), so
 ## this part is never thrown again. Spending lowers it.
@@ -423,6 +425,7 @@ static func build(
 		UpgradesS.grant(run, id)
 	# Recoil Spring measures from here, gear-set grants included.
 	run.start_dmg = run.dmg
+	run.start_balls = run.balls
 	run.biomes = BalanceS.BIOMES.keys()
 	run.biomes.shuffle()
 	run.hp = run.max_hp
@@ -603,10 +606,11 @@ func bank_interest() -> int:
 
 
 func gold_balls() -> int:
-	## The balls that count for end-of-run gold: all of them. The square
-	## root in Balance.ball_conversion already flattens a jackpot, so the
-	## Sieves' gains no longer need a discount (Fable).
-	return maxi(0, balls_earned())
+	## The balls that count for end-of-run gold: all that were won in the
+	## run, not the ones it started with (they made quitting in wave 1 pay).
+	## The square root in Balance.ball_conversion already flattens a jackpot,
+	## so the Sieves' gains need no discount (Fable).
+	return maxi(0, balls_earned() - start_balls)
 
 
 func heal(amount: float) -> float:

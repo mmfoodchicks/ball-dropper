@@ -19,6 +19,7 @@ func test_tips() -> void:
 	await _test_pay_clear()
 	await _test_pay_win()
 	await _test_pay_loss()
+	await _test_pay_boss()
 	await _test_pay_quit()
 	await _test_pay_log()
 	await _test_twists()
@@ -357,6 +358,34 @@ func _test_pay_loss() -> void:
 	check(not says("gameover", "shard"), "and nothing named")
 
 
+func _test_pay_boss() -> void:
+	## Falling at the boss pays for its wounds, and says so.
+	var paid: Array = []
+	for left: float in [1.0, 0.4]:
+		Meta.wipe()
+		await begin(1)
+		run.wave = 15
+		run.balls = 900
+		arena._spawn_boss()
+		arena.boss.hp = arena.boss.max_hp * left
+		game._on_hero_down()
+		await screen("gameover")
+		check(says("gameover", "+%d gold" % Meta.gold), "it pays %d gold" % Meta.gold)
+		check(says("gameover", "balls won (900)") and says("gameover", "wave 15"), "and why")
+		check(says("gameover", "boss wounded (60%)") == (left < 1.0), "wounds named if any")
+		paid.append(Meta.gold)
+	check(paid[1] - paid[0] == 90, "60%% of the boss is worth 90 gold (%s)" % str(paid))
+	Meta.wipe()
+
+
+func quit_offer() -> int:
+	## The gold that the pause screen says quitting pays.
+	for l in game.screens._boxes["pause"].find_children("*", "Label", true, false):
+		if l.text.begins_with("pays "):
+			return int(l.text.get_slice(" ", 1))
+	return -1
+
+
 func _test_pay_quit() -> void:
 	## From the fight, the Sieve before and after DROP, and the shop.
 	for place: String in ["fight", "aim", "pour", "shop"]:
@@ -386,6 +415,8 @@ func _test_pay_quit() -> void:
 		check(game.state == from, "%s: in %s" % [place, game.state])
 		game._on_pause_pressed()
 		await settle()
+		var offer := quit_offer()
+		check(offer > 0 and says("pause", "in full after wave 10"), "%s: %d gold" % [place, offer])
 		tap("ABANDON RUN")
 		await settle()
 		check(game.state == "title", "%s: quit" % place)
@@ -393,6 +424,8 @@ func _test_pay_quit() -> void:
 		var balls := 1 if place == "pour" else 0
 		check(Meta.materials == found_shards() + balls, "%s: %d Shards" % [place, Meta.materials])
 		check(run.treasure_gold == 80 + balls * ThreatsS.TREASURE_GOLD, "%s: its gold" % place)
+		var more := balls * ThreatsS.TREASURE_GOLD * Bank.area_gold_mult(6)
+		check(absf(Meta.gold - offer - more) <= 1.0, "%s: paid as offered: %d" % [place, Meta.gold])
 		check(stars_after(owned) == [ThreatsS.CACHE_STAR], "%s: the cache's gear" % place)
 	Meta.wipe()
 

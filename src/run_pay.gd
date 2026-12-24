@@ -1,14 +1,42 @@
 extends RefCounted
-## What a run pays besides its gold (docs/THREATS_PLAN.md sections 4 and 5):
-## what was found on the way, paid however the run ends, and what a win adds
-## from The Long Night on. The numbers are in src/threats.gd. No autoloads
-## here, so the smoke suite can check it.
+## What a run pays: the gold of one that falls short or is given up
+## (src/balance.gd, docs/PHASE_F_PLAN.md), what was found on the way, paid
+## however it ends, and what a win adds from The Long Night on
+## (src/threats.gd, docs/THREATS_PLAN.md sections 4 and 5). No autoloads here,
+## so the smoke suite can check it.
 ##
 ## Always the ring really played: --threats=N changes who comes, not the pay.
 
+const BalanceS := preload("res://src/balance.gd")
 const GearS := preload("res://src/gear.gd")
 const ThreatsS := preload("res://src/threats.gd")
 const TownS := preload("res://src/town.gd")
+
+
+static func gold_mult(run) -> float:
+	## What the ring and the Town make of any gold a run pays.
+	return BalanceS.area_gold_mult(run.area) * (1.0 + run.glow_bonus)
+
+
+static func fall_gold(run, cleared: int, boss_hurt := 0.0, quit := false, pouring := 0) -> int:
+	## A run that ends short of its goal after `cleared` waves, having taken
+	## `boss_hurt` (0 to 1) of the boss's health. `quit`: given up, which
+	## pays a share, but all of the gold found on the way. `pouring`: balls a
+	## Sieve is still handing back.
+	var gold: float = _waves_gold(run) + _balls_gold(run, cleared, pouring)
+	gold += BalanceS.boss_gold(boss_hurt)
+	if quit:
+		gold *= BalanceS.quit_share(cleared)
+	return int(round((gold + run.bonus_gold) * gold_mult(run)))
+
+
+static func _waves_gold(run) -> int:
+	return run.wave * BalanceS.GOLD_PER_WAVE
+
+
+static func _balls_gold(run, cleared: int, pouring := 0) -> int:
+	var root: float = BalanceS.loss_root(cleared)
+	return BalanceS.ball_conversion(run.gold_balls() + pouring, root, run.golden_touch)
 
 
 static func caches(run) -> int:
@@ -41,11 +69,41 @@ static func win_star(ring: int) -> int:
 # ------------------------------------------------- lines for the end screens
 
 
+static func fall_lines(run, cleared: int, boss_hurt := 0.0) -> Array:
+	## Where a lost run's gold comes from: [name, amount], like every line on
+	## an end screen.
+	var lines := [
+		["wave %d" % run.wave, "+%d" % _waves_gold(run)],
+		["balls won (%d)" % run.gold_balls(), "+%d" % _balls_gold(run, cleared)],
+	]
+	var hurt: int = BalanceS.boss_gold(boss_hurt)
+	if hurt > 0:
+		lines.append(["boss wounded (%d%%)" % roundi(boss_hurt * 100.0), "+%d" % hurt])
+	return lines + gold_lines(run)
+
+
 static func gold_lines(run) -> Array:
-	## [name, amount], like every line on an end screen.
-	if run.treasure_gold <= 0:
-		return []
-	return [["treasure balls", "+%d" % run.treasure_gold]]
+	## The gold found on the way, and what the ring and the Town make of it
+	## all.
+	var lines: Array = []
+	if run.crit_gold_earned > 0:
+		lines.append(["lucky crits", "+%d" % run.crit_gold_earned])
+	if run.treasure_gold > 0:
+		lines.append(["treasure balls", "+%d" % run.treasure_gold])
+	var ring: float = BalanceS.area_gold_mult(run.area)
+	if ring > 1.0:
+		lines.append(["Lantern bonus", "x%.2f" % ring])
+	if run.glow_bonus > 0.0:
+		lines.append(["Town Glow", "+%d%%" % roundi(run.glow_bonus * 100.0)])
+	return lines
+
+
+static func quit_line(run, cleared: int, pouring := 0) -> String:
+	## Under the pause screen's ABANDON RUN: what it pays right now.
+	var line := "pays %d gold now" % fall_gold(run, cleared, 0.0, true, pouring)
+	if BalanceS.quit_share(cleared) < 1.0:
+		line += ", in full after wave %d" % BalanceS.GOLD_FULL_WAVES
+	return line
 
 
 static func found_lines(run) -> Array:

@@ -733,7 +733,8 @@ func _on_buy_unlock(id: String) -> void:
 # ---------------------------------------------------------------- pause
 
 
-func show_pause() -> void:
+func show_pause(quit_line := "") -> void:
+	## `quit_line`: what abandoning the run pays right now.
 	var box: VBoxContainer = _boxes["pause"]
 	_clear(box)
 	box.add_child(_label("PAUSED", 26))
@@ -747,12 +748,14 @@ func show_pause() -> void:
 	snd.pressed.connect(
 		func() -> void:
 			Meta.set_muted(not Meta.muted)
-			show_pause()
+			show_pause(quit_line)
 	)
 	box.add_child(snd)
 	var quit := _button("ABANDON RUN", 14, Color(0.6, 0.3, 0.3))
 	quit.pressed.connect(func() -> void: quit_pressed.emit())
 	box.add_child(quit)
+	if quit_line != "":
+		box.add_child(_label(quit_line, 12, Color(0.6, 0.7, 0.9)))
 	show_only("pause")
 
 

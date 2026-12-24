@@ -50,6 +50,14 @@ func _init() -> void:
 		"unlocks": BalanceS.META_UNLOCKS,
 		"mega_unlock_wins": BalanceS.MEGA_UNLOCK_WINS,
 		"area_gold_mult": area_gold,
+		"loss_pay":
+		{
+			"per_wave": BalanceS.GOLD_PER_WAVE,
+			"root_early": BalanceS.GOLD_ROOT_EARLY,
+			"root": BalanceS.GOLD_ROOT_LOSS,
+			"full_waves": BalanceS.GOLD_FULL_WAVES,
+			"boss_hurt": BalanceS.GOLD_BOSS_HURT,
+		},
 	}
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "  "))

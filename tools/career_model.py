@@ -44,6 +44,7 @@ it leaves out are filled from their neighbours.
 import argparse
 import glob
 import json
+import math
 import os
 import random
 import statistics
@@ -56,6 +57,7 @@ SAVE_RUNS = 2.0
 SAVE_SHARE = 1 / 3  # of the last run's gold, free to spend while saving
 PATIENT_QUIET = 3
 FLAWLESS = 0.25
+START_BALLS = 50  # Head Start and hero levels, for rows from before 0.6.0
 UNLOCKS = [5, 3]  # Wider Choice, Mystery Magnet: rebought each ring
 # Statue deeds per wave cleared, from the fixed-state cells (average bot);
 # waves and Wardens are counted from the run itself, as the game does.
@@ -223,22 +225,40 @@ def replay_f(eco, rows):
     return out
 
 
+def loss_raw(econ, r):
+    """What the lost run r pays by econ's rule, before the multipliers. Until
+    0.6.0: 12 a wave and 14 x the root of all its balls (no "loss_pay" in the
+    dump). Since then as RunPay.fall_gold in src/run_pay.gd, on the balls won."""
+    wave, balls = int(r.get("wave", 0)), float(r.get("balls", 0))
+    p = econ.get("loss_pay")
+    if not p:
+        return 12 * wave + 14 * math.sqrt(balls)
+    root = p["root_early"] + (p["root"] - p["root_early"]) * min(
+        1.0, max(0, wave - 1) / p["full_waves"])
+    left = r.get("boss_left", "")
+    hurt = 0.0 if left in ("", None) else 1.0 - min(1.0, max(0.0, float(left)))
+    won = max(0.0, balls - float(r.get("start_balls", START_BALLS)))
+    return p["per_wave"] * wave + root * math.sqrt(won) + p["boss_hurt"] * hurt
+
+
 def income_table(careers, knobs, econ):
     """Real rows by (ring, mega, won): gold, play time and wave. A row's gold
-    moves from the ring multiplier of the build it was played on (its "v",
-    if tools/curves keeps that version's dump) to econ's, then takes the
-    gold knobs."""
-    now = econ["area_gold_mult"]
+    moves from the ring multiplier and the pay for lost runs of the build it
+    was played on (its "v", if tools/curves keeps that version's dump) to
+    econ's, then takes the gold knobs."""
     paid = {}
     for path in glob.glob(os.path.join(CURVES, "economy_*.json")):
-        paid[os.path.basename(path)[len("economy_"):-len(".json")]] = json.load(
-            open(path))["area_gold_mult"]
+        paid[os.path.basename(path)[len("economy_"):-len(".json")]] = json.load(open(path))
     table = {}
     for rows in careers.values():
         for r in rows:
             ring = int(r["ring"])
             won = r.get("result") in ("win", "ring clear")
-            g = float(r.get("gold", 0)) * now[ring - 1] / paid.get(r.get("v"), now)[ring - 1]
+            then = paid.get(r.get("v"), econ)
+            g = float(r.get("gold", 0))
+            g *= econ["area_gold_mult"][ring - 1] / then["area_gold_mult"][ring - 1]
+            if not won and "balls" in r:
+                g *= loss_raw(econ, r) / max(1.0, loss_raw(then, r))
             g *= knobs["win_gold"] if won else knobs["loss_gold"]
             g *= knobs["ring_gold"] * knobs.get("ring_gold.%d" % ring, 1.0)
             table.setdefault((ring, int(r.get("mega", 0)), won), []).append(
