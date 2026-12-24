@@ -99,7 +99,11 @@ AT_CAPS = 0.9
 
 
 TODAY = {"win_gold": 1.0, "loss_gold": 1.0, "ring_gold": 1.0, "lantern": 1.0, "building": 1.0,
-         "growth": 0.0, "hero": 1.0, "night": 1.0, "shards": 1.0}
+         "growth": 0.0, "hero": 1.0, "night": 1.0, "shards": 1.0,
+         # Dawnlight (src/dawnlight.gd): logit an Eclipse gains per light. Only
+         # for a curve measured without lights; careers since 0.7.1 have them in.
+         "dawn": 0.0}
+DAWN_FROM_WAVE, DAWN_MOST = 10, 8
 
 
 class Economy:
@@ -228,6 +232,14 @@ class Curve:
         return pts[-1][1]
 
 
+def shifted(p, logit):
+    """The chance p with its odds times e^logit."""
+    if logit == 0 or not 0 < p < 1:
+        return p
+    odds = p / (1 - p) * math.exp(logit)
+    return odds / (1 + odds)
+
+
 def load_rows(dirs):
     careers = {}
     for d in dirs:
@@ -322,6 +334,7 @@ class Career:
         self.unlocks = 0
         self.log = []  # see play()
         self.lost_last_mega = False
+        self.lights = 0  # Dawnlight in this ring
         self.quiet = 0
         self.share = 0  # gold left free this run while saving
         self.carry = 0  # its unspent part, kept while saving goes on
@@ -665,7 +678,10 @@ class Career:
             # Saving on purpose is not a quiet run: the patient bot waits.
             self.quiet = 0 if perm or saved else self.quiet + 1
             f = self.ref.f(self.ring, self.lantern, self.levels, self.hero)
-            won = self.rng.random() < self.curve.p("mega" if mega else "normal", self.ring, f)
+            chance = self.curve.p("mega" if mega else "normal", self.ring, f)
+            if mega:
+                chance = shifted(chance, self.eco.k["dawn"] * self.lights)
+            won = self.rng.random() < chance
             pool = self.table.get((self.ring, int(mega), won)) or self.table.get(
                 (min(self.ring, 5), int(mega), won)) or [(0.0, 400.0, 0)]
             gold, play_s, wave = self.rng.choice(pool)
@@ -680,9 +696,12 @@ class Career:
             here = self.ring
             if mega:
                 self.lost_last_mega = not won
+                if not won and wave >= DAWN_FROM_WAVE:
+                    self.lights = min(DAWN_MOST, self.lights + 1)
                 if won:
                     self.ring += 1
                     self.gold = self.shards = self.wins = self.hero = self.unlocks = 0
+                    self.lights = 0
                     self.lost_last_mega = False
                     self.carry = 0
                     self.find(here, mega, won, wave)

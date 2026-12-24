@@ -715,9 +715,10 @@ func _draw() -> void:
 		var pose := _pose()
 		if run.dawn > 0:
 			# Dawnlight: the Lantern reaches a little further a light.
+			# In thin steps, so it never looks like an item's area.
 			var reach: float = 24.0 + 3.0 * run.dawn
-			draw_circle(Vector2.ZERO, reach, Color(1.0, 0.82, 0.42, 0.1))
-			draw_circle(Vector2.ZERO, reach * 0.72, Color(1.0, 0.82, 0.42, 0.1))
+			for i in 6:
+				draw_circle(Vector2.ZERO, reach * (1.0 - 0.13 * i), Color(1.0, 0.82, 0.42, 0.035))
 		draw_circle(Vector2.ZERO, 20.0, Color(_accent, 0.11))
 		draw_arc(Vector2.ZERO, 19.0, 0.35, PI - 0.35, 22, Color(_accent, 0.75), 2.0)
 		draw_set_transform(Vector2(0, 15), 0, Vector2(1, 0.28))
