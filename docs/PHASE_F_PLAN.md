@@ -371,6 +371,11 @@ Rings 1 and 6 stay two runs over their targets and rings 2–3 one or two
 under. The targets are starting guesses, so that is close enough until
 F5 sets the real win rates.
 
+**Changed in 0.7.0:** lost runs pay more since 0.6.0, so Lantern 3 came
+after 4 runs again. It costs 4,000 gold now (was 2,500), which gives 6, and
+Lantern 4 costs 4,500 (was 3,000), because each step has to cost more than
+the last. Neither changes the length of the whole journey.
+
 The other ways to play stay in range too: patient 199 runs,
 cheapest-first and hero-levels-first 212 (1.08× guided, inside the 1.5×
 bar), win odds 1.4× easier 174, 1.4× harder 219. On today's easy combat

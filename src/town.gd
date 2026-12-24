@@ -52,9 +52,9 @@ const BUILDINGS := [
 ## Ring 1 asks only gold, so a new player is never blocked by Shards.
 const LANTERN_STEPS := [
 	{"gold": 625, "shards": 0, "needs": [["level", "vital", 1], ["level", "power", 1]]},
-	{"gold": 2500, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
+	{"gold": 4000, "shards": 0, "needs": [["level", "vital", 2], ["level", "power", 2]]},
 	{
-		"gold": 3000,
+		"gold": 4500,
 		"shards": 2,
 		"needs": [["level", "headstart", 2], ["level", "rapid", 2], ["wins", 1]],
 	},
