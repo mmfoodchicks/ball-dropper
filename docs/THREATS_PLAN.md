@@ -147,7 +147,7 @@ Announced by name, with a laugh.
 - **Kill it** and it drops everything, plus an elite's pay, plus a
   treasure ball in the next Sieve. What it took from your pockets goes
   straight back there.
-- 130 health and always 128 px a second: faster than most enemies, slower
+- 110 health and always 128 px a second: faster than most enemies, slower
   than any hero, and it stops for 0.25 s at each pile.
 - A pile with Ball Mines goes off under it. It can't take what a Fetch
   Drone carries.
@@ -303,7 +303,7 @@ had to agree to each change.
 | Magnet in ring 3, 80 health, on 3 s of 5 | Ring 4, 60 health, on 2 s of 5, takes 1.5× while on | Three new kinds in one ring were enough, and it mostly soaked up time. Now its field is also your chance. |
 | Any shot that touched a Mimic woke it | Only one aimed by hand; or stand still and look | Stray shots found it for you. The owner wants observant players rewarded. |
 | The Thief just left | It stops to wave | The last chance, and the best moment of it. |
-| The Thief had 50 health and stayed 18 s | 130 and 10 s | The bot caught nine in ten, and half was the plan. |
+| The Thief had 50 health and stayed 18 s | 110 and 10 s | The bot caught nine in ten, and half was the plan. At 130 it caught 55%, but only one in five in waves 11–14. |
 | A touch took 40 balls at most | 150 | A tenth of a late block is over 100 balls: 40 scared nobody. |
 | Caches in any block, 3★, no limit | From wave 6, 2★, one a run | Else players clear the first block, quit and start again. |
 | 18% of treasure balls held up to 3 Shards | 10%, always one | Three Shards from one lucky ball upset the Lantern's prices. |

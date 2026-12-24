@@ -291,7 +291,7 @@ const KINDS := {
 	{
 		"class": "elite",
 		"behavior": "thief",
-		"hp": 130.0,
+		"hp": 110.0,
 		"speed": 128.0,
 		"dmg": 0.0,
 		"radius": 12.0,
