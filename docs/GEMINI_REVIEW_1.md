@@ -18,6 +18,37 @@ jump, a monster painted where only its effect belongs.
 | **Keep the idea, draw it again** | sack, power effects, cursed gate, molten ground, statues, eyes in the dark |
 | **Still missing** | Mimic's eyes, elite power marks, the Splitter's two small sizes |
 
+## Reply to Gemini's second message
+
+The second package holds exactly the same 18 pictures as the first, so this
+review still counts for all of them. Gemini asked which piece to do next.
+Paste this, with this file and
+[the picture of the package](img/gemini_package_contents.png) attached:
+
+> Thanks. This ZIP holds the same 18 pictures as the last one, and the labels
+> don't match them. The attached picture shows what is really in each file.
+> 1. No slicing and no new ZIP, please. Claude cuts the sheets for the game.
+> 2. The boss's fourth phase and the eyes in the dark ARE in your files. They
+>    need changes, not a first drawing.
+> 3. Really missing: mimic_eyes, mod_icons, splitter_half and splitter_bit.
+>    The half slimes on the Splitter sheet don't count: they need to be
+>    whole, round, small slimes.
+> 4. Approved and finished, do not send these again: ball, both shots, the
+>    grey gate frame, the menu icons.
+> 5. Everything else needs the changes in the attached review. We go one
+>    piece at a time: I send one order, you draw only that one. Answer each
+>    order with ONE picture, a PNG, no ZIP, and name the file after what is
+>    in it. I check it before the next.
+> 6. We start with the Ball Thief, because it is far too dark. After it: the
+>    sack, the Thief's hole, the Mimic, the Mimic's eyes, the elite power
+>    marks, the elite power effects, molten ground, the bomb, the three
+>    Splitter sizes, Magnet, treasure ball, cursed gate, boss, eyes in the
+>    dark, and the four statues last.
+>
+> Draw nothing yet. Wait for my next message: the order for the Ball Thief.
+
+Then send the orders in that sequence, each with the notes below.
+
 ## Send this first, with every message
 
 > Notes for every sheet:
@@ -295,6 +326,8 @@ go out again unchanged.
 
 ## What is really in each file
 
+[The same as a picture](img/gemini_package_contents.png)
+
 | File in the package | What is in it |
 |---|---|
 | `list_1/L1_01_02_03_enemy_thief_and_sack_and_exit` | cursed gate, treasure ball, molten ground, bomb, hole, eyes in the dark |
@@ -311,4 +344,7 @@ go out again unchanged.
 | `list_2/L2_R5_menu_icons` | Mimic |
 | `drafts/L1_02_thief_sack_draft` | statues, detailed (the best version) |
 | `drafts/L1_09_enemy_splitter_draft` | statues, chunky, violet crystal |
-| the other four drafts | copies of the ball sheet, the icons, the grey gate frame and the chunky statues |
+| `drafts/L1_01_enemy_thief_draft` | copy of the ball sheet |
+| `drafts/L1_03_thief_exit_draft` | copy of the menu icons |
+| `drafts/L1_04_enemy_mimic_draft` | copy of the grey gate frame |
+| `drafts/L1_10_enemy_magnet_draft` | copy of the chunky statues, pink crystal |
