@@ -144,7 +144,9 @@ def main():
         print("no careers")
         return
     # f per row, rebuilt from each career's purchases.
-    ref = career_model.reference()
+    newest = max(glob.glob(os.path.join(career_model.CURVES, "economy_*.json")))
+    eco = career_model.Economy(json.load(open(newest)), career_model.TODAY)
+    ref = career_model.reference(eco)
     for rows in careers.values():
         for r, f in zip(rows, career_model.replay_f(ref, rows)):
             r["_f"] = f
