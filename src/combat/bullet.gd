@@ -391,7 +391,7 @@ func _draw_waiting(at: Vector2) -> void:
 
 func heading() -> float:
 	## Where its nose points: along its flight, or round the hero.
-	return orbit_angle + PI * 0.5 if mode == "orbit" else vel.angle()
+	return orbit_angle + PI * 0.5 if mode in ["orbit", "lob_orbit"] else vel.angle()
 
 
 func _draw_tex(at: Vector2) -> void:

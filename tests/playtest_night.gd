@@ -670,6 +670,13 @@ func _test_night_rows(spot: Vector2) -> void:
 	for phase in [1, 2, 3]:
 		boss.phase = phase
 		check(boss._row() == phase * 5 - 5, "the others keep theirs")
+	# The Eclipse's violet stays off the night colours of rows 15-19.
+	boss.flash_t = 0.0
+	boss.mega = true
+	check(boss._tint() != Color.WHITE, "the Eclipse is tinted")
+	boss.phase = 4
+	check(boss._row() == 15 and boss._tint() == Color.WHITE, "its night as painted")
+	boss.mega = false
 
 
 # ---------------------------------------------------------------- the bot

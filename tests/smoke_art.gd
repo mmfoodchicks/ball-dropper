@@ -33,9 +33,10 @@ func _shots() -> void:
 	for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2(-1, -1)]:
 		b.vel = way * 300.0
 		_check.call(is_equal_approx(b.heading(), way.angle()), "a shot points along %s" % way)
-	b.mode = "orbit"
 	b.orbit_angle = 0.0
-	_check.call(is_equal_approx(b.heading(), PI * 0.5), "round the hero it points ahead")
+	for mode in ["orbit", "lob_orbit"]:
+		b.mode = mode
+		_check.call(is_equal_approx(b.heading(), PI * 0.5), "round the hero it points ahead")
 	b.free()
 
 

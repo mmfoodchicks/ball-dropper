@@ -8,5 +8,8 @@ The game ignores this folder. Two scripts turn the sheets into what it loads:
   Town, in stone, bronze and gold.
 
 Astra: a new version of one of these goes here under the same name. The
-sizes are in [docs/ASTRA_LIST.md](../docs/ASTRA_LIST.md). Claude runs the
-scripts.
+sizes are in [docs/ASTRA_LIST.md](../docs/ASTRA_LIST.md). The scripts are run
+when it is built in.
+
+The menu icons go back to icons from game-icons.net: see
+[docs/ICON_CREDITS.md](../docs/ICON_CREDITS.md).

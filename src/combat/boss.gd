@@ -322,6 +322,17 @@ func _pose() -> Vector2i:
 	return Vector2i(int(elapsed * 10) % 8, row + (1 if phase >= 3 else 0))
 
 
+func _tint() -> Color:
+	## Over the sheet. The fourth phase is painted in its night colours, for
+	## both bosses; without those rows it is darkened here.
+	if flash_t > 0:
+		return Color(1.35, 1.25, 1.25)
+	if phase == 4:
+		return NightFX.DUSK if _row() < 15 else Color.WHITE
+	# The Eclipse: dimmed, cold violet.
+	return Color(0.75, 0.6, 1.0) if mega else Color.WHITE
+
+
 func _draw() -> void:
 	var core: Color
 	match phase:
@@ -349,15 +360,13 @@ func _draw() -> void:
 			Vector2.ZERO, aura + 10.0, 0, TAU, 48, Color(1.0, 0.2, 0.15, 0.4 + 0.4 * beat), 3.0
 		)
 	draw_arc(Vector2.ZERO, aura + 4.0, 0, TAU, 48, Color(1.0, 0.82, 0.24, 0.65), 2.0)
-	var tint := Color(1.35, 1.25, 1.25) if flash_t > 0 else Color.WHITE
-	if mega and flash_t <= 0:
-		tint = Color(0.75, 0.6, 1.0)  # the Eclipse: dimmed, cold violet
 	if phase == 4:
 		NightFX.corona(self, aura, elapsed)
-		if flash_t <= 0 and _row() < 15:
-			tint = NightFX.DUSK
 	var half := 56.0 * _draw_scale
 	draw_texture_rect_region(
-		_tex, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(pose * 64, Vector2i(64, 64)), tint
+		_tex,
+		Rect2(-half, -half, half * 2.0, half * 2.0),
+		Rect2(pose * 64, Vector2i(64, 64)),
+		_tint()
 	)
 	ItemFX.ailments(self, status, aura, elapsed)
