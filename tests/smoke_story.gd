@@ -56,8 +56,8 @@ func _title() -> void:
 
 func _rings() -> void:
 	var want := {
-		4: ["THE HEARTWARD", "THE LAST ENGINEER"],
-		5: ["THE EMBERHEART", "THE TWICE-LIT"],
+		4: ["THE HEARTWARD", "THE CHIEF ENGINEER"],
+		5: ["THE HEART", "THE TWICE-LIT"],
 		6: ["THE LONG NIGHT", "THE UNLIT"],
 		7: ["THE LONG NIGHT 2", "THE UNLIT"],
 		9: ["THE LONG NIGHT 4", "THE UNLIT"],

@@ -61,7 +61,7 @@ const RINGS := [
 	},
 	{
 		"name": "THE HEARTWARD",
-		"boss": "THE LAST ENGINEER",
+		"boss": "THE CHIEF ENGINEER",
 		"intro":
 		(
 			"The last ring before the heart. The\n"
@@ -70,7 +70,7 @@ const RINGS := [
 		),
 	},
 	{
-		"name": "THE EMBERHEART",
+		"name": "THE HEART",
 		"boss": "THE TWICE-LIT",
 		"intro":
 		(

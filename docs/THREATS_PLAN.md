@@ -194,7 +194,7 @@ run's first, smaller Sieve it eats 50 and opens as a ×3.
 
 ## 5. The Long Night (ring 6 on)
 
-Ring 5 is "The Emberheart" and ring 6 "The Long Night" on the map.
+Ring 5 is "The Heart" and ring 6 "The Long Night" on the map.
 
 **Three powers** on an elite (the table in section 2).
 

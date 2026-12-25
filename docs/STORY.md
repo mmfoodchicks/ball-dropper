@@ -40,8 +40,8 @@ them. It has happened before, and nobody asks how many times.
 | 1 | The Rim | The Foreman |
 | 2 | The Ashfall | The Cinder Warden |
 | 3 | The Hollow | The Nameless |
-| 4 | The Heartward | The Last Engineer |
-| 5 | The Emberheart | The Twice-Lit |
+| 4 | The Heartward | The Chief Engineer |
+| 5 | The Heart | The Twice-Lit |
 | 6 | The Long Night | The Unlit |
 | 7+ | The Long Night 2, 3, … | The Unlit |
 
