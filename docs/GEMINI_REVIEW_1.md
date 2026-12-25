@@ -48,8 +48,8 @@ Paste this, with this file and
 > Draw nothing yet. Wait for my next message: the order for the Ball Thief.
 
 Then send the orders in that sequence. The complete text of each order, ready
-to paste, goes into `docs/gemini_orders/`; the first is
-[the Ball Thief](gemini_orders/01_ball_thief.md).
+to paste, is in [docs/gemini_orders](gemini_orders/README.md). Where an order
+differs from the notes below, the order counts.
 
 ## Send this first, with every message
 
@@ -173,8 +173,9 @@ and the skin tearing open.
 
 Then two more messages, one for each small size:
 > The same slime after it split once: a whole, round little slime, NOT a
-> half with a flat side. One seam and two small cores, about 18 pixels
-> wide. 5 rows of 8: standing, moving, attacking, hurt, its skin tearing.
+> half with a flat side. One seam and two small cores, about 24 pixels
+> wide in its frame (the game shows it smaller than the big one). 5 rows of
+> 8: standing, moving, attacking, hurt, its skin tearing.
 
 > The smallest one: round, one core, no seam, big eyes, about 16 pixels
 > wide. The same 5 rows of 8: the last row bursts like a bubble.
