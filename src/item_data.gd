@@ -30,7 +30,7 @@ const ITEMS := [
 	{
 		"id": "whetstone",
 		"name": "Whetstone",
-		"quote": "A little edge goes a long way.",
+		"quote": "Shhhk. Shhhk.",
 		"text": "+20% damage.",
 		"stage": "feed",
 		"weight": 10,
@@ -41,7 +41,7 @@ const ITEMS := [
 	{
 		"id": "light_boots",
 		"name": "Light Boots",
-		"quote": "Lighter than they look.",
+		"quote": "They weigh about as much as socks.",
 		"text": "+12% speed.",
 		"stage": "body",
 		"weight": 10,
@@ -52,7 +52,7 @@ const ITEMS := [
 	{
 		"id": "heart_jar",
 		"name": "Heart Jar",
-		"quote": "A spare, just in case.",
+		"quote": "Whose was it?",
 		"text": "+25 max HP and heal 25.",
 		"stage": "body",
 		"weight": 10,
@@ -64,7 +64,7 @@ const ITEMS := [
 	{
 		"id": "mending_moss",
 		"name": "Mending Moss",
-		"quote": "Grows back, given time.",
+		"quote": "It itches. That means it's working.",
 		"text": "Clear a wave in time: heal 12% of max HP.",
 		"stage": "body",
 		"weight": 10,
@@ -86,7 +86,7 @@ const ITEMS := [
 	{
 		"id": "twin_barrel",
 		"name": "Twin Barrel",
-		"quote": "Two mouths, one appetite.",
+		"quote": "The second one was cheaper.",
 		"text": "+1 shot per volley. Each shot −20% damage.",
 		"stage": "pattern",
 		"weight": 8,
@@ -150,7 +150,7 @@ const ITEMS := [
 	{
 		"id": "needle_feed",
 		"name": "Needle Feed",
-		"quote": "A thousand little reasons.",
+		"quote": "Bring a broom for the casings.",
 		"text": "Fire rate ×2.5. Damage ×0.5, small shots.",
 		"stage": "feed",
 		"weight": 6,
@@ -160,7 +160,7 @@ const ITEMS := [
 	{
 		"id": "cannon_bore",
 		"name": "Cannon Bore",
-		"quote": "One shot. Make it count.",
+		"quote": "Cover your ears.",
 		"text": "Damage ×2.8, big slow shots. Fire rate ×0.45.",
 		"stage": "feed",
 		"weight": 6,
@@ -170,7 +170,7 @@ const ITEMS := [
 	{
 		"id": "heavy_slug",
 		"name": "Heavy Slug",
-		"quote": "Lead, and plenty of it.",
+		"quote": "It's mostly lead.",
 		"text": "+35% damage. Shots fly 15% slower.",
 		"stage": "feed",
 		"weight": 8,
@@ -181,7 +181,7 @@ const ITEMS := [
 	{
 		"id": "recoil_spring",
 		"name": "Recoil Spring",
-		"quote": "Every action has a reaction.",
+		"quote": "Your shoulder won't like it.",
 		"text": "+40% damage. Lose 1% fire rate per 2% damage above your start, down to −60%.",
 		"stage": "feed",
 		"weight": 6,
@@ -192,7 +192,7 @@ const ITEMS := [
 	{
 		"id": "hollow_point",
 		"name": "Hollow Point",
-		"quote": "Make the good ones count.",
+		"quote": "Banned in most rings.",
 		"text": "Crits deal +40% more damage.",
 		"stage": "feed",
 		"weight": 6,
@@ -222,7 +222,7 @@ const ITEMS := [
 	{
 		"id": "glass_jaw",
 		"name": "Glass Jaw",
-		"quote": "Hit first. Hit hard.",
+		"quote": "Please, not the face.",
 		"text": "+80% damage. −45% max HP. (One copy.)",
 		"stage": "feed",
 		"weight": 5,
@@ -242,7 +242,7 @@ const ITEMS := [
 	{
 		"id": "hot_barrel",
 		"name": "Hot Barrel",
-		"quote": "Keep it coming.",
+		"quote": "You could fry an egg on it.",
 		"text":
 		"Firing without a break heats the barrel: up to +30% fire rate after 15 s. With no target in reach it cools.",
 		"stage": "feed",
@@ -327,7 +327,7 @@ const ITEMS := [
 	{
 		"id": "phase_rounds",
 		"name": "Phase Rounds",
-		"quote": "Walls are a suggestion.",
+		"quote": "What wall?",
 		"text": "Shots pass through walls.",
 		"stage": "flight",
 		"weight": 6,
@@ -347,7 +347,7 @@ const ITEMS := [
 	{
 		"id": "short_fuse",
 		"name": "Short Fuse",
-		"quote": "Up close and personal.",
+		"quote": "Close enough to smell them.",
 		"text": "+40% damage. Range −45%.",
 		"stage": "flight",
 		"weight": 7,
@@ -421,7 +421,7 @@ const ITEMS := [
 	{
 		"id": "splinter",
 		"name": "Splinter",
-		"quote": "It breaks on impact. On purpose.",
+		"quote": "It's supposed to do that.",
 		"text": "Hits burst into 2 shards (40% damage each).",
 		"stage": "hit",
 		"weight": 7,
@@ -495,7 +495,7 @@ const ITEMS := [
 	{
 		"id": "iron_plating",
 		"name": "Iron Plating",
-		"quote": "Heavy is the head.",
+		"quote": "Good luck on the stairs.",
 		"text": "−25% damage taken. −12% speed.",
 		"stage": "body",
 		"weight": 7,
@@ -506,7 +506,7 @@ const ITEMS := [
 	{
 		"id": "blast_plate",
 		"name": "Blast Plate",
-		"quote": "Not this time.",
+		"quote": "Smells a bit singed.",
 		"text": "Half damage from exploders; none from your own blasts. −10% max HP.",
 		"stage": "body",
 		"weight": 6,
@@ -517,7 +517,7 @@ const ITEMS := [
 	{
 		"id": "thornhide",
 		"name": "Thornhide",
-		"quote": "Touch me and see.",
+		"quote": "No hugs.",
 		"text": "Enemies that touch you take twice your shot damage. −8% speed.",
 		"stage": "body",
 		"weight": 7,
@@ -528,7 +528,7 @@ const ITEMS := [
 	{
 		"id": "kinetic_ward",
 		"name": "Kinetic Ward",
-		"quote": "Once is a mistake.",
+		"quote": "Okay, you get one.",
 		"text": "Blocks one hit every 5 s. Your own blasts count as hits.",
 		"stage": "body",
 		"weight": 6,
@@ -538,7 +538,7 @@ const ITEMS := [
 	{
 		"id": "second_wind",
 		"name": "Second Wind",
-		"quote": "Not yet.",
+		"quote": "Get up, you're fine.",
 		"text": "Once a run, get back up at 40% HP. −15% max HP.",
 		"stage": "body",
 		"weight": 5,
@@ -560,7 +560,7 @@ const ITEMS := [
 	{
 		"id": "static_field",
 		"name": "Static Field",
-		"quote": "The air crackles.",
+		"quote": "Your hair's standing up.",
 		"text": "Enemies near you move 30% slower.",
 		"stage": "body",
 		"weight": 6,
@@ -570,7 +570,7 @@ const ITEMS := [
 	{
 		"id": "dig_in",
 		"name": "Dig In",
-		"quote": "Not one step back.",
+		"quote": "I live here now.",
 		"text": "−30% damage taken while standing still.",
 		"stage": "body",
 		"weight": 5,
@@ -580,7 +580,7 @@ const ITEMS := [
 	{
 		"id": "padded_coat",
 		"name": "Padded Coat",
-		"quote": "Stuffed with something.",
+		"quote": "There's half a sofa in there.",
 		"text": "−40% damage from enemy shots.",
 		"stage": "body",
 		"weight": 5,
@@ -590,7 +590,7 @@ const ITEMS := [
 	{
 		"id": "thick_skin",
 		"name": "Thick Skin",
-		"quote": "Takes a lot to leave a mark.",
+		"quote": "Was that it?",
 		"text": "After a hit, you stay safe 0.5 s longer.",
 		"stage": "body",
 		"weight": 5,
@@ -620,7 +620,7 @@ const ITEMS := [
 	{
 		"id": "sprint_boots",
 		"name": "Sprint Boots",
-		"quote": "Gone in a blink.",
+		"quote": "No brakes.",
 		"text": "+25% speed. −10% max HP.",
 		"stage": "body",
 		"weight": 7,
@@ -650,7 +650,7 @@ const ITEMS := [
 	{
 		"id": "colossal",
 		"name": "Colossal",
-		"quote": "Big. Slow. Fine with both.",
+		"quote": "Mind the doorframe.",
 		"text": "+60% max HP and heal it. −25% speed.",
 		"stage": "body",
 		"weight": 6,
@@ -693,7 +693,7 @@ const ITEMS := [
 	{
 		"id": "hacker",
 		"name": "Soft Gates",
-		"quote": "Every fall is softer.",
+		"quote": "Somebody filed the teeth down.",
 		"text": "Subtract gates on the Sieve take half as much.",
 		"stage": "balls",
 		"weight": 5,
@@ -713,7 +713,7 @@ const ITEMS := [
 	{
 		"id": "golden",
 		"name": "Golden Touch",
-		"quote": "Everything shines.",
+		"quote": "There goes your sandwich.",
 		"text": "+15% gold from the run's balls.",
 		"stage": "balls",
 		"weight": 5,
@@ -723,7 +723,7 @@ const ITEMS := [
 	{
 		"id": "heavy_balls",
 		"name": "Heavy Balls",
-		"quote": "Gravity wins.",
+		"quote": "Thunk.",
 		"text": "Sieve balls fall faster and bounce less.",
 		"stage": "balls",
 		"weight": 4,
@@ -773,7 +773,7 @@ const ITEMS := [
 	{
 		"id": "feather_balls",
 		"name": "Feather Balls",
-		"quote": "Light as anything.",
+		"quote": "Don't sneeze.",
 		"text": "Sieve balls fall slower.",
 		"stage": "balls",
 		"weight": 4,
@@ -783,7 +783,7 @@ const ITEMS := [
 	{
 		"id": "ball_bank",
 		"name": "Ball Bank",
-		"quote": "Slow and steady.",
+		"quote": "The interest is good, at least.",
 		"text": "Balls you kept from the last Sieve earn 10% at the next one.",
 		"stage": "balls",
 		"weight": 5,
@@ -803,7 +803,7 @@ const ITEMS := [
 	{
 		"id": "extra_shelf",
 		"name": "Extra Shelf",
-		"quote": "Something out back.",
+		"quote": "Let me check out back.",
 		"text": "+1 card in the shop.",
 		"stage": "shop",
 		"weight": 4,
@@ -844,7 +844,7 @@ const ITEMS := [
 	{
 		"id": "gun_drone",
 		"name": "Gun Drone",
-		"quote": "A second opinion, with a barrel.",
+		"quote": "Cute until it starts shooting.",
 		"text":
 		"A drone circles you and fires at the nearest enemy you can see, once a second, for 35% of your damage.",
 		"stage": "companion",
@@ -855,7 +855,7 @@ const ITEMS := [
 	{
 		"id": "ghost",
 		"name": "Ghost",
-		"quote": "It goes where you won't.",
+		"quote": "It used to work here.",
 		"text":
 		"A ghost drifts through walls to the enemy farthest from you. Its shots go through cover: 35% of your damage.",
 		"stage": "companion",
@@ -888,7 +888,7 @@ const ITEMS := [
 	{
 		"id": "courier_drone",
 		"name": "Courier Drone",
-		"quote": "Your package has arrived. Probably.",
+		"quote": "Sorry we missed you.",
 		"text":
 		"Once a wave, maybe: drops a parcel nearby. Walk over it for +2.5% to one stat for the run. Gone at wave end.",
 		"stage": "companion",
@@ -1057,7 +1057,7 @@ const ITEMS := [
 	{
 		"id": "swell_shot",
 		"name": "Swell Shot",
-		"quote": "It keeps growing.",
+		"quote": "Should it be doing that?",
 		"text": "Shots grow as they fly, up to twice their size. Shots fly 20% slower.",
 		"stage": "flight",
 		"weight": 5,
@@ -1068,7 +1068,7 @@ const ITEMS := [
 	{
 		"id": "eggshell",
 		"name": "Eggshell",
-		"quote": "Handle with care. Or don't.",
+		"quote": "You break it, you bought it.",
 		"text": "+40% damage. Shots shatter on anything: no pierce, no bounce.",
 		"stage": "hit",
 		"weight": 5,
@@ -1122,7 +1122,7 @@ const ITEMS := [
 	{
 		"id": "grab_bag",
 		"name": "Grab Bag",
-		"quote": "Something for everyone.",
+		"quote": "Surprise!",
 		"text":
 		"Each volley carries one of burn, chill, arc or blast, at random. Your blasts hurt you too.",
 		"stage": "hit",
@@ -1143,7 +1143,7 @@ const ITEMS := [
 	{
 		"id": "small_frame",
 		"name": "Small Frame",
-		"quote": "Hard to hit what you can't see.",
+		"quote": "Down here!",
 		"text": "You are 30% smaller. −15% max HP.",
 		"stage": "body",
 		"weight": 5,
@@ -1154,7 +1154,7 @@ const ITEMS := [
 	{
 		"id": "last_gasp",
 		"name": "Last Gasp",
-		"quote": "Not like this.",
+		"quote": "Okay, now I'm angry.",
 		"text": "Under 30% HP: +40% fire rate and +20% speed.",
 		"stage": "body",
 		"weight": 5,
@@ -1204,7 +1204,7 @@ const ITEMS := [
 	{
 		"id": "brimful",
 		"name": "Brimful",
-		"quote": "Full to the brim.",
+		"quote": "Don't spill.",
 		"text":
 		"Healing past full HP charges a block: every 15% of max HP of it blocks one hit. Holds one.",
 		"stage": "body",
@@ -1235,7 +1235,7 @@ const ITEMS := [
 	{
 		"id": "stomp_boots",
 		"name": "Stomp Boots",
-		"quote": "Stomp. Stomp.",
+		"quote": "The neighbors complained.",
 		"text":
 		"Every 150 px you walk sets off a blast at your feet for half your damage. It doesn't hurt you.",
 		"stage": "body",
@@ -1246,7 +1246,7 @@ const ITEMS := [
 	{
 		"id": "blight",
 		"name": "Blight",
-		"quote": "It spreads from the inside.",
+		"quote": "You should get that looked at.",
 		"text": "Hits stack blight; at 3 an enemy loses 3% of its max HP a second (not the boss).",
 		"stage": "hit",
 		"weight": 5,
@@ -1256,7 +1256,7 @@ const ITEMS := [
 	{
 		"id": "static_charge",
 		"name": "Static Charge",
-		"quote": "Building up to something.",
+		"quote": "Somebody wore wool.",
 		"text":
 		"Hits charge an enemy; the 5th discharges into 3 enemies nearby for half that hit's damage.",
 		"stage": "hit",
@@ -1267,7 +1267,7 @@ const ITEMS := [
 	{
 		"id": "cinder_trail",
 		"name": "Cinder Trail",
-		"quote": "Mind your step.",
+		"quote": "You're tracking it everywhere.",
 		"text": "You leave embers as you walk; enemies standing in them catch fire.",
 		"stage": "body",
 		"weight": 5,
@@ -1277,7 +1277,7 @@ const ITEMS := [
 	{
 		"id": "scorched_earth",
 		"name": "Scorched Earth",
-		"quote": "Nothing grows back.",
+		"quote": "Fern won't like this.",
 		"text": "Your blasts leave burning ground for 2 s.",
 		"stage": "body",
 		"weight": 5,
@@ -1298,7 +1298,7 @@ const ITEMS := [
 	{
 		"id": "masons_trowel",
 		"name": "Mason's Trowel",
-		"quote": "Built on the fallen.",
+		"quote": "Cheaper than bricks.",
 		"text":
 		"Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies.",
 		"stage": "body",
@@ -1309,7 +1309,7 @@ const ITEMS := [
 	{
 		"id": "second_hand",
 		"name": "Second Hand",
-		"quote": "Time stands still. Nearly.",
+		"quote": "Is that clock slow?",
 		"text": "The wave clock runs 25% slower while you stand still.",
 		"stage": "clock",
 		"weight": 5,
@@ -1371,7 +1371,7 @@ const ITEMS := [
 	{
 		"id": "ripe_balls",
 		"name": "Ripe Balls",
-		"quote": "Worth the wait.",
+		"quote": "Give it a squeeze first.",
 		"text":
 		"Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain.",
 		"stage": "balls",
@@ -1382,7 +1382,7 @@ const ITEMS := [
 	{
 		"id": "ball_mines",
 		"name": "Ball Mines",
-		"quote": "Watch your step. And theirs.",
+		"quote": "Watch your step.",
 		"text":
 		"Enemies set off ball piles they step on: a blast for 2× your damage. The balls are lost; it hurts you too.",
 		"stage": "balls",
@@ -1424,7 +1424,7 @@ const ITEMS := [
 	{
 		"id": "bruise_jar",
 		"name": "Bruise Jar",
-		"quote": "Every bruise counts.",
+		"quote": "Save that one for later.",
 		"text":
 		"Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve.",
 		"stage": "balls",
@@ -1435,7 +1435,7 @@ const ITEMS := [
 	{
 		"id": "ember_pact",
 		"name": "Ember Pact",
-		"quote": "Burn now. Blaze later.",
+		"quote": "This will get worse first.",
 		"text":
 		"Elites get +50% HP, +20% speed and +30% damage until the next Sieve. After it: +1 shot per volley for good.",
 		"stage": "pact",
@@ -1446,7 +1446,7 @@ const ITEMS := [
 	{
 		"id": "blood_oath",
 		"name": "Blood Oath",
-		"quote": "Bleed first. Stand taller.",
+		"quote": "Sign here, and here.",
 		"text":
 		"−50% max HP until the next Sieve. After it: +50% max HP for good, and heal the gain.",
 		"stage": "pact",
@@ -1457,7 +1457,7 @@ const ITEMS := [
 	{
 		"id": "debt_pact",
 		"name": "Debt Pact",
-		"quote": "Borrowed against the board.",
+		"quote": "Read the small print.",
 		"text": "Get 300 balls now. The next Sieve's gain is halved.",
 		"stage": "pact",
 		"weight": 5,

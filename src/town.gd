@@ -522,7 +522,7 @@ static func lantern_blocker(
 	## Why the Lantern cannot rise right now, or "" when it can.
 	var step := next_step(lantern, area)
 	if step.is_empty():
-		return "The Lantern burns at its brightest."
+		return "The Lantern is at its top level."
 	if lantern >= lantern_cap(area):
 		return "Clear this ring to raise the Lantern higher."
 	for need: Array in step["needs"]:

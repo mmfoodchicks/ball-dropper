@@ -15,16 +15,16 @@ const ThreatsS := preload("res://src/threats.gd")
 const MEGA_BOSS := "THE ECLIPSE"
 
 const PREMISE := (
-	"The sun did not set. It broke, and fell\n"
-	+ "as a rain of light: the Orbfall.\n"
-	+ "In the dark it left, Wardens grew, and\n"
-	+ "they hoard every orb they can catch.\n"
-	+ "The Lamplighter keeps the last Lantern\n"
-	+ "lit, and relights anyone brave enough\n"
-	+ "to go down and bring the light home.\n"
-	+ "Those are the Wicks. You are one. When\n"
-	+ "you fall, the Lantern relights you. It\n"
-	+ "always has. Nobody asks how many times."
+	"The sun did not set. It broke, and the\n"
+	+ "pieces came down as orbs. People call it\n"
+	+ "the Orbfall. It has been dark since, and\n"
+	+ "the Wardens take every orb they can reach.\n"
+	+ "The Lamplighter runs the last Lantern and\n"
+	+ "relights anyone who'll go down and bring\n"
+	+ "the light home. Those people are called\n"
+	+ "Wicks. You're one. When you die, you get\n"
+	+ "relit. It has happened before. Nobody will\n"
+	+ "tell you how many times."
 )
 
 ## One ring per campaign area. Rings past the last reuse it, numbered.
@@ -35,8 +35,8 @@ const RINGS := [
 		"intro":
 		(
 			"The first ring below the Lantern. The\n"
-			+ "Foreman guards a shard of the old sun\n"
-			+ "and the way down. Bring its light home."
+			+ "Foreman has a shard of the sun and is\n"
+			+ "standing in front of the way down."
 		),
 	},
 	{
@@ -44,9 +44,9 @@ const RINGS := [
 		"boss": "THE CINDER WARDEN",
 		"intro":
 		(
-			"Down here the orbs fall as ash. The\n"
-			+ "Lantern paid everything to reach it,\n"
-			+ "and the Wardens are older and hungrier."
+			"The orbs come down as ash here. The\n"
+			+ "Lantern spent all it had to get you in.\n"
+			+ "These Wardens are older, and hungry."
 		),
 	},
 	{
@@ -54,9 +54,9 @@ const RINGS := [
 		"boss": "THE NAMELESS",
 		"intro":
 		(
-			"No light has touched the Hollow in an\n"
-			+ "age. Its Wardens forgot their names.\n"
-			+ "The Eclipse did not forget yours."
+			"It has been dark here so long that the\n"
+			+ "Wardens forgot their own names. The\n"
+			+ "Eclipse still knows yours."
 		),
 	},
 	{
@@ -64,9 +64,9 @@ const RINGS := [
 		"boss": "THE LAST ENGINEER",
 		"intro":
 		(
-			"The last ring before the heart. Every\n"
-			+ "shard here is warm. So is the Eclipse.\n"
-			+ "For the first time, it is afraid."
+			"The last ring before the heart. The\n"
+			+ "shards are warm here. The Eclipse is\n"
+			+ "warm too, and it's getting scared."
 		),
 	},
 	{
@@ -74,9 +74,9 @@ const RINGS := [
 		"boss": "THE TWICE-LIT",
 		"intro":
 		(
-			"The heart itself, banked like a fire.\n"
-			+ "Its Warden was lit twice: once by the\n"
-			+ "sun, once by the Lantern. It kept both."
+			"The sun's heart is here, burning low. Its\n"
+			+ "Warden was lit once by the sun and once\n"
+			+ "by the Lantern, and kept both lights."
 		),
 	},
 	{
@@ -84,9 +84,9 @@ const RINGS := [
 		"boss": "THE UNLIT",
 		"intro":
 		(
-			"Under the heart, no sun ever rose. This\n"
-			+ "night is older than the Orbfall, and the\n"
-			+ "Lantern has never looked so small."
+			"The sun never reached down here. It was\n"
+			+ "night before the Orbfall and it still is.\n"
+			+ "You can barely see the Lantern from here."
 		),
 	},
 ]
@@ -95,48 +95,48 @@ const RINGS := [
 ## one Eclipse kill per ring. The mystery: who broke the sun, and why.
 ## Rings 5 and 6 answer the second half: it was never allowed to set.
 const MEMORIES := [
-	"Inside the Foreman's shard, a voice:\n'It was never meant to break. Only open.'",
-	"A memory: a city under one great light,\ncheering as a machine rose beneath it.",
-	"The machine was the Sieve. It drew light\nfrom the sun and multiplied it. Then more.",
-	"The Eclipse is no beast. It is a hole the\nshape of the sun's heart, falling deeper.",
-	"The Wardens were the Sieve's engineers.\nThey swallowed shards to outlast the dark.",
-	"Every shard repeats one title: the\nLamplighter. The one who pulled the lever.",
-	"The Lamplighter stayed. Built the Lantern.\nBegan relighting anyone who would go down.",
-	"The Eclipse drops another ring. The gate\nwill not open without a toll.",
-	"The sun was not broken by greed. It was\ndying. The Sieve was a last-ditch rescue.",
-	"It nearly worked. The light came out\nmultiplied, but as orbs, not as a sun.",
-	"Every orb you carry home is old sunlight.\nThe Lamplighter is rebuilding it. Slowly.",
-	"Cornered, the Eclipse speaks at last:\n'Put it back together and it dies again.'",
-	"You tell the Lamplighter. They only nod:\n'Then we build a better Sieve.'",
-	"Before the Orbfall, every Wick worked the\nSieve. The Lantern only relights its crew.",
-	"The Lamplighter was the first one the\nLantern relit. They never stopped.",
-	"Below the last ring, something warm beats\nonce. The sun's heart. Still alive.",
-	"The Twice-Lit was a Wick once. It fell,\nwas relit, and swallowed the next shard.",
-	"The Twice-Lit kept count of your relights.\nYou do not let it finish the number.",
-	"The heart still keeps the Sieve's time.\nNobody told it the shift was over.",
-	"The Eclipse got to the heart before you.\nIt did not take it. It gave it shade.",
-	"It took two to pull the lever. The Lantern\nrelit one. The Unlit is the other.",
-	"The Lantern was built to relight the Unlit.\nIt never took. You were the practice.",
+	"There's a voice in the Foreman's shard:\n'It was supposed to open, not break.'",
+	"A city in full daylight. They're cheering\nwhile a machine goes up under the sun.",
+	"The machine was the Sieve. It multiplied\nsunlight, so they kept turning it up.",
+	"The Eclipse is the hole where the sun's\nheart used to be, and it's still falling.",
+	"The Wardens were the Sieve's engineers.\nThey swallowed shards to stay alive.",
+	"Every shard remembers who pulled the\nlever. It was the Lamplighter.",
+	"The Lamplighter stayed, built the Lantern\nand relit anyone willing to go down.",
+	"The Eclipse fell through to the next ring.\nThe gate won't open until somebody pays.",
+	"The sun was already dying. They built the\nSieve to save it.",
+	"It nearly worked. They got more light out\nthan went in, but it came out as orbs.",
+	"The Lamplighter has been putting the sun\nback together from the orbs you bring.",
+	"The Eclipse finally talks to you. 'Put it\nback together and it dies again.'",
+	"You tell the Lamplighter what it said.\n'Then we build a better Sieve.'",
+	"Every Wick used to work on the Sieve. The\nLantern can't relight anyone else.",
+	"The Lantern relit the Lamplighter first.\nThey went straight back to work.",
+	"You can feel a beat through the floor.\nThe sun's heart is down there, alive.",
+	"The Twice-Lit used to be a Wick. It died,\ngot relit, and swallowed the next shard.",
+	"The Twice-Lit knows how often you've been\nrelit. You don't let it finish.",
+	"The heart still beats in time with the\nSieve. Nobody told it the shift was over.",
+	"The Eclipse got to the heart before you.\nIt has been keeping the light off it.",
+	"Two people pulled the lever and only one\ngot relit. The other one is the Unlit.",
+	"The Lantern was built for the Unlit. It\nnever worked. The Wicks were practice.",
 	"The sun was dying because nobody ever\nlet it set. The Unlit was outvoted.",
-	"The Eclipse closes over the heart like an\neyelid. Bring light for when it wakes.",
+	"The Eclipse closes over the heart like an\neyelid. It'll want light when it wakes up.",
 ]
 
 ## After the written arc runs out, the deeper rings cycle these.
 const ENDLESS_MEMORIES := [
-	"Deeper still. The heart beats louder\neach time the Lantern comes down.",
-	"The Eclipse is smaller every time. So\nis the dark. Keep going.",
-	"Somewhere below, a new sun waits for\nenough light. Bring it home.",
+	"The heart is louder every time the\nLantern comes down.",
+	"The Eclipse was a bit smaller this time.\nThe dark didn't reach as far.",
+	"The new sun isn't bright enough yet.\nThe Lamplighter needs more orbs.",
 ]
 
 ## Why each Wick keeps going down.
 const MOTIVES := {
-	"ranger": "Counted every lamp in the Rim as it\nwent out. Means to relight them all.",
-	"ember": "Fed the Sieve's furnaces once. Knows\nexactly how much light it can take.",
-	"fern": "Grows things in the dark. Thinks the\nsun only needs tending.",
-	"blitz": "Too fast to stay dead. Treats every\nrelight as a rematch.",
-	"bastion": "Guarded the Lantern before anyone\nasked. Has never asked why.",
-	"jinx": "Bet the Lamplighter a sunrise. Fully\nintends to collect.",
-	"volt": "Hears the orbs hum. Swears they all\nhum the same song.",
+	"ranger": "Knows how many lamps went out on the Rim\nand plans to light every one again.",
+	"ember": "Used to feed the Sieve's furnaces, and\nknows how much light it can take.",
+	"fern": "Got plants to grow in the dark. Thinks\nthe sun needs looking after too.",
+	"blitz": "Gets relit, runs straight back down and\ncalls it a rematch.",
+	"bastion": "Started guarding the Lantern before\nanyone asked. Never asked why, either.",
+	"jinx": "Bet the Lamplighter there'd be a sunrise\nand wants the money.",
+	"volt": "Says the orbs hum. Says it's the same\ntune every time.",
 }
 
 
@@ -197,7 +197,7 @@ static func win_line(area: int, wins_after: int) -> String:
 	## After a Warden kill: the shard's memory, or a nudge once the Eclipse
 	## is already out (extra wins keep paying gold, not story).
 	if wins_after > BalanceS.MEGA_UNLOCK_WINS:
-		return "This shard holds no new memory.\n%s is still waiting below." % MEGA_BOSS
+		return "Nothing new in this shard.\n%s is still down there." % MEGA_BOSS
 	var text := memory(memories_found(area, wins_after))
 	if wins_after == BalanceS.MEGA_UNLOCK_WINS:
 		text += "\n%s has turned to face you." % MEGA_BOSS
@@ -212,8 +212,8 @@ static func mega_win_lines(next_area: int) -> Array:
 	var lines := [
 		memory(step),
 		"",
-		"The gate burns open. The Lantern pays",
-		"with everything it held, and grows:",
+		"The gate is open. The Lantern spent all",
+		"it had, and it came back bigger:",
 		"+%d%% gold from every run, forever." % pay,
 		"Next: %s" % area_info(next_area)["name"],
 		ThreatsS.twist(next_area),
@@ -230,18 +230,18 @@ static func defeat_line(
 	area: int, wave: int, wave_count: int, mega: bool, prior_best := 0
 ) -> String:
 	## The Lamplighter reacts to how the run ended. prior_best is the best
-	## wave before this run, so "further than ever" is only said when true.
+	## wave before this run, so "your best yet" is only said when true.
 	if wave >= wave_count and mega:
-		return "'The Eclipse does not fight fair. Neither\nshould you. Spend more orbs, Wick.'"
+		return "'It cheats. You should too. Spend more\norbs next time, Wick.'"
 	if wave >= wave_count:
-		return "'%s keeps its shard close.\nBuy more before you face it.'" % boss_name(area, false)
+		return "'%s got you? Buy more\nbefore you go in there.'" % boss_name(area, false)
 	if wave >= wave_count - 4:
-		return "'So close the Lantern flickered.\nRest. Then go again.'"
+		return "'You nearly had it. Sit down a minute,\nthen go again.'"
 	if prior_best > 0 and wave > prior_best:
-		return "'Further than ever before. The Lantern\nnoticed. Go again.'"
+		return "'That's your best yet. I wrote it down.\nGo again.'"
 	if wave >= 6:
-		return "'Not your best, but the light came home.\nGo again.'"
-	return "'Back already? The Lantern barely\ndimmed. Go again.'"
+		return "'I've seen you do better. The orbs still\ncount, though. Go again.'"
+	return "'Back already? I hadn't even sat down.\nGo again.'"
 
 
 static func motive(hero_id: String) -> String:

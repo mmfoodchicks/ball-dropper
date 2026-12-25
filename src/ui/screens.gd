@@ -457,7 +457,7 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	)
 	_spacer(box, 2)
 	if offer.is_empty():
-		box.add_child(_label("Nothing left to offer.", 15, Color(0.55, 0.6, 0.75)))
+		box.add_child(_label("Sold out.", 15, Color(0.55, 0.6, 0.75)))
 	for def: Dictionary in offer:
 		var id := str(def["id"])
 		var stage := str(def["stage"])
@@ -471,7 +471,7 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 			lines.append(change)
 		var cost: int = 0 if UpgradePoolS.is_pact(def) else price
 		if cost == 0:
-			lines.append("[%s]   FREE — TAKE IT" % tag)
+			lines.append("[%s]   FREE: TAKE IT" % tag)
 		else:
 			lines.append("[%s]   BUY %s BALLS" % [tag, BalanceS.fmt(cost)])
 		var b := _button("\n".join(lines), 13, color)
@@ -681,7 +681,7 @@ func show_shop(unlocks := false) -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 
-	list.add_child(_label("— PERMANENT UPGRADES —", 14, Color(0.6, 0.7, 0.9)))
+	list.add_child(_label("PERMANENT UPGRADES", 14, Color(0.6, 0.7, 0.9)))
 	for def: Dictionary in BalanceS.META_UPGRADES:
 		var lvl: int = Meta.upgrade_level(str(def["id"]))
 		var maxed: bool = lvl >= int(def["max"])
@@ -701,7 +701,7 @@ func show_shop(unlocks := false) -> void:
 		b.pressed.connect(_on_buy_upgrade.bind(str(def["id"])))
 		list.add_child(b)
 
-	list.add_child(_label("— HIGH-TIER UNLOCKS —", 14, Color(0.8, 0.55, 1.0)))
+	list.add_child(_label("HIGH-TIER UNLOCKS", 14, Color(0.8, 0.55, 1.0)))
 	for def: Dictionary in BalanceS.META_UNLOCKS:
 		var owned: bool = Meta.has_unlock(str(def["id"]))
 		var text := (

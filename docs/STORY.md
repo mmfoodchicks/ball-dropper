@@ -1,6 +1,7 @@
 # Orbfall Arena — Story
 
-All text lives in `src/story.gd`; this is the design behind it.
+All text lives in `src/story.gd`; this is the design behind it. Every line
+players read follows `docs/NO_AI_TELLS.md`.
 
 ## Premise
 
@@ -8,8 +9,8 @@ The sun did not set. It broke, and fell as a rain of light: **the Orbfall**.
 In the dark it left, **Wardens** grew, and they hoard every orb they can
 catch. **The Lamplighter** keeps the last **Lantern** lit, and relights
 anyone brave enough to go down and bring the light home. Those are the
-**Wicks**: the seven playable heroes. When a Wick falls, the Lantern relights
-them. It always has. Nobody asks how many times.
+**Wicks**: the seven playable heroes. When a Wick dies, the Lantern relights
+them. It has happened before, and nobody will tell them how many times.
 
 ## How the fiction explains the game
 
@@ -63,8 +64,8 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
    below the last ring, the sun's heart still beats.
 5. **Ring 5:** the Twice-Lit was a Wick who was relit and then swallowed a
    shard, so any Wick could end up a Warden; it has counted how often you
-   were relit, and you don't let it say (the premise's "nobody asks how many
-   times"); the heart still keeps the Sieve's time, because nobody told it
+   were relit, and you don't let it finish (the premise's "nobody will tell you
+   how many times"); the heart still keeps the Sieve's time, because nobody told it
    the shift was over; the Eclipse reached the heart first and only shaded
    it.
 6. **Ring 6:** the lever took two, and the Unlit is the one the Lantern
@@ -76,20 +77,20 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
 So the arc turns on the premise's first line, "The sun did not set. It
 broke": the Eclipse was never the enemy of the sun, it was the night the sun
 was never given. What stays open: how many times you were relit, and whether
-the heart wakes. The endless lines ("somewhere below, a new sun waits for
-enough light") pick up from there.
+the heart wakes. The endless lines ("the new sun isn't bright enough
+yet") pick up from there.
 
 ## The Wicks' motives
 
 | Hero | Why they go down |
 |---|---|
-| Ranger | Counted every lamp in the Rim as it went out; means to relight them all |
-| Ember | Fed the Sieve's furnaces once; knows how much light it can take |
-| Fern | Grows things in the dark; thinks the sun only needs tending |
-| Blitz | Too fast to stay dead; treats every relight as a rematch |
-| Bastion | Guarded the Lantern before anyone asked; never asked why |
-| Jinx | Bet the Lamplighter a sunrise; fully intends to collect |
-| Volt | Hears the orbs hum; swears they all hum the same song |
+| Ranger | Knows how many lamps went out on the Rim and plans to light every one again |
+| Ember | Used to feed the Sieve's furnaces; knows how much light it can take |
+| Fern | Got plants to grow in the dark; thinks the sun needs looking after too |
+| Blitz | Gets relit, runs straight back down and calls it a rematch |
+| Bastion | Started guarding the Lantern before anyone asked; never asked why |
+| Jinx | Bet the Lamplighter there'd be a sunrise and wants the money |
+| Volt | Says the orbs hum, the same tune every time |
 
 ## Where it shows up
 

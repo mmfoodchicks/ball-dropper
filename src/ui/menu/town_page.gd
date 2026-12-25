@@ -345,7 +345,7 @@ func show_lantern() -> void:
 	raise.custom_minimum_size.y = 48
 	raise.pressed.connect(_raise)
 	if step.is_empty():
-		box.add_child(UiTheme.label("It burns at its brightest.", 13, UiTheme.CREAM))
+		box.add_child(UiTheme.label("The Lantern is at its top level.", 13, UiTheme.CREAM))
 		raise.disabled = true
 	elif lantern >= cap:
 		box.add_child(
