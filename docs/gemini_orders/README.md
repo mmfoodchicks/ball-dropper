@@ -1,5 +1,9 @@
 # Orders for Gemini
 
+> **On hold.** Astra draws all of these now. The list that counts is
+> [ASTRA_LIST.md](../ASTRA_LIST.md). Send nothing from here to Gemini, so no piece
+> is drawn twice.
+
 One order is one message: attach the pictures it names, paste its text, get
 one picture back. Send the picture to Claude before the next order.
 

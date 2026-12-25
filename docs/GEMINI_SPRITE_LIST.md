@@ -1,5 +1,9 @@
 # Sprite list for Gemini
 
+> **On hold.** Astra draws all of these now. The list that counts is
+> [ASTRA_LIST.md](ASTRA_LIST.md). Send nothing from here to Gemini, so no piece
+> is drawn twice.
+
 Who Broke the Sun? is a pixel-art game for phones. Two lists:
 
 - **List 1: 14 orders for sprites that do not exist yet.**

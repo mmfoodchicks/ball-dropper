@@ -1,5 +1,9 @@
 # Review 1 of Gemini's sprites
 
+> **On hold.** Astra draws all of these now. The list that counts is
+> [ASTRA_LIST.md](ASTRA_LIST.md). Send nothing from here to Gemini, so no piece
+> is drawn twice.
+
 Every sheet was measured, shrunk to the game's real pixel size, put beside
 the finished sprites and, where it could be, into the real game.
 [The first picture](img/gemini_review_1_frames.png) marks the wrong frames in

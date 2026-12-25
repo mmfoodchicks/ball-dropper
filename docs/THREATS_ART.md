@@ -1,5 +1,8 @@
 # New threats: handoff for the art pass
 
+> The list to draw from is [ASTRA_LIST.md](ASTRA_LIST.md), with every missing
+> piece and the notes on the first drawings. This file is the background.
+
 Phase F4 adds new enemies, elite powers, two new things in the Sieve and a
 fourth phase for the boss. The owner wants Astra to draw all of it: the
 sprites, the animations and the effects. How each thing works is in
