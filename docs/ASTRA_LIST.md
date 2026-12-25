@@ -3,6 +3,9 @@
 This is the complete list of art the game still needs: 27 files. It replaces
 the earlier lists. Where another file says something else, this one counts.
 
+**Status:** all 27 are done and in the game. What needs another round is in
+[ASTRA_NOTES.md](ASTRA_NOTES.md).
+
 Gemini drew a first version of most pieces while Astra was away. To keep one
 style in the whole game, **Astra draws all of them again.** Gemini's pictures
 are the idea, not the sprite. Each piece below says what to keep and what was
