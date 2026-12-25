@@ -179,12 +179,16 @@ The owner's words, in short:
     tunes the three numbers.
   - **0.7.6:** the owner found it too forgiving, and phase E's weaker
     enemies had left the targets behind (0% and 9–12%). Now 4 s + 0.75 s per
-    peon + 3.5 s per elite: 12 s for wave 1, 20 s for wave 5, 32 s for
-    wave 10, 40 s for wave 14. Three kinds of bots, 12 runs each: 4–6% of
-    waves 1–4 and about a third from wave 6 on run out, with as many wins
-    as before. The run log's `clocks` column has the share each wave used.
-- **HUD.** A thin bar under the wave counter. Its last 5 s pulse red, with
-  a tick sound. At zero: "WAVE 7 INCOMING" and a sting.
+    peon + 3.5 s per elite, and 4 s more for the last wave before a Sieve:
+    12 s for wave 1, 24 s for wave 5, 36 s for wave 10, 40 s for wave 14.
+    Three kinds of bots, 12 runs each: 4–6% of waves 1–4 run out, and from
+    wave 6 on 22% for the average one and 34% for the expert, with as many
+    wins as before. The 4 s are for new players: of 48 runs by the weakest
+    bot, 7 died by wave 5 after a clock had run out, 4 with them (none on
+    the old clock). The run log's `clocks` column has the share each wave
+    used.
+- **HUD.** A thin bar under the wave counter. Its last quarter, 5 s at
+  most, pulses red with a tick sound. At zero: "WAVE 7 INCOMING" and a sting.
 - **Bot.** When its clock drops below 40%, the bot stops backing off and
   closes to firing range, as a player would. Without this the gate would
   measure only kiting.

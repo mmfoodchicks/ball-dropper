@@ -366,6 +366,18 @@ def sieve():
     out(soft(k.room(x, 1.1, 0.2), 0.6) * 0.66, "sieve")
 
 
+def together(name):
+    """The peak of a fight's layers all at once. A run plays music at half
+    level at most (RUN_MUSIC in src/autoload/sfx.gd), so 2.0 would clip."""
+    files = ["music_%s%s.ogg" % (name, n) for n in ("", "_2", "_3")]
+    x = sum(synth.load(os.path.join(AUDIO, f)) for f in files)
+    peak = np.max(np.abs(x))
+    print("%s, all layers: peak %.2f" % (name, peak))
+    assert peak < 1.8, "too loud together"
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["fight", "boss", "sieve"]:
         {"fight": fight, "boss": boss, "sieve": sieve}[name]()
+        if name != "sieve":
+            together(name)

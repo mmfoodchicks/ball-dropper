@@ -64,6 +64,8 @@ func _curve() -> void:
 func _glide() -> void:
 	var music := MusicS.new()
 	music._ready()
+	for id: String in MusicS.LOOPS:
+		music._players[id].stream = MusicS.stream_of(id)
 	music.play("fight", 1.0)
 	_check.call(music.tension == 1.0, "a fight entered nearly dead starts tense")
 	music.play("fight", 0.0)
@@ -86,7 +88,30 @@ func _glide() -> void:
 	_check.call(music.playing == "boss" and music._mix["fight"] > 0.9, "the fight fades, no cut")
 	_run(music, MusicS.FADE)
 	_check.call(music._mix["boss"] == 1.0 and music._mix["fight"] == 0.0, "the boss's music is in")
+	# A wave won nearly dead: the tense fight fades into the Sieve as it is.
+	music.play("fight", 1.0)
+	_run(music, MusicS.RISE)
+	var tense := _sound(music, "fight")
+	_check.call(tense[0] > 1.05 and tense[1] > -0.1 and tense[2] > -0.1, "all of it plays")
+	music.play("sieve", 0.0)
+	for i in 30:
+		music.step(DT)
+		_check.call(_sound(music, "fight") == tense, "leaving, it keeps its layers and tempo")
+	_check.call(_sound(music, "sieve")[0] == 1.0, "the Sieve's is at its own tempo")
+	# Straight back, before it is gone: it goes on from there.
+	music.play("fight", 0.0)
+	music.step(DT)
+	_check.call(music.tension > 0.98, "back in time, it eases off from where it was")
 	music.free()
+
+
+func _sound(music, id: String) -> Array:
+	## A loop's tempo, and its layers' levels.
+	var player: AudioStreamPlayer = music._players[id]
+	var layers := player.stream as AudioStreamSynchronized
+	if layers == null:
+		return [player.pitch_scale]
+	return [player.pitch_scale, layers.get_sync_stream_volume(1), layers.get_sync_stream_volume(2)]
 
 
 func _shots() -> void:

@@ -44,6 +44,25 @@ func _test_music() -> void:
 		game.state = place[0]
 		check(hears.call(place[1]) and music._want == 0.0, "%s: %s" % place)
 	game.state = "combat"
+	# Leaving a run, the music comes up to its full level bit by bit.
+	Sfx._duck = Sfx.RUN_MUSIC
+	Sfx.set_in_run(false)
+	var most := 0.0
+	for i in 90:
+		var was: float = Sfx._duck
+		Sfx._process(1.0 / 60.0)
+		most = maxf(most, absf(Sfx._duck - was))
+	check(Sfx._duck == 1.0 and most < 0.01, "no step in the music's level (%.3f)" % most)
+	Sfx.set_in_run(true)
+	# The clock turns red in its last quarter, for five seconds at most.
+	arena._start_clock(5)
+	var last: float = Bank.wave_clock(5, run.wave_count) + Bank.WAVE_CLOCK_LAST
+	check(arena.clock_total == last and arena.clock_left == last, "more time before a Sieve")
+	arena._start_clock(14)
+	check(arena.clock_warn == Bank.WAVE_CLOCK_WARN, "a long clock warns for 5 s")
+	arena._start_clock(1)
+	check(is_equal_approx(arena.clock_warn, arena.clock_total * 0.25), "wave 1's for a quarter")
+	check(arena._tick_at == arena.clock_warn, "and ticks just as long")
 
 
 func test_pals() -> void:

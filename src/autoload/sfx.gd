@@ -32,6 +32,8 @@ var _seq_queue: Array = []
 var _seq_t := 0.0
 var _last_take := 0
 var _last_buzz := -100000
+## The run's music level, on its way there: a change is never a step.
+var _duck := 1.0
 var _in_run := false
 
 
@@ -68,8 +70,8 @@ func apply_settings() -> void:
 		if idx == -1:
 			continue
 		var v := float(Meta.settings.get(pair[1], 1.0))
-		if pair[0] == "Music" and _in_run:
-			v *= RUN_MUSIC
+		if pair[0] == "Music":
+			v *= _duck
 		AudioServer.set_bus_mute(idx, v <= 0.001)
 		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
 
@@ -77,7 +79,6 @@ func apply_settings() -> void:
 func set_in_run(on: bool) -> void:
 	## Lower the music under combat; full level again in the menus.
 	_in_run = on
-	apply_settings()
 
 
 func buzz(ms := 30, gap_ms := BUZZ_GAP_MS) -> void:
@@ -94,6 +95,10 @@ func buzz(ms := 30, gap_ms := BUZZ_GAP_MS) -> void:
 
 
 func _process(delta: float) -> void:
+	var duck := RUN_MUSIC if _in_run else 1.0
+	if _duck != duck:
+		_duck = move_toward(_duck, duck, delta * (1.0 - RUN_MUSIC) / MusicS.FADE)
+		apply_settings()
 	if _seq_queue.is_empty():
 		return
 	_seq_t += delta

@@ -32,8 +32,13 @@ const SPAWN_INITIAL_FRAC := 0.35
 const WAVE_CLOCK_BASE := 4.0
 const WAVE_CLOCK_PER_PEON := 0.75
 const WAVE_CLOCK_PER_ELITE := 3.5
-## The clock's last seconds tick and pulse red.
+## More for the last wave before a Sieve: it ends in the frenzy, and the first
+## one comes before a new player has seen a shop.
+const WAVE_CLOCK_LAST := 4.0
+## The clock's last seconds tick and pulse red, but never more than this
+## share of it: the first waves' clocks are short.
 const WAVE_CLOCK_WARN := 5.0
+const WAVE_CLOCK_WARN_SHARE := 0.25
 ## The last wave of a block cannot push on, so when its clock runs out the
 ## enemies left turn frantic instead (a default the owner is asked about).
 const FRANTIC_SPEED := 1.3

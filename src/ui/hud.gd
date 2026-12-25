@@ -263,7 +263,7 @@ func _show_clock() -> void:
 		return
 	var frac: float = arena.clock_frac()
 	_clock_fill.size.x = 108.0 * frac
-	var warn: bool = arena.clock_left <= BalanceS.WAVE_CLOCK_WARN
+	var warn: bool = arena.clock_left <= arena.clock_warn
 	var col := Color(1.0, 0.78, 0.3) if arena.clock_pushes else Color(0.85, 0.55, 1.0)
 	if warn:
 		var beat := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 90.0)

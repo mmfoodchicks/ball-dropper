@@ -97,6 +97,8 @@ var frenzy_t := 0.0
 ## The clock ran out on this wave and the next one joined it, so it can no
 ## longer be cleared in time (Mending Moss).
 var _overran := false
+## Seconds left when the clock turns red and ticks.
+var clock_warn := 0.0
 var _tick_at := 0.0
 var _stall_report_at := 45.0
 var _biome_banner := ""
@@ -322,9 +324,12 @@ func _start_clock(w: int) -> void:
 	clock_total = 0.0
 	if w < run.wave_count:
 		clock_total = BalanceS.wave_clock(w, run.wave_count)
-	clock_left = clock_total
 	clock_pushes = clock_total > 0.0 and w not in run.dropper_waves()
-	_tick_at = BalanceS.WAVE_CLOCK_WARN
+	if clock_total > 0.0 and not clock_pushes:
+		clock_total += BalanceS.WAVE_CLOCK_LAST
+	clock_left = clock_total
+	clock_warn = minf(BalanceS.WAVE_CLOCK_WARN, clock_total * BalanceS.WAVE_CLOCK_WARN_SHARE)
+	_tick_at = clock_warn
 
 
 func add_clock(seconds: float) -> void:

@@ -7,7 +7,8 @@ extends Node
 ## tempo and chords, played locked to it by one player, so they come and go
 ## without a cut. Tension, 0 to 1, brings them in one after the other and
 ## speeds the whole up a little. It follows the hero's health, and the boss's
-## too, whichever is lower, and always glides. Loops are drop-in Ogg files
+## too, whichever is lower, and always glides; a loop on its way out keeps the
+## tension it had. Loops are drop-in Ogg files
 ## (tools/make_music.py, make_fight_music.py, make_score.py); one without
 ## layer files just plays.
 
@@ -31,11 +32,15 @@ const SILENT_DB := -80.0
 
 ## The loop that plays or is fading in.
 var playing := "calm"
-var tension := 0.0
+## Its tension.
+var tension: float:
+	get:
+		return _tense[playing]
 var _want := 0.0
-## Loop -> its player, and how far each is faded in (0 to 1).
+## Loop -> its player, how far each is faded in (0 to 1), and its tension.
 var _players := {}
 var _mix := {}
+var _tense := {}
 
 
 func _ready() -> void:
@@ -45,6 +50,7 @@ func _ready() -> void:
 		add_child(player)
 		_players[id] = player
 		_mix[id] = 1.0 if id == playing else 0.0
+		_tense[id] = 0.0
 		if DisplayServer.get_name() != "headless":
 			player.stream = stream_of(id)
 	if _players[playing].stream != null:
@@ -113,7 +119,7 @@ func play(id: String, at_tension := 0.0) -> void:
 		player.play()
 	if _mix[id] <= 0.0:
 		# Nobody heard it yet, so it can start at the right tension.
-		tension = _want
+		_tense[id] = _want
 
 
 func _process(delta: float) -> void:
@@ -127,7 +133,7 @@ func step(delta: float) -> void:
 		heard = "calm"
 	for id: String in _mix:
 		_mix[id] = move_toward(_mix[id], 1.0 if id == heard else 0.0, delta / FADE)
-	tension = move_toward(tension, _want, delta / (RISE if _want > tension else FALL))
+	_tense[playing] = move_toward(tension, _want, delta / (RISE if _want > tension else FALL))
 	_apply()
 
 
@@ -145,9 +151,10 @@ func _apply() -> void:
 		var layers := player.stream as AudioStreamSynchronized
 		if layers == null or mix <= 0.0:
 			continue
-		player.pitch_scale = 1.0 + SPEED_UP * tension
+		var at: float = _tense[id]
+		player.pitch_scale = 1.0 + SPEED_UP * at
 		for i in range(1, layers.stream_count):
-			layers.set_sync_stream_volume(i, _db(layer_level(i, tension)))
+			layers.set_sync_stream_volume(i, _db(layer_level(i, at)))
 
 
 func _db(share: float) -> float:
