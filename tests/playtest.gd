@@ -64,6 +64,16 @@ func test_menu() -> void:
 		var title: Label = game.menu.find_child("GameTitle", true, false)
 		check(title.text == "WHO BROKE THE SUN?", "the menu shows the game's name")
 		check(title.get_minimum_size().x <= sz.x - 32, "the name fits %d px" % sz.x)
+		# A locked hero, then the MEGA button next to PLAY.
+		Meta.selected_character = "bastion"
+		game.menu.open("play")
+		await fits("play, locked hero at %s" % sz)
+		Meta.selected_character = "ranger"
+		Meta.area_wins = Bank.MEGA_UNLOCK_WINS
+		game.menu.open("play")
+		await fits("play, MEGA at %s" % sz)
+		check(game.menu.find_child("MegaButton", true, false) != null, "MEGA is on the page")
+		Meta.area_wins = 0
 	get_window().size = Vector2i(480, 854)
 	await settle()
 

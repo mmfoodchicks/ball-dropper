@@ -370,11 +370,7 @@ func _ring_chip() -> Button:
 	row.add_child(text)
 	text.add_child(UiTheme.center_label("THE TRAIL", 15, UiTheme.CREAM, true))
 	var found := StoryS.memories_found(Meta.area, Meta.area_wins)
-	var wins := mini(Meta.area_wins, BalanceS.MEGA_UNLOCK_WINS)
-	var sub := "Warden %d / %d   ·   %s" % [wins, BalanceS.MEGA_UNLOCK_WINS, _memories_text(found)]
-	if Meta.mega_unlocked():
-		sub = "The Eclipse waits   ·   %s" % _memories_text(found)
-	text.add_child(UiTheme.center_label(sub, 11, UiTheme.SOFT))
+	text.add_child(UiTheme.center_label(_memories_text(found), 11, UiTheme.SOFT))
 	return b
 
 

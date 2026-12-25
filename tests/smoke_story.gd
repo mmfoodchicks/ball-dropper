@@ -47,6 +47,9 @@ func _title() -> void:
 	_check(presets.get_value(android, "package/name") == game_name, "the Android label")
 	var id := str(presets.get_value(android, "package/unique_name"))
 	_check(id == "com.mmfoodchicks.orbfallarena.playtest", "updates install over: %s" % id)
+	# Computers name the save folder after the game unless told otherwise.
+	var folder := OS.get_user_data_dir()
+	_check(folder.ends_with("/app_userdata/Orbfall Arena"), "the save folder stays: %s" % folder)
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	_check(presets.get_value(android, "version/name") == version, "one version: %s" % version)
 

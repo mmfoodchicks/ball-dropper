@@ -12,6 +12,8 @@ config_version=5
 
 config/name="Who Broke the Sun?"
 config/version="0.7.2"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Orbfall Arena"
 config/quit_on_go_back=false
 config/description="Top-down roguelite wave arena + physics ball-dropper multiplier board."
 run/main_scene="res://main.tscn"
