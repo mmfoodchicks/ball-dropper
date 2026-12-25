@@ -1,5 +1,7 @@
 # Notes for Astra after the first look in the game
 
+**Status:** all eight are redrawn and in the game since version 0.7.5.
+
 All 27 pieces of [ASTRA_LIST.md](ASTRA_LIST.md) are in the game (version
 0.7.4) and most need nothing more. These do. Same file names, same sizes, same
 rules as in the list; what is not named here stays as it is. The first four
