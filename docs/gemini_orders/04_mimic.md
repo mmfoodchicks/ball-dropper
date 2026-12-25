@@ -1,12 +1,12 @@
 # Order 4: the Mimic
 
-Attach two pictures: `docs/img/sprite_style.png` and
-`docs/img/old_mimic.png`. Then paste this:
+Attach three pictures: `docs/img/sprite_style.png`, `docs/img/old_mimic.png`
+and `docs/img/approved_ball.png`. Then paste this:
 
 ```text
 ORDER 4: the Mimic. File name: enemy_mimic.png
 
-Attached: the game's finished sprites (they set the style) and your last Mimic. It was the best of your package: a golden ball that turns out to be a monster. Draw the SAME Mimic again as ONE sprite sheet, with the changes below. Rows and frames are counted from 0.
+Attached: the game's finished sprites (they set the style), your last Mimic, and your approved golden ball, enlarged. The Mimic was the best of your package: a golden ball that turns out to be a monster. Draw the SAME Mimic again as ONE sprite sheet, with the changes below. Rows and frames are counted from 0.
 
 THE SHEET
 - 8 frames across and 6 rows down. Picture format 4:3. Only rows 0 to 4 are used: leave the whole bottom row empty.
@@ -15,7 +15,7 @@ THE SHEET
 - The body is about 22 pixels wide, in the middle of its frame, facing RIGHT. The feet stand on the same line in every frame, with 7 empty pixels below them, except in a jump. Nothing touches the edge of its frame.
 
 THE CHARACTER
-- A round golden ball: #FFD575, light #FFF1BD, dark #E59A4E. Dark mouth #5A1026, cream teeth #FFF1BD.
+- Its shell is the attached golden ball: exactly the same gold and the same shading (#FFD575, light #FFF1BD, dark #E59A4E), so that nothing changes colour when it shows itself. Dark mouth #5A1026, cream teeth #FFF1BD.
 - This sheet is the Mimic AFTER it has been found out. So in EVERY frame of rows 0 to 3 it has its angry eyes, its row of teeth and its little feet. Last time rows 0 and 1 looked like an ordinary ball.
 - About half as much detail as last time: a bold, simple shape.
 - 2 or 3 flat shades per colour, no gradients, no glow, nothing see-through: everything is mixed with the #FF00FF otherwise. Outline 1 pixel, #211D2B, all round.

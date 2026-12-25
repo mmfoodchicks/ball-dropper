@@ -17,11 +17,11 @@ THE SHEET
 
 SIZE
 - It stands on a square stone plinth, seen from above at an angle like the house. The plinth is 58 pixels wide, exactly as wide as the house, and low: its side is 6 pixels high.
-- Plinth and figure together are at most 70 pixels high. Last time it was about 100, and it would hide the houses behind it. So make the figure stockier: a big head, short legs.
+- Plinth and figure together are at most 70 pixels high. Last time it was about 100, and it would hide the houses behind it. The middle of the plinth's top is already 20 pixels above its front corner, so what stands on it is at most 48 pixels high.
 - The front corner of the plinth is 3 pixels above the bottom of its square, in the middle, in all four squares.
 
 THE STATUE
-- A hooded, bearded mage in a wide robe. A staff with a crystal in its right hand, an open book in its left.
+- Stockier than last time: a big head, a short body. A hooded, bearded mage in a wide robe. A staff with a crystal in its right hand, an open book in its left.
 - Plain grey stone: #8B8D98, light #B4B6C0, dark #5A5B68. No gold trim: in the game it turns from stone to bronze to gold as it grows, and the game does that.
 - The only colour is the crystal on the staff: violet #8E4FD0, light #CC8CFF.
 - About half as much detail as last time. 2 or 3 flat shades per colour, no gradients, no glow, nothing see-through. Outline 1 pixel, #211D2B, all round.

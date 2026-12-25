@@ -15,7 +15,7 @@ THE SHEET
 
 THE GATE
 - A long mouth lying on its side, seen straight from the front: about 92 pixels wide and 28 high. One eye and one horn at each end, the horns point outwards, to the left and to the right. No arch, no pillars, no floor.
-- A row of big teeth along the top and a row along the bottom.
+- A row of teeth along the top and a row along the bottom, each 4 pixels long.
 - The middle, 56 pixels wide and 12 high, is dark and completely plain: numbers are written there.
 - Bold and simple: in narrow places the game squeezes it to two thirds of its width.
 - The same size and the same place in all 16 frames.
@@ -24,7 +24,7 @@ THE GATE
 
 HUNGRY, frames 0 to 7
 - Dark crimson, not violet: #5A1026 and #B01E48, inside nearly black #240612. Teeth and horns cream #FFF1BD, eyes bright and greedy #FF5A4A.
-- The teeth chew: the two rows move together by 3 pixels and apart again, once in 8 frames. A loop: frame 7 leads back to frame 0.
+- The teeth chew: the two rows move together by 2 pixels and apart again, once in 8 frames. They never enter the plain middle. A loop: frame 7 leads back to frame 0.
 
 FED, frames 0 to 7
 - The same gate in gold: #FFD575, #E59A4E, inside warm dark brown #3A2414. Eyes happily shut, two curved lines. The teeth are folded away, only a small wavy lip is left.
