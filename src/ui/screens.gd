@@ -31,6 +31,9 @@ const Stage := preload("res://src/ui/hero_stage.gd")
 const CARD_STATS := [
 	["dmg", "DMG"], ["fire_rate", "RATE"], ["move_speed", "SPEED"], ["max_hp", "HP"]
 ]
+## The shortest screen (in the game's own pixels) that shows the items' lines
+## in the shop: five cards with them are about 930 tall.
+const QUOTE_SCREEN := 960.0
 
 var _panels := {}
 var _boxes := {}
@@ -458,6 +461,8 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	_spacer(box, 2)
 	if offer.is_empty():
 		box.add_child(_label("Sold out.", 15, Color(0.55, 0.6, 0.75)))
+	# A short screen has no room for the items' own lines on a full shop.
+	var quoted := get_viewport().get_visible_rect().size.y >= QUOTE_SCREEN
 	for def: Dictionary in offer:
 		var id := str(def["id"])
 		var stage := str(def["stage"])
@@ -466,6 +471,8 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 		var copies: int = UpgradePoolS.stacks_of(run_ref, id)
 		var held := "   (have %d)" % copies if copies > 0 else ""
 		var lines: Array = ["%s%s" % [def["name"], held], str(def["text"])]
+		if quoted:
+			lines.insert(1, "")
 		var change := _change_line(run_ref, id)
 		if change != "":
 			lines.append(change)
@@ -486,6 +493,8 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 		b.disabled = balls < cost
 		b.pressed.connect(func() -> void: upgrade_chosen.emit(id))
 		box.add_child(b)
+		if quoted:
+			_quote(b, str(def["quote"]))
 	_spacer(box, 4)
 	var reroll_text := (
 		"REROLL  (free)" if reroll_cost == 0 else "REROLL  (-%s balls)" % BalanceS.fmt(reroll_cost)
@@ -504,6 +513,17 @@ func show_upgrades(offer: Array, run_ref, price: int, reroll_cost: int) -> void:
 	var tip := "A bought card is replaced at once. Each buy raises the next price."
 	box.add_child(_label(tip, 11, Color(0.55, 0.6, 0.75)))
 	show_only("upgrade")
+
+
+func _quote(card: Button, text: String) -> void:
+	## The item's own line, small and muted, on the second line of its card,
+	## which the card's text leaves empty.
+	var l := _label(text, 11, Color(0.58, 0.63, 0.78))
+	var x := 12.0
+	if card.icon != null:
+		x += 48.0 + card.get_theme_constant("h_separation")
+	l.position = Vector2(x, 9.0 + card.get_theme_font("font").get_height(13))
+	card.add_child(l)
 
 
 # ---------------------------------------------------------------- dropper result

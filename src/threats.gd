@@ -29,7 +29,7 @@ const TWISTS := {
 const TIPS := {
 	"volatile": ["VOLATILE", "Bursts after it falls. Let it blow, then grab the balls."],
 	"molten": ["MOLTEN", "Leaves burning ground behind it. Don't cross its path."],
-	"armoured": ["ARMOURED", "Its plates stop one hit each. Keep shooting."],
+	"armoured": ["ARMORED", "Its plates stop one hit each. Keep shooting."],
 	"vampiric": ["VAMPIRIC", "Heals when it hits you. Keep your distance."],
 	"regenerating": ["REGENERATING", "Heals when left alone. Finish it, don't split your shots."],
 	"hasted": ["HASTED", "Flashes, then sprints. Step aside at the flash."],
@@ -51,7 +51,7 @@ const TIPS := {
 const POWERS := {
 	"volatile": {"name": "VOLATILE", "family": "ground", "color": Color("ff5a4a")},
 	"molten": {"name": "MOLTEN", "family": "ground", "color": Color("e8356d")},
-	"armoured": {"name": "ARMOURED", "family": "shell", "color": Color("a9bccb")},
+	"armoured": {"name": "ARMORED", "family": "shell", "color": Color("a9bccb")},
 	"vampiric": {"name": "VAMPIRIC", "family": "shell", "color": Color("c22b45")},
 	"regenerating": {"name": "REGENERATING", "family": "shell", "color": Color("6fe08a")},
 	"hasted": {"name": "HASTED", "family": "pace", "color": Color("7fe3ff")},

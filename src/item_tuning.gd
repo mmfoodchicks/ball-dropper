@@ -311,7 +311,7 @@ const SPLIT_CAP := 0.2
 ## the average pour; this adds 15%, like Lucky Gates' 14%.
 const TIGHT_WIDTH := 0.5
 const TIGHT_MULT := 1.5
-## Ball Armour: balls kept back from the shop per 1% damage taken off, and
+## Ball Armor: balls kept back from the shop per 1% damage taken off, and
 ## the most off.
 const ARMOUR_PER := 10
 const ARMOUR_STEP := 0.01
@@ -366,7 +366,7 @@ const PACT_KEPT := 2
 
 
 static func armour(banked: int) -> float:
-	## Ball Armour's share of damage taken off for the balls kept back.
+	## Ball Armor's share of damage taken off for the balls kept back.
 	return minf(ARMOUR_MAX, floori(maxi(0, banked) / float(ARMOUR_PER)) * ARMOUR_STEP)
 
 

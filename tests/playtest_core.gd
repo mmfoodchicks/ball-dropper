@@ -365,13 +365,9 @@ func _core_cases() -> void:
 	var card_len := func(d: Dictionary) -> int:
 		return str(d["text"]).length() + game.screens._change_line(game.run, str(d["id"])).length()
 	longest.sort_custom(func(x, y): return card_len.call(x) > card_len.call(y))
-	game.screens.show_upgrades(longest.slice(0, 5), game.run, 99, 9)
-	await screen("upgrade")
-	var bottom := 0.0
-	for b in game.screens._boxes["upgrade"].find_children("*", "Button", true, false):
-		bottom = maxf(bottom, b.get_global_rect().end.y)
-	var tall: float = game.get_viewport().get_visible_rect().size.y
-	check(bottom <= tall, "five cards fit the screen (%d of %d px)" % [bottom, tall])
+	await full_shop(longest.slice(0, 5), 854, 0)
+	await full_shop(longest.slice(0, 5), int(game.screens.QUOTE_SCREEN), 5)
+	get_window().size = Vector2i(480, 854)
 	game.screens.hide_all()
 	await settle()
 	check(game.arena == arena and game.run.wave == 7, "same arena runs wave 7")
@@ -427,6 +423,27 @@ func _core_cases() -> void:
 	check(Meta.selected_character == "blitz", "unlocked selection persists")
 	await test_heroes()
 	await test_campaign()
+
+
+func full_shop(cards: Array, height: int, quotes: int) -> void:
+	## A full shop fits a screen this tall; the items' own lines are on the
+	## cards only where there is room (screens.gd, QUOTE_SCREEN).
+	get_window().size = Vector2i(480, height)
+	await get_tree().process_frame
+	game.screens.show_upgrades(cards, game.run, 99, 9)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var panel: Rect2 = game.screens._boxes["upgrade"].get_parent().get_global_rect()
+	var tall: float = game.get_viewport().get_visible_rect().size.y
+	var fits := panel.position.y >= 0.0 and panel.end.y <= tall
+	check(fits, "five cards fit %d px (%d to %d)" % [tall, panel.position.y, panel.end.y])
+	var shown := 0
+	for card in game.screens._boxes["upgrade"].find_children("*", "Button", true, false):
+		for line in card.find_children("*", "Label", true, false):
+			var inside: bool = card.get_global_rect().encloses(line.get_global_rect())
+			check(inside, "the line stays on its card: %s" % line.text)
+			shown += 1
+	check(shown == quotes, "%d item lines on a %d px screen (%d)" % [quotes, height, shown])
 
 
 func test_heroes() -> void:

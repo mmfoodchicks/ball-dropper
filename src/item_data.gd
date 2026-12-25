@@ -97,7 +97,7 @@ const ITEMS := [
 	{
 		"id": "fan_choke",
 		"name": "Fan Choke",
-		"quote": "Spread the word.",
+		"quote": "Aim somewhere over there.",
 		"text": "+2 shots in a wide fan. Each shot −30% damage.",
 		"stage": "pattern",
 		"weight": 7,
@@ -108,7 +108,7 @@ const ITEMS := [
 	{
 		"id": "rear_guard",
 		"name": "Rear Guard",
-		"quote": "Eyes in the back of your head.",
+		"quote": "Check behind you.",
 		"text": "+1 shot fires behind you.",
 		"stage": "pattern",
 		"weight": 7,
@@ -128,7 +128,7 @@ const ITEMS := [
 	{
 		"id": "doubling_gate",
 		"name": "Doubling Gate",
-		"quote": "Twice the trouble.",
+		"quote": "It works on them, too.",
 		"text":
 		"A ×2 gate floats ahead of you. Shots and regular enemies that pass through it double; copies drop nothing.",
 		"stage": "pattern",
@@ -139,7 +139,7 @@ const ITEMS := [
 	{
 		"id": "shaky_hands",
 		"name": "Shaky Hands",
-		"quote": "Spray and pray.",
+		"quote": "One too many coffees.",
 		"text": "+3 shots, sprayed wide. Each shot −45% damage.",
 		"stage": "pattern",
 		"weight": 5,
@@ -181,7 +181,7 @@ const ITEMS := [
 	{
 		"id": "recoil_spring",
 		"name": "Recoil Spring",
-		"quote": "Your shoulder won't like it.",
+		"quote": "Ice your shoulder after.",
 		"text": "+40% damage. Lose 1% fire rate per 2% damage above your start, down to −60%.",
 		"stage": "feed",
 		"weight": 6,
@@ -212,7 +212,7 @@ const ITEMS := [
 	{
 		"id": "big_game",
 		"name": "Big Game",
-		"quote": "The bigger they are.",
+		"quote": "Look for the tall ones.",
 		"text": "+35% damage to elites and the boss.",
 		"stage": "feed",
 		"weight": 6,
@@ -242,7 +242,7 @@ const ITEMS := [
 	{
 		"id": "hot_barrel",
 		"name": "Hot Barrel",
-		"quote": "You could fry an egg on it.",
+		"quote": "Too hot to holster.",
 		"text":
 		"Firing without a break heats the barrel: up to +30% fire rate after 15 s. With no target in reach it cools.",
 		"stage": "feed",
@@ -253,7 +253,7 @@ const ITEMS := [
 	{
 		"id": "crowd_surfer",
 		"name": "Crowd Surfer",
-		"quote": "The more the merrier.",
+		"quote": "Great, the whole family's here.",
 		"text": "+3% damage for every enemy on the field, up to +60%.",
 		"stage": "feed",
 		"weight": 5,
@@ -263,7 +263,7 @@ const ITEMS := [
 	{
 		"id": "red_line",
 		"name": "Red Line",
-		"quote": "Cutting it close.",
+		"quote": "Look at the time.",
 		"text":
 		"Damage rises as the wave clock drains: up to +60% in its last fifth, and in a frenzy. Nothing at the boss.",
 		"stage": "feed",
@@ -285,7 +285,7 @@ const ITEMS := [
 	{
 		"id": "lob_shell",
 		"name": "Lob Shell",
-		"quote": "What goes up…",
+		"quote": "Over you go.",
 		"text": "Shots arc over walls and burst where they land. Fire rate −20%.",
 		"stage": "flight",
 		"weight": 6,
@@ -296,7 +296,7 @@ const ITEMS := [
 	{
 		"id": "orbit_ring",
 		"name": "Orbit Ring",
-		"quote": "Keep your friends close.",
+		"quote": "They won't leave me alone.",
 		"text": "Shots circle you for 2.5 s instead of flying out.",
 		"stage": "flight",
 		"weight": 6,
@@ -380,7 +380,7 @@ const ITEMS := [
 	{
 		"id": "blast_caps",
 		"name": "Blast Caps",
-		"quote": "Handle with care.",
+		"quote": "Came with a waiver.",
 		"text":
 		"Shots explode on hit for half their damage. Bigger hits, bigger blasts. Your blasts hurt you too.",
 		"stage": "hit",
@@ -391,7 +391,7 @@ const ITEMS := [
 	{
 		"id": "ember_rounds",
 		"name": "Ember Rounds",
-		"quote": "Let it burn.",
+		"quote": "Smells like a cookout.",
 		"text": "Hits set enemies burning; burns stack up to 10.",
 		"stage": "hit",
 		"weight": 7,
@@ -401,7 +401,7 @@ const ITEMS := [
 	{
 		"id": "frost_rounds",
 		"name": "Frost Rounds",
-		"quote": "Chill out.",
+		"quote": "Sticks to your tongue.",
 		"text": "Hits chill and slow enemies; four chills freeze them.",
 		"stage": "hit",
 		"weight": 7,
@@ -411,7 +411,7 @@ const ITEMS := [
 	{
 		"id": "chain_coil",
 		"name": "Chain Coil",
-		"quote": "Share the love.",
+		"quote": "Stand closer together.",
 		"text": "Hits arc to a nearby enemy for half damage.",
 		"stage": "hit",
 		"weight": 7,
@@ -661,7 +661,7 @@ const ITEMS := [
 	{
 		"id": "fast_wind",
 		"name": "Fast as the Wind",
-		"quote": "Catch me if you can.",
+		"quote": "Your hat's back there.",
 		"text":
 		"+12% speed. Deal more damage the faster you are than the enemy you hit, up to +60%.",
 		"stage": "body",
@@ -673,7 +673,7 @@ const ITEMS := [
 	{
 		"id": "hoarder",
 		"name": "Hoarder",
-		"quote": "Mine, all mine.",
+		"quote": "I might need it later.",
 		"text": "Elites drop 30% more balls.",
 		"stage": "balls",
 		"weight": 6,
@@ -683,7 +683,7 @@ const ITEMS := [
 	{
 		"id": "lucky",
 		"name": "Lucky Gates",
-		"quote": "Feeling lucky?",
+		"quote": "My uncle swears by it.",
 		"text": "Higher multipliers on the Sieve, and bigger subtracts too.",
 		"stage": "balls",
 		"weight": 5,
@@ -743,7 +743,7 @@ const ITEMS := [
 	{
 		"id": "magnet_gates",
 		"name": "Magnet Gates",
-		"quote": "Opposites attract.",
+		"quote": "It ate my keys.",
 		"text": "Sieve gates pull nearby balls toward them.",
 		"stage": "balls",
 		"weight": 4,
@@ -793,7 +793,7 @@ const ITEMS := [
 	{
 		"id": "haggler",
 		"name": "Haggler",
-		"quote": "That's my final offer.",
+		"quote": "I saw it cheaper upstairs.",
 		"text": "Shop prices −15%.",
 		"stage": "shop",
 		"weight": 5,
@@ -813,7 +813,7 @@ const ITEMS := [
 	{
 		"id": "second_look",
 		"name": "Second Look",
-		"quote": "Let me see that again.",
+		"quote": "Hang on, show me that one.",
 		"text": "Your first reroll in each shop is free.",
 		"stage": "shop",
 		"weight": 4,
@@ -833,7 +833,7 @@ const ITEMS := [
 	{
 		"id": "gatekeepers_oath",
 		"name": "Gatekeeper's Oath",
-		"quote": "A promise is a promise.",
+		"quote": "The gate hates waiting.",
 		"text":
 		"Wave cleared in time: next Sieve gets a ×2 gate (one at most). Out of time: lose it, or get a −30 gate.",
 		"stage": "clock",
@@ -941,7 +941,7 @@ const ITEMS := [
 	{
 		"id": "spiral_barrel",
 		"name": "Spiral Barrel",
-		"quote": "Round and round it goes.",
+		"quote": "I'm getting dizzy.",
 		"text":
 		"+2 shots at 60% damage that sweep round you in a spiral, a little further each volley.",
 		"stage": "pattern",
@@ -973,7 +973,7 @@ const ITEMS := [
 	{
 		"id": "gold_round",
 		"name": "Gold Round",
-		"quote": "Worth its weight.",
+		"quote": "You're shooting money.",
 		"text":
 		"Each shot has a 5% chance to be a gold ball: ×4 damage, and a kill with it drops 3 balls.",
 		"stage": "feed",
@@ -984,7 +984,7 @@ const ITEMS := [
 	{
 		"id": "opening_shot",
 		"name": "Opening Shot",
-		"quote": "First impressions matter.",
+		"quote": "Hello.",
 		"text": "Your first hit on each enemy deals +60%.",
 		"stage": "feed",
 		"weight": 5,
@@ -1015,7 +1015,7 @@ const ITEMS := [
 	{
 		"id": "spotless",
 		"name": "Spotless",
-		"quote": "Not a scratch.",
+		"quote": "I just washed this.",
 		"text":
 		"+5% damage for every 3 s without taking damage, up to +40%. Any damage starts it over, your own blasts too.",
 		"stage": "feed",
@@ -1026,7 +1026,7 @@ const ITEMS := [
 	{
 		"id": "hang_fire",
 		"name": "Hang Fire",
-		"quote": "Wait for it.",
+		"quote": "They'll walk right into it.",
 		"text":
 		"Shots stop after 240 px and hang in the air for 1.5 s, hitting everything that walks into them.",
 		"stage": "flight",
@@ -1057,7 +1057,7 @@ const ITEMS := [
 	{
 		"id": "swell_shot",
 		"name": "Swell Shot",
-		"quote": "Should it be doing that?",
+		"quote": "It wasn't that big a second ago.",
 		"text": "Shots grow as they fly, up to twice their size. Shots fly 20% slower.",
 		"stage": "flight",
 		"weight": 5,
@@ -1068,7 +1068,7 @@ const ITEMS := [
 	{
 		"id": "eggshell",
 		"name": "Eggshell",
-		"quote": "You break it, you bought it.",
+		"quote": "Careful, they crack.",
 		"text": "+40% damage. Shots shatter on anything: no pierce, no bounce.",
 		"stage": "hit",
 		"weight": 5,
@@ -1133,7 +1133,7 @@ const ITEMS := [
 	{
 		"id": "pocket_shield",
 		"name": "Pocket Shield",
-		"quote": "Just in case.",
+		"quote": "One hit, on the house.",
 		"text": "Block the first hit of every wave.",
 		"stage": "body",
 		"weight": 5,
@@ -1154,7 +1154,7 @@ const ITEMS := [
 	{
 		"id": "last_gasp",
 		"name": "Last Gasp",
-		"quote": "Okay, now I'm angry.",
+		"quote": "Now I'm angry.",
 		"text": "Under 30% HP: +40% fire rate and +20% speed.",
 		"stage": "body",
 		"weight": 5,
@@ -1309,7 +1309,7 @@ const ITEMS := [
 	{
 		"id": "second_hand",
 		"name": "Second Hand",
-		"quote": "Is that clock slow?",
+		"quote": "The clock's slow again.",
 		"text": "The wave clock runs 25% slower while you stand still.",
 		"stage": "clock",
 		"weight": 5,
@@ -1330,7 +1330,7 @@ const ITEMS := [
 	{
 		"id": "split_peg",
 		"name": "Split Peg",
-		"quote": "Two for one.",
+		"quote": "There's a sharp bit on it.",
 		"text":
 		"The Sieve gets green pegs that split a ball in two the first time it touches one, up to +20% a pour.",
 		"stage": "balls",
@@ -1341,7 +1341,7 @@ const ITEMS := [
 	{
 		"id": "tight_gate",
 		"name": "Tight Gate",
-		"quote": "Thread the needle.",
+		"quote": "Breathe in.",
 		"text": "The Sieve's best × gate is half as wide and worth 50% more (rounded up).",
 		"stage": "balls",
 		"weight": 5,
@@ -1350,7 +1350,7 @@ const ITEMS := [
 	},
 	{
 		"id": "ball_armour",
-		"name": "Ball Armour",
+		"name": "Ball Armor",
 		"quote": "Wear your savings.",
 		"text": "Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%.",
 		"stage": "balls",

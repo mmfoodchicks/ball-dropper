@@ -129,7 +129,7 @@ We plan only what keeps the game working, not the combinations:
 - **Ceilings:** fire rate stops at 12 volleys a second (the worst-case
   shot harness is measured there).
 - **Damage-taken reductions multiply,** then stop at the existing 0.35
-  floor (Iron Plating, Dig In, Padded Coat, Back to the Wall, Ball Armour,
+  floor (Iron Plating, Dig In, Padded Coat, Back to the Wall, Ball Armor,
   gear).
 - **Caps on new money:**
   - Split Peg at +20% a pour (the cut Ping Pegs' cap);
@@ -375,7 +375,7 @@ fire rate, +12% speed, +25 HP, +10% crit) at the same time.
 | Magnet Gates | Sieve gates pull nearby balls toward them. | 1 |
 | Ball Bank | Balls you kept from the last Sieve earn 10% at the next one. | 1 |
 | Split Peg | The Sieve gets green pegs that split a ball in two the first time it touches one, up to +20% a pour. | 2 |
-| Ball Armour | Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%. | 2 |
+| Ball Armor | Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%. | 2 |
 | Sieve Echo | +1% damage for every 10% your last Sieve grew your balls, up to +30%. | 2 |
 | Bruise Jar | Each hit you take jars balls equal to the wave number (10 hits a block); they join your next Sieve. | 2 |
 | Mason's Trowel | Every 8th kill leaves a low wall where the enemy fell for 8 s. It stops enemy shots, not bodies. | 2 |
@@ -444,7 +444,7 @@ D4 is built in three parts (agreed with the second reviewer):
   Stride, Skittish, Headlong, Back to the Wall, Brimful, Startle, Return to
   Sender, Stomp Boots.
 - **D4b, new systems (21):** Blight, Static Charge, Cinder Trail, Scorched
-  Earth, Second Hand, Snooze, Split Peg, Tight Gate, Ball Armour, Ball
+  Earth, Second Hand, Snooze, Split Peg, Tight Gate, Ball Armor, Ball
   Rush, Ripe Balls, Ball Mines, Pick-Me-Up, Fool's Gold, Sieve Echo, Bruise
   Jar, Mason's Trowel, Ember Pact, Blood Oath, Debt Pact, Afterimage.
 
@@ -831,7 +831,7 @@ phase E gate. The D1 form code is left in, unused.
     ×2.8 on average. So several first cards did next to nothing (20 balls
     an HP healed 4 HP in five waves; 50 balls per 1% armour gave 2–6%).
   - Not offered after the last Sieve (no piles or board left): all but
-    Ball Armour and Sieve Echo, which still work at the boss.
+    Ball Armor and Sieve Echo, which still work at the boss.
   - Split Peg: the boards are built of rails and have almost no pegs, so
     the item adds five green pegs of its own, in the open band under the
     moving gate's track and above the first roofs (y 220–260), evenly
@@ -850,7 +850,7 @@ phase E gate. The D1 form code is left in, unused.
     mean from ×3.15 to ×4.33 (+37%, jackpots 0.8% → 4.1%); +1 gave +8%
     (the bot's aim makes the narrow gate cost less than an even flow
     would); ×1.5 gives +16%, beside Lucky Gates' +14%.
-  - Ball Armour counts `banked`, the balls kept back from the shop
+  - Ball Armor counts `banked`, the balls kept back from the shop
     (second reviewer: the whole bank fills with pickups every block, so it
     would have reached −25% whatever you spent). Nothing in block 1. It
     multiplies into damage taken above the 0.35 floor.
@@ -890,7 +890,7 @@ phase E gate. The D1 form code is left in, unused.
   - A new stage, "pact" (red cards), one copy each, weight 5. A pact is
     free and doesn't raise the next price, like the shop's own items: a
     pact pays late and curses a block, so at a price it would lose to a
-    plain card (Twin Barrel gives +1 shot now). The card reads "FREE —
+    plain card (Twin Barrel gives +1 shot now). The card reads "FREE:
     TAKE IT", and a shop with a pact on show opens even when nothing
     else is affordable.
   - One a shop: once a pact is drawn no other is (refills and rerolls

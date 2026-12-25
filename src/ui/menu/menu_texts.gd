@@ -103,7 +103,7 @@ const BLOCKS := {
 			"ICONS",
 			(
 				"From game-icons.net by Lorc, Delapouite, Skoll and sbed, used"
-				+ " under CC BY 3.0. Recoloured with gradients and outlines."
+				+ " under CC BY 3.0. Recolored with gradients and outlines."
 			)
 		],
 		[

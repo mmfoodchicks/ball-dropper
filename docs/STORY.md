@@ -10,7 +10,7 @@ In the dark it left, **Wardens** grew, and they hoard every orb they can
 catch. **The Lamplighter** keeps the last **Lantern** lit, and relights
 anyone brave enough to go down and bring the light home. Those are the
 **Wicks**: the seven playable heroes. When a Wick dies, the Lantern relights
-them. It has happened before, and nobody will tell them how many times.
+them. It has happened before, and nobody asks how many times.
 
 ## How the fiction explains the game
 
@@ -64,8 +64,8 @@ Each Warden shard and each Eclipse kill pays out one memory, in order
    below the last ring, the sun's heart still beats.
 5. **Ring 5:** the Twice-Lit was a Wick who was relit and then swallowed a
    shard, so any Wick could end up a Warden; it has counted how often you
-   were relit, and you don't let it finish (the premise's "nobody will tell you
-   how many times"); the heart still keeps the Sieve's time, because nobody told it
+   were relit, and you don't let it finish (the premise's "nobody asks how
+   many times"); the heart still keeps the Sieve's time, because nobody told it
    the shift was over; the Eclipse reached the heart first and only shaded
    it.
 6. **Ring 6:** the lever took two, and the Unlit is the one the Lantern
@@ -89,7 +89,7 @@ yet") pick up from there.
 | Fern | Got plants to grow in the dark; thinks the sun needs looking after too |
 | Blitz | Gets relit, runs straight back down and calls it a rematch |
 | Bastion | Started guarding the Lantern before anyone asked; never asked why |
-| Jinx | Bet the Lamplighter there'd be a sunrise and wants the money |
+| Jinx | Bet the Lamplighter there'd be a sunrise and means to collect |
 | Volt | Says the orbs hum, the same tune every time |
 
 ## Where it shows up

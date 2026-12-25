@@ -426,7 +426,9 @@ ballistic":
 
 ### 4g. Presentation (point 8)
 
-- **Card:** a 64 px icon, the name, a one-line quote, and one plain line
+- **Card:** an icon, the name, a one-line quote (small and muted; left out
+  on screens shorter than 960 px, where a full shop has no room), and one
+  plain line
   saying what the item does on its own, numbers included. The plain line
   also gives the cost, e.g. "Shots arc and explode where they land.
   Slower fire." That includes any cost the item has alone, such as "Your

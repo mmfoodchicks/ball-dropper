@@ -242,7 +242,7 @@ func _test_armour() -> void:
 	var plain := _hurt(20.0)
 	run.ball_armour = true
 	run.banked = 0
-	check(absf(_hurt(20.0) - plain) < 0.001, "Ball Armour: nothing kept back, nothing off")
+	check(absf(_hurt(20.0) - plain) < 0.001, "Ball Armor: nothing kept back, nothing off")
 	run.banked = 105
 	check(absf(_hurt(20.0) / plain - 0.9) < 0.001, "105 kept back: −10%")
 	run.banked = 5000

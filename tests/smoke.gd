@@ -246,6 +246,9 @@ func _test_upgrades() -> void:
 		_check(UpgradePoolS.STAGE_COLORS.has(str(def["stage"])), "stage known: %s" % id)
 		for key: String in ["name", "quote", "text"]:
 			_check(str(def.get(key, "")) != "", "%s has a %s" % [id, key])
+		_check(str(def["quote"]).length() <= 35, "%s: its line fits the card" % id)
+		_check(not ids.values().has(def["quote"]), "%s: no other item says that" % id)
+		ids[id] = def["quote"]
 		for kind: String in ["add", "pct", "mul", "set"]:
 			for f: String in def.get(kind, {}):
 				_check(f in UpgradePoolS.FIELDS, "%s touches a known field: %s" % [id, f])

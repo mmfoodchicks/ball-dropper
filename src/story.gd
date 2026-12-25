@@ -22,9 +22,9 @@ const PREMISE := (
 	+ "The Lamplighter runs the last Lantern and\n"
 	+ "relights anyone who'll go down and bring\n"
 	+ "the light home. Those people are called\n"
-	+ "Wicks. You're one. When you die, you get\n"
-	+ "relit. It has happened before. Nobody will\n"
-	+ "tell you how many times."
+	+ "Wicks, and you're one. When you die you get\n"
+	+ "relit. It has happened before, and nobody\n"
+	+ "asks how many times."
 )
 
 ## One ring per campaign area. Rings past the last reuse it, numbered.
@@ -45,7 +45,7 @@ const RINGS := [
 		"intro":
 		(
 			"The orbs come down as ash here. The\n"
-			+ "Lantern spent all it had to get you in.\n"
+			+ "gate took everything the Lantern had.\n"
 			+ "These Wardens are older, and hungry."
 		),
 	},
@@ -98,7 +98,7 @@ const MEMORIES := [
 	"There's a voice in the Foreman's shard:\n'It was supposed to open, not break.'",
 	"A city in full daylight. They're cheering\nwhile a machine goes up under the sun.",
 	"The machine was the Sieve. It multiplied\nsunlight, so they kept turning it up.",
-	"The Eclipse is the hole where the sun's\nheart used to be, and it's still falling.",
+	"The Eclipse is a hole the shape of the\nsun's heart, and it's still falling.",
 	"The Wardens were the Sieve's engineers.\nThey swallowed shards to stay alive.",
 	"Every shard remembers who pulled the\nlever. It was the Lamplighter.",
 	"The Lamplighter stayed, built the Lantern\nand relit anyone willing to go down.",
@@ -109,8 +109,8 @@ const MEMORIES := [
 	"The Eclipse finally talks to you. 'Put it\nback together and it dies again.'",
 	"You tell the Lamplighter what it said.\n'Then we build a better Sieve.'",
 	"Every Wick used to work on the Sieve. The\nLantern can't relight anyone else.",
-	"The Lantern relit the Lamplighter first.\nThey went straight back to work.",
-	"You can feel a beat through the floor.\nThe sun's heart is down there, alive.",
+	"The Lantern relit the Lamplighter first.\nThey were back at work the same day.",
+	"A beat comes up through the floor.\nThe sun's heart is down there, alive.",
 	"The Twice-Lit used to be a Wick. It died,\ngot relit, and swallowed the next shard.",
 	"The Twice-Lit knows how often you've been\nrelit. You don't let it finish.",
 	"The heart still beats in time with the\nSieve. Nobody told it the shift was over.",
@@ -135,7 +135,7 @@ const MOTIVES := {
 	"fern": "Got plants to grow in the dark. Thinks\nthe sun needs looking after too.",
 	"blitz": "Gets relit, runs straight back down and\ncalls it a rematch.",
 	"bastion": "Started guarding the Lantern before\nanyone asked. Never asked why, either.",
-	"jinx": "Bet the Lamplighter there'd be a sunrise\nand wants the money.",
+	"jinx": "Bet the Lamplighter there'd be a sunrise\nand means to collect.",
 	"volt": "Says the orbs hum. Says it's the same\ntune every time.",
 }
 

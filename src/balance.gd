@@ -108,7 +108,7 @@ const CHARACTERS := {
 	"bastion":
 	{
 		"name": "BASTION",
-		"blurb": "Slow, armored, hits like a truck.",
+		"blurb": "Slow and armored. Hits hard.",
 		"hp": 145.0,
 		"speed": 148.0,
 		"dmg": 14.0,
