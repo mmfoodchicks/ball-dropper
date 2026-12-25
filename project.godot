@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Orbfall Arena"
-config/version="0.7.1"
+config/name="Who Broke the Sun?"
+config/version="0.7.2"
 config/quit_on_go_back=false
 config/description="Top-down roguelite wave arena + physics ball-dropper multiplier board."
 run/main_scene="res://main.tscn"

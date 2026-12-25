@@ -1,7 +1,7 @@
 name: apk
 
 # On-demand Android playtest build: Actions tab -> apk -> "Run workflow".
-# The debug APK is attached to the run as the Orbfall-Arena-apk artifact.
+# The debug APK is attached to the run as the Who-Broke-the-Sun-apk artifact.
 # Also runs when this file changes, so an edit to it is proven by a build.
 on:
   workflow_dispatch:
@@ -36,12 +36,12 @@ jobs:
         run: |
           set -eu
           mkdir -p build
-          godot --headless --path . --export-debug Android build/Orbfall-Arena.apk
-          test -s build/Orbfall-Arena.apk
-          ls -l build/Orbfall-Arena.apk
+          godot --headless --path . --export-debug Android build/Who-Broke-the-Sun.apk
+          test -s build/Who-Broke-the-Sun.apk
+          ls -l build/Who-Broke-the-Sun.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Orbfall-Arena-apk
-          path: build/Orbfall-Arena.apk
+          name: Who-Broke-the-Sun-apk
+          path: build/Who-Broke-the-Sun.apk
           compression-level: 0
           if-no-files-found: error

@@ -5,6 +5,7 @@ extends RefCounted
 
 const BalanceS := preload("res://src/balance.gd")
 const GearS := preload("res://src/gear.gd")
+const MenuTextsS := preload("res://src/ui/menu/menu_texts.gd")
 const MetaS := preload("res://src/autoload/meta.gd")
 const RunPayS := preload("res://src/run_pay.gd")
 const RunStateS := preload("res://src/run_state.gd")
@@ -20,6 +21,7 @@ var _report: Callable
 func run(report: Callable) -> void:
 	## `report` is smoke.gd's _check(cond, msg).
 	_report = report
+	_title()
 	_rings()
 	_memories()
 	_twists()
@@ -31,6 +33,22 @@ func run(report: Callable) -> void:
 
 func _check(ok: bool, label: String) -> void:
 	_report.call(ok, "story: " + label)
+
+
+func _title() -> void:
+	## One name everywhere, and the package keeps its old id: a new one would
+	## install beside the old app and leave the saves behind.
+	var game_name := str(ProjectSettings.get_setting("application/config/name"))
+	_check(game_name == "Who Broke the Sun?", "the project's name: %s" % game_name)
+	_check(str(MenuTextsS.BLOCKS["credits"][0][1]).begins_with(game_name), "the credits' name")
+	var presets := ConfigFile.new()
+	_check(presets.load("res://export_presets.cfg") == OK, "export presets load")
+	var android := "preset.0.options"
+	_check(presets.get_value(android, "package/name") == game_name, "the Android label")
+	var id := str(presets.get_value(android, "package/unique_name"))
+	_check(id == "com.mmfoodchicks.orbfallarena.playtest", "updates install over: %s" % id)
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	_check(presets.get_value(android, "version/name") == version, "one version: %s" % version)
 
 
 func _rings() -> void:

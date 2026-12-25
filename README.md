@@ -1,6 +1,6 @@
-# Orbfall Arena
+# Who Broke the Sun?
 
-**Orbfall Arena** is a portrait-mode,
+**Who Broke the Sun?** is a portrait-mode,
 top-down roguelite where you fight 15 escalating waves, earn balls from elite
 kills and clean wave clears, multiply them on physics-based dropper boards
 (the Sieve, every five waves) and spend them on upgrades after each Sieve —
@@ -141,14 +141,16 @@ Static checks: `pip install "gdtoolkit==4.*"` then `gdlint src tests` and
 
 Install matching Godot export templates and configure the Android SDK, JDK
 and local debug keystore for the Android build. The presets use the
-Compatibility renderer. The playtest ID is `com.mmfoodchicks.orbfallarena.playtest`.
+Compatibility renderer. The playtest ID is `com.mmfoodchicks.orbfallarena.playtest`:
+it keeps the old name on purpose, so updates install over older builds and
+saves stay.
 Keep signing credentials outside Git.
 
 ```sh
 mkdir -p build
-godot --headless --export-debug Android build/Orbfall-Arena.apk
-godot --headless --export-release Windows build/Orbfall-Arena.exe
-godot --headless --export-release Linux build/Orbfall-Arena.x86_64
+godot --headless --export-debug Android build/Who-Broke-the-Sun.apk
+godot --headless --export-release Windows build/Who-Broke-the-Sun.exe
+godot --headless --export-release Linux build/Who-Broke-the-Sun.x86_64
 ```
 
 No local toolchain: run the `apk` workflow from the Actions tab. It exports

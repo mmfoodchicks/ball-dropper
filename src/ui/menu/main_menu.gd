@@ -283,11 +283,11 @@ func _play_page() -> Control:
 	var available := Meta.character_available(hero)
 	var col := UiTheme.vbox(0)
 
-	var chip := _ring_chip()
-	var chip_row := CenterContainer.new()
-	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip_row.add_child(chip)
-	col.add_child(chip_row)
+	# The title stands over the backdrop's cracked sun: nothing covers it.
+	var game_name := str(ProjectSettings.get_setting("application/config/name"))
+	var title := UiTheme.center_label(game_name.to_upper(), 34, UiTheme.AMBER, true)
+	title.name = "GameTitle"
+	col.add_child(title)
 	col.add_child(_expand())
 
 	col.add_child(_stage(hero, available))
@@ -305,6 +305,12 @@ func _play_page() -> Control:
 	info.add_child(motive)
 	col.add_child(card)
 	col.add_child(_expand())
+
+	var chip_row := CenterContainer.new()
+	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip_row.add_child(_ring_chip())
+	col.add_child(chip_row)
+	col.add_child(UiTheme.spacer(6))
 
 	var goal := StoryS.objective(Meta.area, Meta.area_wins).split("\n")[0]
 	if Meta.mega_unlocked():
@@ -339,7 +345,7 @@ func _play_page() -> Control:
 		get_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		get_btn.pressed.connect(open.bind("store"))
 		row.add_child(get_btn)
-	return _margin(col, 16, 12, 14)
+	return _margin(col, 16, 6, 14)
 
 
 func _ring_chip() -> Button:
@@ -860,8 +866,11 @@ func _settings_page() -> Control:
 	list.add_child(
 		_note(
 			(
-				"Orbfall Arena  ·  build %s"
-				% ProjectSettings.get_setting("application/config/version", "dev")
+				"%s  ·  build %s"
+				% [
+					ProjectSettings.get_setting("application/config/name"),
+					ProjectSettings.get_setting("application/config/version", "dev")
+				]
 			),
 			11,
 			UiTheme.MUTED

@@ -1,7 +1,14 @@
-# Orbfall Arena — Story
+# Who Broke the Sun? Story
 
 All text lives in `src/story.gd`; this is the design behind it. Every line
 players read follows `docs/NO_AI_TELLS.md`.
+
+## The title
+
+The title is the question the memories answer, each time a little deeper: the
+Lamplighter pulled the lever (memory 6), two people did (memory 21), and
+nobody ever let the sun set (memory 23). No line repeats the title as its
+punchline. "The Orbfall" stays the name of the event.
 
 ## Premise
 

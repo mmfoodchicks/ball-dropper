@@ -1,6 +1,6 @@
 # Sprite list for Gemini
 
-Orbfall Arena is a pixel-art game for phones. Two lists:
+Who Broke the Sun? is a pixel-art game for phones. Two lists:
 
 - **List 1: 14 orders for sprites that do not exist yet.**
 - **List 2: 5 orders for art that exists but needs a redraw**, because

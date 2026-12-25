@@ -1,6 +1,6 @@
-# Orbfall Arena — Game Design Document
+# Who Broke the Sun? Game Design Document
 
-> Working title: **Orbfall Arena** (placeholder)
+> Title: **Who Broke the Sun?** (until 0.7.1: Orbfall Arena)
 
 | | |
 |---|---|

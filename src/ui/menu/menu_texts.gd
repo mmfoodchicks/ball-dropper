@@ -89,7 +89,7 @@ const BLOCKS := {
 		[
 			"",
 			(
-				"Orbfall Arena is provided as is, without warranty of any kind. It"
+				"This game is provided as is, without warranty of any kind. It"
 				+ " has no purchases. Progress lives only on this device and can be"
 				+ " lost if the app's data is cleared."
 			)
@@ -98,7 +98,7 @@ const BLOCKS := {
 	],
 	"credits":
 	[
-		["GAME", "Orbfall Arena. Built with the Godot Engine (MIT license)."],
+		["GAME", "Who Broke the Sun? Built with the Godot Engine (MIT license)."],
 		[
 			"ICONS",
 			(

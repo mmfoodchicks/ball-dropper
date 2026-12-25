@@ -297,14 +297,14 @@ func save() -> void:
 	}
 	var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if f == null:
-		push_warning("Orbfall: could not write save file at %s" % save_path)
+		push_warning("Save: could not write the file at %s" % save_path)
 		return
 	f.store_string(JSON.stringify(data, "  "))
 	f.flush()
 	var status := f.get_error()
 	f.close()
 	if status != OK or DirAccess.rename_absolute(save_path + ".tmp", save_path) != OK:
-		push_warning("Orbfall: could not commit save")
+		push_warning("Save: could not commit the file")
 
 
 func wipe() -> void:

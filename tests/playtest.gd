@@ -59,6 +59,11 @@ func test_menu() -> void:
 		for page_name in ["play", "store", "gear", "alliance", "settings", "map", "camp", "guide"]:
 			game.menu.open(page_name)
 			await fits("%s at %s" % [page_name, sz])
+		game.menu.open("play")
+		await settle()
+		var title: Label = game.menu.find_child("GameTitle", true, false)
+		check(title.text == "WHO BROKE THE SUN?", "the menu shows the game's name")
+		check(title.get_minimum_size().x <= sz.x - 32, "the name fits %d px" % sz.x)
 	get_window().size = Vector2i(480, 854)
 	await settle()
 

@@ -1,14 +1,6 @@
 extends Control
 ## Pixel skyline, orbiting bank and live character preview in the hangar.
 const BalanceS := preload("res://src/balance.gd")
-const GLYPHS := {
-	"O": [14, 17, 17, 17, 17, 17, 14],
-	"R": [30, 17, 17, 30, 20, 18, 17],
-	"B": [30, 17, 17, 30, 17, 17, 30],
-	"F": [31, 16, 16, 30, 16, 16, 16],
-	"A": [14, 17, 17, 31, 17, 17, 17],
-	"L": [16, 16, 16, 16, 16, 16, 31],
-}
 const COIN := preload("res://assets/sprites/ball.png")
 var hero_id := "ranger"
 var elapsed := 0.0
@@ -64,23 +56,17 @@ func _draw() -> void:
 	draw_texture_rect_region(
 		sheet, Rect2(center.x - 100, 60, 200, 200), Rect2(frame * 40, row * 40, 40, 40)
 	)
-	_logo(center.x)
+	_logo()
 
 
-func _logo(cx: float) -> void:
-	var word := "ORBFALL"
-	for i in word.length():
-		var glyph: Array = GLYPHS[word[i]]
-		for y in 7:
-			for x in 5:
-				if int(glyph[y]) & (16 >> x):
-					var xy := Vector2(
-						cx - 123 + i * 36 + x * 6 + int((6 - y) / 3.0) * 2, 10 + y * 6
-					)
-					draw_rect(Rect2(xy + Vector2(0, 4), Vector2(6, 6)), Color("aa492a"))
-					var fill := Color("fff9c6").lerp(Color("ffb12e"), y / 6.0)
-					draw_rect(Rect2(xy, Vector2(6, 6)), fill)
-	var font := get_theme_font("font", "Label")
+func _logo() -> void:
+	var word := str(ProjectSettings.get_setting("application/config/name")).to_upper()
 	draw_string(
-		font, Vector2(0, 77), "A  R  E  N  A", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color.WHITE
+		UiTheme.HEADING_FONT,
+		Vector2(0, 50),
+		word,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		size.x,
+		32,
+		Color("ffb12e")
 	)
