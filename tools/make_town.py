@@ -932,12 +932,6 @@ def lamp_post() -> Model:
 BUSH = ("3e6b48", "4a7a4f", "355e40", "56885a")
 WATER = ("3a6ea5", "4479b2", "3466a0")
 ARCANE = ("b48cff", "9d6bff", "c7a6ff")
-FIG_STONE = ("9aa3b5", "8f98ab", "a4adbf")
-FIG_STONE_D = ("6f7c90", "6a768a")
-BRONZE = ("b0723a", "a3672f", "bb7d44")
-BRONZE_D = ("7a4a2a", "6e4226")
-FIG_GOLD = ("ffd575", "f2c75e", "ffe08a")
-FIG_GOLD_D = ("e59a4e", "d98e47")
 PURPLE = ("6b3fa0", "7a4ab0", "5f3790")
 
 
@@ -1059,154 +1053,6 @@ def orb_fountain() -> Model:
     return m
 
 
-def _plinth(m: Model, look: int) -> int:
-    """The statue's paved plot and low plinth with a plaque on the front;
-    returns the z the figure stands on."""
-    m.box(1, 1, 0, 14, 14, 0, COBBLE)
-    m.box(4, 4, 1, 11, 11, 2, STONE_L)
-    m.box(3, 3, 3, 12, 12, 3, STONE)
-    trim = (STONE_D, BRASS, GOLD)[look - 1]
-    for x in range(6, 10):
-        for z in (1, 2):
-            m.face_y(x, z, trim)
-    if look >= 2:
-        for i in range(3, 13):
-            m.put(i, 12, 3, trim)
-            m.put(12, i, 3, trim)
-    return 4
-
-
-def _fig(look: int):
-    """Body, shade and accent materials for a statue's three looks:
-    stone, bronze, gold."""
-    return (
-        (FIG_STONE, FIG_STONE_D, FIG_STONE_D),
-        (BRONZE, BRONZE_D, ("4f8f80", "5a9a8a")),
-        (FIG_GOLD, FIG_GOLD_D, CORE),
-    )[look - 1]
-
-
-def _person(m: Model, z: int, body, dark, cape=None) -> int:
-    """Legs, torso, arms and head of a standing figure facing +y; returns
-    the z just above the head."""
-    m.box(6, 7, z, 7, 8, z + 4, body)
-    m.box(8, 7, z, 9, 8, z + 4, body)
-    m.box(5, 6, z + 5, 10, 9, z + 10, body)
-    m.box(5, 6, z + 5, 10, 9, z + 5, dark)
-    m.box(4, 7, z + 6, 4, 8, z + 10, body)
-    m.box(11, 7, z + 6, 11, 8, z + 10, body)
-    if cape:
-        m.box(5, 5, z + 2, 10, 5, z + 10, cape)
-    m.box(6, 6, z + 11, 9, 9, z + 14, body)
-    return z + 15
-
-
-def bulwark(look: int = 1) -> Model:
-    """A knight with a plumed helm, a tower shield on the left arm and a
-    spear upright on the right."""
-    m = Model()
-    z = _plinth(m, look)
-    body, dark, accent = _fig(look)
-    top = _person(m, z, body, dark)
-    m.box(4, 6, z + 9, 11, 9, z + 10, dark)
-    for x in range(6, 10):
-        m.face_y(x, z + 12, dark)
-    m.box(7, 7, top, 8, 8, top + 1, RED if look > 1 else dark)
-    m.put(7, 6, top + 1, RED if look > 1 else dark)
-    # The tower shield on the left arm, rimmed, a sun on its face.
-    m.box(3, 10, z + 1, 7, 10, z + 11, body)
-    for x in range(3, 8):
-        m.put(x, 10, z + 11, dark)
-        m.put(x, 10, z + 1, dark)
-    for zz in range(z + 1, z + 12):
-        m.put(3, 10, zz, dark)
-        m.put(7, 10, zz, dark)
-    gl = look == 3
-    for x, zz in ((5, z + 5), (5, z + 6), (5, z + 7), (4, z + 6), (6, z + 6)):
-        m.put(x, 10, zz, accent, gl)
-    # The spear in the right hand.
-    m.box(12, 8, z, 12, 8, z + 17, WOOD_D if look == 1 else dark)
-    m.box(12, 8, z + 18, 12, 8, z + 19, STEEL if look < 3 else accent, gl)
-    return m
-
-
-def mage(look: int = 1) -> Model:
-    """A robed figure under a wide pointed hat, staff topped by an arcane
-    orb that glows in every look."""
-    m = Model()
-    z = _plinth(m, look)
-    body, dark, accent = _fig(look)
-    m.cyl(7.5, 7.5, 3.2, z, z + 2, body)
-    m.cyl(7.5, 7.5, 2.8, z + 3, z + 6, body)
-    m.cyl(7.5, 7.5, 2.3, z + 7, z + 9, body)
-    m.box(4, 7, z + 7, 4, 8, z + 9, body)
-    m.box(5, 6, z + 9, 10, 9, z + 9, dark)
-    for zz in range(z, z + 9):
-        m.face_y(7, zz, dark)
-        m.face_y(8, zz, dark)
-    m.box(6, 6, z + 10, 9, 9, z + 12, body)
-    m.box(5, 9, z + 10, 10, 9, z + 10, body)
-    m.cyl(7.5, 7.5, 3.4, z + 13, z + 13, dark)
-    m.cone(7.5, 7.5, 2.3, z + 14, body, shrink=0.42)
-    # The staff in the right hand and its orb.
-    m.line((10, 8, z + 8), (12, 9, z + 8), body)
-    m.box(12, 9, z, 12, 9, z + 15, WOOD_D if look == 1 else dark)
-    m.ball(12.5, 9.5, z + 17.0, 1.7, ARCANE, True)
-    m.put(12, 10, z + 17, CORE, True)
-    return m
-
-
-def huntress(look: int = 1) -> Model:
-    """An archer in a hooded cape, bow drawn on the right, an arrow nocked
-    and aimed to the front."""
-    m = Model()
-    z = _plinth(m, look)
-    body, dark, accent = _fig(look)
-    top = _person(m, z, body, dark, cape=dark)
-    # The hood.
-    m.box(6, 6, top, 9, 8, top, dark)
-    m.box(5, 6, z + 11, 5, 8, z + 14, dark)
-    m.box(10, 6, z + 11, 10, 8, z + 14, dark)
-    m.box(6, 5, z + 11, 9, 5, top, dark)
-    for x in (6, 9):
-        m.face_y(x, z + 13, dark)
-    # The bow, upright, bowed to the front; the string pulled back.
-    wood = WOOD_D if look == 1 else dark
-    for zz in range(z + 2, z + 16):
-        t = (zz - z - 2) / 13
-        m.put(12, 9 + round(2.6 * math.sin(math.pi * t)), zz, wood)
-    for zz in range(z + 2, z + 16):
-        pull = 1 if abs(zz - (z + 9)) <= 3 else 0
-        m.put(12, 8 - pull, zz, IVORY if look < 3 else accent)
-    m.box(11, 8, z + 9, 11, 10, z + 9, body)
-    m.box(12, 6, z + 9, 12, 13, z + 9, WOOD_L if look == 1 else body)
-    m.put(12, 14, z + 9, STEEL if look < 3 else accent, look == 3)
-    return m
-
-
-def sun_shrine(look: int = 1) -> Model:
-    """A small open shrine on four slim pillars, a shard of the old sun
-    floating inside."""
-    m = Model()
-    z = _plinth(m, look)
-    body, dark, accent = _fig(look)
-    for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
-        m.box(x, y, z, x, y, z + 9, body)
-    m.box(3, 3, z + 10, 12, 12, z + 10, dark)
-    roof = (ROOF_SLATE, BRONZE, FIG_GOLD)[look - 1]
-    top = m.pyramid(3, 3, 12, 12, z + 11, roof)
-    m.box(7, 7, top, 8, 8, top + 1, GOLD, look == 3)
-    m.box(6, 6, z, 9, 9, z, STONE_L)
-    m.box(7, 7, z + 1, 8, 8, z + 1, STONE)
-    for zz, r in ((z + 3, 1.0), (z + 4, 1.7), (z + 5, 1.7), (z + 6, 1.7), (z + 7, 1.0)):
-        m.cyl(7.5, 7.5, r, zz, zz, GOLD, True)
-    m.box(7, 7, z + 8, 8, 8, z + 8, WINDOW, True)
-    m.put(7, 8, z + 5, CORE, True)
-    m.put(8, 8, z + 4, CORE, True)
-    m.put(8, 7, z + 6, CORE, True)
-    return m
-
-
 ORNAMENTS = {
     "shrub": (shrub, 8, (0,)),
     "lamp": (lamp, 8, (0,)),
@@ -1216,7 +1062,81 @@ ORNAMENTS = {
     "banner": (banner_pole, 8, (0, 3)),
     "fountain": (orb_fountain, 16, (0,)),
 }
-MONUMENTS = {"bulwark": bulwark, "mage": mage, "huntress": huntress, "sun": sun_shrine}
+# ------------------------------------------------------------- statues
+# The four statues are painted (art_in/statue_ID.png), not modelled: two by
+# two views of STATUE px, the bottom ones looking to the lower left and the
+# lower right, the top ones the upper left and right (from behind). They are
+# grey stone on a plinth whose front corner is STATUE_FOOT; the figure turns
+# to bronze, then gold.
+MONUMENTS = ("bulwark", "mage", "huntress", "sun")
+ART_IN = Path(__file__).resolve().parent.parent / "art_in"
+STATUE = 80
+STATUE_FOOT = (40, 76)
+STATUE_STONE = ("5a5b68", "8b8d98", "b4b6c0")
+STATUE_LOOKS = (STATUE_STONE, ("7a4a2a", "b0723a", "dc9c62"), ("c9803c", "f2c75e", "fff1bd"))
+# Which view shows each facing (see FACES), and the colours that shine:
+# the mage's crystal and the sun.
+STATUE_VIEWS = (3, 2, 0, 1)
+STATUE_LIGHT = ("b98cff", "ddd0ff", "fff1bd")
+STATUE_WOOD = ("huntress",)
+
+
+def _statue_views(mid: str) -> list:
+    sheet = Image.open(ART_IN / ("statue_%s.png" % mid)).convert("RGBA")
+    at = [(k % 2 * STATUE, k // 2 * STATUE) for k in range(4)]
+    return [np.array(sheet.crop((x, y, x + STATUE, y + STATUE))) for x, y in at]
+
+
+def _plinth_mask(view: np.ndarray, shrine: np.ndarray) -> np.ndarray:
+    """The plinth's pixels in a view, followed from its front corner until
+    a figure's feet end it. All four stand on the same one: the Sun Shrine's
+    view shows its rim, and its top is one light grey."""
+    yy, xx = np.mgrid[0:STATUE, 0:STATUE]
+    dx, dy = np.abs(xx - 39.5), yy - (STATUE_FOOT[1] - 20)
+    from_mid = dx / 44 + np.abs(dy) / 22
+    plain = shrine[..., :3].copy()
+    plain[from_mid < 0.43] = rgb(STATUE_STONE[2])
+    rim = (from_mid > 0.38) & (dx >= 14)
+    like = (view[..., :3] == plain).all(axis=2) | (rim & (view == shrine).all(axis=2))
+    like &= view[..., 3] > 0
+    # Above its top, and where the shrine's own pillar hides the far rim.
+    like &= ((from_mid < 0.7) | (dy > 0)) & ~((dx < 14) & (dy < 0) & (from_mid >= 0.43))
+    like &= ~(view[..., :3] == INK).all(axis=2)
+    out = np.zeros((STATUE, STATUE), bool)
+    todo = [(STATUE_FOOT[0], STATUE_FOOT[1] - 3)]
+    while todo:
+        x, y = todo.pop()
+        if like[y, x] and not out[y, x]:
+            out[y, x] = True
+            todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return out
+
+
+def statue(mid: str, look: int, turn: int):
+    """A painted statue as render() gives a model: (image, light, anchor)."""
+    k = STATUE_VIEWS[(FACES[mid] + turn) % 4]
+    view = _statue_views(mid)[k]
+    img = view.copy()
+    figure = ~_plinth_mask(view, _statue_views("sun")[k])
+    for old, new in zip(STATUE_STONE, STATUE_LOOKS[look - 1]):
+        img[figure & (view[..., :3] == rgb(old)).all(axis=2), :3] = rgb(new)
+    glow = np.zeros_like(img)
+    if mid not in STATUE_WOOD:
+        for lit in STATUE_LIGHT:
+            on = (view[..., :3] == rgb(lit)).all(axis=2) & (view[..., 3] > 0)
+            glow[on] = img[on]
+    ys, xs = np.nonzero(img[..., 3])
+    box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+    # The front corner is a plot of 14 voxels, 30 px, below the anchor.
+    anchor = (STATUE_FOOT[0] - box[0], STATUE_FOOT[1] - 30 - box[1])
+    return Image.fromarray(img, "RGBA").crop(box), Image.fromarray(glow, "RGBA").crop(box), anchor
+
+
+def drawn(piece):
+    """(image, light, anchor) of a piece: a model, or drawn already."""
+    return piece if isinstance(piece, tuple) else render(piece)
+
+
 # Flags turn only between their two front-facing ways (never mirrored).
 FLAG_TURNS = (0, 3)
 
@@ -1476,7 +1396,7 @@ def _upgrades_sheet(out: Path, font, rows=None, name="town_upgrades.png", min_w=
             [("Hearth 1-2", hearth(1)), ("Hearth 3-5", hearth(2)), ("Hearth 6+", hearth(3))],
             [("Lantern %s" % t, lantern(i + 1)) for i, t in enumerate(("1-2", "3-4", "5-6", "7-8", "9-10"))],
         ]
-    rendered = [[(lbl, render(mm)) for lbl, mm in row] for row in rows]
+    rendered = [[(lbl, drawn(mm)) for lbl, mm in row] for row in rows]
     cell_w = max(min_w, max(r[1][0].width for row in rendered for r in row) + 10)
     heights = [max(r[1][0].height for r in row) + 22 for row in rendered]
     cols = max(len(row) for row in rendered)
@@ -1544,8 +1464,9 @@ def decor_sheets(out: Path) -> None:
               "brazier": "Brazier", "banner": "Banner pole", "fountain": "Orb fountain"}
     rows = [[(labels[k], fn()) for k, (fn, _, _) in ORNAMENTS.items()]]
     titles = {"bulwark": "Bulwark", "mage": "Mage", "huntress": "Huntress", "sun": "Sun Shrine"}
-    for mid, fn in MONUMENTS.items():
-        rows.append([("%s %s" % (titles[mid], t), fn(i + 1)) for i, t in enumerate(("stone", "bronze", "gold"))])
+    for mid in MONUMENTS:
+        looks = enumerate(("stone", "bronze", "gold"))
+        rows.append([("%s %s" % (titles[mid], t), statue(mid, i + 1, 0)) for i, t in looks])
     _upgrades_sheet(out, font, rows, "town_decor.png")
     flags = [(FLAGS[c][0], flag_pole(c)) for c in FLAGS]
     per = 10
@@ -1599,11 +1520,10 @@ def export_pieces() -> dict:
     for look in range(1, 6):
         pieces["lantern_%d" % look] = lantern(look)
     pieces["foundation"] = foundation()
-    for mid, fn in MONUMENTS.items():
+    for mid in MONUMENTS:
         for look in (1, 2, 3):
-            model = fn(look)
             for turn in range(4):
-                pieces["%s_%d_%d" % (mid, look, turn)] = turn_model(model, TILE * 2, turn)
+                pieces["%s_%d_%d" % (mid, look, turn)] = statue(mid, look, turn)
     for oid, (fn, n, turns) in ORNAMENTS.items():
         model = fn()
         for turn in turns:
@@ -1704,7 +1624,7 @@ def export(assets: Path, gd: Path) -> None:
     names = []
     sprites, lits, blooms, anchors, bloom_at, tops = [], [], [], [], [], []
     for key, model in export_pieces().items():
-        img, glow, anchor = render(model)
+        img, glow, anchor = drawn(model)
         has_light = np.asarray(glow)[..., 3].any()
         names.append(key)
         sprites.append(img)

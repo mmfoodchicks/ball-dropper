@@ -188,7 +188,8 @@ func _draw_hidden(e) -> void:
 		DarkFX.glint(self, at, _clock, a)
 		return
 	a *= clampf(1.0 - e.spawn_t / 0.45, 0.0, 1.0)
-	at.y -= e.radius * 0.25
+	# Where its own eyes are: a Splitter's sit low in its dome.
+	at.y += e.radius * (0.3 if e.kind.begins_with("splitter") else -0.25)
 	var blink := fmod(_clock + e.weave_seed, 3.6) < 0.12
 	DarkFX.eyes(self, at, e._side(), e.is_elite, blink, a)
 

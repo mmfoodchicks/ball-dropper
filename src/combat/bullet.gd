@@ -101,6 +101,8 @@ var _age := 0.0
 var _seek = null
 var _seek_t := 0.0
 var _tex: Texture2D = null
+## The flight it was last drawn for: the picture points along it.
+var _drawn_vel := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -140,6 +142,8 @@ func step(dt: float) -> void:
 		wait_t -= dt
 		queue_redraw()
 		return
+	if vel != _drawn_vel:
+		queue_redraw()
 	if (
 		not hostile
 		and (swell or hang or boomerang or homing > 0 or mode == "orbit" or bounces_left > 0)
@@ -299,6 +303,7 @@ func mark_hit(id: int) -> void:
 
 
 func _draw() -> void:
+	_drawn_vel = vel
 	var lift := 0.0
 	if mode == "lob":
 		var u := minf(1.0, lob_t / BalanceS.LOB_TIME)
@@ -384,6 +389,14 @@ func _draw_waiting(at: Vector2) -> void:
 	draw_line(at + dir * (radius + 3.0), at + dir * (radius + 8.0), ink, 1.5)
 
 
+func heading() -> float:
+	## Where its nose points: along its flight, or round the hero.
+	return orbit_angle + PI * 0.5 if mode == "orbit" else vel.angle()
+
+
 func _draw_tex(at: Vector2) -> void:
+	## The sheet's shot points right.
 	var side := _tex.get_width() / 4.0 * (radius / 4.0)
-	draw_texture_rect(_tex, Rect2(at.x - side * 0.5, at.y - side * 0.5, side, side), false)
+	draw_set_transform(at, heading(), Vector2.ONE)
+	draw_texture_rect(_tex, Rect2(-side * 0.5, -side * 0.5, side, side), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -100,11 +100,16 @@ static func patch(
 	if tex != null:
 		var a := fade if live else 0.35 + 0.3 * warm
 		var side := r * 2.6
+		# A trail is many patches in a row: each lies another way round and
+		# glows in its own time, or the same cracks repeat along it.
+		var turn := posmod(hash(Vector2i(at.round())), 8)
+		var flip := Vector2(-side if turn & 1 else side, -side if turn & 2 else side)
 		c.draw_texture_rect_region(
 			tex,
-			Rect2(at - Vector2(side, side) * 0.5, Vector2(side, side)),
-			Rect2(frame(clock, 8) * 48, 0, 48, 48),
-			Color(1, 1, 1, a)
+			Rect2(at - Vector2(side, side) * 0.5, flip),
+			Rect2(frame(clock + turn * 0.37, 8) * 48, 0, 48, 48),
+			Color(1, 1, 1, a),
+			turn & 4 != 0
 		)
 	elif live:
 		var beat := 0.85 + 0.15 * sin(clock * 11.0 + at.x)

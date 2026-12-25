@@ -3,25 +3,20 @@
 Frames, buttons and the backdrop are smooth (not pixel art). They are drawn
 at TEXEL x the size they appear on screen and supersampled, so they stay
 crisp on high-density phones. src/ui/frame_box.gd draws the 9-slice frames
-back at 1/TEXEL scale. Icons are game-icons.net SVGs (CC BY 3.0, see
-tools/ui_src/icons/CREDITS.md) rasterised with a gradient fill and an ink
-outline.
+back at 1/TEXEL scale. The icons are pixel art, cut by tools/build_art.py.
 
-Needs Pillow, numpy and cairosvg:  python3 tools/make_ui.py
+Needs Pillow and numpy:  python3 tools/make_ui.py
 """
 
-import io
 import math
 import os
 import random
 
-import cairosvg
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "ui")
-ICON_SRC = os.path.join(ROOT, "tools", "ui_src", "icons")
 TEXEL = 3  # texture pixels per on-screen unit
 SUPER = 2  # extra supersampling while drawing
 
@@ -269,72 +264,8 @@ def backdrop(name, w=480, h=1040, scale=1.5):
     im.convert("RGB").save(os.path.join(OUT, name), optimize=True)
 
 
-# ---------------------------------------------------------------- icons
-
-AMBER_G = ((255, 230, 150), (225, 122, 40))
-BRONZE_G = ((250, 230, 180), (190, 140, 70))
-GREY_G = ((150, 140, 168), (82, 74, 100))
-SHARD_G = ((225, 205, 255), (130, 90, 230))
-GOLD_G = ((255, 236, 150), (205, 135, 40))
-CREAM_G = ((255, 246, 220), (210, 190, 150))
-
-# (output name, svg file, gradient, outline width in screen units)
-ICONS = [
-    ("tab_store", "delapouite_shop", AMBER_G),
-    ("tab_gear", "lorc_battle-gear", AMBER_G),
-    ("tab_alliance", "lorc_flying-flag", GREY_G),
-    ("tab_settings", "lorc_cog", AMBER_G),
-    ("padlock", "lorc_padlock", CREAM_G),
-    ("gold", "delapouite_two-coins", GOLD_G),
-    ("shard", "lorc_crystal-growth", SHARD_G),
-    ("map", "lorc_treasure-map", AMBER_G),
-    ("camp", "delapouite_village", AMBER_G),
-    ("stat_hp", "skoll_hearts", BRONZE_G),
-    ("stat_dmg", "lorc_crossed-swords", BRONZE_G),
-    ("stat_rate", "lorc_rolling-energy", BRONZE_G),
-    ("stat_speed", "lorc_sprint", BRONZE_G),
-    ("stat_level", "lorc_gear-hammer", BRONZE_G),
-    ("music", "delapouite_musical-notes", AMBER_G),
-    ("sfx", "delapouite_speaker", AMBER_G),
-    ("haptics", "delapouite_vibrating-smartphone", AMBER_G),
-    ("help", "sbed_help", AMBER_G),
-    ("story", "lorc_scroll-unfurled", AMBER_G),
-    ("privacy", "delapouite_padlock-open", AMBER_G),
-    ("terms", "delapouite_scroll-quill", AMBER_G),
-    ("credits", "delapouite_spell-book", AMBER_G),
-    ("reset", "delapouite_trash-can", ((255, 170, 150), (190, 60, 50))),
-    ("account", "delapouite_person", GREY_G),
-    ("lantern", "lorc_lantern-flame", AMBER_G),
-    ("trophy", "lorc_trophy", AMBER_G),
-    ("sunrise", "lorc_sunrise", AMBER_G),
-    ("anvil", "lorc_anvil", AMBER_G),
-    ("campfire", "lorc_campfire", AMBER_G),
-    ("info", "delapouite_info", AMBER_G),
-]
-
-
-def icon(out_name, svg_name, grad, size=32, outline=1.6):
-    """size is the on-screen size; the PNG is TEXEL x that."""
-    with open(os.path.join(ICON_SRC, svg_name + ".svg")) as f:
-        svg = f.read()
-    # game-icons ship a black background square; keep only the glyph.
-    svg = svg.replace('<path d="M0 0h512v512H0z"/>', "")
-    px = size * TEXEL * SUPER
-    pad = int(outline * TEXEL * SUPER) + 2
-    glyph = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=px - 2 * pad, output_height=px - 2 * pad)))
-    a = Image.new("L", (px, px), 0)
-    a.paste(glyph.getchannel("A"), (pad, pad))
-    ring = a.filter(ImageFilter.MaxFilter(2 * (pad - 2) + 1))
-    im = Image.new("RGBA", (px, px), INK + (0,))
-    im.putalpha(ring)
-    fill = vgrad(px, px, grad[0], grad[1])
-    fill.putalpha(a)
-    im.alpha_composite(fill)
-    im.resize((size * TEXEL, size * TEXEL), Image.LANCZOS).save(os.path.join(OUT, "icons", out_name + ".png"))
-
-
 def main():
-    os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
+    os.makedirs(OUT, exist_ok=True)
     panel("panel.png", (IRON, IRON_D))
     panel("panel_plain.png", (IRON, IRON_D), rivets=False, inner=False)
     panel("panel_bar.png", (IRON_D, (14, 11, 22)), rivets=False, inner=False, radius=10)
@@ -354,9 +285,7 @@ def main():
     toggle("toggle_on.png", True)
     toggle("toggle_off.png", False)
     backdrop("backdrop.png")
-    for name, svg, grad in ICONS:
-        icon(name, svg, grad)
-    print("wrote", len(os.listdir(OUT)) - 1, "frames and", len(ICONS), "icons to", OUT)
+    print("wrote", len(os.listdir(OUT)) - 1, "frames to", OUT)
 
 
 if __name__ == "__main__":

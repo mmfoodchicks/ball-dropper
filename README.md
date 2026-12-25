@@ -190,7 +190,8 @@ src/
 tests/smoke.gd         # headless logic test suite (smoke_decor.gd: decorations)
 tests/playtest*.gd     # touch-driven playtest: core harness + run cases, menu cases
 tests/menu_shots.tscn  # renders every menu page at 3 screen sizes (needs a display)
-tools/make_ui.py       # generates assets/ui (frames, buttons, icons, backdrop)
+tools/make_ui.py       # generates assets/ui (frames, buttons, backdrop)
+tools/build_art.py     # cuts art_in/ into the menu icons and the app icon
 tools/make_town.py     # voxel Town art: --export writes assets/town and
                        # src/ui/menu/town_art.gd; --tiers / --mockup / --decor
                        # draw sheets

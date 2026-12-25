@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Bake the deterministic game atlases with Python and Pillow."""
+"""Bake the deterministic game atlases with Python and Pillow.
+
+The ball, the shots, the gate frame, the boss and the ring 4-6 enemies are
+drawn by hand: this script leaves their files alone.
+"""
 
 import os
 
@@ -96,46 +100,6 @@ class Px:
         return img
 
 
-def circle(cx, cy, r):
-    return lambda x, y: (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-
-
-def bullet(c):
-    px = Px(12)
-    px.glow(circle(6, 6, 3), c, 2, 110)
-    px.fill(circle(6, 6, 4), c)
-    px.dots([(5, 5)], PALE)
-    px.outline(tuple(tint(c, 0.3)) + (255,))
-    return px
-
-
-def ball_sprite():
-    px, c = Px(14), (255, 214, 77)
-    px.glow(circle(7, 7, 4), c, 2, 100)
-    px.fill(circle(7, 7, 5), c)
-    px.dots([(5, 5), (6, 4)], (255, 250, 220))
-    px.outline((120, 80, 20, 255))
-    return px
-
-
-def gate_frame():
-    w, h = 88, 30
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    base = (235, 235, 245, 255)
-    dim = (150, 150, 170, 255)
-    d.rounded_rectangle([1, 1, w - 2, h - 2], radius=6, outline=base, width=2)
-    d.rounded_rectangle(
-        [3, 3, w - 4, h - 4], radius=5, outline=(90, 90, 110, 120), width=1
-    )
-    for x0, x1 in [(0, 5), (w - 6, w - 1)]:
-        d.rectangle([x0, 2, x1, h - 3], fill=dim)
-        d.rectangle([x0, 2, x1, 6], fill=base)
-    img = img.resize((w * SCALE, h * SCALE), Image.NEAREST)
-    img.save(os.path.join(OUTDIR, "gate_frame.png"))
-    return img
-
-
 def atlas(name, frames, rows, size=40):
     sheet = Image.new("RGBA", (8 * size, rows * size))
     for row in range(rows):
@@ -159,13 +123,8 @@ def main():
     for cid in CREATURES:
         atlas("enemy_" + cid, lambda f, row: creature(cid, f, row), 5)
         gallery.append((cid, creature(cid, 0, 0)))
-    atlas("boss", lambda f, row: boss(1 + row // 5, f, row % 5), 15, 64)
     for phase in (1, 2, 3):
         gallery.append(("phase %d" % phase, boss(phase, 0, 0)))
-    bullet((255, 237, 140)).save("bullet_player")
-    bullet((255, 115, 140)).save("bullet_enemy")
-    ball_sprite().save("ball")
-    gate_frame()
     sheet = Image.new("RGBA", (800, 760), "#201e38")
     d = ImageDraw.Draw(sheet)
     for i, (name, img) in enumerate(gallery):

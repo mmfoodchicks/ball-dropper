@@ -210,7 +210,8 @@ func step(dt: float) -> void:
 		else:
 			_behave(dt, goal, sf)
 		position = arena.terrain.slide(pre, position - pre, radius)
-		if brain != null and absf(position.x - pre.x) > 0.2:
+		# These look where they walk, but a Magnet's open end stays on you.
+		if brain != null and kind != "magnet" and absf(position.x - pre.x) > 0.2:
 			_flip = position.x < pre.x
 		if def["behavior"] != "exploder" and alive:
 			_try_contact(hero)

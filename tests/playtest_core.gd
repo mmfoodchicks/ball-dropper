@@ -650,16 +650,17 @@ func test_campaign() -> void:
 
 func test_creatures(arena) -> void:
 	for kind in Bank.ENEMY_KINDS:
-		if not ResourceLoader.exists("res://assets/sprites/enemy_%s.png" % kind):
-			# The F4 enemies are drawn as plain shapes until their art lands.
-			check(kind in ThreatsS.KINDS, kind + " has its sheet")
-			continue
+		# A Ball Thief has a sixth row, its bow at the hole, and looks where it
+		# runs. Everyone else faces the hero.
+		var thief: bool = kind == "thief"
+		var sheet := Vector2(320, 240 if thief else 200)
 		arena._spawn_enemy(kind, arena.hero.position + Vector2(140, 0))
 		var e = arena.enemies.back()
-		check(e._tex != null and e._tex.get_size() == Vector2(320, 200), kind + " atlas")
+		check(e._tex != null and e._tex.get_size() == sheet, kind + " atlas")
 		e.spawn_t = 0
+		var from: float = e.position.x
 		e.step(0.016)
-		check(e._flip, kind + " faces hero")
+		check(e._flip == (not thief or e.position.x < from), kind + " faces the right way")
 		e._strike_t = 0.4
 		check(e._pose() == Vector2i(3, 2), kind + " attack")
 		e.shielded = false
