@@ -177,6 +177,12 @@ The owner's words, in short:
   - Targets for the average bot at ring 1 entry: under 10% of waves 1–4
     overrun (new players live there), and 20–35% from wave 6 on. The gate
     tunes the three numbers.
+  - **0.7.6:** the owner found it too forgiving, and phase E's weaker
+    enemies had left the targets behind (0% and 9–12%). Now 4 s + 0.75 s per
+    peon + 3.5 s per elite: 12 s for wave 1, 20 s for wave 5, 32 s for
+    wave 10, 40 s for wave 14. Three kinds of bots, 12 runs each: 4–6% of
+    waves 1–4 and about a third from wave 6 on run out, with as many wins
+    as before. The run log's `clocks` column has the share each wave used.
 - **HUD.** A thin bar under the wave counter. Its last 5 s pulse red, with
   a tick sound. At zero: "WAVE 7 INCOMING" and a sting.
 - **Bot.** When its clock drops below 40%, the bot stops backing off and

@@ -178,7 +178,8 @@ src/
   autoload/meta.gd     # gold, Shards, Town, building levels, deeds, unlocks (JSON save)
   town.gd              # Town rules: grid, placement, Lantern steps and caps
   town_decor.gd        # decorations: ornaments, Glow, statues and their deeds
-  autoload/sfx.gd      # procedural sound effects, music loop, buses, haptics
+  autoload/sfx.gd      # procedural sound effects, buses, haptics
+  autoload/music.gd    # the music: a loop for each place, layers that follow the health
   combat/              # arena controller, hero, enemies, boss, bullets, hazards
   dropper/             # board generation + validation, ball physics, gates
   ui/                  # HUD, virtual joysticks, in-run screens (built in code)
@@ -196,7 +197,10 @@ tools/make_town.py     # voxel Town art: --export writes assets/town and
                        # src/ui/menu/town_art.gd; --tiers / --mockup / --decor
                        # draw sheets
 tools/town_flags.py    # flags and banners as 14x10 pixel patterns, by code
-tools/make_music.py    # generates the menu music loop
+tools/make_music.py    # generates the menu music loop (make_fight_music.py: the waves')
+tools/make_shots.py    # generates each hero's shot sound
+tools/make_score.py    # generates the fight's tension layers, the boss's and the Sieve's
+                       # music (synth.py: the instruments)
 docs/                  # design doc, implementation notes, MENU_PLAN.md
 ```
 

@@ -27,10 +27,11 @@ const SPAWN_INITIAL_FRAC := 0.35
 ## The wave clock (the owner, docs/PLAYTEST2_PLAN.md section 2): a regular
 ## wave not cleared in time lets the next wave in on top of it, never past
 ## the last wave before a Sieve. Its length grows with the wave's size;
-## elites count for more.
-const WAVE_CLOCK_BASE := 10.0
-const WAVE_CLOCK_PER_PEON := 1.0
-const WAVE_CLOCK_PER_ELITE := 3.0
+## elites count for more. Shorter in 0.7.6, by a third at the start and a
+## fifth at the end: the owner and every bot had nearly half the time left.
+const WAVE_CLOCK_BASE := 4.0
+const WAVE_CLOCK_PER_PEON := 0.75
+const WAVE_CLOCK_PER_ELITE := 3.5
 ## The clock's last seconds tick and pulse red.
 const WAVE_CLOCK_WARN := 5.0
 ## The last wave of a block cannot push on, so when its clock runs out the

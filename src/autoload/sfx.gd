@@ -1,35 +1,36 @@
 extends Node
-## Autoload "Sfx": tiny procedural sound effects. Every sound is a generated
-## 16-bit WAV (no asset files), played through a small pool of players.
+## Autoload "Sfx": tiny procedural sound effects, played through a small pool
+## of players. Most are generated here as 16-bit WAVs; the heroes' shots are
+## files (assets/audio/shot_HERO_N.wav, tools/make_shots.py).
 ## GDD: "Strong visual and audio feedback".
-## Also owns the Music and SFX buses (volumes from Meta.settings), the two
-## music loops, each a single drop-in file: the calm "Lantern Glow"
-## (assets/audio/music_lantern.ogg, tools/make_music.py) for the menus, the
-## shop and the Sieve, and "Ember Drive" (assets/audio/music_fight.ogg,
-## tools/make_fight_music.py) for the waves, crossfaded; and haptics
-## (Input.vibrate_handheld, throttled).
+## Also owns the Music and SFX buses (volumes from Meta.settings), the music
+## (music.gd) and haptics (Input.vibrate_handheld, throttled).
+
+const BalanceS := preload("res://src/balance.gd")
+const MusicS := preload("res://src/autoload/music.gd")
 
 const MIX_RATE := 22050
 const POOL_SIZE := 12
-const MUSIC_PATH := "res://assets/audio/music_lantern.ogg"
-const FIGHT_PATH := "res://assets/audio/music_fight.ogg"
-## Seconds to crossfade between the calm loop and the fight loop.
-const MUSIC_FADE := 1.2
 ## Minimum gap between vibrations, so a burst of hits is one buzz.
 const BUZZ_GAP_MS := 80
 ## Music level during a run, relative to the menu, so it sits under combat.
 const RUN_MUSIC := 0.5
+## A hero's shot: how many takes it has, how loud, and how much deeper and
+## louder a charged volley is (Ember's every fourth).
+const SHOT_PATH := "res://assets/audio/shot_%s_%d.wav"
+const SHOT_TAKES := 4
+const SHOT_DB := -12.0
+const CHARGED_PITCH := 0.8
+const CHARGED_DB := 2.5
+
+var music: MusicS
 
 var _streams := {}
 var _pool: Array = []
 var _pool_next := 0
 var _seq_queue: Array = []
 var _seq_t := 0.0
-var _music: AudioStreamPlayer
-var _fight: AudioStreamPlayer
-## Where the crossfade stands: 0 the calm loop, 1 the fight loop.
-var _mix := 0.0
-var _fight_on := false
+var _last_take := 0
 var _last_buzz := -100000
 var _in_run := false
 
@@ -45,28 +46,9 @@ func _ready() -> void:
 		_pool.append(p)
 	_build_library()
 	Meta.settings_changed.connect(apply_settings)
-	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
-	add_child(_music)
 	apply_settings()
-	_fight = AudioStreamPlayer.new()
-	_fight.bus = "Music"
-	add_child(_fight)
-	if DisplayServer.get_name() != "headless":
-		_music.stream = _loop(MUSIC_PATH)
-		_fight.stream = _loop(FIGHT_PATH)
-		if _music.stream != null:
-			_music.play()
-	_fade(0.0)
-
-
-func _loop(path: String) -> AudioStream:
-	if not ResourceLoader.exists(path):
-		return null
-	var stream: AudioStream = load(path)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	return stream
+	music = MusicS.new()
+	add_child(music)
 
 
 func _ensure_bus(bus_name: String) -> void:
@@ -111,34 +93,7 @@ func buzz(ms := 30, gap_ms := BUZZ_GAP_MS) -> void:
 	Input.vibrate_handheld(ms)
 
 
-func set_fight(on: bool) -> void:
-	## Fade to the fight loop (from its start) or back to the calm loop
-	## (from where it paused). main.gd calls this as its state changes.
-	if on == _fight_on:
-		return
-	_fight_on = on
-	if on and _fight.stream != null and not _fight.playing:
-		_fight.play()
-	elif not on and _music.stream != null:
-		_music.stream_paused = false
-		if not _music.playing:
-			_music.play()
-
-
-func _fade(delta: float) -> void:
-	# With no fight loop to fade to, the calm one keeps playing.
-	var want := 1.0 if _fight_on and _fight.stream != null else 0.0
-	_mix = move_toward(_mix, want, delta / MUSIC_FADE)
-	_music.volume_db = linear_to_db(maxf(1.0 - _mix, 0.0001))
-	_fight.volume_db = linear_to_db(maxf(_mix, 0.0001))
-	if _mix >= 1.0 and _music.playing and not _music.stream_paused:
-		_music.stream_paused = true
-	if _mix <= 0.0 and _fight.playing:
-		_fight.stop()
-
-
 func _process(delta: float) -> void:
-	_fade(delta)
 	if _seq_queue.is_empty():
 		return
 	_seq_t += delta
@@ -153,12 +108,20 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- public api
 
 
-func play(sound: String, pitch_jitter := 0.0, volume_db := 0.0) -> void:
+func shoot(hero: String, charged := false) -> void:
+	## A volley, in the hero's own sound: never the same take twice in a row.
+	_last_take = (_last_take + randi_range(1, SHOT_TAKES - 1)) % SHOT_TAKES
+	var db := SHOT_DB + (CHARGED_DB if charged else 0.0)
+	var pitch := CHARGED_PITCH if charged else 1.0
+	play("shot_%s_%d" % [hero, _last_take + 1], 0.03, db, pitch)
+
+
+func play(sound: String, pitch_jitter := 0.0, volume_db := 0.0, pitch := 1.0) -> void:
 	if Meta.muted or DisplayServer.get_name() == "headless" or not _streams.has(sound):
 		return
 	var player: AudioStreamPlayer = _find_player()
 	player.stream = _streams[sound]
-	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	player.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
 	player.volume_db = volume_db
 	player.play()
 
@@ -223,6 +186,9 @@ func _build_library() -> void:
 		"thief_grab": _tone(700.0, 1500.0, 0.07, "tri", 0.26),
 		"sizzle": _tone(900.0, 500.0, 0.18, "noise", 0.18),
 	}
+	for hero: String in BalanceS.CHARACTERS:
+		for take in range(1, SHOT_TAKES + 1):
+			_streams["shot_%s_%d" % [hero, take]] = load(SHOT_PATH % [hero, take])
 
 
 func _tone(f0: float, f1: float, dur: float, shape: String, vol: float) -> AudioStreamWAV:

@@ -6,6 +6,46 @@ extends "res://tests/playtest_items.gd"
 const DT := 1.0 / 60.0
 
 
+func _test_shot_sounds() -> void:
+	for id: String in Bank.CHARACTERS:
+		var takes := {}
+		for i in 40:
+			var last: int = Sfx._last_take
+			Sfx.shoot(id)
+			check(Sfx._last_take != last, "%s: a new take each time" % id)
+			takes[Sfx._last_take] = Sfx._streams.get("shot_%s_%d" % [id, Sfx._last_take + 1])
+		check(takes.size() == Sfx.SHOT_TAKES and not null in takes.values(), "%s: all heard" % id)
+
+
+func _test_music() -> void:
+	var music = Sfx.music
+	var hears := func(what: String) -> bool:
+		game._process(0.0)
+		return music.playing == what
+	check(hears.call("fight") and music._want == 0.0, "a wave plays the fight music, at ease")
+	run.hp = run.max_hp * 0.5
+	check(hears.call("fight") and is_equal_approx(music._want, 0.25), "half health: some tension")
+	run.hp = run.max_hp * 0.15
+	check(hears.call("fight") and music._want == 1.0, "nearly dead: all of it")
+	run.hp = run.max_hp
+	check(hears.call("fight") and music._want == 0.0, "healed: at ease again")
+	arena._is_boss_wave = true
+	check(hears.call("boss") and music._want == 0.0, "the boss has its own music")
+	arena._spawn_boss()
+	arena.boss.hp = arena.boss.max_hp * 0.3
+	check(
+		hears.call("boss") and is_equal_approx(music._want, 0.75), "it tightens as the boss falls"
+	)
+	arena.boss.alive = false
+	check(hears.call("boss") and music._want == 0.0, "and lets go when it is dead")
+	arena.boss = null
+	arena._is_boss_wave = false
+	for place: Array in [["upgrade", "calm"], ["dropper", "sieve"], ["title", "calm"]]:
+		game.state = place[0]
+		check(hears.call(place[1]) and music._want == 0.0, "%s: %s" % place)
+	game.state = "combat"
+
+
 func test_pals() -> void:
 	Meta.wipe()
 	game.start_run("ranger")
@@ -14,10 +54,8 @@ func test_pals() -> void:
 	run = game.run
 	hero = arena.hero
 	# Waves get the fight music, the shop and the rest the calm loop.
-	check(Sfx._fight_on, "a wave plays the fight music")
-	game.state = "upgrade"
-	check(not Sfx._fight_on, "the shop goes back to the calm loop")
-	game.state = "combat"
+	_test_music()
+	_test_shot_sounds()
 	arena.external_stepping = true
 	arena.state = "fight"
 	arena._spawn_queue.clear()

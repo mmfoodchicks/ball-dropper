@@ -311,7 +311,7 @@ func _fire_volley() -> void:
 		)
 	arena.shots.grab = ""
 	_clean_volley = false
-	Sfx.play("shoot", 0.08, -6.0)
+	Sfx.shoot(run.character_id, charged)
 
 
 func _feed(dt: float) -> void:

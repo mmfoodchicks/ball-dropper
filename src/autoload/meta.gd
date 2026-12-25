@@ -157,7 +157,8 @@ const RUN_LOG_COLUMNS := [
 	"treasure_gold",
 	"treasure_shards",
 	"hurt_by",
-	"dawn"
+	"dawn",
+	"clocks"
 ]
 
 

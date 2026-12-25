@@ -58,12 +58,7 @@ const TURBO_STEPS := 8
 var run = null
 var arena = null
 var dropper = null
-## Waves get the fight music; everything else the calm loop (Sfx).
-var state := "title":
-	set(value):
-		state = value
-		Sfx.set_fight(value == "combat")
-
+var state := "title"
 var hud = null
 var screens = null
 var joy_move = null
@@ -706,6 +701,7 @@ func _log_run(result: String, gold: int, boss_left: float) -> void:
 				"treasure_shards": run.treasure_shards,
 				"hurt_by": Meta.worst_hurts(run.hurt_by),
 				"dawn": run.dawn,
+				"clocks": "/".join(run.clocks),
 			},
 			true
 		)
@@ -828,6 +824,10 @@ func _free_dropper() -> void:
 		dropper = null
 	hud.dropper = null
 	hud.tip.clear()
+
+
+func _process(_delta: float) -> void:
+	Sfx.music.follow(state, arena)
 
 
 func _physics_process(delta: float) -> void:

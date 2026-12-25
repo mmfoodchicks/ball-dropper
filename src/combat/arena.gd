@@ -560,6 +560,7 @@ func _check_cleared() -> void:
 		_inter_t = 1.2
 		run.heal_fraction(BalanceS.WAVE_HEAL_PCT)
 		var in_time: bool = not frantic and not _overran
+		run.clocks.append(str(roundi(100.0 * (1.0 - clock_frac()))) if in_time else "x")
 		if run.mending > 0.0 and in_time:
 			# Mending Moss: a wave cleared in time heals more.
 			run.heal_fraction(run.mending)

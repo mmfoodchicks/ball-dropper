@@ -27,6 +27,7 @@ const SmokeSieveS := preload("res://tests/smoke_sieve.gd")
 const SmokeItemsS := preload("res://tests/smoke_items.gd")
 const SmokeThreatsS := preload("res://tests/smoke_threats.gd")
 const SmokeArtS := preload("res://tests/smoke_art.gd")
+const SmokeMusicS := preload("res://tests/smoke_music.gd")
 const SmokeStoryS := preload("res://tests/smoke_story.gd")
 
 var checks := 0
@@ -46,6 +47,7 @@ func _init() -> void:
 		"threats": _suite.bind(SmokeThreatsS),
 		"story": _suite.bind(SmokeStoryS),
 		"art": _suite.bind(SmokeArtS),
+		"music": _suite.bind(SmokeMusicS),
 		"meta": _test_meta,
 		"town": _test_town,
 		"decor": _suite.bind(SmokeDecorS),
