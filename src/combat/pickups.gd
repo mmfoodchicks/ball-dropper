@@ -75,13 +75,14 @@ func collect(dt: float, hero, reach_mult := 1.0, ripe_on := false) -> int:
 	var grown := 0.0
 	for i in range(drops.size() - 1, -1, -1):
 		var drop: Dictionary = drops[i]
-		# Fetch secures a pile until delivery. Pause its ground timer in transit.
-		if not drop.get("carried", false):
-			drop.age += dt
-			if drop.age >= EXPIRE_AGE:
-				remaining -= int(drop.value)
-				drops.remove_at(i)
-				continue
+		drop.age += dt
+		# Fetch keeps growth ticking and guarantees time to collect on release.
+		if drop.get("carried", false):
+			drop["expires"] = maxf(EXPIRE_AGE, drop.age + 1.0)
+		elif drop.age >= float(drop.get("expires", EXPIRE_AGE)):
+			remaining -= int(drop.value)
+			drops.remove_at(i)
+			continue
 		if drop.age < LAND_TIME or not hero.alive:
 			continue
 		var p: Vector2 = drop.pos
