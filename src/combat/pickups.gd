@@ -7,6 +7,8 @@ const GOLD := Color("ffda61")
 const RIPE := Color("ff9a3c")
 const REACH := 44.0
 const LAND_TIME := 0.42
+const BLINK_AGE := LAND_TIME + 7.0
+const EXPIRE_AGE := BLINK_AGE + 2.0
 var show_mines := false
 var terrain
 var drops: Array = []
@@ -73,7 +75,13 @@ func collect(dt: float, hero, reach_mult := 1.0, ripe_on := false) -> int:
 	var grown := 0.0
 	for i in range(drops.size() - 1, -1, -1):
 		var drop: Dictionary = drops[i]
-		drop.age += dt
+		# Fetch secures a pile until delivery. Pause its ground timer in transit.
+		if not drop.get("carried", false):
+			drop.age += dt
+			if drop.age >= EXPIRE_AGE:
+				remaining -= int(drop.value)
+				drops.remove_at(i)
+				continue
 		if drop.age < LAND_TIME or not hero.alive:
 			continue
 		var p: Vector2 = drop.pos
@@ -106,6 +114,9 @@ func collect_all() -> int:
 
 func _draw() -> void:
 	for drop: Dictionary in drops:
+		if drop.age >= BLINK_AGE and not drop.get("carried", false):
+			if fmod(drop.age - BLINK_AGE, 0.4) >= 0.24:
+				continue
 		var t := minf(1, drop.age / LAND_TIME)
 		var p: Vector2 = drop.from.lerp(drop.pos, t)
 		var h := 24.0 * sin(t * PI) if t < 1 else absf(sin(drop.age * 3)) * 2
