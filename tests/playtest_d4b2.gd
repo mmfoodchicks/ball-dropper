@@ -103,14 +103,14 @@ func _test_ripe(spot: Vector2) -> void:
 	check(paid == 130, "blinking piles still pay capped growth (%d)" % paid)
 	_pile(spot, 17)
 	_age(0.42 + 8.5)
-	var carried := _pile(spot, 23, 0.42 + 8.5)
+	var carried := _pile(spot, 23, 0.42 + 8.999)
 	carried["carried"] = true
 	_pile(spot, 11)
 	_age(1.0)
 	check(arena.pickups.remaining == 34, "only the old loose pile expired")
 	check(arena.pickups.drops.size() == 2, "expiry removes the pile")
 	carried["carried"] = false
-	check(arena.pickups.collect(DT, hero) == 34, "delivery and young pile still pay")
+	check(arena.pickups.collect(DT, hero) == 34, "last-moment delivery and young pile pay")
 	check(arena.pickups.collect_all() == 0, "sweep cannot bank expired balls")
 	_pile(spot + Vector2(300, 0), 100)
 	_age(0.42 + 6.1)
