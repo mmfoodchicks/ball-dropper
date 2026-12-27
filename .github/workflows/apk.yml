@@ -1,5 +1,5 @@
 name: apk
-# Android playtest for 7092dfd: timed ball pickups and 10% base wave healing.
+# Android playtest with boss kits, ranged waves and a low-health heartbeat.
 
 # On-demand Android playtest build: Actions tab -> apk -> "Run workflow".
 # The debug APK is attached to the run as the Who-Broke-the-Sun-apk artifact.
