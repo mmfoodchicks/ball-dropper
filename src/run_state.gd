@@ -490,7 +490,7 @@ func upgrade_price() -> int:
 
 func pocket(picked: int) -> int:
 	## Balls picked up off the floor, plus Deep Pockets' share (never on
-	## the wave-end sweep or on its own bonus), the fraction carried so
+	## its own bonus), the fraction carried so
 	## small piles still count.
 	if picked <= 0 or pickup_bonus <= 0.0:
 		return picked

@@ -204,6 +204,9 @@ func _draw_ground() -> void:
 		var gone: float = c["t"] / ThreatsS.VOLATILE_FUSE
 		_draw_mark(c["pos"], ThreatsS.VOLATILE_R, DarkFX.VOLATILE, 0.7 + 0.3 * hurry, gone)
 	for h in arena.hazards:
+		if "extent" in h:
+			# Its own line or reticle is above the dark.
+			continue
 		var warm: bool = h.warn_left > 0.0
 		_draw_mark(h.position, BalanceS.HAZARD_RADIUS, DarkFX.HAZARD, hurry if warm else 1.0)
 

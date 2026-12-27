@@ -21,6 +21,9 @@ var _doubles := 0
 ## Seconds until the Ball Thief comes (below 0: none on its way).
 var _thief_t := -1.0
 var _look_t := 0.0
+## Fractional carry spaces the new shooters out even in a small wave.
+var _armed_share := 0.0
+var _gun_index := 0
 
 
 func setup(arena_ref) -> void:
@@ -99,6 +102,7 @@ func next_kind(kind: String) -> String:
 
 
 func wave_started(w: int) -> void:
+	_armed_share = 0.5
 	corrupt = w == corrupt_wave
 	if w == thief_wave:
 		_thief_t = ThreatsS.THIEF_AT
@@ -109,6 +113,15 @@ func wave_started(w: int) -> void:
 
 
 func arrived(e) -> void:
+	## Only wave peons get sidearms. Keep drops, summons and threat rolls intact.
+	if not e.is_elite and e.def["behavior"] in ["chase", "weave", "hop"]:
+		_armed_share += minf(0.55, 0.30 + 0.02 * (arena.wave - 1))
+		if _armed_share >= 1.0:
+			_armed_share -= 1.0
+			e.sidearm = true
+			# Alternate aimed fire with a beam or mortar across ordinary waves.
+			e.weapon = [0, 1, 0, 2][_gun_index % 4]
+			_gun_index += 1
 	## An enemy from the wave's queue: an elite may carry powers, and in a
 	## corrupted wave they all do.
 	if not e.is_elite:

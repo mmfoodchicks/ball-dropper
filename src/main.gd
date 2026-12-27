@@ -622,7 +622,7 @@ func _on_hero_down() -> void:
 	var cleared := _waves_cleared()
 	var left := -1.0
 	if arena.boss != null:
-		left = clampf(arena.boss.hp / arena.boss.max_hp, 0.0, 1.0)
+		left = arena.boss_fraction()
 		# For the bot's summary: how close the hero came.
 		_boss_left = left
 		_boss_time = arena.boss.elapsed

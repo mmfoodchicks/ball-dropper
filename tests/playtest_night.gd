@@ -3,6 +3,8 @@ extends "res://tests/playtest_dark.gd"
 ## it comes, what its rings do, that the slowest hero can always walk out of
 ## one, and what the items, the boss's other attacks and the bot make of it.
 
+const Kit := preload("res://src/combat/boss_kit.gd")
+const Strike := preload("res://src/combat/strike.gd")
 const NightS := preload("res://src/combat/nightfall.gd")
 const BotRingsS := preload("res://src/combat/bot_rings.gd")
 const NIGHT_ITEMS := ["trowel", "return_sender", "doubling_gate"]
@@ -34,9 +36,13 @@ func test_night() -> void:
 	_test_ring_places()
 	_test_way_out(spot)
 	_test_no_way_out(spot)
+	_test_exit_clearance()
 	# The rest in an arena without crates.
 	arena.terrain.boxes.clear()
 	spot = Bank.ARENA_RECT.get_center()
+	_test_bullet_patterns(spot)
+	_test_strikes(spot)
+	_test_kits(spot)
 	_test_night_comes(spot)
 	_test_night_attacks(spot)
 	_test_ring(spot)
@@ -706,3 +712,213 @@ func _test_ring_bot(spot: Vector2) -> void:
 	check(not BotRingsS.sees(arena), "and has done with the ring")
 	run.autoplay = false
 	run.bot_reaction = 0.0
+
+
+func _test_bullet_patterns(spot: Vector2) -> void:
+	var boss = _night(spot, 0.1)
+	var saved_hp: float = run.hp
+	check(Sfx.music._heart.bus == "Music", "pulse follows the music setting")
+	Sfx.music.follow("combat", arena)
+	check(Sfx.music._danger == 0.0, "low boss HP alone has no heartbeat")
+	run.hp = run.max_hp * 0.12
+	Sfx.music.follow("combat", arena)
+	check(Sfx.music._danger > 0.0, "wounded hero has a heartbeat")
+	Sfx.music.step(DT)
+	check(Sfx.music._beat_phase < 1.0, "first beat fires on entering danger")
+	run.hp = run.max_hp * 0.25
+	Sfx.music.follow("combat", arena)
+	check(Sfx.music._danger == 0.0, "healing to 25 percent stops the pulse")
+	run.hp = run.max_hp * 0.11
+	Sfx.music.follow("combat", arena)
+	Sfx.music.follow("upgrade", null)
+	check(Sfx.music._danger == 0.0, "leaving combat cuts the beat")
+	run.hp = saved_hp
+
+	var seen := {}
+	for seed_value in range(1, 151):
+		boss.attacks.roll(seed_value)
+		seen[Vector2i(boss.attacks.kind, boss.attacks.fan)] = true
+	check(seen.size() == 12, "all combinations appear")
+	boss.attacks.roll(7)
+	var again := Vector2i(boss.attacks.kind, boss.attacks.fan)
+	for kind in 4:
+		boss.attacks.kind = kind
+		boss.attacks.begin(PI / 2.0, 1, false)
+		var start: int = arena.enemy_bullets.size()
+		boss.attacks.step(0.5, boss)
+		check(arena.enemy_bullets.size() == start, "warn before shooting")
+		for frame in 60:
+			boss.attacks.step(DT, boss)
+		var fired: int = arena.enemy_bullets.size() - start
+		check(fired == [24, 24, 18, 20][kind], "pattern %d fired %d" % [kind, fired])
+		check(boss.attacks._pulse == -1, "pattern ends")
+	boss.attacks.roll(7)
+	check(again == Vector2i(boss.attacks.kind, boss.attacks.fan), "seed repeats")
+	for fan in 3:
+		boss.attacks.fan = fan
+		var start: int = arena.enemy_bullets.size()
+		boss._fire_fan(Vector2.DOWN)
+		check(arena.enemy_bullets.size() - start == fan + 3, "fan %d" % fan)
+
+	var saved_wave: int = arena.wave
+	for wave in [1, 6, 11]:
+		arena.wave = wave
+		arena.director._armed_share = 0.5
+		var armed := 0
+		for i in 10:
+			var e = arena._spawn_enemy("scrapper", spot + Vector2(200, 0))
+			arena.director.arrived(e)
+			if not e.sidearm:
+				continue
+			armed += 1
+			e.shot_cd = 0.0
+			var start: int = arena.enemy_bullets.size()
+			var h: int = arena.hazards.size()
+			e._step_shooting(DT, hero, 0.18)
+			if e.weapon == 0:
+				check(arena.enemy_bullets.size() - start == 1 + int(wave / 5.0), "peon fan")
+			else:
+				check(arena.hazards.size() == h + 1, "peon strike")
+				var strike = arena.hazards.back()
+				check(strike.kind == e.weapon - 1 and strike.warn_left > 0.9, "peon warning")
+				check(
+					strike.extent.length() > 200.0 if e.weapon == 1 else strike.position == spot,
+					"aim"
+				)
+				strike.step(0.8)
+				check(not strike._fired, "still time to dodge")
+				hero.position += Vector2(0, 80)
+				var before: float = run.hp
+				strike.step(0.2)
+				check(strike._fired and run.hp == before, "a sidestep dodges the locked mark")
+				hero.position = spot
+			e.position = spot + Vector2(55, 0)
+			e.shot_cd = 0.0
+			e._step_shooting(DT, hero, 0.18)
+			check(e.shot_cd == 0.4, "no point blank shot")
+		check(armed == 3 + int(wave / 5.0), "shooters in wave %d" % wave)
+	arena.wave = saved_wave
+
+
+func _test_kits(spot: Vector2) -> void:
+	var kinds := {}
+	for key in range(1, 101):
+		kinds[Kit.choose(key)] = true
+	check(kinds.size() == 8 and Kit.choose(17) == Kit.choose(17), "seeded boss variety")
+	var b = _night(spot, 0.75)
+	b.kit.kind = Kit.GUARD
+	b.step(DT, hero)
+	var before: float = b.hp
+	b.take_hit(9000, false)
+	b.take_dot(9000)
+	check(b.hp == before and not arena._live_targets().has(b), "shield stops shots and burns")
+	check(arena.enemies.size() == 3, "shield has guards")
+	arena.enemies[0].alive = false
+	b.step(DT, hero)
+	check(not b.targetable(), "one guard down is not enough")
+	clear_field()
+	b.step(DT, hero)
+	check(b.targetable(), "clearing the guards drops the shield")
+	b = _night(spot, 0.65)
+	b.kit.kind = Kit.BURROW
+	b.kit._timer = 0.0
+	b.step(DT, hero)
+	check(not b.targetable() and arena.nearest_enemy(spot) == null, "hidden below ground")
+	for frame in 225:
+		b.step(DT, hero)
+	check(arena.hazards.size() == 3, "three strikes before surfacing")
+	check(
+		b.targetable() and b.kit.recover > 0 and b.position == spot, "returns with a safe opening"
+	)
+	for row in [
+		[Kit.LASER, Strike.BEAM, 3],
+		[Kit.BATTERY, Strike.SHELL, 2],
+		[Kit.GRAVITY, Strike.WELL, 1],
+		[Kit.CROSSFIRE, Strike.PORTAL, 2]
+	]:
+		b = _night(spot, 0.85)
+		b.kit.kind = row[0]
+		b.kit._timer = 0.0
+		b.step(DT, hero)
+		check(arena.hazards.size() == row[2], "strike count for %d" % row[0])
+		hero.position += Vector2(120, 95)
+		for h in arena.hazards:
+			check(h.kind == row[1] and h.warn_left > 0.9, "warn before strike")
+			h.step(2.0)
+		if row[0] in [Kit.CROSSFIRE, Kit.GRAVITY]:
+			check(
+				arena.enemy_bullets.size() == (10 if row[0] == Kit.CROSSFIRE else 12),
+				"crossfire or gravity burst"
+			)
+	b = _night(spot)
+	var full: float = b.max_hp
+	b.alive = false
+	clear_field()
+	arena._spawn_boss(Kit.TRIO)
+	var left: int = arena.pickups.remaining
+	check(arena._live_targets().size() == 3 and arena.field_count() == 3, "three targets")
+	check(is_equal_approx(arena.boss.max_hp * 3.0, full), "split one health pool")
+	for i in 3:
+		var w = arena.wardens[0 if i != 1 else 1]
+		check(arena.nearest_enemy(w.position, false) == w, "each body is targetable")
+		w.take_hit(full, false)
+		arena._cleanup()
+		check(is_equal_approx(arena.boss_fraction(), (2.0 - i) / 3.0), "shared bar")
+		if i < 2:
+			check(arena.state == "fight" and arena.pickups.remaining == left, "no early reward")
+			check(arena.boss.alive and arena.wardens.size() == 2 - i, "live primary")
+	check(
+		arena.state == "boss_dead" and arena.pickups.remaining == left + Bank.BOSS_BALL_DROP,
+		"one reward"
+	)
+	arena.pickups.collect_all()
+	arena.state = "fight"
+
+
+func _test_strikes(spot: Vector2) -> void:
+	var boss = _night(spot, 0.8)
+	var e = arena._spawn_enemy("scrapper", spot + Vector2(200, 0))
+	var hp: float = run.hp
+	var wall := Vector2i((spot + Vector2(110, 0)) / 240.0)
+	arena.terrain.boxes[wall] = Rect2(spot + Vector2(90, -20), Vector2(40, 40))
+	var line := Strike.new()
+	line.launch(e, Strike.BEAM, spot, 4.0)
+	line.step(1.0)
+	check(line.extent.length() < 90.0 and run.hp == hp, "the crate blocks the beam")
+	arena.terrain.boxes.clear()
+	line = Strike.new()
+	line.launch(e, Strike.BEAM, spot, 4.0)
+	line.step(1.0)
+	check(run.hp < hp and hero.last_hit == "scrapper", "a beam hits on its mark")
+	run.hp = hp
+	hero.iframes = 0.0
+	line = Strike.new()
+	line.launch(e, Strike.BEAM, spot, 4.0)
+	var shell := Strike.new()
+	shell.launch(e, Strike.SHELL, spot, 4.0)
+	e.alive = false
+	line.step(1.0)
+	check(line.done and run.hp == hp, "killing the gunner cancels its beam")
+	shell.step(1.0)
+	check(run.hp < hp and hero.last_hit == "scrapper", "a shell still lands")
+	run.hp = hp
+	hero.iframes = 0.0
+	shell.step(0.1)
+	check(run.hp == hp, "no second hit in the flash")
+	var well := Strike.new()
+	well.launch(boss, Strike.WELL, spot + Vector2(120, 0), 4.0)
+	well.step(0.25)
+	check(hero.position.x > spot.x and hero.position.x < spot.x + 18, "gravity pulls gradually")
+
+
+func _test_exit_clearance() -> void:
+	# Start against a crate and move the wrong way for half a second.
+	# These layouts put another crate just beyond a possible opening.
+	var old = arena.terrain
+	arena.terrain = old.get_script().new()
+	for terrain_seed in [706, 1360, 1975, 2226, 2506]:
+		arena.terrain.build(terrain_seed)
+		var off := Vector2.from_angle(2.4 * 14 + 1.1 * 5) * 235.0
+		var result := _walk_out(Vector2(2220, 1800), off, 0.5, true, 145)
+		check(result == "", "exit past crates %d: %s" % [terrain_seed, result])
+	arena.terrain = old

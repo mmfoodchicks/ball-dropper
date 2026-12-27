@@ -109,10 +109,18 @@ func _room(from: Vector2, ang: float, body: float) -> int:
 	## each for room on both sides and for no fire on the way.
 	if not _open(from, ang, body):
 		return 0
+	# When two exits are equally clear, prefer one with room to keep
+	# moving. A crate just past the ring can bend the approach into shots.
 	var room := 1
 	if _open(from, ang - STRAY, body) and _open(from, ang + STRAY, body):
 		room += 1
-	return room if _burns(from, ang) else room + 1
+	if not _burns(from, ang):
+		room += 1
+	if room == 1:
+		return 1
+	var past := from + Vector2.from_angle(ang) * (ThreatsS.NIGHTFALL_R + 60.0)
+	var clear := BalanceS.ARENA_RECT.grow(-body).has_point(past)
+	return 2 * room + int(clear and not arena.terrain.blocked(from, past, body))
 
 
 func _open(from: Vector2, ang: float, body: float) -> bool:

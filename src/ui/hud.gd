@@ -218,7 +218,7 @@ func _process(_delta: float) -> void:
 		var boss = arena.boss if arena != null else null
 		_boss_row.visible = boss != null
 		if boss != null:
-			_boss_fill.size.x = 356.0 * clampf(boss.hp / boss.max_hp, 0.0, 1.0)
+			_boss_fill.size.x = 356.0 * arena.boss_fraction()
 	elif _mode == "dropper" and dropper != null:
 		_wave_label.text = "THE SIEVE"
 		var s: Dictionary = dropper.status()

@@ -20,6 +20,7 @@ func run(report: Callable) -> void:
 	_files()
 	_curve()
 	_glide()
+	_heartbeat()
 	_shots()
 
 
@@ -133,3 +134,23 @@ func _shots() -> void:
 func _run(music, secs: float) -> void:
 	for i in int(ceil(secs / DT)) + 1:
 		music.step(DT)
+
+
+func _heartbeat() -> void:
+	var music := MusicS.new()
+	music._ready()
+	var clip := MusicS.heartbeat()
+	_check.call(clip.get_length() > 0.30 and clip.get_length() < 60.0 / 162.0, "pulse fits")
+	var level := -80.0
+	var tempo := 0.0
+	for hp in range(24, 0, -1):
+		var amount := MusicS.danger_at(hp / 100.0)
+		music._set_danger(amount)
+		_check.call(music._heart.volume_db > level, "heartbeat gets louder at %d" % hp)
+		_check.call(MusicS.beat_bpm(amount) > tempo, "heartbeat speeds up at %d" % hp)
+		tempo = MusicS.beat_bpm(amount)
+		level = music._heart.volume_db
+	for hp in [0.25, 0.251, 0.7, 1.0, 0.0, -0.1]:
+		music._set_danger(MusicS.danger_at(hp))
+		_check.call(music._danger == 0.0 and music._beat_phase == 0.0, "pulse off at %s" % hp)
+	music.free()

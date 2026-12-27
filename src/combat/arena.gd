@@ -22,6 +22,7 @@ const ItemFX := preload("res://src/fx/item_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
 const HeroS := preload("res://src/combat/hero.gd")
 const EnemyS := preload("res://src/combat/enemy.gd")
+const KitS := preload("res://src/combat/boss_kit.gd")
 const BossS := preload("res://src/combat/boss.gd")
 const BulletS := preload("res://src/combat/bullet.gd")
 const TuneS := preload("res://src/item_tuning.gd")
@@ -55,6 +56,8 @@ var state := "banner"
 var hero = null
 var fx = null
 var boss = null
+var wardens: Array = []
+var boss_style := -1
 var enemies: Array = []
 var bullets: Array = []
 var enemy_bullets: Array = []
@@ -217,7 +220,7 @@ func step(dt: float) -> void:
 			if _banner_t <= 0.0:
 				state = "fight"
 				if _is_boss_wave:
-					_spawn_boss()
+					_spawn_boss(KitS.choose(fixed_seed) if boss_style < 0 else boss_style)
 				else:
 					var initial := int(ceil(_spawn_queue.size() * BalanceS.SPAWN_INITIAL_FRAC))
 					for i in initial:
@@ -246,17 +249,7 @@ func step(dt: float) -> void:
 					state = "loot"
 					_loot_t = 0.0
 				else:
-					# Bank what is still on the ground so it rides into the
-					# next Sieve, then idle until main.gd calls next_wave().
-					var swept: int = pickups.collect_all()
-					if swept > 0:
-						run.balls += swept
-						fx.floater(
-							hero.position - Vector2(0, 30),
-							"+%s" % BalanceS.fmt(swept),
-							Color("ffda61"),
-							18
-						)
+					# Same field next wave. Every pile retains its original age.
 					state = "idle"
 					shop_ready.emit(wave)
 		"loot":
@@ -505,15 +498,12 @@ func _spawn_enemy(kind: String, pos: Vector2, as_wave := -1) -> Node2D:
 	return e
 
 
-func _spawn_boss() -> void:
-	run.boss_flawless = run.hp_frac() >= 0.5
-	boss = BossS.new()
-	boss.arena = self
-	boss.setup(run.area, run.mega)
-	boss.position = _edge_point(boss.radius + 2.0)
-	boss.z_index = 4
-	add_child(boss)
-	fx.shake(8.0)
+func _spawn_boss(style := KitS.BASIC) -> void:
+	KitS.spawn(self, style)
+
+
+func boss_fraction() -> float:
+	return KitS.fraction(self)
 
 
 func _edge_point(inset := 22.0) -> Vector2:
@@ -558,6 +548,8 @@ func _check_cleared() -> void:
 			)
 		for projectile in enemy_bullets:
 			projectile.alive = false
+		for h in hazards:
+			h.done = true
 		_cleanup()
 		hostile.fade()
 		pals.end_wave()
@@ -612,7 +604,9 @@ func _step_entities(dt: float) -> void:
 		if e.alive:
 			e.step(dt)
 	if boss != null and boss.alive and hero.alive:
-		boss.step(dt, hero)
+		for b in wardens:
+			if b.alive and hero.alive:
+				b.step(dt, hero)
 		if run.hp < run.max_hp * 0.5:
 			run.boss_flawless = false
 	if hero.alive:
@@ -653,8 +647,9 @@ func _live_targets(by_hand := false) -> Array:
 	for e in enemies:
 		if e.alive and e.spawn_t <= 0.0 and (by_hand or not e.disguised):
 			out.append(e)
-	if boss != null and boss.alive:
-		out.append(boss)
+	for b in wardens:
+		if b.targetable():
+			out.append(b)
 	return out
 
 
@@ -673,9 +668,9 @@ func _cleanup() -> void:
 		else:
 			keep_h.append(h)
 	hazards = keep_h
-	if boss != null and not boss.alive:
-		boss.queue_free()
-		boss = null
+	if not wardens.is_empty():
+		wardens = _filter_alive(wardens)
+		boss = null if wardens.is_empty() else wardens[0]
 
 
 func _filter_alive(list: Array) -> Array:
@@ -703,9 +698,10 @@ func random_target(from: Vector2, rng_roll: float):
 			if from.distance_squared_to(e.position) < reach * reach:
 				if not terrain.blocked(from, e.position, run.bullet_radius):
 					seen.append(e)
-	if boss != null and boss.alive and from.distance_squared_to(boss.position) < reach * reach:
-		if not terrain.blocked(from, boss.position, run.bullet_radius):
-			seen.append(boss)
+	for b in wardens:
+		if b.targetable() and from.distance_squared_to(b.position) < reach * reach:
+			if not terrain.blocked(from, b.position, run.bullet_radius):
+				seen.append(b)
 	if seen.is_empty():
 		return null
 	return seen[mini(seen.size() - 1, int(rng_roll * seen.size()))]
@@ -730,16 +726,19 @@ func nearest_enemy(from: Vector2, visible_only := true):
 		):
 			best_d = d
 			best = e
-	if boss != null and boss.alive:
-		var d := from.distance_squared_to(boss.position)
+	for b in wardens:
+		if not b.targetable():
+			continue
+		var d := from.distance_squared_to(b.position)
 		if (
 			d < best_d
 			and (
 				not visible_only
-				or (d < reach2 and not terrain.blocked(from, boss.position, run.bullet_radius))
+				or (d < reach2 and not terrain.blocked(from, b.position, run.bullet_radius))
 			)
 		):
-			best = boss
+			best_d = d
+			best = b
 	return best
 
 
@@ -753,9 +752,7 @@ func field_count() -> int:
 	for e in enemies:
 		if e.alive and not e.disguised:
 			n += 1
-	if boss != null and boss.alive:
-		n += 1
-	return n
+	return n + wardens.filter(func(b): return b.targetable()).size()
 
 
 func random_arena_point() -> Vector2:
@@ -926,9 +923,15 @@ func on_enemy_died(e) -> void:
 		)
 
 
-func on_boss_died() -> void:
+func on_boss_died(fallen) -> void:
 	if state != "fight":
 		return
+	fallen.show_fall()
+	for other in wardens:
+		if other.alive:
+			boss = other
+			return
+	boss = fallen
 	if run.autoplay:
 		print(
 			(
@@ -939,7 +942,6 @@ func on_boss_died() -> void:
 	for h in hazards:
 		h.done = true
 	hostile.fade()
-	boss.show_fall()
 	pickups.scatter(boss.position, BalanceS.BOSS_BALL_DROP)
 	fx.shake(14.0)
 	fx.floater(

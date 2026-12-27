@@ -524,13 +524,14 @@ func _near_burning() -> bool:
 		if e.alive and e.status.burning():
 			if e.position.distance_to(position) < BalanceS.COAL_RADIUS:
 				return true
-	var b = arena.boss
-	return (
-		b != null
-		and b.alive
-		and b.status.burning()
-		and b.position.distance_to(position) < BalanceS.COAL_RADIUS
-	)
+	for b in arena.wardens:
+		if (
+			b.targetable()
+			and b.status.burning()
+			and b.position.distance_to(position) < BalanceS.COAL_RADIUS
+		):
+			return true
+	return false
 
 
 func self_hit(amount: float) -> void:

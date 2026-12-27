@@ -105,7 +105,7 @@ func collect(dt: float, hero, reach_mult := 1.0, ripe_on := false) -> int:
 
 
 func collect_all() -> int:
-	## Wave-end vacuum: bank everything still on the ground.
+	## Clear a fixture and return its remaining value. Live waves leave drops alone.
 	var total := remaining
 	drops.clear()
 	remaining = 0

@@ -66,6 +66,9 @@ var charge_cd := 1.5
 var charge_dir := Vector2.ZERO
 var orbit_dir := 1.0
 var shot_cd := 1.2
+const StrikeS := preload("res://src/combat/strike.gd")
+var sidearm := false
+var weapon := 0
 var strafe_t := 0.0
 var hop_t := 0.0
 var blink_t := 2.0
@@ -203,12 +206,16 @@ func step(dt: float) -> void:
 		if brain != null:
 			brain.step(dt, hero, sf)
 		elif chasing and (far or arena.terrain.blocked(position, goal.position, radius)):
+			if sidearm:
+				shot_cd = maxf(shot_cd, 0.4)
 			# Approach the last corner before resuming special movement.
 			var dir: Vector2 = arena.terrain.heading(position, goal.position, radius)
 			var pace := maxf(speed, 135.0 if far else 72.0)
 			position += (dir * pace * _hurry(pace, sf) + _separation()) * dt
 		else:
 			_behave(dt, goal, sf)
+			if sidearm:
+				_step_shooting(dt, goal, 0.18)
 		position = arena.terrain.slide(pre, position - pre, radius)
 		# These look where they walk, but a Magnet's open end stays on you.
 		if brain != null and kind != "magnet" and absf(position.x - pre.x) > 0.2:
@@ -334,6 +341,10 @@ func _step_orbit(dt: float, hero, sf: float) -> void:
 
 
 func _step_shooting(dt: float, hero, fan: float) -> void:
+	# Keep the warning visible after closing to melee or turning a corner.
+	if sidearm and position.distance_squared_to(hero.position) < 92.0 * 92.0:
+		shot_cd = maxf(0.4, shot_cd)
+		return
 	if arena.terrain.blocked(position, hero.position, 5) or status.corked():
 		return
 	shot_cd -= dt * _rush
@@ -342,6 +353,17 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 	shot_cd = float(def.get("shot_interval", 2.0))
 	_strike_t = 0.4
 	var count := int(def.get("burst", 1))
+	if sidearm:
+		shot_cd = 2.9
+		count = 3 if stat_wave >= 11 else (2 if stat_wave >= 6 else 1)
+	var damage := BalanceS.enemy_shot_dmg("sentry" if sidearm else kind, arena.wave)
+	if sidearm:
+		damage *= 0.70
+		if weapon != 0:
+			shot_cd = 3.65
+			var type := StrikeS.BEAM if weapon == 1 else StrikeS.SHELL
+			StrikeS.new().launch(self, type, hero.position, damage * hit_mult)
+			return
 	var aim: Vector2 = (hero.position - position).normalized()
 	for i in count:
 		var off := (float(i) - (count - 1) * 0.5) * fan
@@ -349,7 +371,7 @@ func _step_shooting(dt: float, hero, fan: float) -> void:
 		arena.spawn_enemy_bullet(
 			position + dir * (radius + 4.0),
 			dir * BalanceS.ENEMY_BULLET_SPEED,
-			BalanceS.enemy_shot_dmg(kind, arena.wave) * hit_mult,
+			damage * hit_mult,
 			self
 		)
 
@@ -507,6 +529,8 @@ func _pose() -> Vector2i:
 					position.distance_to(arena.hero.position) - radius - arena.hero.radius()
 				)
 				warning = gap / maxf(1.0, speed * 0.2)
+	if sidearm:
+		warning = minf(warning, shot_cd / 0.38)
 	if warning < 1.0:
 		return Vector2i(clampi(int((1.0 - warning) * 3), 0, 2), 2)
 	if _strike_t > 0:
@@ -571,7 +595,11 @@ func _draw() -> void:
 		var pose := _pose()
 		if def["behavior"] == "blink" and blink_t < 0.3:
 			a *= 0.6 + 0.38 * sin(blink_t * 40)
-		if def["behavior"] in ["turret", "orbit_ranged", "burst_ranged"] and shot_cd < 0.38:
+		var ranged: bool = sidearm or def["behavior"] in ["turret", "orbit_ranged", "burst_ranged"]
+		if weapon != 0:
+			var color := StrikeS.BLUE if weapon == 1 else StrikeS.GOLD
+			draw_circle(Vector2(0, -radius - 6), 3.5, color)
+		if ranged and shot_cd < 0.38:
 			draw_arc(
 				Vector2.ZERO,
 				radius + 2,

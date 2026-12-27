@@ -11,6 +11,8 @@ extends Node2D
 ## After BOSS_ENRAGE_AFTER seconds (twice that for the mega boss) it
 ## enrages: faster attacks and harder hits, ramping every 15 seconds.
 
+const KitS := preload("res://src/combat/boss_kit.gd")
+const Patterns := preload("res://src/combat/boss_patterns.gd")
 const ItemFX := preload("res://src/fx/item_fx.gd")
 const NightFX := preload("res://src/fx/nightfall_fx.gd")
 const BalanceS := preload("res://src/balance.gd")
@@ -51,6 +53,8 @@ var _flank_t := 0.0
 var _tex: Texture2D = preload("res://assets/sprites/boss.png")
 var _strike_t := 0.0
 
+var kit := KitS.new()
+var attacks := Patterns.new()
 var _ring_t := 1.6
 var _aimed_t := 2.2
 var _charge_cd := 3.0
@@ -71,6 +75,7 @@ var night = null
 
 func setup(area: int, is_mega: bool) -> void:
 	mega = is_mega
+	attacks.roll(arena.fixed_seed if arena != null else 0)
 	status.setup(true, true)
 	hp = BalanceS.boss_hp(area, mega)
 	max_hp = hp
@@ -93,12 +98,17 @@ func step(dt: float, hero) -> void:
 	var pre := position
 	_update_phase()
 	_update_enrage()
+	kit.tick(self, hero, dt)
 	var burn := status.step(dt)
 	if burn > 0.0:
 		take_dot(burn)
 		if not alive:
 			return
 	modulate = status.tint()
+	if kit.buried or kit.recover > 0.0:
+		vel_estimate = Vector2.ZERO
+		queue_redraw()
+		return
 	_move(dt, hero)
 	position = arena.terrain.slide(pre, (position - pre) * status.speed_mult(), radius)
 	_attacks(dt, hero)
@@ -108,9 +118,14 @@ func step(dt: float, hero) -> void:
 
 
 func _update_phase() -> void:
-	var frac := hp / max_hp
+	var frac: float = arena.boss_fraction()
 	var new_phase := 1
-	if frac <= ThreatsS.NIGHTFALL_AT and arena.run.threat_ring >= ThreatsS.RING_NIGHT:
+	if (
+		frac <= ThreatsS.NIGHTFALL_AT
+		and arena.run.threat_ring >= ThreatsS.RING_NIGHT
+		and arena.wardens.size() == 1
+		and targetable()
+	):
 		new_phase = 4
 	elif frac <= BalanceS.BOSS_PHASE3_FRAC:
 		new_phase = 3
@@ -124,6 +139,7 @@ func _update_phase() -> void:
 			position + Vector2(0, -radius - 16), "PHASE %d" % phase, Color(1, 0.5, 0.4), 20
 		)
 		if phase == 4:
+			attacks.cancel()
 			night = NightS.new()
 			night.setup(self)
 			arena.threat_met.emit("nightfall")
@@ -204,15 +220,26 @@ func _move(dt: float, hero) -> void:
 
 
 func _attacks(dt: float, hero) -> void:
+	if kit.shield:
+		return
+	if kit.kind == KitS.TRIO and phase < 4:
+		attacks.step(dt, self)
+		return
 	_ring_t -= dt
-	if _ring_t <= 0.0:
-		_ring_t = (2.6 if phase < 3 else 3.4) * _rate()
-		_strike_t = 0.5
-		var count := (14 if phase < 3 else 18) + _extra
-		var base: float = arena.rng.randf() * TAU
-		for i in count:
-			var ang: float = base + TAU * i / count
-			_shoot(Vector2.from_angle(ang))
+	if phase == 4:
+		# Nightfall already closes passages. Keep its original ring and fan.
+		if _ring_t <= 0.0:
+			_ring_t = 3.4 * _rate()
+			_strike_t = 0.5
+			var count := 18 + _extra
+			var base: float = arena.rng.randf() * TAU
+			for i in count:
+				_shoot(Vector2.from_angle(base + TAU * i / count))
+	else:
+		if _ring_t <= Patterns.WARN and _move_state == "drift" and attacks._pulse < 0:
+			_ring_t = maxf(1.45, (2.6 if phase < 3 else 3.4) * _rate())
+			attacks.begin(position.angle_to_point(hero.position), phase, mega)
+		attacks.step(dt, self)
 	_aimed_t -= dt
 	if (
 		_aimed_t <= 0.0
@@ -221,13 +248,13 @@ func _attacks(dt: float, hero) -> void:
 		_aimed_t = 1.5 * _rate()
 		_strike_t = 0.5
 		var aim: Vector2 = (hero.position - position).normalized()
-		var fan := [-0.44, -0.22, 0.0, 0.22, 0.44] if mega else [-0.22, 0.0, 0.22]
-		for off in fan:
-			_shoot(aim.rotated(off))
+		_fire_fan(aim)
+	if phase < 4 and kit.kind != KitS.BASIC:
+		return
 	if phase >= 2:
 		if _move_state == "drift":
 			_charge_cd -= dt
-			if _charge_cd <= 0.0 and (night == null or not night.out()):
+			if _charge_cd <= 0.0 and attacks._pulse < 0 and (night == null or not night.out()):
 				_charge_cd = 4.2 * _rate()
 				_move_state = "windup"
 				_charge_t = 0.6
@@ -253,10 +280,27 @@ func _attacks(dt: float, hero) -> void:
 		night.step(dt, hero, _move_state != "drift")
 
 
-func _shoot(dir: Vector2) -> void:
+func _fire_fan(aim: Vector2) -> void:
+	match attacks.fan if phase < 4 else 0:
+		1:
+			# Twin fans, safe straight down the middle.
+			for side in [-1, 1]:
+				for i in (3 if mega else 2):
+					_shoot(aim.rotated(side * (0.21 + 0.18 * i)))
+		2:
+			# Fast outside, slower centre. A sidestep clears the centre lane.
+			for i in range(-2, 3):
+				_shoot(aim.rotated(i * (0.23 if mega else 0.16)), 0.70 + 0.18 * abs(i))
+		_:
+			var fan := [-0.44, -0.22, 0.0, 0.22, 0.44] if mega else [-0.22, 0.0, 0.22]
+			for off in fan:
+				_shoot(aim.rotated(off))
+
+
+func _shoot(dir: Vector2, speed_scale := 1.0) -> void:
 	arena.spawn_enemy_bullet(
 		position + dir * (radius + 6.0),
-		dir * BalanceS.ENEMY_BULLET_SPEED,
+		dir * BalanceS.ENEMY_BULLET_SPEED * speed_scale,
 		_harder(BalanceS.BOSS_BULLET_DMG),
 		self
 	)
@@ -273,17 +317,21 @@ func _contact(hero) -> void:
 			take_hit(thorns * status.marked_mult(), false)
 
 
+func targetable() -> bool:
+	return alive and not kit.shield and not kit.buried
+
+
 func take_dot(amount: float) -> void:
-	if not alive:
+	if not targetable():
 		return
 	hp -= amount
 	if hp <= 0.0:
 		alive = false
-		arena.on_boss_died()
+		arena.on_boss_died(self)
 
 
 func take_hit(amount: float, crit: bool) -> void:
-	if not alive:
+	if not targetable():
 		return
 	hp -= amount
 	flash_t = 0.06
@@ -291,7 +339,7 @@ func take_hit(amount: float, crit: bool) -> void:
 		arena.fx.floater(position + Vector2(0, -radius - 8), "CRIT", Color(1.0, 0.8, 0.3), 14)
 	if hp <= 0.0:
 		alive = false
-		arena.on_boss_died()
+		arena.on_boss_died(self)
 
 
 func show_fall() -> void:
@@ -334,6 +382,9 @@ func _tint() -> Color:
 
 
 func _draw() -> void:
+	kit.draw(self)
+	if kit.buried:
+		return
 	var core: Color
 	match phase:
 		1:
@@ -344,6 +395,8 @@ func _draw() -> void:
 			core = Color(1.0, 0.3, 0.43)
 		_:
 			core = NightFX.MOON
+	if phase < 4:
+		attacks.draw(self, radius * _draw_scale + 5.0)
 	if night != null:
 		NightFX.ring(self, night, night.centre - position)
 	if _move_state == "windup":

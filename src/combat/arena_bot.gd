@@ -85,10 +85,10 @@ static func move(a) -> Vector2:
 			flee += (pos - e.position).normalized() * th.push(e, d)
 		elif d < 150.0:
 			flee += (pos - e.position).normalized() * ((150.0 - d) / 150.0)
-	if a.boss != null and a.boss.alive:
-		var d := pos.distance_to(a.boss.position)
-		if d < 260.0:
-			flee += (pos - a.boss.position).normalized() * ((260.0 - d) / 260.0) * 1.5
+	for w in a.wardens:
+		var d := pos.distance_to(w.position)
+		if w.alive and not w.kit.buried and d < 260.0:
+			flee += (pos - w.position).normalized() * ((260.0 - d) / 260.0) * 1.5
 	for b in a.enemy_bullets:
 		var d := pos.distance_to(b.position)
 		if d < 100.0:

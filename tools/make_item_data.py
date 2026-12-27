@@ -158,7 +158,7 @@ it("split_peg", "Split Peg", "There's a sharp bit on it.", "The Sieve gets green
 it("tight_gate", "Tight Gate", "Breathe in.", "The Sieve's best × gate is half as wide and worth 50% more (rounded up).", "balls", 5, max=1, set={"tight_gate": True})
 it("ball_armour", "Ball Armor", "Wear your savings.", "Balls you keep unspent from the shop: −1% damage taken for every 10, up to −25%.", "balls", 5, max=1, set={"ball_armour": True})
 it("ball_rush", "Ball Rush", "Sugar rush.", "Each ball pile you pick up: +5% fire rate for 12 s, up to +40%.", "balls", 5, max=1, set={"ball_rush": True})
-it("ripe_balls", "Ripe Balls", "Give it a squeeze first.", "Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain.", "balls", 5, max=1, set={"ripe_balls": True})
+it("ripe_balls", "Ripe Balls", "Give it a squeeze first.", "Ball piles grow 10% every 2 s on the ground, up to +30%.", "balls", 5, max=1, set={"ripe_balls": True})
 it("ball_mines", "Ball Mines", "Watch your step.", "Enemies set off ball piles they step on: a blast for 2× your damage. The balls are lost; it hurts you too.", "balls", 4, max=1, set={"ball_mines": True})
 it("pick_me_up", "Pick-Me-Up", "Just what I needed.", "Every 4 balls you pick up heals 1 HP.", "balls", 5, max=1, set={"pick_me_up": True})
 it("fools_gold", "Fool's Gold", "It glitters.", "Elites and clean clears give 50% more balls. Enemies move 15% faster.", "balls", 4, max=1, add={"elite_ball_mult": 0.5}, set={"fools_gold": True})

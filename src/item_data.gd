@@ -1372,8 +1372,7 @@ const ITEMS := [
 		"id": "ripe_balls",
 		"name": "Ripe Balls",
 		"quote": "Give it a squeeze first.",
-		"text":
-		"Ball piles grow 10% every 2 s on the ground, up to +30%. The wave-end sweep pays them plain.",
+		"text": "Ball piles grow 10% every 2 s on the ground, up to +30%.",
 		"stage": "balls",
 		"weight": 5,
 		"max": 1,

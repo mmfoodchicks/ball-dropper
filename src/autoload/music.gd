@@ -41,9 +41,17 @@ var _want := 0.0
 var _players := {}
 var _mix := {}
 var _tense := {}
+## A separate, unpitched double thump. Only the player's own health drives it.
+var _heart := AudioStreamPlayer.new()
+var _danger := 0.0
+var _beat_phase := 0.0
 
 
 func _ready() -> void:
+	_heart.bus = "Music"
+	add_child(_heart)
+	if DisplayServer.get_name() != "headless":
+		_heart.stream = heartbeat()
 	for id: String in LOOPS:
 		var player := AudioStreamPlayer.new()
 		player.bus = "Music"
@@ -97,14 +105,18 @@ func follow(state: String, arena) -> void:
 	## main.gd tells it where the game is, every frame.
 	var id := "calm"
 	var health := 1.0
+	var danger := 0.0
 	if state in ["dropper", "result"]:
 		id = "sieve"
 	elif state == "combat" and arena != null:
 		id = "boss" if arena._is_boss_wave else "fight"
 		health = arena.run.hp / maxf(arena.run.max_hp, 1.0)
+		if arena.state == "fight" and not get_tree().paused:
+			danger = danger_at(health)
 		if arena.boss != null and arena.boss.alive:
-			health = minf(health, arena.boss.hp / maxf(arena.boss.max_hp, 1.0))
+			health = minf(health, arena.boss_fraction())
 	play(id, tension_at(health))
+	_set_danger(danger)
 
 
 func play(id: String, at_tension := 0.0) -> void:
@@ -115,7 +127,7 @@ func play(id: String, at_tension := 0.0) -> void:
 	var player: AudioStreamPlayer = _players[id]
 	if player.stream_paused:
 		player.stream_paused = false
-	elif not player.playing and player.stream != null:
+	elif not player.playing and player.stream != null and player.is_inside_tree():
 		player.play()
 	if _mix[id] <= 0.0:
 		# Nobody heard it yet, so it can start at the right tension.
@@ -127,6 +139,12 @@ func _process(delta: float) -> void:
 
 
 func step(delta: float) -> void:
+	if _danger > 0.0:
+		_beat_phase += delta * beat_bpm(_danger) / 60.0
+		if _beat_phase >= 1.0:
+			_beat_phase = fmod(_beat_phase, 1.0)
+			if _heart.stream != null:
+				_heart.play()
 	# With no file for this place, the calm loop plays on.
 	var heard := playing
 	if _players[playing].stream == null and _players["calm"].stream != null:
@@ -159,3 +177,45 @@ func _apply() -> void:
 
 func _db(share: float) -> float:
 	return linear_to_db(maxf(share, 0.0001))
+
+
+static func danger_at(health: float) -> float:
+	return 1.0 - 4.0 * health if health > 0.0 and health < 0.25 else 0.0
+
+
+static func beat_bpm(danger: float) -> float:
+	return lerpf(78.0, 162.0, danger)
+
+
+func _set_danger(danger: float) -> void:
+	if danger <= 0.0:
+		if _danger > 0.0:
+			_heart.stop()
+		_beat_phase = 0.0
+	elif _danger <= 0.0:
+		_beat_phase = 1.0
+	_danger = danger
+	_heart.volume_db = lerpf(-13.0, -2.0, danger) if danger > 0.0 else SILENT_DB
+
+
+static func heartbeat() -> AudioStreamWAV:
+	# Two damped pulses with a soft upper harmonic for small phone speakers.
+	# The 320 ms sample finishes before even the fastest beat repeats.
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = 22050
+	var pcm := PackedByteArray()
+	pcm.resize(2 * int(0.32 * clip.mix_rate))
+	for i in int(pcm.size() / 2):
+		var t := float(i) / clip.mix_rate
+		var second := t >= 0.156
+		if second:
+			t -= 0.156
+		var hz := 82.0 if second else 64.0
+		var angle := TAU * (hz * t + 0.7 * (1.0 - exp(-52.0 * t)))
+		var env := smoothstep(0.0, 0.009, t) * exp(-25.0 * t)
+		env *= 1.0 - smoothstep(0.105, 0.154, t)
+		var tone := 0.72 * sin(angle) + 0.28 * sin(2.0 * angle)
+		pcm.encode_s16(2 * i, roundi(tone * env * (21000 if second else 32000)))
+	clip.data = pcm
+	return clip

@@ -344,7 +344,7 @@ func _core_cases() -> void:
 	tap("NEXT")
 	await settle()
 	check(game.state == "combat" and game.run.wave == 6, "shop continues to wave 6")
-	# A regular wave clear banks the loose balls and goes straight on: the
+	# A regular wave leaves loose balls where they landed. The
 	# shop only opens after the Sieve.
 	var arena = game.arena
 	arena.state = "cleared"
@@ -352,12 +352,19 @@ func _core_cases() -> void:
 	game.run.balls = 500
 	var picks_before: int = game.run.picked_upgrades.size()
 	arena.pickups.scatter(arena.hero.position + Vector2(0, 400), 33)
+	var pile: Dictionary = arena.pickups.drops[0]
+	pile.age = arena.pickups.EXPIRE_AGE - 0.5
+	var old_age: float = pile.age
 	await settle()
 	check(
 		game.state == "combat" and arena.state == "banner" and game.run.wave == 7,
 		"regular wave goes straight on, no shop"
 	)
-	check(game.run.balls == 533 and arena.pickups.remaining == 0, "wave-end balls banked")
+	check(game.run.balls == 500 and arena.pickups.remaining == 33, "loose balls stay put")
+	check(pile.age > old_age, "the pickup clock runs through the next banner")
+	arena._pick_up(0.5)
+	check(arena.pickups.remaining == 33 - pile.value, "the old pile expires on schedule")
+	check(game.run.balls == 500, "no payout for expired drops")
 	check(game.run.picked_upgrades.size() == picks_before, "no upgrade bought between waves")
 	# Five cards (four items with the unlock, plus the staple) with the
 	# longest text and stat lines must still fit the phone screen.
@@ -498,6 +505,7 @@ func test_heroes() -> void:
 		game._free_arena()
 		await settle()
 	game._enter_combat(15)
+	game.arena.boss_style = 0
 	game.arena.external_stepping = true
 	game.arena.step(2.5)
 	game.arena.spawn_hazard(game.arena.hero.position)
@@ -580,6 +588,7 @@ func test_campaign() -> void:
 	check(game.hud._wave_label.text.begins_with("MEGA"), "HUD shows the mega run")
 	game._free_arena()
 	game._enter_combat(Bank.MEGA_WAVE_COUNT)
+	game.arena.boss_style = 0
 	var arena = game.arena
 	arena.external_stepping = true
 	arena.step(2.5)
